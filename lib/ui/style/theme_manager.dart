@@ -1,0 +1,232 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../data/providers.dart';
+
+// Theme color definitions matching theme_manager.py exactly
+const Map<String, Map<String, String>> kThemeColorHexes = {
+  'light': {
+    'bg_main': '#f5f6f8',
+    'bg_sidebar': '#e8ecf0',
+    'bg_header': '#ffffff',
+    'bg_item_hover': '#dde3ea',
+    'bg_item_selected': '#c8ddf8',
+    'content_primary': '#1a1d21',
+    'content_secondary': '#5a6270',
+    'text_selected': '#004bb0',
+    'text_on_accent': '#ffffff',
+    'brand_primary': '#004bb0',
+    'brand_subtle': 'rgba(0, 75, 176, 40)',
+    'layout_divider': '#c8cdd4',
+    'card_bg': '#ffffff',
+    'card_border': '#d1d5db',
+    'status_danger': '#dc3545',
+    'status_success': '#28a745',
+    'status_favorite': '#facc15',
+    'bg_reader': '#ffffff',
+    'text_reader': '#1a1d21',
+  },
+  'dark': {
+    'bg_main': '#1e1e1e',
+    'bg_sidebar': '#2d2d2d',
+    'bg_header': '#252526',
+    'bg_item_hover': '#3e3e42',
+    'bg_item_selected': '#264f78',
+    'content_primary': '#e1e1e1',
+    'content_secondary': '#a0a0a0',
+    'text_selected': '#ffffff',
+    'text_on_accent': '#ffffff',
+    'brand_primary': '#007fd4',
+    'brand_subtle': 'rgba(0, 127, 212, 40)',
+    'layout_divider': '#333333',
+    'card_bg': '#252526',
+    'card_border': '#3f3f46',
+    'status_danger': '#f44336',
+    'status_success': '#4caf50',
+    'status_favorite': '#ffca28',
+    'bg_reader': '#2d2d2d',
+    'text_reader': '#e1e1e1',
+  },
+  'oled': {
+    'bg_main': '#000000',
+    'bg_sidebar': '#000000',
+    'bg_header': '#000000',
+    'bg_item_hover': '#1a1a1a',
+    'bg_item_selected': '#007fd4',
+    'content_primary': '#ffffff',
+    'content_secondary': '#bbbbbb',
+    'text_selected': '#ffffff',
+    'text_on_accent': '#ffffff',
+    'brand_primary': '#007fd4',
+    'brand_subtle': 'rgba(0, 127, 212, 60)',
+    'layout_divider': '#404040',
+    'card_bg': '#000000',
+    'card_border': '#333333',
+    'status_danger': '#f44336',
+    'status_success': '#4caf50',
+    'status_favorite': '#ffca28',
+    'bg_reader': '#000000',
+    'text_reader': '#ffffff',
+  },
+  'blue': {
+    'bg_main': '#0f172a',
+    'bg_sidebar': '#1e293b',
+    'bg_header': '#1e293b',
+    'bg_item_hover': '#334155',
+    'bg_item_selected': '#0ea5e9',
+    'content_primary': '#f1f5f9',
+    'content_secondary': '#94a3b8',
+    'text_selected': '#ffffff',
+    'text_on_accent': '#0f172a',
+    'brand_primary': '#0ea5e9',
+    'brand_subtle': 'rgba(14, 165, 233, 40)',
+    'layout_divider': '#334155',
+    'card_bg': '#1e293b',
+    'card_border': '#334155',
+    'status_danger': '#ef4444',
+    'status_success': '#10b981',
+    'status_favorite': '#f59e0b',
+    'bg_reader': '#1e293b',
+    'text_reader': '#f1f5f9',
+  },
+  'light_blue': {
+    'bg_main': '#f0f7ff',
+    'bg_sidebar': '#e1effe',
+    'bg_header': '#ffffff',
+    'bg_item_hover': '#d1e9ff',
+    'bg_item_selected': '#bfdbfe',
+    'content_primary': '#1e3a8a',
+    'content_secondary': '#3b82f6',
+    'text_selected': '#1e3a8a',
+    'text_on_accent': '#ffffff',
+    'brand_primary': '#1d4ed8',
+    'brand_subtle': 'rgba(29, 78, 216, 40)',
+    'layout_divider': '#bfdbfe',
+    'card_bg': '#ffffff',
+    'card_border': '#bfdbfe',
+    'status_danger': '#dc3545',
+    'status_success': '#16a34a',
+    'status_favorite': '#ca8a04',
+    'bg_reader': '#ffffff',
+    'text_reader': '#1e3a8a',
+  },
+};
+
+Color _parseHexColor(String hex) {
+  if (hex.startsWith('rgba')) {
+    final cleaned = hex.replaceAll('rgba(', '').replaceAll(')', '').replaceAll(' ', '');
+    final parts = cleaned.split(',');
+    if (parts.length == 4) {
+      final r = int.parse(parts[0]);
+      final g = int.parse(parts[1]);
+      final b = int.parse(parts[2]);
+      final opacity = double.parse(parts[3]);
+      final alpha = opacity <= 1.0 ? (opacity * 255).round() : opacity.round();
+      return Color.fromARGB(alpha, r, g, b);
+    }
+  }
+  final buffer = StringBuffer();
+  if (hex.length == 6 || hex.length == 7) buffer.write('ff');
+  buffer.write(hex.replaceFirst('#', ''));
+  return Color(int.parse(buffer.toString(), radix: 16));
+}
+
+class AppTheme {
+  final String name;
+  final Map<String, Color> colors;
+
+  AppTheme({required this.name, required this.colors});
+
+  factory AppTheme.fromName(String name) {
+    final hexMap = kThemeColorHexes[name] ?? kThemeColorHexes['dark']!;
+    final colorsMap = hexMap.map((key, hex) => MapEntry(key, _parseHexColor(hex)));
+    return AppTheme(name: name, colors: colorsMap);
+  }
+
+  ThemeData toThemeData() {
+    final bgMain = colors['bg_main']!;
+    final bgHeader = colors['bg_header']!;
+    final contentPrimary = colors['content_primary']!;
+    final brandPrimary = colors['brand_primary']!;
+    final divider = colors['layout_divider']!;
+    
+    final isDark = name == 'dark' || name == 'oled' || name == 'blue';
+
+    return ThemeData(
+      brightness: isDark ? Brightness.dark : Brightness.light,
+      scaffoldBackgroundColor: bgMain,
+      dividerColor: divider,
+      colorScheme: ColorScheme(
+        brightness: isDark ? Brightness.dark : Brightness.light,
+        primary: brandPrimary,
+        onPrimary: colors['text_on_accent']!,
+        secondary: brandPrimary,
+        onSecondary: colors['text_on_accent']!,
+        error: colors['status_danger']!,
+        onError: Colors.white,
+        background: bgMain,
+        onBackground: contentPrimary,
+        surface: bgHeader,
+        onSurface: contentPrimary,
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: bgHeader,
+        foregroundColor: contentPrimary,
+        elevation: 0,
+      ),
+      cardTheme: CardThemeData(
+        color: colors['card_bg']!,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(5.0),
+          side: BorderSide(color: colors['card_border']!, width: 1.0),
+        ),
+      ),
+      textTheme: TextTheme(
+        bodyLarge: TextStyle(color: contentPrimary),
+        bodyMedium: TextStyle(color: colors['content_secondary']!),
+      ),
+    );
+  }
+}
+
+final themeProvider = Provider<AppTheme>((ref) {
+  final settings = ref.watch(settingsProvider);
+  return AppTheme.fromName(settings.theme);
+});
+
+// Icon Mapping helper from SVG name to Material icon data
+IconData getIconData(String name) {
+  switch (name) {
+    case 'action_delete': return Icons.delete;
+    case 'action_read': return Icons.check_circle_outline;
+    case 'action_unread': return Icons.radio_button_unchecked;
+    case 'back': return Icons.arrow_back;
+    case 'book': return Icons.book;
+    case 'card_large': return Icons.grid_view;
+    case 'card_medium': return Icons.grid_on;
+    case 'card_small': return Icons.grid_goldenratio;
+    case 'check': return Icons.check;
+    case 'chevron_down': return Icons.keyboard_arrow_down;
+    case 'chevron_left': return Icons.keyboard_arrow_left;
+    case 'chevron_right': return Icons.keyboard_arrow_right;
+    case 'chevrons_left': return Icons.keyboard_double_arrow_left;
+    case 'chevrons_right': return Icons.keyboard_double_arrow_right;
+    case 'close': return Icons.close;
+    case 'download': return Icons.file_download;
+    case 'eye': return Icons.visibility;
+    case 'feeds': return Icons.rss_feed;
+    case 'filter': return Icons.filter_list;
+    case 'folder': return Icons.folder;
+    case 'fullscreen': return Icons.fullscreen;
+    case 'globe': return Icons.public;
+    case 'home': return Icons.home;
+    case 'help': return Icons.help_outline;
+    case 'library': return Icons.local_library;
+    case 'menu': return Icons.menu;
+    case 'plus': return Icons.add;
+    case 'refresh': return Icons.refresh;
+    case 'search': return Icons.search;
+    case 'settings': return Icons.settings;
+    case 'star': return Icons.star;
+    default: return Icons.help;
+  }
+}

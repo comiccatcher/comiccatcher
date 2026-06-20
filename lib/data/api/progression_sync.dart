@@ -1,0 +1,134 @@
+import 'dart:async';
+import 'dart:convert';
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
+class ProgressionSync {
+  static const int kSyncDebounceMs = 1000;
+
+  final Dio _dio;
+  final String _deviceId;
+  Timer? _debounceTimer;
+
+  ProgressionSync(this._dio, this._deviceId);
+
+  /// Fetches progression data from the given endpoint.
+  Future<Map<String, dynamic>?> getProgression(String endpoint, Map<String, String> headers) async {
+    try {
+      final response = await _dio.get<dynamic>(
+        endpoint,
+        options: Options(headers: headers),
+      );
+      if (response.statusCode == 200) {
+        if (response.data is Map<String, dynamic>) {
+          return response.data as Map<String, dynamic>;
+        } else if (response.data is String) {
+          // Fallback if returned as raw string
+          return json.decode(response.data as String) as Map<String, dynamic>;
+        }
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error fetching progression from $endpoint: $e');
+      return null;
+    }
+  }
+
+  /// Debounces and updates progression on the remote server.
+  void updateProgression({
+    required String endpoint,
+    required Map<String, String> headers,
+    required double fraction,
+    String? title,
+    String? href,
+    int? position,
+    String? contentType,
+  }) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: kSyncDebounceMs), () async {
+      try {
+        final nowIso = DateTime.now().toUtc().toIso8601String().replaceAll('Z', '+00:00');
+        final shortId = _deviceId.length >= 8 ? _deviceId.substring(0, 8) : _deviceId;
+        final deviceName = 'ComicCatcher Flutter ($shortId)';
+
+        final Map<String, dynamic> data = {
+          'modified': nowIso,
+          'device': {
+            'id': 'urn:uuid:$_deviceId',
+            'name': deviceName,
+          },
+          'locator': {
+            'locations': {
+              'progression': fraction,
+              'totalProgression': fraction,
+              'total_progression': fraction,
+            }
+          }
+        };
+
+        final locations = data['locator']['locations'] as Map<String, dynamic>;
+        if (position != null) {
+          locations['position'] = position;
+        }
+
+        final locator = data['locator'] as Map<String, dynamic>;
+        if (title != null) {
+          locator['title'] = title;
+        }
+        if (href != null) {
+          locator['href'] = href;
+        }
+        if (contentType != null) {
+          locator['type'] = contentType;
+        }
+
+        final response = await _dio.put<dynamic>(
+          endpoint,
+          data: data,
+          options: Options(headers: headers),
+        );
+
+        if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204) {
+          debugPrint(
+            'Failed to sync progression to $endpoint. '
+            'Status: ${response.statusCode}, Attempted: fraction=$fraction, pos=$position, '
+            'Response: ${response.data}'
+          );
+        }
+      } catch (e) {
+        debugPrint('Failed to sync progression: $e');
+      }
+    });
+  }
+
+  /// Extracts (progression_fraction, position) from a Readium Locator or flat object.
+  static MapEntry<double?, int?> extractLocations(Map<String, dynamic> data) {
+    final locator = data['locator'] as Map<String, dynamic>? ?? {};
+    final locations = locator['locations'] as Map<String, dynamic>? ?? {};
+
+    // 1. Try position (most precise for comics)
+    var posVal = locations['position'] ?? data['position'];
+    int? position;
+    if (posVal != null) {
+      position = int.tryParse(posVal.toString());
+    }
+
+    // 2. Try global progression variants
+    var pctVal = locations['totalProgression'] ??
+        locations['total_progression'] ??
+        locations['progression'] ??
+        data['totalProgression'] ??
+        data['total_progression'] ??
+        data['progression'];
+    double? fraction;
+    if (pctVal != null) {
+      fraction = double.tryParse(pctVal.toString());
+    }
+
+    return MapEntry(fraction, position);
+  }
+
+  void dispose() {
+    _debounceTimer?.cancel();
+  }
+}

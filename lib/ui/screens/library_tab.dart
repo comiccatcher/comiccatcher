@@ -1,0 +1,1020 @@
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:path/path.dart' as p;
+import 'package:drift/drift.dart' show Value;
+import '../../data/providers.dart';
+import '../../data/local/database.dart';
+import '../style/ui_constants.dart';
+import '../style/theme_manager.dart';
+import '../components/comic_card.dart';
+import '../components/grouped_section.dart';
+import 'comic_detail_view.dart';
+import '../../data/local/comicbox.dart';
+
+class LibraryTab extends ConsumerStatefulWidget {
+  const LibraryTab({super.key});
+
+  @override
+  ConsumerState<LibraryTab> createState() => _LibraryTabState();
+}
+
+class _LibraryTabState extends ConsumerState<LibraryTab> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
+  @override
+  Widget build(BuildContext context) {
+    return Navigator(
+      key: _navigatorKey,
+      onGenerateRoute: (settings) {
+        return MaterialPageRoute(
+          builder: (context) => const LibraryScreen(),
+        );
+      },
+    );
+  }
+}
+
+class LibraryScreen extends ConsumerStatefulWidget {
+  const LibraryScreen({super.key});
+
+  @override
+  ConsumerState<LibraryScreen> createState() => _LibraryScreenState();
+}
+
+class _LibraryScreenState extends ConsumerState<LibraryScreen> {
+  bool _isSelectionMode = false;
+  final Set<String> _selectedFilePaths = {};
+  String _sortBy = 'title'; // 'title', 'added_date', 'pub_date'
+  bool _sortAscending = true;
+
+  String _getCoverPath(String docsDir, String filePath) {
+    var hashStr = 0;
+    for (var i = 0; i < filePath.length; i++) {
+      hashStr = 31 * hashStr + filePath.codeUnitAt(i);
+    }
+    final hashName = hashStr.abs().toString();
+    return p.join(docsDir, 'comiccatcher', 'covers', '$hashName.jpg');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final comicsAsync = ref.watch(comicsStreamProvider);
+    final scanState = ref.watch(scanStateProvider);
+    final docsDirAsync = ref.watch(appDocumentsDirProvider);
+    final theme = ref.watch(themeProvider);
+    final colors = theme.colors;
+    final settings = ref.watch(settingsProvider);
+
+    double s(double val) => UIConstants.s(val);
+
+    return Scaffold(
+      backgroundColor: colors['bg_main'],
+      appBar: AppBar(
+        leading: _isSelectionMode
+            ? IconButton(
+                icon: const Icon(Icons.close),
+                onPressed: () {
+                  setState(() {
+                    _selectedFilePaths.clear();
+                    _isSelectionMode = false;
+                  });
+                },
+              )
+            : null,
+        title: Text(
+          _isSelectionMode ? '${_selectedFilePaths.length} Selected' : 'Library',
+          style: TextStyle(
+            fontSize: s(20.0),
+            fontWeight: FontWeight.bold,
+            color: colors['content_primary'],
+          ),
+        ),
+        actions: [
+          if (_isSelectionMode) ...[
+            IconButton(
+              icon: const Icon(Icons.select_all),
+              tooltip: 'Select All',
+              onPressed: () {
+                final allComics = comicsAsync.value ?? [];
+                setState(() {
+                  _selectedFilePaths.addAll(allComics.map((c) => c.filePath));
+                });
+              },
+            ),
+            PopupMenuButton<String>(
+              icon: Icon(Icons.more_vert, size: s(24.0)),
+              tooltip: 'Bulk Actions',
+              onSelected: (value) {
+                if (value == 'mark_read') {
+                  _bulkMarkRead(true);
+                } else if (value == 'mark_unread') {
+                  _bulkMarkRead(false);
+                } else if (value == 'delete') {
+                  _bulkDelete();
+                }
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem<String>(
+                  value: 'mark_read',
+                  child: Text('Mark Read', style: TextStyle(fontSize: s(14.0))),
+                ),
+                PopupMenuItem<String>(
+                  value: 'mark_unread',
+                  child: Text('Mark Unread', style: TextStyle(fontSize: s(14.0))),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem<String>(
+                  value: 'delete',
+                  child: Text('Delete Selected', style: TextStyle(color: colors['status_danger'], fontSize: s(14.0))),
+                ),
+              ],
+            ),
+          ] else ...[
+            IconButton(
+              icon: Icon(Icons.check_box_outline_blank, size: s(24.0)),
+              tooltip: 'Select Mode',
+              onPressed: () {
+                setState(() {
+                  _isSelectionMode = true;
+                });
+              },
+            ),
+            PopupMenuButton<String>(
+              icon: Icon(Icons.sort, size: s(24.0)),
+              tooltip: 'Sort By',
+              onSelected: (value) {
+                setState(() {
+                  _sortBy = value;
+                });
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem<String>(
+                  value: 'title',
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: s(24.0),
+                        child: _sortBy == 'title' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+                      ),
+                      const Text('Title'),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'added_date',
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: s(24.0),
+                        child: _sortBy == 'added_date' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+                      ),
+                      const Text('Date Added'),
+                    ],
+                  ),
+                ),
+                PopupMenuItem<String>(
+                  value: 'pub_date',
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: s(24.0),
+                        child: _sortBy == 'pub_date' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+                      ),
+                      const Text('Publication Date'),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            IconButton(
+              icon: Icon(
+                _sortAscending ? Icons.arrow_upward : Icons.arrow_downward,
+                size: s(24.0),
+              ),
+              tooltip: _sortAscending ? 'Sort Ascending' : 'Sort Descending',
+              onPressed: () {
+                setState(() {
+                  _sortAscending = !_sortAscending;
+                });
+              },
+            ),
+            PopupMenuButton<String>(
+              icon: Icon(Icons.tune, size: s(24.0)),
+              tooltip: 'View Preferences',
+              onSelected: (value) {
+                if (value == 'toggle_labels') {
+                  ref.read(settingsProvider.notifier).setShowLabels(!settings.showLabels);
+                } else if (value == 'toggle_misc_group') {
+                  ref.read(settingsProvider.notifier).setShowMiscGroup(!settings.showMiscGroup);
+                } else if (value == 'view_file') {
+                  ref.read(settingsProvider.notifier).setViewMode(kViewModeFile);
+                } else if (value == 'view_grid') {
+                  ref.read(settingsProvider.notifier).setViewMode(kViewModeGrid);
+                } else if (value == 'view_group') {
+                  ref.read(settingsProvider.notifier).setViewMode(kViewModeGroup);
+                } else if (value == 'size_small') {
+                  ref.read(settingsProvider.notifier).setCardSize(kCardSizeSmall);
+                } else if (value == 'size_medium') {
+                  ref.read(settingsProvider.notifier).setCardSize(kCardSizeMedium);
+                } else if (value == 'size_large') {
+                  ref.read(settingsProvider.notifier).setCardSize(kCardSizeLarge);
+                } else if (value == 'group_none') {
+                  ref.read(settingsProvider.notifier).setGroupBy(kGroupByNone);
+                } else if (value == 'group_series') {
+                  ref.read(settingsProvider.notifier).setGroupBy(kGroupBySeries);
+                } else if (value == 'group_folder') {
+                  ref.read(settingsProvider.notifier).setGroupBy(kGroupByFolder);
+                } else if (value == 'group_publisher') {
+                  ref.read(settingsProvider.notifier).setGroupBy(kGroupByPublisher);
+                } else if (value == 'focus_series') {
+                  ref.read(settingsProvider.notifier).setLabelFocus('series');
+                } else if (value == 'focus_title') {
+                  ref.read(settingsProvider.notifier).setLabelFocus('title');
+                }
+              },
+              itemBuilder: (context) => [
+                CheckedPopupMenuItem<String>(
+                  value: 'toggle_labels',
+                  checked: settings.showLabels,
+                  child: Text('Show Labels', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'toggle_misc_group',
+                  checked: settings.showMiscGroup,
+                  enabled: settings.viewMode == kViewModeGroup,
+                  child: Text('Misc Grouping', style: TextStyle(fontSize: s(14.0))),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem<String>(
+                  enabled: false,
+                  child: Text(
+                    'View Mode',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: colors['content_secondary'],
+                      fontSize: s(12.0),
+                    ),
+                  ),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'view_file',
+                  checked: settings.viewMode == kViewModeFile,
+                  child: Text('File Mode', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'view_grid',
+                  checked: settings.viewMode == kViewModeGrid,
+                  child: Text('Grid Mode', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'view_group',
+                  checked: settings.viewMode == kViewModeGroup,
+                  child: Text('Group Mode', style: TextStyle(fontSize: s(14.0))),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem<String>(
+                  enabled: false,
+                  child: Text(
+                    'Card Size',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: colors['content_secondary'],
+                      fontSize: s(12.0),
+                    ),
+                  ),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'size_small',
+                  checked: settings.cardSize == kCardSizeSmall,
+                  child: Text('Small', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'size_medium',
+                  checked: settings.cardSize == kCardSizeMedium,
+                  child: Text('Medium', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'size_large',
+                  checked: settings.cardSize == kCardSizeLarge,
+                  child: Text('Large', style: TextStyle(fontSize: s(14.0))),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem<String>(
+                  enabled: false,
+                  child: Text(
+                    'Group By',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: colors['content_secondary'],
+                      fontSize: s(12.0),
+                    ),
+                  ),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'group_none',
+                  checked: settings.groupBy == kGroupByNone,
+                  enabled: settings.viewMode == kViewModeGroup,
+                  child: Text('No Grouping', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'group_series',
+                  checked: settings.groupBy == kGroupBySeries,
+                  enabled: settings.viewMode == kViewModeGroup,
+                  child: Text('Series', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'group_folder',
+                  checked: settings.groupBy == kGroupByFolder,
+                  enabled: settings.viewMode == kViewModeGroup,
+                  child: Text('Folder', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'group_publisher',
+                  checked: settings.groupBy == kGroupByPublisher,
+                  enabled: settings.viewMode == kViewModeGroup,
+                  child: Text('Publisher', style: TextStyle(fontSize: s(14.0))),
+                ),
+                const PopupMenuDivider(),
+                PopupMenuItem<String>(
+                  enabled: false,
+                  child: Text(
+                    'Label Focus',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: colors['content_secondary'],
+                      fontSize: s(12.0),
+                    ),
+                  ),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'focus_series',
+                  checked: settings.labelFocus == 'series',
+                  child: Text('Series', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'focus_title',
+                  checked: settings.labelFocus == 'title',
+                  child: Text('Title', style: TextStyle(fontSize: s(14.0))),
+                ),
+              ],
+            ),
+            IconButton(
+              icon: Icon(getIconData('refresh'), size: s(24.0), color: colors['brand_primary']),
+              onPressed: scanState.isScanning
+                  ? null
+                  : () {
+                      ref.read(scanStateProvider.notifier).scan();
+                    },
+              tooltip: 'Scan Library',
+            ),
+          ],
+        ],
+      ),
+      body: Stack(
+        children: [
+          comicsAsync.when(
+            data: (rawComicsList) {
+              if (rawComicsList.isEmpty) {
+                return Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        getIconData('library'),
+                        size: s(64.0),
+                        color: colors['content_secondary'],
+                      ),
+                      SizedBox(height: s(16.0)),
+                      Text(
+                        'Your library is empty',
+                        style: TextStyle(
+                          fontSize: s(18.0),
+                          color: colors['content_primary'],
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      SizedBox(height: s(8.0)),
+                      Text(
+                        'Tap the scan icon above to search your library directory.',
+                        style: TextStyle(
+                          fontSize: s(14.0),
+                          color: colors['content_secondary'],
+                        ),
+                      ),
+                      SizedBox(height: s(8.0)),
+                      Text(
+                        'Directory: ${settings.libraryDir}',
+                        style: TextStyle(
+                          fontSize: s(12.0),
+                          fontStyle: FontStyle.italic,
+                          color: colors['content_secondary'],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }
+
+              final comicsList = _sortComics(rawComicsList);
+
+              if (settings.viewMode == kViewModeFile) {
+                return ListView.builder(
+                  padding: EdgeInsets.all(s(8.0)),
+                  itemCount: comicsList.length,
+                  itemBuilder: (context, index) {
+                    final comic = comicsList[index];
+                    final isSelected = _selectedFilePaths.contains(comic.filePath);
+                    return ListTile(
+                      leading: _isSelectionMode
+                          ? Checkbox(
+                              value: isSelected,
+                              onChanged: (val) {
+                                setState(() {
+                                  if (val == true) {
+                                    _selectedFilePaths.add(comic.filePath);
+                                  } else {
+                                    _selectedFilePaths.remove(comic.filePath);
+                                    if (_selectedFilePaths.isEmpty) _isSelectionMode = false;
+                                  }
+                                });
+                              },
+                            )
+                          : Icon(Icons.insert_drive_file, color: colors['content_secondary']),
+                      title: Text(
+                        comic.title ?? comic.filePath.split(Platform.pathSeparator).last,
+                        style: TextStyle(color: colors['content_primary']),
+                      ),
+                      subtitle: Text(
+                        comic.series ?? 'Unknown Series',
+                        style: TextStyle(color: colors['content_secondary']),
+                      ),
+                      onTap: () {
+                        if (_isSelectionMode) {
+                          setState(() {
+                            if (isSelected) {
+                              _selectedFilePaths.remove(comic.filePath);
+                              if (_selectedFilePaths.isEmpty) _isSelectionMode = false;
+                            } else {
+                              _selectedFilePaths.add(comic.filePath);
+                            }
+                          });
+                        } else {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ComicDetailView(localComic: comic),
+                            ),
+                          );
+                        }
+                      },
+                      onLongPress: () {
+                        if (!_isSelectionMode) {
+                          setState(() {
+                            _isSelectionMode = true;
+                            _selectedFilePaths.add(comic.filePath);
+                          });
+                        }
+                      },
+                    );
+                  },
+                );
+              } else if (settings.viewMode == kViewModeGrid || (settings.viewMode == kViewModeGroup && settings.groupBy == kGroupByNone)) {
+                return LayoutBuilder(
+                  builder: (context, constraints) {
+                    final cardWidth = settings.cardSize == kCardSizeSmall
+                        ? UIConstants.cardWidthSmall
+                        : settings.cardSize == kCardSizeLarge
+                            ? UIConstants.cardWidthLarge
+                            : UIConstants.cardWidthMedium;
+
+                    final gridSpacing = UIConstants.cardSpacing;
+                    final crossAxisCount = (constraints.maxWidth / (cardWidth + gridSpacing)).floor().clamp(1, 10);
+
+                    final rowCount = (comicsList.length / crossAxisCount).ceil();
+
+                    return ListView.builder(
+                      padding: EdgeInsets.all(s(16.0)),
+                      itemCount: rowCount,
+                      itemBuilder: (context, rowIndex) {
+                        final startIndex = rowIndex * crossAxisCount;
+                        final rowItems = <Widget>[];
+                        for (var i = 0; i < crossAxisCount; i++) {
+                          final itemIndex = startIndex + i;
+                          if (itemIndex < comicsList.length) {
+                            final comic = comicsList[itemIndex];
+                            rowItems.add(SizedBox(
+                              width: cardWidth,
+                              child: _buildComicCardWithSelection(
+                                context,
+                                comic,
+                                cardWidth,
+                                docsDirAsync.value,
+                                s,
+                                colors,
+                                settings.showLabels,
+                                settings.labelFocus,
+                              ),
+                            ));
+                          } else {
+                            rowItems.add(SizedBox(width: cardWidth));
+                          }
+                          if (i < crossAxisCount - 1) {
+                            rowItems.add(SizedBox(width: gridSpacing));
+                          }
+                        }
+                        return Padding(
+                          padding: EdgeInsets.only(bottom: gridSpacing),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: rowItems,
+                          ),
+                        );
+                      },
+                    );
+                  },
+                );
+              } else {
+                final groupedMap = _groupComics(comicsList, settings.groupBy, settings.libraryDir, settings.showMiscGroup);
+                final sortedEntries = groupedMap.entries.toList()
+                  ..sort((a, b) {
+                    if (a.key == 'Miscellaneous') return 1;
+                    if (b.key == 'Miscellaneous') return -1;
+                    return (_sortAscending ? 1 : -1) * a.key.toLowerCase().compareTo(b.key.toLowerCase());
+                  });
+
+                final cardWidth = settings.cardSize == kCardSizeSmall
+                    ? UIConstants.cardWidthSmall
+                    : settings.cardSize == kCardSizeLarge
+                        ? UIConstants.cardWidthLarge
+                        : UIConstants.cardWidthMedium;
+
+                return ListView.builder(
+                  padding: EdgeInsets.all(s(16.0)),
+                  itemCount: sortedEntries.length,
+                  itemBuilder: (context, groupIndex) {
+                    final entry = sortedEntries[groupIndex];
+                    final groupName = entry.key;
+                    final groupComics = entry.value;
+
+                    return GroupedSection(
+                      title: groupName,
+                      itemCount: groupComics.length,
+                      initialGridView: groupName == 'Miscellaneous',
+                      itemBuilder: (context, index) {
+                        final comic = groupComics[index];
+                        return _buildComicCardWithSelection(
+                          context,
+                          comic,
+                          cardWidth,
+                          docsDirAsync.value,
+                          s,
+                          colors,
+                          settings.showLabels,
+                          settings.labelFocus,
+                        );
+                      },
+                    );
+                  },
+                );
+              }
+            },
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (err, stack) => Center(
+              child: Text(
+                'Error loading library: $err',
+                style: TextStyle(color: colors['status_danger']),
+              ),
+            ),
+          ),
+          if (scanState.isScanning)
+            _buildScanOverlay(context, scanState, s, colors),
+        ],
+      ),
+      bottomNavigationBar: _isSelectionMode
+          ? Container(
+              color: colors['bg_header'],
+              padding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(12.0)),
+              child: Row(
+                children: [
+                  Text(
+                    '${_selectedFilePaths.length} selected',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: colors['content_primary'],
+                      fontSize: s(14.0),
+                    ),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () => _bulkMarkRead(true),
+                    icon: Icon(getIconData('action_read'), size: s(18.0), color: colors['brand_primary']),
+                    label: Text('Mark Read', style: TextStyle(color: colors['brand_primary'], fontSize: s(13.0))),
+                  ),
+                  SizedBox(width: s(8.0)),
+                  TextButton.icon(
+                    onPressed: () => _bulkMarkRead(false),
+                    icon: Icon(getIconData('action_unread'), size: s(18.0), color: colors['content_secondary']),
+                    label: Text('Mark Unread', style: TextStyle(color: colors['content_secondary'], fontSize: s(13.0))),
+                  ),
+                  SizedBox(width: s(8.0)),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors['status_danger'],
+                      foregroundColor: Colors.white,
+                    ),
+                    onPressed: _bulkDelete,
+                    icon: Icon(getIconData('action_delete'), size: s(18.0)),
+                    label: Text('Delete', style: TextStyle(fontSize: s(13.0))),
+                  ),
+                ],
+              ),
+            )
+          : null,
+    );
+  }
+
+  Widget _buildScanOverlay(
+    BuildContext context,
+    ScanState state,
+    double Function(double) s,
+    Map<String, Color> colors,
+  ) {
+    return Positioned.fill(
+      child: Container(
+        color: Colors.black54,
+        child: Center(
+          child: Card(
+            color: colors['bg_header'],
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(s(12.0)),
+              side: BorderSide(color: colors['card_border']!, width: s(1.0)),
+            ),
+            child: Padding(
+              padding: EdgeInsets.all(s(24.0)),
+              child: SizedBox(
+                width: s(280.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Scanning Library...',
+                      style: TextStyle(
+                        fontSize: s(16.0),
+                        fontWeight: FontWeight.bold,
+                        color: colors['content_primary'],
+                      ),
+                    ),
+                    SizedBox(height: s(16.0)),
+                    if (state.total > 0) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(s(2.0)),
+                        child: LinearProgressIndicator(
+                          value: state.current / state.total,
+                          backgroundColor: colors['bg_item_hover'],
+                          color: colors['brand_primary'],
+                          minHeight: s(6.0),
+                        ),
+                      ),
+                      SizedBox(height: s(8.0)),
+                      Text(
+                        '${state.current} / ${state.total}',
+                        style: TextStyle(
+                          fontSize: s(12.0),
+                          fontWeight: FontWeight.bold,
+                          color: colors['content_primary'],
+                        ),
+                      ),
+                    ] else ...[
+                      CircularProgressIndicator(
+                        valueColor: AlwaysStoppedAnimation<Color>(colors['brand_primary']!),
+                      ),
+                    ],
+                    SizedBox(height: s(12.0)),
+                    Text(
+                      state.message,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: s(13.0),
+                        color: colors['content_secondary'],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildComicCard(
+    BuildContext context,
+    Comic comic,
+    double cardWidth,
+    String? docsDir,
+    double Function(double) s,
+    Map<String, Color> colors,
+    bool showLabels,
+    String labelFocus,
+  ) {
+    File? coverFile;
+    if (docsDir != null) {
+      final coverPath = _getCoverPath(docsDir, comic.filePath);
+      final file = File(coverPath);
+      if (file.existsSync()) {
+        coverFile = file;
+      }
+    }
+
+    final meta = {
+      'title': comic.title,
+      'series': comic.series,
+      'issue': comic.issue,
+      'volume': comic.volume,
+      'year': comic.year,
+    };
+    final labels = Comicbox.generateComicLabels(meta, labelFocus);
+    final labelTitle = labels['primary'] != null && labels['primary']!.isNotEmpty
+        ? labels['primary']!
+        : p.basenameWithoutExtension(comic.filePath);
+    final subtitle = labels['secondary'] ?? '';
+
+    final progressVal = comic.pageCount != null && comic.pageCount! > 0
+        ? comic.currentPage / comic.pageCount!
+        : 0.0;
+
+    final isSelected = _selectedFilePaths.contains(comic.filePath);
+
+    return ComicCard(
+      title: labelTitle,
+      subtitle: subtitle,
+      localCoverFile: coverFile,
+      progress: progressVal,
+      isDimmed: _isSelectionMode && !isSelected,
+      onTap: () {
+        if (_isSelectionMode) {
+          setState(() {
+            if (isSelected) {
+              _selectedFilePaths.remove(comic.filePath);
+              if (_selectedFilePaths.isEmpty) {
+                _isSelectionMode = false;
+              }
+            } else {
+              _selectedFilePaths.add(comic.filePath);
+            }
+          });
+        } else {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => ComicDetailView(localComic: comic),
+            ),
+          );
+        }
+      },
+      onLongPress: () {
+        setState(() {
+          _isSelectionMode = true;
+          if (isSelected) {
+            _selectedFilePaths.remove(comic.filePath);
+            if (_selectedFilePaths.isEmpty) {
+              _isSelectionMode = false;
+            }
+          } else {
+            _selectedFilePaths.add(comic.filePath);
+          }
+        });
+      },
+    );
+  }
+
+  Widget _buildComicCardWithSelection(
+    BuildContext context,
+    Comic comic,
+    double cardWidth,
+    String? docsDir,
+    double Function(double) s,
+    Map<String, Color> colors,
+    bool showLabels,
+    String labelFocus,
+  ) {
+    Widget card = _buildComicCard(context, comic, cardWidth, docsDir, s, colors, showLabels, labelFocus);
+    if (_isSelectionMode) {
+      final isSelected = _selectedFilePaths.contains(comic.filePath);
+      card = Stack(
+        children: [
+          card,
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: isSelected ? colors['brand_primary']!.withOpacity(0.15) : Colors.transparent,
+                  border: isSelected ? Border.all(color: colors['brand_primary']!, width: s(3.0)) : null,
+                  borderRadius: BorderRadius.circular(s(6.0)),
+                ),
+              ),
+            ),
+          ),
+          if (isSelected)
+            Positioned(
+              top: s(8.0),
+              right: s(8.0),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: colors['brand_primary'],
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black26,
+                      blurRadius: s(4.0),
+                      offset: Offset(0, s(2.0)),
+                    ),
+                  ],
+                ),
+                padding: EdgeInsets.all(s(4.0)),
+                child: Icon(
+                  Icons.check,
+                  color: Colors.white,
+                  size: s(16.0),
+                ),
+              ),
+            ),
+        ],
+      );
+    }
+    return card;
+  }
+
+  List<Comic> _sortComics(List<Comic> list) {
+    final sorted = List<Comic>.from(list);
+    sorted.sort((a, b) {
+      int cmp = 0;
+      if (_sortBy == 'added_date') {
+        cmp = a.fileMtime.compareTo(b.fileMtime);
+      } else if (_sortBy == 'pub_date') {
+        final yearA = int.tryParse(a.year ?? '') ?? 0;
+        final yearB = int.tryParse(b.year ?? '') ?? 0;
+        if (yearA != yearB) {
+          cmp = yearA.compareTo(yearB);
+        } else {
+          final monthA = int.tryParse(a.month ?? '') ?? 0;
+          final monthB = int.tryParse(b.month ?? '') ?? 0;
+          cmp = monthA.compareTo(monthB);
+        }
+      }
+      if (cmp == 0) {
+        final titleA = a.title ?? p.basenameWithoutExtension(a.filePath);
+        final titleB = b.title ?? p.basenameWithoutExtension(b.filePath);
+        cmp = titleA.toLowerCase().compareTo(titleB.toLowerCase());
+      }
+      return _sortAscending ? cmp : -cmp;
+    });
+    return sorted;
+  }
+
+  Future<void> _bulkMarkRead(bool read) async {
+    final db = ref.read(databaseProvider);
+    final selectedComics = ref.read(comicsStreamProvider).value?.where((c) => _selectedFilePaths.contains(c.filePath)) ?? [];
+    for (final comic in selectedComics) {
+      final targetPage = read ? (comic.pageCount ?? 0) : 0;
+      final companion = ComicsCompanion(
+        filePath: Value(comic.filePath),
+        currentPage: Value(targetPage),
+        lastRead: Value(read ? DateTime.now().millisecondsSinceEpoch.toDouble() / 1000 : null),
+      );
+      await db.upsertComic(companion);
+    }
+    setState(() {
+      _selectedFilePaths.clear();
+      _isSelectionMode = false;
+    });
+  }
+
+  Future<void> _bulkDelete() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Comics'),
+        content: Text('Are you sure you want to delete ${_selectedFilePaths.length} selected comic(s) from disk and library?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    final db = ref.read(databaseProvider);
+    for (final filePath in _selectedFilePaths) {
+      final file = File(filePath);
+      if (file.existsSync()) {
+        try {
+          file.deleteSync();
+        } catch (_) {}
+      }
+      await db.deleteComic(filePath);
+    }
+
+    setState(() {
+      _selectedFilePaths.clear();
+      _isSelectionMode = false;
+    });
+  }
+
+  Map<String, List<Comic>> _groupComics(List<Comic> comicsList, String groupBy, String libraryDir, bool showMiscGroup) {
+    final Map<String, List<Comic>> groups = {};
+    for (final comic in comicsList) {
+      String groupKey;
+      if (groupBy == kGroupBySeries) {
+        groupKey = (comic.series == null || comic.series!.trim().isEmpty)
+            ? kFallbackSeries
+            : comic.series!.trim();
+      } else if (groupBy == kGroupByPublisher) {
+        groupKey = (comic.publisher == null || comic.publisher!.trim().isEmpty)
+            ? kFallbackPublisher
+            : comic.publisher!.trim();
+      } else if (groupBy == kGroupByFolder) {
+        groupKey = _getFolderGroup(comic.filePath, libraryDir);
+      } else {
+        groupKey = '';
+      }
+      groups.putIfAbsent(groupKey, () => []).add(comic);
+    }
+
+    if (showMiscGroup && groupBy != kGroupByFolder && groupBy != '') {
+      final miscGroup = <Comic>[];
+      final keysToRemove = <String>[];
+      
+      for (final entry in groups.entries) {
+        if (entry.key == kFallbackSeries || entry.key == kFallbackPublisher || entry.key.isEmpty || entry.value.length == 1) {
+          miscGroup.addAll(entry.value);
+          keysToRemove.add(entry.key);
+        }
+      }
+      
+      if (miscGroup.isNotEmpty) {
+        for (final key in keysToRemove) {
+          groups.remove(key);
+        }
+        groups['Miscellaneous'] = miscGroup;
+      }
+    }
+
+    for (final entry in groups.entries) {
+      if (groupBy == kGroupBySeries && entry.key != 'Miscellaneous') {
+        entry.value.sort(_compareComicsInSeries);
+      } else {
+        entry.value.sort(_compareComicsGeneric);
+      }
+    }
+    return groups;
+  }
+
+  String _getFolderGroup(String filePath, String libraryDir) {
+    try {
+      final relative = p.relative(filePath, from: libraryDir);
+      final dir = p.dirname(relative);
+      if (dir == '.' || dir.isEmpty) {
+        return kFolderRootName;
+      }
+      return dir;
+    } catch (_) {
+      return kFolderRootName;
+    }
+  }
+
+  int _compareComicsInSeries(Comic a, Comic b) {
+    final volA = double.tryParse(a.volume ?? '') ?? 0.0;
+    final volB = double.tryParse(b.volume ?? '') ?? 0.0;
+    if (volA != volB) {
+      return volA.compareTo(volB);
+    }
+    final issueA = double.tryParse(a.issue ?? '') ?? 0.0;
+    final issueB = double.tryParse(b.issue ?? '') ?? 0.0;
+    if (issueA != issueB) {
+      return issueA.compareTo(issueB);
+    }
+    final titleA = a.title ?? '';
+    final titleB = b.title ?? '';
+    return titleA.toLowerCase().compareTo(titleB.toLowerCase());
+  }
+
+  int _compareComicsGeneric(Comic a, Comic b) {
+    final titleA = a.title ?? p.basenameWithoutExtension(a.filePath);
+    final titleB = b.title ?? p.basenameWithoutExtension(b.filePath);
+    return titleA.toLowerCase().compareTo(titleB.toLowerCase());
+  }
+}
+

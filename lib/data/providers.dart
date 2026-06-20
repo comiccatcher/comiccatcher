@@ -1,0 +1,375 @@
+import 'dart:io';
+import 'dart:math';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+import 'local/database.dart';
+import 'local/library_scanner.dart';
+import 'api/download_manager.dart';
+import 'api/opds_client.dart';
+
+// Named constants for settings keys and defaults
+const String kSettingLibraryDir = 'library_dir';
+const String kSettingTheme = 'theme';
+const String kSettingCardSize = 'card_size';
+const String kSettingShowLabels = 'show_labels';
+const String kSettingGroupBy = 'group_by';
+const String kSettingLabelFocus = 'library_label_focus';
+const String kSettingViewMode = 'view_mode';
+const String kSettingShowMiscGroup = 'show_misc_group';
+const String kSettingOpdsPagingMode = 'opds_paging_mode';
+const String kSettingLastNavIndex = 'last_nav_index';
+const String kSettingLastFeedId = 'last_feed_id';
+
+const String kDefaultTheme = 'dark';
+const String kDefaultCardSize = 'medium';
+const String kDefaultGroupBy = 'series';
+const String kDefaultLabelFocus = 'series';
+const String kDefaultViewMode = 'grid';
+const bool kDefaultShowMiscGroup = true;
+const String kDefaultOpdsPagingMode = 'scrolled';
+
+// Value constants to prevent magic strings / hard-coded literals
+const String kViewModeFile = 'file';
+const String kViewModeGrid = 'grid';
+const String kViewModeGroup = 'group';
+
+const String kOpdsPagingStandard = 'paged';
+const String kOpdsPagingContinuous = 'scrolled';
+
+const String kGroupByNone = 'none';
+const String kGroupBySeries = 'series';
+const String kGroupByFolder = 'folder';
+const String kGroupByPublisher = 'publisher';
+
+// Fallback display strings for grouping criteria
+const String kFallbackSeries = 'Standalone';
+const String kFallbackPublisher = 'Unknown Publisher';
+const String kFolderRootName = 'Library Root';
+
+const String kCardSizeSmall = 'small';
+const String kCardSizeMedium = 'medium';
+const String kCardSizeLarge = 'large';
+
+const String kThemeLight = 'light';
+const String kThemeDark = 'dark';
+const String kThemeOled = 'oled';
+const String kThemeBlue = 'blue';
+const String kThemeLightBlue = 'light_blue';
+
+// Provider for SharedPreferences, overridden in main.dart
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw UnimplementedError();
+});
+
+class SettingsState {
+  final String libraryDir;
+  final String theme;
+  final String cardSize;
+  final bool showLabels;
+  final String groupBy;
+  final String labelFocus;
+  final String deviceId;
+  final String viewMode;
+  final bool showMiscGroup;
+  final String opdsPagingMode;
+  final int lastNavIndex;
+  final String lastFeedId;
+
+  SettingsState({
+    required this.libraryDir,
+    required this.theme,
+    required this.cardSize,
+    required this.showLabels,
+    required this.groupBy,
+    required this.labelFocus,
+    required this.deviceId,
+    required this.viewMode,
+    required this.showMiscGroup,
+    required this.opdsPagingMode,
+    required this.lastNavIndex,
+    required this.lastFeedId,
+  });
+
+  SettingsState copyWith({
+    String? libraryDir,
+    String? theme,
+    String? cardSize,
+    bool? showLabels,
+    String? groupBy,
+    String? labelFocus,
+    String? deviceId,
+    String? viewMode,
+    bool? showMiscGroup,
+    String? opdsPagingMode,
+    int? lastNavIndex,
+    String? lastFeedId,
+  }) {
+    return SettingsState(
+      libraryDir: libraryDir ?? this.libraryDir,
+      theme: theme ?? this.theme,
+      cardSize: cardSize ?? this.cardSize,
+      showLabels: showLabels ?? this.showLabels,
+      groupBy: groupBy ?? this.groupBy,
+      labelFocus: labelFocus ?? this.labelFocus,
+      deviceId: deviceId ?? this.deviceId,
+      viewMode: viewMode ?? this.viewMode,
+      showMiscGroup: showMiscGroup ?? this.showMiscGroup,
+      opdsPagingMode: opdsPagingMode ?? this.opdsPagingMode,
+      lastNavIndex: lastNavIndex ?? this.lastNavIndex,
+      lastFeedId: lastFeedId ?? this.lastFeedId,
+    );
+  }
+}
+
+class SettingsNotifier extends StateNotifier<SettingsState> {
+  final SharedPreferences _prefs;
+
+  SettingsNotifier(this._prefs)
+      : super(SettingsState(
+          libraryDir: _prefs.getString(kSettingLibraryDir) ?? '',
+          theme: _prefs.getString(kSettingTheme) ?? kDefaultTheme,
+          cardSize: _prefs.getString(kSettingCardSize) ?? kDefaultCardSize,
+          showLabels: _prefs.getBool(kSettingShowLabels) ?? true,
+          groupBy: _prefs.getString(kSettingGroupBy) ?? kDefaultGroupBy,
+          labelFocus: _prefs.getString(kSettingLabelFocus) ?? kDefaultLabelFocus,
+          deviceId: _prefs.getString('device_id') ?? '',
+          viewMode: _prefs.getString(kSettingViewMode) ?? kDefaultViewMode,
+          showMiscGroup: _prefs.getBool(kSettingShowMiscGroup) ?? kDefaultShowMiscGroup,
+          opdsPagingMode: _prefs.getString(kSettingOpdsPagingMode) ?? kDefaultOpdsPagingMode,
+          lastNavIndex: _prefs.getInt(kSettingLastNavIndex) ?? 0,
+          lastFeedId: _prefs.getString(kSettingLastFeedId) ?? '',
+        )) {
+    if (state.libraryDir.isEmpty) {
+      _initDefaultLibraryDir();
+    }
+    if (state.deviceId.isEmpty) {
+      _initDeviceId();
+    }
+  }
+
+  void _initDeviceId() {
+    final newId = _generateUUIDv4();
+    state = state.copyWith(deviceId: newId);
+    _prefs.setString('device_id', newId);
+  }
+
+  String _generateUUIDv4() {
+    final random = Random.secure();
+    const hexDigits = '0123456789abcdef';
+    final charCodes = List<int>.generate(36, (index) {
+      if (index == 8 || index == 13 || index == 18 || index == 23) {
+        return 45; // '-'
+      }
+      if (index == 14) {
+        return 52; // '4'
+      }
+      final r = random.nextInt(16);
+      final value = (index == 19) ? (r & 0x3) | 0x8 : r;
+      return hexDigits.codeUnitAt(value);
+    });
+    return String.fromCharCodes(charCodes);
+  }
+
+  void _initDefaultLibraryDir() {
+    final homeDir = Platform.isWindows 
+        ? Platform.environment['USERPROFILE'] 
+        : Platform.environment['HOME'];
+    final defaultDir = p.join(homeDir ?? '', 'ComicCatcher');
+    state = state.copyWith(libraryDir: defaultDir);
+    _prefs.setString(kSettingLibraryDir, defaultDir);
+  }
+
+  Future<void> setLibraryDir(String dir) async {
+    state = state.copyWith(libraryDir: dir);
+    await _prefs.setString(kSettingLibraryDir, dir);
+  }
+
+  Future<void> setTheme(String themeName) async {
+    state = state.copyWith(theme: themeName);
+    await _prefs.setString(kSettingTheme, themeName);
+  }
+
+  Future<void> setCardSize(String size) async {
+    state = state.copyWith(cardSize: size);
+    await _prefs.setString(kSettingCardSize, size);
+  }
+
+  Future<void> setShowLabels(bool show) async {
+    state = state.copyWith(showLabels: show);
+    await _prefs.setBool(kSettingShowLabels, show);
+  }
+
+  Future<void> setGroupBy(String groupByVal) async {
+    state = state.copyWith(groupBy: groupByVal);
+    await _prefs.setString(kSettingGroupBy, groupByVal);
+  }
+
+  Future<void> setLabelFocus(String focus) async {
+    state = state.copyWith(labelFocus: focus);
+    await _prefs.setString(kSettingLabelFocus, focus);
+  }
+
+  Future<void> setViewMode(String mode) async {
+    state = state.copyWith(viewMode: mode);
+    await _prefs.setString(kSettingViewMode, mode);
+  }
+
+  Future<void> setShowMiscGroup(bool show) async {
+    state = state.copyWith(showMiscGroup: show);
+    await _prefs.setBool(kSettingShowMiscGroup, show);
+  }
+
+  Future<void> setOpdsPagingMode(String mode) async {
+    state = state.copyWith(opdsPagingMode: mode);
+    await _prefs.setString(kSettingOpdsPagingMode, mode);
+  }
+
+  Future<void> setLastNavIndex(int index) async {
+    state = state.copyWith(lastNavIndex: index);
+    await _prefs.setInt(kSettingLastNavIndex, index);
+  }
+
+  Future<void> setLastFeedId(String feedId) async {
+    state = state.copyWith(lastFeedId: feedId);
+    await _prefs.setString(kSettingLastFeedId, feedId);
+  }
+}
+
+final settingsProvider = StateNotifierProvider<SettingsNotifier, SettingsState>((ref) {
+  final prefs = ref.watch(sharedPreferencesProvider);
+  return SettingsNotifier(prefs);
+});
+
+// Relational database provider
+final databaseProvider = Provider<AppDatabase>((ref) {
+  return AppDatabase();
+});
+
+// Download manager provider, reactive to changes in libraryDir
+final downloadManagerProvider = Provider<DownloadManager>((ref) {
+  final settings = ref.watch(settingsProvider);
+  final manager = DownloadManager(downloadDirectory: settings.libraryDir);
+  return manager;
+});
+
+// Library scanner provider, reactive to database and library directory
+final libraryScannerProvider = Provider<LibraryScanner>((ref) {
+  final db = ref.watch(databaseProvider);
+  final settings = ref.watch(settingsProvider);
+  return LibraryScanner(db: db, libraryDir: settings.libraryDir);
+});
+
+// Stream provider for all feeds in database
+final feedsStreamProvider = StreamProvider<List<Feed>>((ref) {
+  return ref.watch(databaseProvider).watchAllFeeds();
+});
+
+// Stream provider for all comics in database
+final comicsStreamProvider = StreamProvider<List<Comic>>((ref) {
+  return ref.watch(databaseProvider).watchAllComics();
+});
+
+// Provider for OPDS network client
+final opdsClientProvider = Provider<OPDSClient>((ref) {
+  return OPDSClient();
+});
+
+// StateNotifierProvider to reactively expose DownloadManager tasks
+class DownloadTasksNotifier extends StateNotifier<Map<String, DownloadTask>> {
+  final DownloadManager _manager;
+
+  DownloadTasksNotifier(this._manager) : super(Map.from(_manager.tasks)) {
+    _manager.addListener(_onTasksChanged);
+  }
+
+  void _onTasksChanged() {
+    if (mounted) {
+      state = Map.from(_manager.tasks);
+    }
+  }
+
+  @override
+  void dispose() {
+    _manager.removeListener(_onTasksChanged);
+    super.dispose();
+  }
+}
+
+final downloadTasksProvider = StateNotifierProvider<DownloadTasksNotifier, Map<String, DownloadTask>>((ref) {
+  final manager = ref.watch(downloadManagerProvider);
+  return DownloadTasksNotifier(manager);
+});
+
+// Future provider for app documents directory path
+final appDocumentsDirProvider = FutureProvider<String>((ref) async {
+  final dir = await getApplicationDocumentsDirectory();
+  return dir.path;
+});
+
+// ScanState holds scanning progress information
+class ScanState {
+  final bool isScanning;
+  final int current;
+  final int total;
+  final String message;
+
+  ScanState({
+    this.isScanning = false,
+    this.current = 0,
+    this.total = 0,
+    this.message = '',
+  });
+}
+
+class ScanNotifier extends StateNotifier<ScanState> {
+  final LibraryScanner _scanner;
+
+  ScanNotifier(this._scanner) : super(ScanState());
+
+  Future<void> scan() async {
+    if (state.isScanning) return;
+    state = ScanState(isScanning: true, message: 'Starting scan...');
+
+    _scanner.onProgress = (current, total, message) {
+      if (mounted) {
+        state = ScanState(
+          isScanning: true,
+          current: current,
+          total: total,
+          message: message,
+        );
+      }
+    };
+
+    _scanner.onFinished = (changed) {
+      if (mounted) {
+        state = ScanState(isScanning: false, message: 'Finished');
+      }
+    };
+
+    _scanner.onCover = (filePath, coverBytes) async {
+      try {
+        final dbFolder = await getApplicationDocumentsDirectory();
+        final coverCacheDir = Directory(p.join(dbFolder.path, 'comiccatcher', 'covers'));
+        await coverCacheDir.create(recursive: true);
+
+        var hashStr = 0;
+        for (var i = 0; i < filePath.length; i++) {
+          hashStr = 31 * hashStr + filePath.codeUnitAt(i);
+        }
+        final hashName = hashStr.abs().toString();
+        final coverFile = File(p.join(coverCacheDir.path, '$hashName.jpg'));
+        await coverFile.writeAsBytes(coverBytes);
+      } catch (_) {}
+    };
+
+    await _scanner.scan();
+  }
+}
+
+final scanStateProvider = StateNotifierProvider<ScanNotifier, ScanState>((ref) {
+  final scanner = ref.watch(libraryScannerProvider);
+  return ScanNotifier(scanner);
+});
