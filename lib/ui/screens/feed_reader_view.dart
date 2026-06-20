@@ -314,9 +314,24 @@ class _FeedReaderViewState extends ConsumerState<FeedReaderView> {
 
     final title = widget.publication.metadata?.title ?? 'Unknown Book';
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
+    return Shortcuts(
+      shortcuts: <ShortcutActivator, Intent>{
+        const SingleActivator(LogicalKeyboardKey.escape): const EscapeIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          EscapeIntent: CallbackAction<EscapeIntent>(
+            onInvoke: (intent) {
+              Navigator.of(context).pop();
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            body: Stack(
         children: [
           // Reader Engine Area
           if (_isLoading)
@@ -529,6 +544,6 @@ class _FeedReaderViewState extends ConsumerState<FeedReaderView> {
             ),
         ],
       ),
-    );
+    ))));
   }
 }

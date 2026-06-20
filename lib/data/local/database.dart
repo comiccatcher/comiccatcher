@@ -75,6 +75,15 @@ class AppDatabase extends _$AppDatabase {
     return into(comics).insertOnConflictUpdate(companion);
   }
 
+  Future<int> updateComicProgress(int id, int page, double lastRead) {
+    return (update(comics)..where((c) => c.id.equals(id))).write(
+      ComicsCompanion(
+        currentPage: Value(page),
+        lastRead: Value(lastRead),
+      ),
+    );
+  }
+
   Future<int> removeMissingComics(List<String> currentPaths) {
     return (delete(comics)..where((t) => t.filePath.isNotIn(currentPaths))).go();
   }

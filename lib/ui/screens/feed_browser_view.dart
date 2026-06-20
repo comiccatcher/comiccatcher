@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
@@ -304,9 +305,31 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       }
     }
 
-    return Scaffold(
-      backgroundColor: colors['bg_main'],
-      appBar: AppBar(
+    return Shortcuts(
+      shortcuts: <ShortcutActivator, Intent>{
+        const SingleActivator(LogicalKeyboardKey.escape): const EscapeIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          EscapeIntent: CallbackAction<EscapeIntent>(
+            onInvoke: (intent) {
+              if (_isSelectionMode) {
+                setState(() {
+                  _isSelectionMode = false;
+                  _selectedPublications.clear();
+                });
+              } else if (_navigationStack.length > 1) {
+                _popNavigation();
+              }
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: colors['bg_main'],
+            appBar: AppBar(
         leading: _isSelectionMode
             ? IconButton(
                 icon: const Icon(Icons.close),
@@ -491,7 +514,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         ],
       ),
       body: _buildBody(s, colors, settings),
-    );
+    ))));
   }
 
   Widget _buildBody(double Function(double) s, Map<String, Color> colors, SettingsState settings) {

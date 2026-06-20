@@ -106,13 +106,7 @@ class _ComicReaderViewState extends ConsumerState<ComicReaderView> {
 
   Future<void> _updateProgress(int pageIndex) async {
     final db = ref.read(databaseProvider);
-    final companion = ComicsCompanion(
-      id: drift.Value(widget.comic.id),
-      filePath: drift.Value(widget.comic.filePath),
-      currentPage: drift.Value(pageIndex),
-      lastRead: drift.Value(DateTime.now().millisecondsSinceEpoch.toDouble()),
-    );
-    await db.upsertComic(companion);
+    db.updateComicProgress(widget.comic.id, pageIndex, DateTime.now().millisecondsSinceEpoch.toDouble());
   }
 
   void _onPageChanged(int index) {
@@ -144,9 +138,24 @@ class _ComicReaderViewState extends ConsumerState<ComicReaderView> {
 
     final title = widget.comic.title ?? p.basenameWithoutExtension(widget.comic.filePath);
 
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
+    return Shortcuts(
+      shortcuts: <ShortcutActivator, Intent>{
+        const SingleActivator(LogicalKeyboardKey.escape): const EscapeIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          EscapeIntent: CallbackAction<EscapeIntent>(
+            onInvoke: (intent) {
+              Navigator.of(context).pop();
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: Colors.black,
+            body: Stack(
         children: [
           // Reader Engine Area
           if (_isLoadingPages)
@@ -326,6 +335,6 @@ class _ComicReaderViewState extends ConsumerState<ComicReaderView> {
             ),
         ],
       ),
-    );
+    ))));
   }
 }

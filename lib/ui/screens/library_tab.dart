@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:drift/drift.dart' show Value;
@@ -48,6 +49,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   String _sortBy = 'title'; // 'title', 'added_date', 'pub_date'
   bool _sortAscending = true;
 
+  String? _currentDirPath;
+
   String _getCoverPath(String docsDir, String filePath) {
     var hashStr = 0;
     for (var i = 0; i < filePath.length; i++) {
@@ -68,9 +71,36 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     double s(double val) => UIConstants.s(val);
 
-    return Scaffold(
-      backgroundColor: colors['bg_main'],
-      appBar: AppBar(
+    return Shortcuts(
+      shortcuts: <ShortcutActivator, Intent>{
+        const SingleActivator(LogicalKeyboardKey.escape): const EscapeIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          EscapeIntent: CallbackAction<EscapeIntent>(
+            onInvoke: (intent) {
+              final rootDir = ref.read(settingsProvider).libraryDir;
+              final effectiveDirPath = (_currentDirPath != null && (p.isWithin(rootDir, _currentDirPath!) || _currentDirPath == rootDir)) ? _currentDirPath! : rootDir;
+              
+              if (_isSelectionMode) {
+                setState(() {
+                  _isSelectionMode = false;
+                  _selectedFilePaths.clear();
+                });
+              } else if (ref.read(settingsProvider).viewMode == kViewModeFile && effectiveDirPath != rootDir) {
+                setState(() {
+                  _currentDirPath = p.dirname(effectiveDirPath);
+                });
+              }
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: colors['bg_main'],
+            appBar: AppBar(
         leading: _isSelectionMode
             ? IconButton(
                 icon: const Icon(Icons.close),
@@ -81,7 +111,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   });
                 },
               )
-            : null,
+            : (settings.viewMode == kViewModeFile && (_currentDirPath != null && _currentDirPath != settings.libraryDir)
+                ? IconButton(
+                    icon: Icon(getIconData('back'), size: s(24.0)),
+                    onPressed: () {
+                      setState(() {
+                        _currentDirPath = p.dirname(_currentDirPath!);
+                      });
+                    },
+                  )
+                : null),
         title: Text(
           _isSelectionMode ? '${_selectedFilePaths.length} Selected' : 'Library',
           style: TextStyle(
@@ -419,65 +458,103 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               final comicsList = _sortComics(rawComicsList);
 
               if (settings.viewMode == kViewModeFile) {
-                return ListView.builder(
-                  padding: EdgeInsets.all(s(8.0)),
-                  itemCount: comicsList.length,
-                  itemBuilder: (context, index) {
-                    final comic = comicsList[index];
-                    final isSelected = _selectedFilePaths.contains(comic.filePath);
-                    return ListTile(
-                      leading: _isSelectionMode
-                          ? Checkbox(
-                              value: isSelected,
-                              onChanged: (val) {
-                                setState(() {
-                                  if (val == true) {
-                                    _selectedFilePaths.add(comic.filePath);
+                final rootDir = settings.libraryDir;
+                final effectiveDirPath = (_currentDirPath != null && (p.isWithin(rootDir, _currentDirPath!) || _currentDirPath == rootDir))
+                    ? _currentDirPath!
+                    : rootDir;
+
+                final dir = Directory(effectiveDirPath);
+                List<FileSystemEntity> entries = [];
+                if (dir.existsSync()) {
+                  entries = dir.listSync().toList();
+                }
+                
+                final folders = entries.whereType<Directory>().where((d) => !p.basename(d.path).startsWith('.')).toList();
+                folders.sort((a, b) => p.basename(a.path).toLowerCase().compareTo(p.basename(b.path).toLowerCase()));
+                
+                final comicsInDir = comicsList.where((c) => p.dirname(c.filePath) == effectiveDirPath).toList();
+                final totalItems = folders.length + comicsInDir.length;
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Padding(
+                      padding: EdgeInsets.all(s(12.0)),
+                      child: Text('> $effectiveDirPath', style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
+                    ),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cardWidth = settings.cardSize == kCardSizeSmall ? UIConstants.cardWidthSmall : settings.cardSize == kCardSizeLarge ? UIConstants.cardWidthLarge : UIConstants.cardWidthMedium;
+                          final gridSpacing = UIConstants.cardSpacing;
+                          final crossAxisCount = (constraints.maxWidth / (cardWidth + gridSpacing)).floor().clamp(1, 10);
+                          final rowCount = (totalItems / crossAxisCount).ceil();
+
+                          if (totalItems == 0) {
+                            return Center(child: Text('This folder is empty', style: TextStyle(color: colors['content_secondary'])));
+                          }
+
+                          return ListView.builder(
+                            padding: EdgeInsets.all(s(16.0)),
+                            itemCount: rowCount,
+                            itemBuilder: (context, rowIndex) {
+                              final startIndex = rowIndex * crossAxisCount;
+                              final rowItems = <Widget>[];
+                              for (var i = 0; i < crossAxisCount; i++) {
+                                final itemIndex = startIndex + i;
+                                if (itemIndex < totalItems) {
+                                  if (itemIndex < folders.length) {
+                                    final folder = folders[itemIndex];
+                                    rowItems.add(SizedBox(
+                                      width: cardWidth,
+                                      child: ComicCard(
+                                        title: p.basename(folder.path),
+                                        isFolder: true,
+                                        isDimmed: _isSelectionMode,
+                                        onTap: () {
+                                          if (_isSelectionMode) return;
+                                          setState(() {
+                                            _currentDirPath = folder.path;
+                                          });
+                                        },
+                                      ),
+                                    ));
                                   } else {
-                                    _selectedFilePaths.remove(comic.filePath);
-                                    if (_selectedFilePaths.isEmpty) _isSelectionMode = false;
+                                    final comic = comicsInDir[itemIndex - folders.length];
+                                    rowItems.add(SizedBox(
+                                      width: cardWidth,
+                                      child: _buildComicCardWithSelection(
+                                        context,
+                                        comic,
+                                        cardWidth,
+                                        docsDirAsync.value,
+                                        s,
+                                        colors,
+                                        settings.showLabels,
+                                        settings.labelFocus,
+                                      ),
+                                    ));
                                   }
-                                });
-                              },
-                            )
-                          : Icon(Icons.insert_drive_file, color: colors['content_secondary']),
-                      title: Text(
-                        comic.title ?? comic.filePath.split(Platform.pathSeparator).last,
-                        style: TextStyle(color: colors['content_primary']),
-                      ),
-                      subtitle: Text(
-                        comic.series ?? 'Unknown Series',
-                        style: TextStyle(color: colors['content_secondary']),
-                      ),
-                      onTap: () {
-                        if (_isSelectionMode) {
-                          setState(() {
-                            if (isSelected) {
-                              _selectedFilePaths.remove(comic.filePath);
-                              if (_selectedFilePaths.isEmpty) _isSelectionMode = false;
-                            } else {
-                              _selectedFilePaths.add(comic.filePath);
-                            }
-                          });
-                        } else {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => ComicDetailView(localComic: comic),
-                            ),
+                                } else {
+                                  rowItems.add(SizedBox(width: cardWidth));
+                                }
+                                if (i < crossAxisCount - 1) {
+                                  rowItems.add(SizedBox(width: gridSpacing));
+                                }
+                              }
+                              return Padding(
+                                padding: EdgeInsets.only(bottom: gridSpacing),
+                                child: Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: rowItems,
+                                ),
+                              );
+                            },
                           );
-                        }
-                      },
-                      onLongPress: () {
-                        if (!_isSelectionMode) {
-                          setState(() {
-                            _isSelectionMode = true;
-                            _selectedFilePaths.add(comic.filePath);
-                          });
-                        }
-                      },
-                    );
-                  },
+                        },
+                      ),
+                    ),
+                  ],
                 );
               } else if (settings.viewMode == kViewModeGrid || (settings.viewMode == kViewModeGroup && settings.groupBy == kGroupByNone)) {
                 return LayoutBuilder(
@@ -631,7 +708,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
             )
           : null,
-    );
+    ))));
   }
 
   Widget _buildScanOverlay(

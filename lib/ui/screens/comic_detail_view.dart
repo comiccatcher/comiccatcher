@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import '../../data/providers.dart';
@@ -557,9 +558,24 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       ],
     );
 
-    return Scaffold(
-      backgroundColor: colors['bg_main'],
-      appBar: AppBar(
+    return Shortcuts(
+      shortcuts: <ShortcutActivator, Intent>{
+        const SingleActivator(LogicalKeyboardKey.escape): const EscapeIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          EscapeIntent: CallbackAction<EscapeIntent>(
+            onInvoke: (intent) {
+              Navigator.of(context).pop();
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: colors['bg_main'],
+            appBar: AppBar(
         title: const Text('Book Details'),
         elevation: 0,
       ),
@@ -605,7 +621,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           ),
         ),
       ),
-    );
+    ))));
   }
 
   Widget _buildRemoteDownloadActions(

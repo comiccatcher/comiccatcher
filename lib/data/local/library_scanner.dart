@@ -5,7 +5,7 @@ import 'comicbox.dart';
 import 'database.dart';
 
 // Named constants to avoid hardcoded string/integer literals
-const Set<String> kComicExtensions = {'.cbz', '.pdf'};
+const Set<String> kComicExtensions = {'.cbz', '.pdf', '.cbt', '.cbr', '.cb7'};
 const String kUnknownComic = 'Unknown Comic';
 const String kStatusError = 'error';
 const String kDiscoveringFilesMessage = 'Discovering files...';

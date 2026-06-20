@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:window_manager/window_manager.dart';
+import 'dart:io';
+
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../data/providers.dart';
@@ -8,6 +12,14 @@ import 'downloads_tab.dart';
 import 'library_tab.dart';
 
 import 'feed_browser_view.dart';
+
+class FullscreenIntent extends Intent { const FullscreenIntent(); }
+class QuitIntent extends Intent { const QuitIntent(); }
+class SwitchTabIntent extends Intent { 
+  final int tabIndex;
+  const SwitchTabIntent(this.tabIndex);
+}
+class ScanIntent extends Intent { const ScanIntent(); }
 
 // Responsive layout breakpoint named constant
 const double kDesktopBreakpoint = 600.0;
@@ -40,8 +52,51 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     double s(double val) => UIConstants.s(val);
 
-    return Scaffold(
-      backgroundColor: colors['bg_main'],
+    return Shortcuts(
+      shortcuts: <ShortcutActivator, Intent>{
+        const SingleActivator(LogicalKeyboardKey.f11): const FullscreenIntent(),
+        const SingleActivator(LogicalKeyboardKey.keyF): const FullscreenIntent(),
+        const SingleActivator(LogicalKeyboardKey.keyQ, control: true): const QuitIntent(),
+        const SingleActivator(LogicalKeyboardKey.keyL, control: true): const SwitchTabIntent(1),
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true): const SwitchTabIntent(0),
+        const SingleActivator(LogicalKeyboardKey.f5): const ScanIntent(),
+      },
+      child: Actions(
+        actions: <Type, Action<Intent>>{
+          FullscreenIntent: CallbackAction<FullscreenIntent>(
+            onInvoke: (intent) async {
+              bool isFullscreen = await windowManager.isFullScreen();
+              await windowManager.setFullScreen(!isFullscreen);
+              return null;
+            },
+          ),
+          QuitIntent: CallbackAction<QuitIntent>(
+            onInvoke: (intent) {
+              exit(0);
+              return null;
+            },
+          ),
+          SwitchTabIntent: CallbackAction<SwitchTabIntent>(
+            onInvoke: (intent) {
+              ref.read(navIndexProvider.notifier).state = intent.tabIndex;
+              ref.read(settingsProvider.notifier).setLastNavIndex(intent.tabIndex);
+              return null;
+            },
+          ),
+          ScanIntent: CallbackAction<ScanIntent>(
+            onInvoke: (intent) {
+              final scanState = ref.read(scanStateProvider);
+              if (!scanState.isScanning) {
+                ref.read(scanStateProvider.notifier).scan();
+              }
+              return null;
+            },
+          ),
+        },
+        child: Focus(
+          autofocus: true,
+          child: Scaffold(
+            backgroundColor: colors['bg_main'],
       body: LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth >= kDesktopBreakpoint) {
@@ -157,7 +212,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           return const SizedBox.shrink();
         },
       ),
-    );
+    ))));
   }
 
   Widget _buildSettingsView(BuildContext context, WidgetRef ref) {

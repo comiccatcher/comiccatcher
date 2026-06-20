@@ -5,9 +5,11 @@ import 'ui/style/theme_manager.dart';
 import 'ui/screens/app_shell.dart';
 import 'data/providers.dart';
 import 'utils/logger.dart';
+import 'package:window_manager/window_manager.dart';
 
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await windowManager.ensureInitialized();
   
   String debugSpec = '';
   for (final arg in args) {
