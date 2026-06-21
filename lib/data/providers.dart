@@ -38,15 +38,16 @@ const String kViewModeGroup = 'group';
 const String kOpdsPagingStandard = 'paged';
 const String kOpdsPagingContinuous = 'scrolled';
 
-const String kGroupByNone = 'none';
 const String kGroupBySeries = 'series';
-const String kGroupByFolder = 'folder';
 const String kGroupByPublisher = 'publisher';
+const String kGroupByWriter = 'writer';
+const String kGroupByArtist = 'artist';
 
 // Fallback display strings for grouping criteria
 const String kFallbackSeries = 'Standalone';
 const String kFallbackPublisher = 'Unknown Publisher';
-const String kFolderRootName = 'Library Root';
+const String kFallbackWriter = 'Unknown Writer';
+const String kFallbackArtist = 'Unknown Artist';
 
 const String kCardSizeSmall = 'small';
 const String kCardSizeMedium = 'medium';

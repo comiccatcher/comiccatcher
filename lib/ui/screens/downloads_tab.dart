@@ -1,3 +1,4 @@
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
@@ -38,7 +39,7 @@ class DownloadsTab extends ConsumerWidget {
         actions: [
           if (hasClearable)
             TextButton.icon(
-              icon: Icon(getIconData('action_delete'), size: s(18.0), color: colors['status_danger']),
+              icon: AppIcon('action_delete', size: s(18.0), color: colors['status_danger']),
               label: Text(
                 'Clear Finished',
                 style: TextStyle(color: colors['status_danger'], fontSize: s(13.0)),
@@ -211,7 +212,7 @@ class DownloadsTab extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(s(4.0)),
                   ),
                 ),
-                icon: Icon(getIconData('download'), size: s(14.0)),
+                icon: AppIcon('download', size: s(14.0)),
                 label: Text('Retry', style: TextStyle(fontSize: s(12.0))),
                 onPressed: () {
                   ref.read(downloadManagerProvider).startDownload(

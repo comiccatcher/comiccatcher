@@ -1,3 +1,4 @@
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -181,7 +182,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         headers: _getHeaders(),
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) => Center(
-          child: Icon(getIconData('book'), color: colors['content_secondary'], size: s(48.0)),
+          child: AppIcon('book', color: colors['content_secondary'], size: s(48.0)),
         ),
       );
     } else if (widget.remotePublication?.images != null && widget.remotePublication!.images!.isNotEmpty) {
@@ -191,12 +192,12 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         headers: _getHeaders(),
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) => Center(
-          child: Icon(getIconData('book'), color: colors['content_secondary'], size: s(48.0)),
+          child: AppIcon('book', color: colors['content_secondary'], size: s(48.0)),
         ),
       );
     } else {
       coverWidget = Center(
-        child: Icon(getIconData('book'), color: colors['content_secondary'], size: s(48.0)),
+        child: AppIcon('book', color: colors['content_secondary'], size: s(48.0)),
       );
     }
 
@@ -384,7 +385,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             minimumSize: Size(s(150.0), s(40.0)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
           ),
-          icon: Icon(getIconData('book'), size: s(18.0)),
+          icon: AppIcon('book', size: s(18.0)),
           label: const Text('Read'),
           onPressed: () {
             Navigator.of(context, rootNavigator: true).push(
@@ -404,7 +405,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             minimumSize: Size(s(150.0), s(40.0)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
           ),
-          icon: Icon(getIconData('action_delete'), size: s(18.0)),
+          icon: AppIcon('action_delete', size: s(18.0)),
           label: const Text('Delete'),
           onPressed: () => _deleteLocalComic(activeLocalComic!),
         ),
@@ -443,7 +444,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
               minimumSize: Size(s(150.0), s(40.0)),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
             ),
-            icon: Icon(getIconData('book'), size: s(18.0)),
+            icon: AppIcon('book', size: s(18.0)),
             label: const Text('Read'),
             onPressed: () {
               Navigator.of(context, rootNavigator: true).push(
@@ -640,7 +641,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           minimumSize: Size(s(150.0), s(40.0)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
         ),
-        icon: Icon(getIconData('download'), size: s(18.0)),
+        icon: AppIcon('download', size: s(18.0)),
         label: const Text('Download'),
         onPressed: () => _startDownload(pub, acqLink, libraryDir),
       );
@@ -721,7 +722,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             minimumSize: Size(s(150.0), s(40.0)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
           ),
-          icon: Icon(getIconData('check'), size: s(18.0)),
+          icon: AppIcon('check', size: s(18.0)),
           label: const Text('Downloaded'),
           onPressed: null,
         );
@@ -744,7 +745,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                 minimumSize: Size(s(150.0), s(40.0)),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
               ),
-              icon: Icon(getIconData('download'), size: s(18.0)),
+              icon: AppIcon('download', size: s(18.0)),
               label: const Text('Retry Download'),
               onPressed: () => _startDownload(pub, acqLink, libraryDir),
             ),
@@ -759,7 +760,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             minimumSize: Size(s(150.0), s(40.0)),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
           ),
-          icon: Icon(getIconData('download'), size: s(18.0)),
+          icon: AppIcon('download', size: s(18.0)),
           label: const Text('Download'),
           onPressed: () => _startDownload(pub, acqLink, libraryDir),
         );

@@ -1,3 +1,4 @@
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -241,7 +242,7 @@ class _ComicReaderViewState extends ConsumerState<ComicReaderView> {
                 foregroundColor: Colors.white,
                 elevation: 0,
                 leading: IconButton(
-                  icon: Icon(getIconData('back'), size: s(24.0)),
+                  icon: AppIcon('back', size: s(24.0)),
                   onPressed: () => Navigator.pop(context),
                 ),
                 title: Column(

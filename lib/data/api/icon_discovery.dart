@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:dio/dio.dart';
+import 'package:xml/xml.dart';
 
 class IconCandidate {
   final String url;
@@ -25,7 +26,135 @@ class IconDiscovery {
       final uri = Uri.parse(url);
       List<IconCandidate> candidates = [];
 
-      // Phase 1: OPDS Root Document Check (we skip auth doc specific parsing for now as it needs auth)
+      // Phase 1: OPDS Root Document Check
+      String? authDocUrl;
+      
+      String resolveUrl(String base, String h) {
+        if (h.isEmpty) return '';
+        if (h.startsWith('data:') || h.startsWith('image/') || h.contains(';base64,')) {
+          return h.startsWith('data:') ? h : 'data:$h';
+        }
+        try {
+          return Uri.parse(base).resolve(h).toString();
+        } catch (_) {
+          return h;
+        }
+      }
+
+      try {
+        final resp = await dio.get(
+          url,
+          options: Options(receiveTimeout: const Duration(seconds: 5), validateStatus: (status) => true),
+        );
+        
+        if (resp.statusCode == 200) {
+          final ct = resp.headers.value('content-type')?.toLowerCase() ?? '';
+          if (ct.contains('xml') || ct.contains('atom')) {
+            try {
+              final doc = XmlDocument.parse(resp.data.toString());
+              for (final child in doc.rootElement.children) {
+                if (child is XmlElement) {
+                  final tag = child.name.local;
+                  if (tag == 'icon' || tag == 'logo') {
+                    final hVal = resolveUrl(url, child.innerText.trim());
+                    int score = 15;
+                    if (hVal.toLowerCase().contains('favicon')) score = 5;
+                    if (hVal.isNotEmpty) candidates.add(IconCandidate(url: hVal, score: score, source: 'OPDS $tag'));
+                  } else if (tag == 'link') {
+                    final rel = child.getAttribute('rel') ?? '';
+                    final href = child.getAttribute('href') ?? '';
+                    if (href.isNotEmpty) {
+                      if (rel.contains('authenticate') || rel.contains('http://opds-spec.org/auth/document')) {
+                        authDocUrl = resolveUrl(url, href);
+                      }
+                      if (rel.contains('logo') || rel.contains('icon')) {
+                        final hVal = resolveUrl(url, href);
+                        int score = 15;
+                        if (hVal.toLowerCase().contains('favicon')) score = 5;
+                        candidates.add(IconCandidate(url: hVal, score: score, source: 'OPDS rel $rel'));
+                      }
+                    }
+                  }
+                }
+              }
+            } catch (_) {}
+          } else {
+            try {
+              final data = resp.data is String ? jsonDecode(resp.data) : resp.data;
+              List<dynamic> toScan = [data];
+              while (toScan.isNotEmpty) {
+                final item = toScan.removeAt(0);
+                if (item is! Map) continue;
+                
+                final relsRaw = item['rel'];
+                final List<String> rels = relsRaw is List ? relsRaw.map((e) => e.toString()).toList() : (relsRaw is String ? [relsRaw] : []);
+                final href = item['href']?.toString();
+                
+                if (href != null && href.isNotEmpty) {
+                  if (rels.any((r) => r.contains('authenticate') || r.contains('http://opds-spec.org/auth/document'))) {
+                    authDocUrl = resolveUrl(url, href);
+                  }
+                  if (rels.any((r) => r.contains('logo') || r.contains('icon'))) {
+                    final hVal = resolveUrl(url, href);
+                    int score = 15;
+                    if (hVal.toLowerCase().contains('favicon')) score = 5;
+                    candidates.add(IconCandidate(url: hVal, score: score, source: 'OPDS JSON $rels'));
+                  }
+                }
+                
+                for (final key in ['links', 'navigation', 'publications', 'groups']) {
+                  final val = item[key];
+                  if (val is List) {
+                    toScan.addAll(val.whereType<Map>());
+                  } else if (val is Map) {
+                    toScan.add(val);
+                  }
+                }
+              }
+            } catch (_) {}
+          }
+        } else if (resp.statusCode == 401) {
+          final linkHeader = resp.headers.value('Link') ?? '';
+          if (linkHeader.contains('authenticate') || linkHeader.contains('http://opds-spec.org/auth/document')) {
+            final match = RegExp(r'<(.*?)>;\s*rel="(?:authenticate|http://opds-spec.org/auth/document)"').firstMatch(linkHeader);
+            if (match != null) {
+              authDocUrl = resolveUrl(url, match.group(1)!);
+            }
+          }
+        }
+        
+        if (authDocUrl != null && authDocUrl!.isNotEmpty) {
+          try {
+            final authResp = await dio.get(
+              authDocUrl!,
+              options: Options(receiveTimeout: const Duration(seconds: 5)),
+            );
+            if (authResp.statusCode == 200) {
+              final authData = authResp.data is String ? jsonDecode(authResp.data) : authResp.data;
+              if (authData is Map) {
+                final authLinks = authData['links'] as List? ?? [];
+                for (final al in authLinks) {
+                  if (al is Map) {
+                    final rel = al['rel']?.toString();
+                    if (rel == 'logo' || rel == 'icon') {
+                      final href = al['href']?.toString();
+                      if (href != null) {
+                        candidates.add(IconCandidate(url: resolveUrl(authDocUrl!, href), score: 25, source: 'Auth Doc Link'));
+                      }
+                    }
+                  }
+                }
+                final c2 = authData['logo']?.toString() ?? authData['icon']?.toString();
+                if (c2 != null && c2.isNotEmpty) {
+                  final hVal = c2.startsWith('http') || c2.startsWith('data:') ? c2 : resolveUrl(authDocUrl!, c2);
+                  candidates.add(IconCandidate(url: hVal, score: 20, source: 'Auth Doc Property'));
+                }
+              }
+            }
+          } catch (_) {}
+        }
+      } catch (_) {}
+
       // Phase 2: Site HTML Probing
       List<String> searchRoots = [];
       searchRoots.add('${uri.scheme}://${uri.host}:${uri.hasPort ? uri.port : ''}/');

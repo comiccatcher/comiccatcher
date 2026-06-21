@@ -16,6 +16,7 @@ class ComicCard extends ConsumerStatefulWidget {
   final bool isDimmed;
   final VoidCallback onTap;
   final VoidCallback? onLongPress;
+  final GestureTapDownCallback? onSecondaryTapDown;
   final IconData? folderBadgeIcon;
   final String? folderBadgeImageUrl;
 
@@ -31,6 +32,7 @@ class ComicCard extends ConsumerStatefulWidget {
     this.isDimmed = false,
     required this.onTap,
     this.onLongPress,
+    this.onSecondaryTapDown,
     this.folderBadgeIcon,
     this.folderBadgeImageUrl,
   });
@@ -206,13 +208,15 @@ class _ComicCardState extends ConsumerState<ComicCard> {
             borderRadius: BorderRadius.circular(UIConstants.cardRounding),
             side: BorderSide(color: borderCol, width: borderWidth),
           ),
-          child: InkWell(
-            onTap: widget.onTap,
-            onLongPress: widget.onLongPress,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Cover Area
+          child: GestureDetector(
+            onSecondaryTapDown: widget.onSecondaryTapDown,
+            child: InkWell(
+              onTap: widget.onTap,
+              onLongPress: widget.onLongPress,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // Cover Area
                 Container(
                   height: coverHeight,
                   color: colors['bg_item_hover'],
@@ -305,10 +309,11 @@ class _ComicCardState extends ConsumerState<ComicCard> {
                   ),
               ],
             ),
-          ),
-        ),
-      ),
-    );
+            ), // InkWell
+          ), // GestureDetector
+        ), // Card
+      ), // Container
+    ); // Focus
   }
 }
 

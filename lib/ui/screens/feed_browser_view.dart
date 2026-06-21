@@ -1,3 +1,4 @@
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,6 +10,7 @@ import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../components/comic_card.dart';
 import '../components/card_ribbon.dart';
+import '../components/mini_detail_popover.dart';
 import '../components/grouped_section.dart';
 import 'comic_detail_view.dart';
 import '../../data/api/download_manager.dart';
@@ -165,7 +167,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               children: [
                 SizedBox(
                   width: s(24.0),
-                  child: isActive ? Icon(getIconData('check'), size: s(16.0), color: colors['brand_primary']) : null,
+                  child: isActive ? AppIcon('check', size: s(16.0), color: colors['brand_primary']) : null,
                 ),
                 Expanded(
                   child: Text(
@@ -382,7 +384,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               )
             : (_navigationStack.length > 1
                 ? IconButton(
-                    icon: Icon(getIconData('back'), size: s(24.0)),
+                    icon: AppIcon('back', size: s(24.0)),
                     onPressed: _popNavigation,
                   )
                 : null),
@@ -437,7 +439,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             ),
             if (prevLink != null || nextLink != null) ...[
               IconButton(
-                icon: Icon(getIconData('chevron_left'), size: s(24.0)),
+                icon: AppIcon('chevron_left', size: s(24.0)),
                 onPressed: prevLink != null ? () => _replaceNavigation(prevLink.href!) : null,
               ),
               if (pageText.isNotEmpty)
@@ -454,14 +456,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                   ),
                 ),
               IconButton(
-                icon: Icon(getIconData('chevron_right'), size: s(24.0)),
+                icon: AppIcon('chevron_right', size: s(24.0)),
                 onPressed: nextLink != null ? () => _replaceNavigation(nextLink.href!) : null,
               ),
               SizedBox(width: s(8.0)),
             ],
             if (_loadedFeed!.facets != null && _loadedFeed!.facets!.isNotEmpty) ...[
               PopupMenuButton<Link>(
-                icon: Icon(getIconData('filter'), size: s(24.0)),
+                icon: AppIcon('filter', size: s(24.0)),
                 tooltip: 'Filters',
                 onSelected: (link) {
                   if (link.href != null) {
@@ -548,7 +550,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             ),
           ],
           IconButton(
-            icon: Icon(getIconData('refresh'), size: s(24.0)),
+            icon: AppIcon('refresh', size: s(24.0)),
             onPressed: () => _loadFeed(forceRefresh: true),
           ),
         ],
@@ -569,21 +571,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               child: SizedBox(
                 width: s(256.0),
                 height: s(256.0),
-                child: (iconUrl != null && iconUrl.isNotEmpty)
-                    ? Image.network(
-                        iconUrl,
-                        fit: BoxFit.contain,
-                        errorBuilder: (ctx, err, stack) => Icon(
-                          getIconData('feeds'),
-                          size: s(256.0),
-                          color: colors['content_secondary'],
-                        ),
-                      )
-                    : Icon(
-                        getIconData('feeds'),
-                        size: s(256.0),
-                        color: colors['content_secondary'],
-                      ),
+              child: _buildBackgroundImage(iconUrl, s, colors),
               ),
             ),
           ),
@@ -636,8 +624,31 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final searchLink = _getSearchLink(_loadedFeed!);
     final sections = _reconcileSections(_loadedFeed!);
 
-    return Column(
+    String? backgroundLogoUrl = widget.feed.iconUrl;
+    if (_loadedFeed != null) {
+      for (final link in _loadedFeed!.links) {
+        if (link.hasRel('logo') || link.hasRel('icon')) {
+          backgroundLogoUrl = link.href;
+          if (link.hasRel('logo')) break;
+        }
+      }
+    }
+
+    return Stack(
       children: [
+        // Background Logo
+        Center(
+          child: Opacity(
+            opacity: 0.15,
+            child: SizedBox(
+              width: s(256.0),
+              height: s(256.0),
+              child: _buildBackgroundImage(backgroundLogoUrl, s, colors),
+            ),
+          ),
+        ),
+        Column(
+          children: [
         if (searchLink != null && _searchQuery == null)
           Padding(
             padding: EdgeInsets.all(s(12.0)),
@@ -647,7 +658,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               decoration: InputDecoration(
                 hintText: 'Search catalog...',
                 hintStyle: TextStyle(color: colors['content_secondary']),
-                prefixIcon: Icon(getIconData('search'), color: colors['content_secondary'], size: s(20.0)),
+                prefixIcon: AppIcon('search', color: colors['content_secondary'], size: s(20.0)),
                 filled: true,
                 fillColor: colors['card_bg'],
                 contentPadding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(8.0)),
@@ -715,6 +726,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           ),
         ),
       ],
+        ),
+      ],
     );
   }
 
@@ -731,43 +744,176 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final title = pub.metadata?.title ?? 'Unknown Book';
     final isSelected = _selectedPublications.contains(pub);
 
-    Widget card = ComicCard(
-      title: title,
-      subtitle: null, // Python drops the subtitle for feed cards to allow 2-line title wrap
-      imageUrl: coverUrl,
-      headers: _getHeaders(),
-      isDimmed: _isSelectionMode && !isSelected,
-      onTap: () {
-        if (_isSelectionMode) {
-          setState(() {
-            if (isSelected) {
-              _selectedPublications.remove(pub);
-              if (_selectedPublications.isEmpty) _isSelectionMode = false;
-            } else {
-              _selectedPublications.add(pub);
-            }
-          });
-        } else {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ComicDetailView(
-                remotePublication: pub,
-                coverUrl: coverUrl,
-                feed: widget.feed,
+    Widget card = Builder(
+      builder: (cardContext) => ComicCard(
+        title: title,
+        subtitle: null, // Python drops the subtitle for feed cards to allow 2-line title wrap
+        imageUrl: coverUrl,
+        headers: _getHeaders(),
+        isDimmed: _isSelectionMode && !isSelected,
+        onTap: () {
+          if (_isSelectionMode) {
+            setState(() {
+              if (isSelected) {
+                _selectedPublications.remove(pub);
+                if (_selectedPublications.isEmpty) _isSelectionMode = false;
+              } else {
+                _selectedPublications.add(pub);
+              }
+            });
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ComicDetailView(
+                  remotePublication: pub,
+                  coverUrl: coverUrl,
+                  feed: widget.feed,
+                ),
               ),
-            ),
+            );
+          }
+        },
+        onLongPress: () {
+          if (!_isSelectionMode) {
+            setState(() {
+              _isSelectionMode = true;
+              _selectedPublications.add(pub);
+            });
+          }
+        },
+        onSecondaryTapDown: (details) {
+          if (_isSelectionMode) return;
+          final renderBox = cardContext.findRenderObject() as RenderBox?;
+          if (renderBox == null) return;
+          final targetOffset = renderBox.localToGlobal(Offset.zero);
+          final targetSize = renderBox.size;
+          
+          final List<String> credits = [];
+          final meta = pub.metadata;
+          if (meta != null) {
+            final List<String> authors = [];
+            final authList = meta.authors ?? meta.contributors;
+            if (authList != null) {
+              authors.addAll(authList.map((c) => c.name));
+            }
+            if (authors.isNotEmpty) credits.add('Writer: ${authors.join(', ')}');
+            
+            final List<String> artists = [];
+            final artList = meta.artists ?? meta.pencilers;
+            if (artList != null) {
+              artists.addAll(artList.map((c) => c.name));
+            }
+            if (artists.isNotEmpty) credits.add('Artist: ${artists.join(', ')}');
+          }
+
+          int? pages = meta?.numberOfPages;
+
+          String? publisher;
+          if (meta != null && meta.publishers != null && meta.publishers!.isNotEmpty) {
+             publisher = meta.publishers!.map((p) => p.name).join(', ');
+          }
+
+          String? publishedYear;
+          if (meta != null && meta.published != null) {
+             final d = meta.published!;
+             if (d.length >= 4) {
+               publishedYear = d.substring(0, 4);
+             }
+          }
+
+          String seriesText = '';
+          if (meta != null && meta.belongsTo != null) {
+            final seriesList = meta.belongsTo!.series ?? meta.belongsTo!.collection;
+            if (seriesList != null && seriesList.isNotEmpty) {
+              final sObj = seriesList.first;
+              seriesText = sObj.name;
+              if (sObj.position != null) {
+                 String pStr = sObj.position.toString();
+                 if (pStr.endsWith('.0')) pStr = pStr.substring(0, pStr.length - 2);
+                 seriesText += ' #$pStr';
+              }
+            }
+          }
+
+          int? bytes = meta?.numberOfBytes;
+
+          String? webUrl;
+          if (pub.links != null) {
+            final altHtmlLinks = pub.links!.where((l) => l.rel == 'alternate' && l.type != null && l.type!.contains('html'));
+            if (altHtmlLinks.isNotEmpty) {
+              webUrl = altHtmlLinks.first.href;
+            }
+          }
+
+          showMiniDetailPopover(
+            context: context,
+            colors: colors,
+            targetOffset: targetOffset,
+            targetSize: targetSize,
+            showCover: false, // Hidden in python Feed Browser
+            title: title,
+            subtitle: null,
+            series: seriesText,
+            credits: credits,
+            publisher: publisher,
+            published: publishedYear,
+            pages: pages,
+            bytes: bytes,
+            description: pub.metadata?.description ?? 'No description available.',
+            webUrl: webUrl,
+            actions: [
+              PopoverAction(
+                iconName: 'eye',
+                tooltip: 'Details',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => ComicDetailView(
+                        remotePublication: pub,
+                        coverUrl: coverUrl,
+                        feed: widget.feed,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              PopoverAction(
+                iconName: 'select',
+                tooltip: 'Select',
+                onPressed: () {
+                  setState(() {
+                    _isSelectionMode = true;
+                    _selectedPublications.add(pub);
+                  });
+                },
+              ),
+              if (pub.links != null && pub.links!.any((l) => l.rel == 'http://opds-spec.org/acquisition'))
+                PopoverAction(
+                  iconName: 'download',
+                  tooltip: 'Download',
+                  onPressed: () {
+                    final manager = ref.read(downloadManagerProvider);
+                    final acqLink = pub.links!.firstWhere((l) => l.rel == 'http://opds-spec.org/acquisition');
+                    if (acqLink.href != null && acqLink.href!.isNotEmpty) {
+                      final downloadUrl = _urlJoin(_navigationStack.last, acqLink.href!);
+                      manager.startDownload(
+                        pub.metadata?.identifier ?? pub.metadata?.title ?? 'unknown',
+                        pub.metadata?.title ?? 'Unknown Book',
+                        downloadUrl,
+                        _getHeaders(),
+                      );
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Started download', style: TextStyle(color: Theme.of(context).colorScheme.onSurface))),
+                      );
+                    }
+                  },
+                ),
+            ],
           );
-        }
-      },
-      onLongPress: () {
-        if (!_isSelectionMode) {
-          setState(() {
-            _isSelectionMode = true;
-            _selectedPublications.add(pub);
-          });
-        }
-      },
+        },
+      ),
     );
 
     if (_isSelectionMode) {
@@ -881,6 +1027,30 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     });
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('Started bulk download', style: TextStyle(color: Theme.of(context).colorScheme.onSurface))),
+    );
+  }
+
+  Widget _buildBackgroundImage(String? url, double Function(double) s, Map<String, Color> colors) {
+    if (url == null || url.isEmpty) {
+      return AppIcon('feeds', size: s(256.0), color: colors['content_secondary']);
+    }
+    if (url.startsWith('data:image')) {
+      try {
+        final base64String = url.split(',').last.replaceAll(RegExp(r'\s+'), '');
+        final padded = base64String.padRight((base64String.length + 3) ~/ 4 * 4, '=');
+        return Image.memory(
+          base64Decode(padded),
+          fit: BoxFit.contain,
+          errorBuilder: (ctx, err, stack) => AppIcon('feeds', size: s(256.0), color: colors['content_secondary']),
+        );
+      } catch (_) {
+        return AppIcon('feeds', size: s(256.0), color: colors['content_secondary']);
+      }
+    }
+    return Image.network(
+      url,
+      fit: BoxFit.contain,
+      errorBuilder: (ctx, err, stack) => AppIcon('feeds', size: s(256.0), color: colors['content_secondary']),
     );
   }
 }

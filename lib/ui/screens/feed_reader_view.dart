@@ -1,3 +1,4 @@
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -450,7 +451,7 @@ class _FeedReaderViewState extends ConsumerState<FeedReaderView> {
                 foregroundColor: Colors.white,
                 elevation: 0,
                 leading: IconButton(
-                  icon: Icon(getIconData('back'), size: s(24.0)),
+                  icon: AppIcon('back', size: s(24.0)),
                   onPressed: () => Navigator.pop(context),
                 ),
                 title: Column(

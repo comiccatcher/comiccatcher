@@ -1,3 +1,4 @@
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -10,6 +11,7 @@ import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../components/comic_card.dart';
 import '../components/grouped_section.dart';
+import '../components/mini_detail_popover.dart';
 import 'comic_detail_view.dart';
 import '../../data/local/comicbox.dart';
 
@@ -209,7 +211,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               )
             : (settings.viewMode == kViewModeFile && (_currentDirPath != null && _currentDirPath != settings.libraryDir)
                 ? IconButton(
-                    icon: Icon(getIconData('back'), size: s(24.0)),
+                    icon: AppIcon('back', size: s(24.0)),
                     onPressed: () {
                       setState(() {
                         _currentDirPath = p.dirname(_currentDirPath!);
@@ -356,14 +358,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ref.read(settingsProvider.notifier).setCardSize(kCardSizeMedium);
                 } else if (value == 'size_large') {
                   ref.read(settingsProvider.notifier).setCardSize(kCardSizeLarge);
-                } else if (value == 'group_none') {
-                  ref.read(settingsProvider.notifier).setGroupBy(kGroupByNone);
                 } else if (value == 'group_series') {
                   ref.read(settingsProvider.notifier).setGroupBy(kGroupBySeries);
-                } else if (value == 'group_folder') {
-                  ref.read(settingsProvider.notifier).setGroupBy(kGroupByFolder);
                 } else if (value == 'group_publisher') {
                   ref.read(settingsProvider.notifier).setGroupBy(kGroupByPublisher);
+                } else if (value == 'group_writer') {
+                  ref.read(settingsProvider.notifier).setGroupBy(kGroupByWriter);
+                } else if (value == 'group_artist') {
+                  ref.read(settingsProvider.notifier).setGroupBy(kGroupByArtist);
                 } else if (value == 'focus_series') {
                   ref.read(settingsProvider.notifier).setLabelFocus('series');
                 } else if (value == 'focus_title') {
@@ -449,28 +451,28 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   ),
                 ),
                 CheckedPopupMenuItem<String>(
-                  value: 'group_none',
-                  checked: settings.groupBy == kGroupByNone,
-                  enabled: settings.viewMode == kViewModeGroup,
-                  child: Text('No Grouping', style: TextStyle(fontSize: s(14.0))),
-                ),
-                CheckedPopupMenuItem<String>(
                   value: 'group_series',
                   checked: settings.groupBy == kGroupBySeries,
                   enabled: settings.viewMode == kViewModeGroup,
                   child: Text('Series', style: TextStyle(fontSize: s(14.0))),
                 ),
                 CheckedPopupMenuItem<String>(
-                  value: 'group_folder',
-                  checked: settings.groupBy == kGroupByFolder,
-                  enabled: settings.viewMode == kViewModeGroup,
-                  child: Text('Folder', style: TextStyle(fontSize: s(14.0))),
-                ),
-                CheckedPopupMenuItem<String>(
                   value: 'group_publisher',
                   checked: settings.groupBy == kGroupByPublisher,
                   enabled: settings.viewMode == kViewModeGroup,
                   child: Text('Publisher', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'group_writer',
+                  checked: settings.groupBy == kGroupByWriter,
+                  enabled: settings.viewMode == kViewModeGroup,
+                  child: Text('Writer', style: TextStyle(fontSize: s(14.0))),
+                ),
+                CheckedPopupMenuItem<String>(
+                  value: 'group_artist',
+                  checked: settings.groupBy == kGroupByArtist,
+                  enabled: settings.viewMode == kViewModeGroup,
+                  child: Text('Artist', style: TextStyle(fontSize: s(14.0))),
                 ),
                 const PopupMenuDivider(),
                 PopupMenuItem<String>(
@@ -497,7 +499,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ],
             ),
             IconButton(
-              icon: Icon(getIconData('refresh'), size: s(24.0), color: colors['brand_primary']),
+              icon: AppIcon('refresh', size: s(24.0), color: colors['brand_primary']),
               onPressed: scanState.isScanning
                   ? null
                   : () {
@@ -631,6 +633,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                         colors,
                                         settings.showLabels,
                                         settings.labelFocus,
+                                        settings.viewMode,
                                       ),
                                     ));
                                   }
@@ -655,7 +658,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     ),
                   ],
                 );
-              } else if (settings.viewMode == kViewModeGrid || (settings.viewMode == kViewModeGroup && settings.groupBy == kGroupByNone)) {
+              } else if (settings.viewMode == kViewModeGrid) {
                 return LayoutBuilder(
                   builder: (context, constraints) {
                     final cardWidth = settings.cardSize == kCardSizeSmall
@@ -690,6 +693,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                 colors,
                                 settings.showLabels,
                                 settings.labelFocus,
+                                settings.viewMode,
                               ),
                             ));
                           } else {
@@ -755,6 +759,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           colors,
                           settings.showLabels,
                           settings.labelFocus,
+                          settings.viewMode,
                         );
                       },
                     );
@@ -791,13 +796,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   const Spacer(),
                   TextButton.icon(
                     onPressed: () => _bulkMarkRead(true),
-                    icon: Icon(getIconData('action_read'), size: s(18.0), color: colors['brand_primary']),
+                    icon: AppIcon('action_read', size: s(18.0), color: colors['brand_primary']),
                     label: Text('Mark Read', style: TextStyle(color: colors['brand_primary'], fontSize: s(13.0))),
                   ),
                   SizedBox(width: s(8.0)),
                   TextButton.icon(
                     onPressed: () => _bulkMarkRead(false),
-                    icon: Icon(getIconData('action_unread'), size: s(18.0), color: colors['content_secondary']),
+                    icon: AppIcon('action_unread', size: s(18.0), color: colors['content_secondary']),
                     label: Text('Mark Unread', style: TextStyle(color: colors['content_secondary'], fontSize: s(13.0))),
                   ),
                   SizedBox(width: s(8.0)),
@@ -807,7 +812,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       foregroundColor: Colors.white,
                     ),
                     onPressed: _bulkDelete,
-                    icon: Icon(getIconData('action_delete'), size: s(18.0)),
+                    icon: AppIcon('action_delete', size: s(18.0)),
                     label: Text('Delete', style: TextStyle(fontSize: s(13.0))),
                   ),
                 ],
@@ -903,6 +908,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     Map<String, Color> colors,
     bool showLabels,
     String labelFocus,
+    String viewMode,
   ) {
     File? coverFile;
     if (docsDir != null) {
@@ -921,9 +927,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       'year': comic.year,
     };
     final labels = Comicbox.generateComicLabels(meta, labelFocus);
-    final labelTitle = labels['primary'] != null && labels['primary']!.isNotEmpty
-        ? labels['primary']!
-        : p.basenameWithoutExtension(comic.filePath);
+    
+    final String labelTitle;
+    if (viewMode == kViewModeFile) {
+      labelTitle = p.basename(comic.filePath);
+    } else {
+      labelTitle = labels['primary'] != null && labels['primary']!.isNotEmpty
+          ? labels['primary']!
+          : p.basenameWithoutExtension(comic.filePath);
+    }
+    
     final subtitle = labels['secondary'] ?? '';
 
     final progressVal = comic.pageCount != null && comic.pageCount! > 0
@@ -932,15 +945,37 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     final isSelected = _selectedFilePaths.contains(comic.filePath);
 
-    return ComicCard(
-      title: labelTitle,
-      subtitle: null, // Python drops the secondary label to let the primary label wrap
-      localCoverFile: coverFile,
-      progress: progressVal,
-      isDimmed: _isSelectionMode && !isSelected,
-      onTap: () {
-        if (_isSelectionMode) {
+    return Builder(
+      builder: (cardContext) => ComicCard(
+        title: labelTitle,
+        subtitle: null, // Python drops the secondary label to let the primary label wrap
+        localCoverFile: coverFile,
+        progress: progressVal,
+        isDimmed: _isSelectionMode && !isSelected,
+        onTap: () {
+          if (_isSelectionMode) {
+            setState(() {
+              if (isSelected) {
+                _selectedFilePaths.remove(comic.filePath);
+                if (_selectedFilePaths.isEmpty) {
+                  _isSelectionMode = false;
+                }
+              } else {
+                _selectedFilePaths.add(comic.filePath);
+              }
+            });
+          } else {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => ComicDetailView(localComic: comic),
+              ),
+            );
+          }
+        },
+        onLongPress: () {
           setState(() {
+            _isSelectionMode = true;
             if (isSelected) {
               _selectedFilePaths.remove(comic.filePath);
               if (_selectedFilePaths.isEmpty) {
@@ -950,28 +985,130 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               _selectedFilePaths.add(comic.filePath);
             }
           });
-        } else {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => ComicDetailView(localComic: comic),
-            ),
-          );
-        }
-      },
-      onLongPress: () {
-        setState(() {
-          _isSelectionMode = true;
-          if (isSelected) {
-            _selectedFilePaths.remove(comic.filePath);
-            if (_selectedFilePaths.isEmpty) {
-              _isSelectionMode = false;
+        },
+        onSecondaryTapDown: (details) {
+          if (_isSelectionMode) return;
+          final renderBox = cardContext.findRenderObject() as RenderBox?;
+          if (renderBox == null) return;
+          final targetOffset = renderBox.localToGlobal(Offset.zero);
+          final targetSize = renderBox.size;
+
+          final List<String> credits = [];
+          if (comic.writer != null && comic.writer!.isNotEmpty) credits.add('Writer: ${comic.writer}');
+          if (comic.penciller != null && comic.penciller!.isNotEmpty) credits.add('Penciller: ${comic.penciller}');
+          if (comic.inker != null && comic.inker!.isNotEmpty) credits.add('Inker: ${comic.inker}');
+          if (comic.colorist != null && comic.colorist!.isNotEmpty) credits.add('Colorist: ${comic.colorist}');
+          if (comic.letterer != null && comic.letterer!.isNotEmpty) credits.add('Letterer: ${comic.letterer}');
+          if (comic.editor != null && comic.editor!.isNotEmpty) credits.add('Editor: ${comic.editor}');
+
+          final String published = [
+            if (comic.month != null && comic.month!.isNotEmpty) comic.month,
+            if (comic.year != null && comic.year!.isNotEmpty) comic.year,
+          ].join(' ');
+          
+          int bytes = 0;
+          try {
+            final file = File(comic.filePath);
+            if (file.existsSync()) {
+              bytes = file.lengthSync();
             }
-          } else {
-            _selectedFilePaths.add(comic.filePath);
-          }
-        });
-      },
+          } catch (_) {}
+
+          final String seriesText = [
+            if (comic.series != null && comic.series!.isNotEmpty) comic.series,
+            if (comic.issue != null && comic.issue!.isNotEmpty) '#${comic.issue}',
+          ].join(' ');
+
+          showMiniDetailPopover(
+            context: context,
+            colors: colors,
+            targetOffset: targetOffset,
+            targetSize: targetSize,
+            showCover: false, // The python app doesn't show covers in the grid/browser popovers
+            title: labelTitle,
+            subtitle: subtitle.isEmpty ? null : subtitle,
+            series: seriesText,
+            credits: credits,
+            publisher: comic.publisher,
+            published: published.isEmpty ? null : published,
+            pages: comic.pageCount,
+            bytes: bytes,
+            description: comic.summary ?? 'No description available.',
+            webUrl: comic.web,
+            actions: [
+              PopoverAction(
+                iconName: 'eye',
+                tooltip: 'Details',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => ComicDetailView(localComic: comic),
+                    ),
+                  );
+                },
+              ),
+              PopoverAction(
+                iconName: 'select',
+                tooltip: 'Select',
+                onPressed: () {
+                  setState(() {
+                    _isSelectionMode = true;
+                    _selectedFilePaths.add(comic.filePath);
+                  });
+                },
+              ),
+              PopoverAction(
+                iconName: 'action_read',
+                tooltip: 'Mark Read',
+                onPressed: () async {
+                  final db = ref.read(databaseProvider);
+                  await db.updateComicProgress(comic.id, comic.pageCount ?? 0, DateTime.now().millisecondsSinceEpoch / 1000.0);
+                },
+              ),
+              PopoverAction(
+                iconName: 'action_unread',
+                tooltip: 'Mark Unread',
+                onPressed: () async {
+                  final db = ref.read(databaseProvider);
+                  await db.updateComicProgress(comic.id, 0, 0.0);
+                },
+              ),
+              PopoverAction(
+                iconName: 'action_delete',
+                tooltip: 'Delete',
+                onPressed: () async {
+                  // Show single confirm delete dialog
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      backgroundColor: colors['bg_header'],
+                      title: Text('Delete Comic', style: TextStyle(color: colors['content_primary'])),
+                      content: Text('Are you sure you want to delete ${comic.title ?? 'this comic'} from disk and library?', style: TextStyle(color: colors['content_primary'])),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text('Cancel', style: TextStyle(color: colors['content_secondary'])),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            Navigator.pop(context);
+                            try {
+                              File(comic.filePath).deleteSync();
+                            } catch (_) {}
+                            await ref.read(databaseProvider).deleteComic(comic.filePath);
+                          },
+                          child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          );
+        },
+      ),
     );
   }
 
@@ -984,8 +1121,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     Map<String, Color> colors,
     bool showLabels,
     String labelFocus,
+    String viewMode,
   ) {
-    Widget card = _buildComicCard(context, comic, cardWidth, docsDir, s, colors, showLabels, labelFocus);
+    Widget card = _buildComicCard(context, comic, cardWidth, docsDir, s, colors, showLabels, labelFocus, viewMode);
     if (_isSelectionMode) {
       final isSelected = _selectedFilePaths.contains(comic.filePath);
       card = Stack(
@@ -1128,20 +1266,26 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         groupKey = (comic.publisher == null || comic.publisher!.trim().isEmpty)
             ? kFallbackPublisher
             : comic.publisher!.trim();
-      } else if (groupBy == kGroupByFolder) {
-        groupKey = _getFolderGroup(comic.filePath, libraryDir);
+      } else if (groupBy == kGroupByWriter) {
+        groupKey = (comic.writer == null || comic.writer!.trim().isEmpty)
+            ? kFallbackWriter
+            : comic.writer!.trim();
+      } else if (groupBy == kGroupByArtist) {
+        groupKey = (comic.penciller == null || comic.penciller!.trim().isEmpty)
+            ? kFallbackArtist
+            : comic.penciller!.trim();
       } else {
         groupKey = '';
       }
       groups.putIfAbsent(groupKey, () => []).add(comic);
     }
 
-    if (showMiscGroup && groupBy != kGroupByFolder && groupBy != '') {
+    if (showMiscGroup && groupBy != '') {
       final miscGroup = <Comic>[];
       final keysToRemove = <String>[];
       
       for (final entry in groups.entries) {
-        if (entry.key == kFallbackSeries || entry.key == kFallbackPublisher || entry.key.isEmpty || entry.value.length == 1) {
+        if (entry.key == kFallbackSeries || entry.key == kFallbackPublisher || entry.key == kFallbackWriter || entry.key == kFallbackArtist || entry.key.isEmpty || entry.value.length == 1) {
           miscGroup.addAll(entry.value);
           keysToRemove.add(entry.key);
         }
@@ -1163,19 +1307,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       }
     }
     return groups;
-  }
-
-  String _getFolderGroup(String filePath, String libraryDir) {
-    try {
-      final relative = p.relative(filePath, from: libraryDir);
-      final dir = p.dirname(relative);
-      if (dir == '.' || dir.isEmpty) {
-        return kFolderRootName;
-      }
-      return dir;
-    } catch (_) {
-      return kFolderRootName;
-    }
   }
 
   int _compareComicsInSeries(Comic a, Comic b) {

@@ -1,3 +1,4 @@
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -131,19 +132,19 @@ class _AppShellState extends ConsumerState<AppShell> {
                   minWidth: s(85.0),
                   destinations: [
                     NavigationRailDestination(
-                      icon: Icon(getIconData('feeds')),
+                      icon: AppIcon('feeds'),
                       label: const Text('Catalogs'),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(getIconData('library')),
+                      icon: AppIcon('library'),
                       label: const Text('Library'),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(getIconData('download')),
+                      icon: AppIcon('download'),
                       label: const Text('Downloads'),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(getIconData('settings')),
+                      icon: AppIcon('settings'),
                       label: const Text('Settings'),
                     ),
                   ],
@@ -190,19 +191,19 @@ class _AppShellState extends ConsumerState<AppShell> {
                   },
                   destinations: [
                     NavigationDestination(
-                      icon: Icon(getIconData('feeds'), size: s(24.0)),
+                      icon: AppIcon('feeds', size: s(24.0)),
                       label: 'Catalogs',
                     ),
                     NavigationDestination(
-                      icon: Icon(getIconData('library'), size: s(24.0)),
+                      icon: AppIcon('library', size: s(24.0)),
                       label: 'Library',
                     ),
                     NavigationDestination(
-                      icon: Icon(getIconData('download'), size: s(24.0)),
+                      icon: AppIcon('download', size: s(24.0)),
                       label: 'Downloads',
                     ),
                     NavigationDestination(
-                      icon: Icon(getIconData('settings'), size: s(24.0)),
+                      icon: AppIcon('settings', size: s(24.0)),
                       label: 'Settings',
                     ),
                   ],

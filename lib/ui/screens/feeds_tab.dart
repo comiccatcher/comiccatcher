@@ -1,3 +1,4 @@
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
@@ -208,12 +209,12 @@ class FeedsListScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
-              icon: Icon(getIconData('settings'), size: s(20.0), color: colors['content_secondary']),
+              icon: AppIcon('settings', size: s(20.0), color: colors['content_secondary']),
               onPressed: () => _showFeedDialog(context, ref, feed),
               tooltip: 'Edit Feed',
             ),
             IconButton(
-              icon: Icon(getIconData('action_delete'), size: s(20.0), color: colors['status_danger']),
+              icon: AppIcon('action_delete', size: s(20.0), color: colors['status_danger']),
               onPressed: () => _confirmDeleteFeed(context, ref, feed, s, colors),
               tooltip: 'Delete Feed',
             ),
