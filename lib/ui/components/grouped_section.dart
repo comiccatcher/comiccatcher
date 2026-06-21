@@ -12,7 +12,10 @@ class GroupedSection extends ConsumerStatefulWidget {
   final IndexedWidgetBuilder itemBuilder;
   final bool initialCollapsed;
   final bool initialGridView;
+  final String? displayCount;
   final VoidCallback? onSeeAll;
+  final void Function(Offset)? onContextMenu;
+  final ValueChanged<bool>? onToggleCollapsed;
 
   const GroupedSection({
     super.key,
@@ -21,14 +24,17 @@ class GroupedSection extends ConsumerStatefulWidget {
     required this.itemBuilder,
     this.initialCollapsed = false,
     this.initialGridView = false,
+    this.displayCount,
     this.onSeeAll,
+    this.onContextMenu,
+    this.onToggleCollapsed,
   });
 
   @override
-  ConsumerState<GroupedSection> createState() => _GroupedSectionState();
+  ConsumerState<GroupedSection> createState() => GroupedSectionState();
 }
 
-class _GroupedSectionState extends ConsumerState<GroupedSection> {
+class GroupedSectionState extends ConsumerState<GroupedSection> {
   late bool _isCollapsed;
   late bool _isGridView;
 
@@ -39,10 +45,29 @@ class _GroupedSectionState extends ConsumerState<GroupedSection> {
     _isGridView = widget.initialGridView;
   }
 
+  @override
+  void didUpdateWidget(GroupedSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialCollapsed != oldWidget.initialCollapsed) {
+      _isCollapsed = widget.initialCollapsed;
+    }
+  }
+
   void _toggleCollapsed() {
     setState(() {
       _isCollapsed = !_isCollapsed;
     });
+    if (widget.onToggleCollapsed != null) {
+      widget.onToggleCollapsed!(_isCollapsed);
+    }
+  }
+
+  void setCollapsed(bool collapsed) {
+    if (_isCollapsed != collapsed) {
+      setState(() {
+        _isCollapsed = collapsed;
+      });
+    }
   }
 
   void _toggleViewMode() {
@@ -67,8 +92,14 @@ class _GroupedSectionState extends ConsumerState<GroupedSection> {
       children: [
         // Section Header
         GestureDetector(
-          onTap: _toggleCollapsed,
-          child: Container(
+          onSecondaryTapDown: (details) {
+            if (widget.onContextMenu != null) {
+              widget.onContextMenu!(details.globalPosition);
+            }
+          },
+          child: InkWell(
+            onTap: _toggleCollapsed,
+            child: Container(
             padding: EdgeInsets.symmetric(vertical: s(8.0)),
             child: Row(
               children: [
@@ -90,13 +121,14 @@ class _GroupedSectionState extends ConsumerState<GroupedSection> {
                     ),
                   ),
                 ),
-                Text(
-                  '${widget.itemCount} items',
-                  style: TextStyle(
-                    fontSize: s(12.0),
-                    color: colors['content_secondary'],
+                if (widget.displayCount != null)
+                  Text(
+                    widget.displayCount!,
+                    style: TextStyle(
+                      fontSize: s(12.0),
+                      color: colors['content_secondary'],
+                    ),
                   ),
-                ),
                 if (widget.onSeeAll != null) ...[
                   SizedBox(width: s(12.0)),
                   TextButton(
@@ -120,9 +152,9 @@ class _GroupedSectionState extends ConsumerState<GroupedSection> {
             ),
           ),
         ),
-        SizedBox(height: s(8.0)),
-        // Content Area
-        if (!_isCollapsed)
+        ),
+        if (!_isCollapsed) ...[
+          SizedBox(height: s(8.0)),
           LayoutBuilder(
             builder: (context, constraints) {
               if (_isGridView) {
@@ -172,7 +204,8 @@ class _GroupedSectionState extends ConsumerState<GroupedSection> {
               }
             },
           ),
-        SizedBox(height: s(16.0)),
+          SizedBox(height: s(16.0)),
+        ],
       ],
     );
   }

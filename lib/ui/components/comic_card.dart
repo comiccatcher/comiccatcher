@@ -274,27 +274,27 @@ class _ComicCardState extends ConsumerState<ComicCard> {
                       padding: EdgeInsets.symmetric(horizontal: s(6.0), vertical: s(4.0)),
                       color: colors['bg_header'],
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                        crossAxisAlignment: CrossAxisAlignment.center,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(
+                          MiddleElidedText(
                             widget.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: (widget.subtitle == null || widget.subtitle!.isEmpty) ? 2 : 1,
+                            widthFactor: (widget.subtitle == null || widget.subtitle!.isEmpty) ? 1.65 : 1.0,
                             style: TextStyle(
                               fontSize: UIConstants.fontSizeCardLabel,
-                              fontWeight: FontWeight.bold,
+                              fontWeight: FontWeight.normal,
                               color: colors['content_primary'],
                             ),
                           ),
                           if (widget.subtitle != null && widget.subtitle!.isNotEmpty) ...[
                             SizedBox(height: s(2.0)),
-                            Text(
+                            MiddleElidedText(
                               widget.subtitle!,
                               maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              widthFactor: 1.0,
                               style: TextStyle(
-                                fontSize: s(11.0),
+                                fontSize: UIConstants.fontSizeCardLabel - s(1.0),
                                 color: colors['content_secondary'],
                               ),
                             ),
@@ -308,6 +308,65 @@ class _ComicCardState extends ConsumerState<ComicCard> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class MiddleElidedText extends StatelessWidget {
+  final String text;
+  final TextStyle style;
+  final double widthFactor;
+  final int maxLines;
+
+  const MiddleElidedText(
+    this.text, {
+    super.key,
+    required this.style,
+    required this.maxLines,
+    this.widthFactor = 1.0,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth * widthFactor;
+        
+        String elided = text;
+        final textPainter = TextPainter(
+          text: TextSpan(text: elided, style: style),
+          maxLines: 1,
+          textDirection: TextDirection.ltr,
+        )..layout();
+
+        if (textPainter.width > maxWidth && text.length > 3) {
+          int low = 0;
+          int high = text.length ~/ 2;
+          int bestKeep = 0;
+
+          while (low <= high) {
+            int mid = low + (high - low) ~/ 2; // number of chars to keep on each side
+            String testElided = '${text.substring(0, mid)}...${text.substring(text.length - mid)}';
+            textPainter.text = TextSpan(text: testElided, style: style);
+            textPainter.layout();
+            
+            if (textPainter.width <= maxWidth) {
+              bestKeep = mid;
+              low = mid + 1; // Try keeping more chars
+            } else {
+              high = mid - 1; // Need to remove more chars
+            }
+          }
+          elided = '${text.substring(0, bestKeep)}...${text.substring(text.length - bestKeep)}';
+        }
+
+        return Text(
+          elided,
+          maxLines: maxLines,
+          textAlign: TextAlign.center,
+          style: style,
+        );
+      },
     );
   }
 }

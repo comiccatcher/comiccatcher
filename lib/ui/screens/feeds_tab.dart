@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
+import '../../data/api/icon_discovery.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import 'feed_browser_view.dart';
@@ -255,7 +256,9 @@ class FeedsListScreen extends ConsumerWidget {
 
     showDialog(
       context: context,
+      barrierDismissible: false,
       builder: (context) {
+        bool isSaving = false;
         return StatefulBuilder(
           builder: (context, setState) {
             return AlertDialog(
@@ -287,6 +290,7 @@ class FeedsListScreen extends ConsumerWidget {
                           decoration: _inputDecoration('Feed Name', colors, s),
                           validator: (value) =>
                               (value == null || value.isEmpty) ? 'Please enter a name' : null,
+                          enabled: !isSaving,
                         ),
                         SizedBox(height: s(12.0)),
                         TextFormField(
@@ -299,12 +303,14 @@ class FeedsListScreen extends ConsumerWidget {
                             if (uri == null || !uri.hasScheme) return 'Please enter a valid URL';
                             return null;
                           },
+                          enabled: !isSaving,
                         ),
                         SizedBox(height: s(12.0)),
                         TextFormField(
                           controller: iconUrlController,
                           style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
                           decoration: _inputDecoration('Custom Icon URL (Optional)', colors, s),
+                          enabled: !isSaving,
                         ),
                         SizedBox(height: s(16.0)),
                         Theme(
@@ -331,7 +337,7 @@ class FeedsListScreen extends ConsumerWidget {
                                   DropdownMenuItem(value: 'bearer', child: Text('Bearer Token')),
                                   DropdownMenuItem(value: 'apikey', child: Text('API Key')),
                                 ],
-                                onChanged: (value) {
+                                onChanged: isSaving ? null : (value) {
                                   if (value != null) {
                                     setState(() {
                                       authType = value;
@@ -345,6 +351,7 @@ class FeedsListScreen extends ConsumerWidget {
                                   controller: usernameController,
                                   style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
                                   decoration: _inputDecoration('Username', colors, s),
+                                  enabled: !isSaving,
                                 ),
                                 SizedBox(height: s(12.0)),
                                 TextFormField(
@@ -352,6 +359,7 @@ class FeedsListScreen extends ConsumerWidget {
                                   obscureText: true,
                                   style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
                                   decoration: _inputDecoration('Password', colors, s),
+                                  enabled: !isSaving,
                                 ),
                               ],
                               if (authType == 'bearer') ...[
@@ -360,6 +368,7 @@ class FeedsListScreen extends ConsumerWidget {
                                   controller: tokenController,
                                   style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
                                   decoration: _inputDecoration('Bearer Token', colors, s),
+                                  enabled: !isSaving,
                                 ),
                               ],
                               if (authType == 'apikey') ...[
@@ -368,6 +377,7 @@ class FeedsListScreen extends ConsumerWidget {
                                   controller: apiKeyController,
                                   style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
                                   decoration: _inputDecoration('API Key / Header Token', colors, s),
+                                  enabled: !isSaving,
                                 ),
                               ],
                               SizedBox(height: s(12.0)),
@@ -380,7 +390,7 @@ class FeedsListScreen extends ConsumerWidget {
                                   DropdownMenuItem(value: 'scrolled', child: Text('Continuous / Scrolled')),
                                   DropdownMenuItem(value: 'paged', child: Text('Paged Navigation')),
                                 ],
-                                onChanged: (value) {
+                                onChanged: isSaving ? null : (value) {
                                   if (value != null) {
                                     setState(() {
                                       pagingMode = value;
@@ -397,7 +407,7 @@ class FeedsListScreen extends ConsumerWidget {
                                   style: TextStyle(fontSize: s(14.0), color: colors['content_primary']),
                                 ),
                                 value: verifySsl,
-                                onChanged: (val) {
+                                onChanged: isSaving ? null : (val) {
                                   if (val != null) {
                                     setState(() {
                                       verifySsl = val;
@@ -409,11 +419,11 @@ class FeedsListScreen extends ConsumerWidget {
                                 contentPadding: EdgeInsets.zero,
                                 activeColor: colors['brand_primary'],
                                 title: Text(
-                                  'Skip Publication Detail View',
+                                  'Skip View for Leaf Feeds',
                                   style: TextStyle(fontSize: s(14.0), color: colors['content_primary']),
                                 ),
                                 value: skipDetailView,
-                                onChanged: (val) {
+                                onChanged: isSaving ? null : (val) {
                                   if (val != null) {
                                     setState(() {
                                       skipDetailView = val;
@@ -431,7 +441,7 @@ class FeedsListScreen extends ConsumerWidget {
               ),
               actions: [
                 TextButton(
-                  onPressed: () => Navigator.pop(context),
+                  onPressed: isSaving ? null : () => Navigator.pop(context),
                   child: Text(
                     'Cancel',
                     style: TextStyle(color: colors['content_secondary'], fontSize: s(14.0)),
@@ -445,8 +455,24 @@ class FeedsListScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(s(6.0)),
                     ),
                   ),
-                  onPressed: () async {
-                    if (formKey.currentState?.validate() ?? false) {
+                  onPressed: isSaving ? null : () async {
+                    if (formKey.currentState!.validate()) {
+                      setState(() {
+                        isSaving = true;
+                      });
+
+                      String? iconUrl = iconUrlController.text.trim();
+                      if (iconUrl.isEmpty) {
+                        try {
+                          final discovered = await IconDiscovery.discoverFeedIcon(urlController.text.trim());
+                          if (discovered != null) {
+                            iconUrl = discovered;
+                          }
+                        } catch (e) {
+                          // Ignore
+                        }
+                      }
+
                       final db = ref.read(databaseProvider);
                       final id = existingFeed?.id ??
                           DateTime.now().toUtc().millisecondsSinceEpoch.toString();
@@ -468,9 +494,9 @@ class FeedsListScreen extends ConsumerWidget {
                         apiKey: drift.Value(apiKeyController.text.isEmpty
                             ? null
                             : apiKeyController.text.trim()),
-                        iconUrl: drift.Value(iconUrlController.text.isEmpty
+                        iconUrl: drift.Value((iconUrl?.isEmpty ?? true)
                             ? null
-                            : iconUrlController.text.trim()),
+                            : iconUrl),
                         verifySsl: drift.Value(verifySsl),
                         pagingMode: drift.Value(pagingMode),
                         skipDetailView: drift.Value(skipDetailView),
@@ -482,10 +508,16 @@ class FeedsListScreen extends ConsumerWidget {
                       }
                     }
                   },
-                  child: Text(
-                    existingFeed == null ? 'Add' : 'Save',
-                    style: TextStyle(fontSize: s(14.0), fontWeight: FontWeight.bold),
-                  ),
+                  child: isSaving
+                      ? SizedBox(
+                          width: s(14.0),
+                          height: s(14.0),
+                          child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : Text(
+                          existingFeed == null ? 'Add' : 'Save',
+                          style: TextStyle(fontSize: s(14.0), fontWeight: FontWeight.bold),
+                        ),
                 ),
               ],
             );

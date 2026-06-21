@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,17 @@ import 'utils/logger.dart';
 import 'package:window_manager/window_manager.dart';
 
 void main(List<String> args) async {
+  if (args.contains('--help') || args.contains('-h')) {
+    print('ComicCatcher - A modern comic reader');
+    print('');
+    print('Usage: comiccatcher_flutter [options]');
+    print('');
+    print('Options:');
+    print('  -h, --help       Show this help message');
+    print('  --debug=<spec>   Set logging level/modules (e.g., --debug=all, --debug=scanner)');
+    exit(0);
+  }
+
   WidgetsFlutterBinding.ensureInitialized();
   await windowManager.ensureInitialized();
   

@@ -50,6 +50,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   bool _sortAscending = true;
 
   String? _currentDirPath;
+  final FocusNode _focusNode = FocusNode();
+  final Map<String, bool> _collapsedSections = {};
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
 
   String _getCoverPath(String docsDir, String filePath) {
     var hashStr = 0;
@@ -58,6 +66,91 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
     final hashName = hashStr.abs().toString();
     return p.join(docsDir, 'comiccatcher', 'covers', '$hashName.jpg');
+  }
+
+  void _showGroupContextMenu(Offset position, String groupName, List<Comic> comics, List<MapEntry<String, List<Comic>>> sortedEntries) {
+    final theme = ref.read(themeProvider);
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
+      color: theme.colors['bg_main'],
+      items: [
+        PopupMenuItem(
+          value: 'read',
+          child: Text('Mark Group as Read', style: TextStyle(color: theme.colors['content_primary'])),
+        ),
+        PopupMenuItem(
+          value: 'unread',
+          child: Text('Mark Group as Unread', style: TextStyle(color: theme.colors['content_primary'])),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: 'expand',
+          child: Text('Expand All', style: TextStyle(color: theme.colors['content_primary'])),
+        ),
+        PopupMenuItem(
+          value: 'collapse',
+          child: Text('Collapse All', style: TextStyle(color: theme.colors['content_primary'])),
+        ),
+        const PopupMenuDivider(),
+        PopupMenuItem(
+          value: 'delete',
+          child: Text('Delete Group', style: TextStyle(color: theme.colors['status_danger'])),
+        ),
+      ],
+    ).then((value) async {
+      if (value == null) return;
+      if (value == 'expand' || value == 'collapse') {
+        final isCollapsed = value == 'collapse';
+        setState(() {
+          for (final entry in sortedEntries) {
+            _collapsedSections[entry.key] = isCollapsed;
+          }
+        });
+      } else if (value == 'read' || value == 'unread') {
+        final db = ref.read(databaseProvider);
+        final now = DateTime.now().millisecondsSinceEpoch.toDouble();
+        for (final comic in comics) {
+          final targetPage = value == 'read' ? (comic.pageCount ?? 1) : 0;
+          await db.updateComicProgress(comic.id, targetPage, now);
+        }
+      } else if (value == 'delete') {
+        final confirm = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            backgroundColor: theme.colors['bg_main'],
+            title: Text('Delete Group', style: TextStyle(color: theme.colors['content_primary'], fontWeight: FontWeight.bold)),
+            content: Text('Are you sure you want to delete ${comics.length} files in "$groupName" from disk? This cannot be undone.', style: TextStyle(color: theme.colors['content_primary'])),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text('Cancel', style: TextStyle(color: theme.colors['content_secondary'])),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: theme.colors['status_danger'], foregroundColor: Colors.white),
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Delete'),
+              ),
+            ],
+          ),
+        );
+        if (confirm == true) {
+          final db = ref.read(databaseProvider);
+          for (final comic in comics) {
+            try {
+              final file = File(comic.filePath);
+              if (file.existsSync()) {
+                file.deleteSync();
+              }
+              await db.deleteComic(comic.filePath);
+            } catch (e) {
+              debugPrint('Failed to delete file: ${comic.filePath}');
+            }
+          }
+          ref.read(scanStateProvider.notifier).scan();
+        }
+      }
+    });
   }
 
   @override
@@ -87,16 +180,19 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   _isSelectionMode = false;
                   _selectedFilePaths.clear();
                 });
+                _focusNode.requestFocus();
               } else if (ref.read(settingsProvider).viewMode == kViewModeFile && effectiveDirPath != rootDir) {
                 setState(() {
                   _currentDirPath = p.dirname(effectiveDirPath);
                 });
+                _focusNode.requestFocus();
               }
               return null;
             },
           ),
         },
         child: Focus(
+          focusNode: _focusNode,
           autofocus: true,
           child: Scaffold(
             backgroundColor: colors['bg_main'],
@@ -118,6 +214,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       setState(() {
                         _currentDirPath = p.dirname(_currentDirPath!);
                       });
+                      _focusNode.requestFocus();
                     },
                   )
                 : null),
@@ -177,6 +274,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 setState(() {
                   _isSelectionMode = true;
                 });
+                _focusNode.requestFocus();
               },
             ),
             PopupMenuButton<String>(
@@ -516,6 +614,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                           setState(() {
                                             _currentDirPath = folder.path;
                                           });
+                                          _focusNode.requestFocus();
                                         },
                                       ),
                                     ));
@@ -634,10 +733,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     final groupName = entry.key;
                     final groupComics = entry.value;
 
+                    final isCollapsed = _collapsedSections[groupName] ?? false;
+
                     return GroupedSection(
                       title: groupName,
+                      initialCollapsed: isCollapsed,
+                      onToggleCollapsed: (val) {
+                        _collapsedSections[groupName] = val;
+                      },
                       itemCount: groupComics.length,
                       initialGridView: groupName == 'Miscellaneous',
+                      onContextMenu: (pos) => _showGroupContextMenu(pos, groupName, groupComics, sortedEntries),
                       itemBuilder: (context, index) {
                         final comic = groupComics[index];
                         return _buildComicCardWithSelection(
@@ -828,7 +934,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     return ComicCard(
       title: labelTitle,
-      subtitle: subtitle,
+      subtitle: null, // Python drops the secondary label to let the primary label wrap
       localCoverFile: coverFile,
       progress: progressVal,
       isDimmed: _isSelectionMode && !isSelected,

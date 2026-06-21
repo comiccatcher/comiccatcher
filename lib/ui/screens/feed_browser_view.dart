@@ -32,6 +32,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   String? _searchQuery;
   bool _isSelectionMode = false;
   final Set<Publication> _selectedPublications = {};
+  final Map<String, bool> _collapsedSections = {};
 
   @override
   void initState() {
@@ -239,10 +240,46 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
 
 
+  void _showGroupContextMenu(Offset position, _FeedSection section) {
+    final theme = ref.read(themeProvider);
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
+      color: theme.colors['bg_main'],
+      items: [
+        PopupMenuItem(
+          value: 'expand',
+          child: Text('Expand All', style: TextStyle(color: theme.colors['content_primary'])),
+        ),
+        PopupMenuItem(
+          value: 'collapse',
+          child: Text('Collapse All', style: TextStyle(color: theme.colors['content_primary'])),
+        ),
+      ],
+    ).then((value) {
+      if (value == 'expand' || value == 'collapse') {
+        final isCollapsed = value == 'collapse';
+        setState(() {
+          if (_loadedFeed != null) {
+            final sections = _reconcileSections(_loadedFeed!);
+            for (final sec in sections) {
+              _collapsedSections[sec.title] = isCollapsed;
+            }
+          }
+        });
+      }
+    });
+  }
+
   List<_FeedSection> _reconcileSections(OPDSFeed feed) {
     final List<_FeedSection> sections = [];
 
-    // 1. Reconcile OPDS 2.0 Groups (Recently Added, Continue Reading, etc.)
+    // 1. Reconcile Top-Level Navigation/Folders
+    if (feed.navigation != null && feed.navigation!.isNotEmpty) {
+      sections.add(_FeedSection(title: 'Browse', items: feed.navigation!, layout: SectionLayout.grid));
+    }
+
+    // 2. Reconcile OPDS 2.0 Groups (Recently Added, Continue Reading, etc.)
     if (feed.groups != null && feed.groups!.isNotEmpty) {
       for (final group in feed.groups!) {
         final List<dynamic> items = [];
@@ -261,24 +298,27 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             );
             groupUrl = selfLink.href;
           }
+          final count = group.metadata.numberOfItems;
           sections.add(_FeedSection(
             title: group.metadata.title ?? 'Group',
             items: items,
             layout: SectionLayout.ribbon,
             url: groupUrl,
+            displayCount: (count != null && count > 0) ? '$count items' : null,
           ));
         }
       }
     }
 
-    // 2. Reconcile Top-Level Navigation/Folders
-    if (feed.navigation != null && feed.navigation!.isNotEmpty) {
-      sections.add(_FeedSection(title: 'Browse', items: feed.navigation!, layout: SectionLayout.grid));
-    }
-
     // 3. Reconcile Top-Level Publications/Books
     if (feed.publications != null && feed.publications!.isNotEmpty) {
-      sections.add(_FeedSection(title: feed.metadata?.title ?? 'Publications', items: feed.publications!, layout: SectionLayout.grid));
+      final count = feed.metadata?.numberOfItems;
+      sections.add(_FeedSection(
+        title: feed.metadata?.title ?? 'Publications',
+        items: feed.publications!,
+        layout: SectionLayout.grid,
+        displayCount: (count != null && count > 0) ? '$count items' : null,
+      ));
     }
 
     return sections;
@@ -519,7 +559,40 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
   Widget _buildBody(double Function(double) s, Map<String, Color> colors, SettingsState settings) {
     if (_isLoading && _loadedFeed == null) {
-      return const Center(child: CircularProgressIndicator());
+      final iconUrl = widget.feed.iconUrl;
+      return Stack(
+        children: [
+          // Background Logo
+          Center(
+            child: Opacity(
+              opacity: 0.15,
+              child: SizedBox(
+                width: s(256.0),
+                height: s(256.0),
+                child: (iconUrl != null && iconUrl.isNotEmpty)
+                    ? Image.network(
+                        iconUrl,
+                        fit: BoxFit.contain,
+                        errorBuilder: (ctx, err, stack) => Icon(
+                          getIconData('feeds'),
+                          size: s(256.0),
+                          color: colors['content_secondary'],
+                        ),
+                      )
+                    : Icon(
+                        getIconData('feeds'),
+                        size: s(256.0),
+                        color: colors['content_secondary'],
+                      ),
+              ),
+            ),
+          ),
+          // Loading Spinner
+          Center(
+            child: CircularProgressIndicator(color: colors['brand_primary']),
+          ),
+        ],
+      );
     }
 
     if (_loadingError != null && _loadedFeed == null) {
@@ -613,11 +686,18 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                   itemCount: sections.length,
                   itemBuilder: (context, index) {
                     final section = sections[index];
+                    final isCollapsed = _collapsedSections[section.title] ?? false;
                     return GroupedSection(
                       title: section.title,
+                      initialCollapsed: isCollapsed,
+                      onToggleCollapsed: (val) {
+                        _collapsedSections[section.title] = val;
+                      },
                       itemCount: section.items.length,
+                      displayCount: section.displayCount,
                       initialGridView: section.layout == SectionLayout.grid,
                       onSeeAll: section.url != null ? () => _pushNavigation(section.url!) : null,
+                      onContextMenu: (pos) => _showGroupContextMenu(pos, section),
                       itemBuilder: (context, itemIndex) {
                         final item = section.items[itemIndex];
                         if (item is Link) {
@@ -649,12 +729,11 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   ) {
     final coverUrl = _getCoverUrl(pub, _navigationStack.last);
     final title = pub.metadata?.title ?? 'Unknown Book';
-    final author = pub.metadata?.authors?.map((c) => c.name).join(', ') ?? '';
     final isSelected = _selectedPublications.contains(pub);
 
     Widget card = ComicCard(
       title: title,
-      subtitle: author,
+      subtitle: null, // Python drops the subtitle for feed cards to allow 2-line title wrap
       imageUrl: coverUrl,
       headers: _getHeaders(),
       isDimmed: _isSelectionMode && !isSelected,
@@ -813,5 +892,6 @@ class _FeedSection {
   final List<dynamic> items; // Mix of Link (folders) and Publication (books)
   final SectionLayout layout;
   final String? url;
-  _FeedSection({required this.title, required this.items, required this.layout, this.url});
+  final String? displayCount;
+  _FeedSection({required this.title, required this.items, required this.layout, this.url, this.displayCount});
 }

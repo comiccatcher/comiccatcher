@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:path/path.dart' as p;
 import 'dart:io';
 
 import '../style/ui_constants.dart';
@@ -273,120 +274,6 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
           SizedBox(height: s(20.0)),
           Text(
-            'CARD SIZE',
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(10.0)),
-          DropdownButtonFormField<String>(
-            value: settings.cardSize,
-            dropdownColor: colors['bg_header'],
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: colors['card_bg'],
-              border: OutlineInputBorder(
-                borderSide: BorderSide(color: colors['card_border']!, width: s(1.0)),
-              ),
-            ),
-            items: const [
-              DropdownMenuItem(value: kCardSizeSmall, child: Text('Small')),
-              DropdownMenuItem(value: kCardSizeMedium, child: Text('Medium')),
-              DropdownMenuItem(value: kCardSizeLarge, child: Text('Large')),
-            ],
-            onChanged: (val) {
-              if (val != null) {
-                ref.read(settingsProvider.notifier).setCardSize(val);
-              }
-            },
-          ),
-          SizedBox(height: s(20.0)),
-          Text(
-            'GROUP BY',
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(10.0)),
-          DropdownButtonFormField<String>(
-            value: settings.groupBy,
-            dropdownColor: colors['bg_header'],
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: colors['card_bg'],
-              border: OutlineInputBorder(
-                borderSide: BorderSide(color: colors['card_border']!, width: s(1.0)),
-              ),
-            ),
-            items: const [
-              DropdownMenuItem(value: kGroupByNone, child: Text('None (Flat Grid)')),
-              DropdownMenuItem(value: kGroupBySeries, child: Text('Series')),
-              DropdownMenuItem(value: kGroupByFolder, child: Text('Folder')),
-              DropdownMenuItem(value: kGroupByPublisher, child: Text('Publisher')),
-            ],
-            onChanged: (val) {
-              if (val != null) {
-                ref.read(settingsProvider.notifier).setGroupBy(val);
-              }
-            },
-          ),
-          SizedBox(height: s(20.0)),
-          Text(
-            'LABEL FOCUS',
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(10.0)),
-          DropdownButtonFormField<String>(
-            value: settings.labelFocus,
-            dropdownColor: colors['bg_header'],
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: colors['card_bg'],
-              border: OutlineInputBorder(
-                borderSide: BorderSide(color: colors['card_border']!, width: s(1.0)),
-              ),
-            ),
-            items: const [
-              DropdownMenuItem(value: 'series', child: Text('Series First (Series (Year) #Issue)')),
-              DropdownMenuItem(value: 'title', child: Text('Title First (Title)')),
-            ],
-            onChanged: (val) {
-              if (val != null) {
-                ref.read(settingsProvider.notifier).setLabelFocus(val);
-              }
-            },
-          ),
-          SizedBox(height: s(20.0)),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              'Show Labels under Grid Cards',
-              style: TextStyle(
-                fontSize: s(14.0),
-                fontWeight: FontWeight.bold,
-                color: colors['content_primary'],
-              ),
-            ),
-            subtitle: Text(
-              'Displays titles and authors beneath covers',
-              style: TextStyle(color: colors['content_secondary'], fontSize: s(12.0)),
-            ),
-            activeColor: colors['brand_primary'],
-            value: settings.showLabels,
-            onChanged: (val) {
-              ref.read(settingsProvider.notifier).setShowLabels(val);
-            },
-          ),
-          SizedBox(height: s(20.0)),
-          Text(
             'LIBRARY DIRECTORY',
             style: TextStyle(
               fontSize: s(12.0),
@@ -420,6 +307,173 @@ class _AppShellState extends ConsumerState<AppShell> {
                 SnackBar(content: Text('Library directory updated to: ${val.trim()}')),
               );
             },
+          ),
+          SizedBox(height: s(40.0)),
+          Divider(color: colors['layout_divider'], thickness: s(1.0)),
+          SizedBox(height: s(20.0)),
+          Text(
+            'SYSTEM MAINTENANCE',
+            style: TextStyle(
+              fontSize: s(12.0),
+              fontWeight: FontWeight.bold,
+              color: colors['content_secondary'],
+            ),
+          ),
+          SizedBox(height: s(10.0)),
+          Text(
+            'Perform maintenance tasks to free up space or fix database issues:',
+            style: TextStyle(
+              fontSize: s(14.0),
+              color: colors['content_primary'],
+            ),
+          ),
+          SizedBox(height: s(16.0)),
+          Wrap(
+            spacing: s(10.0),
+            runSpacing: s(10.0),
+            children: [
+              OutlinedButton.icon(
+                icon: Icon(Icons.refresh, size: s(16.0), color: colors['brand_primary']),
+                label: Text('Clear Image Cache', style: TextStyle(color: colors['content_primary'])),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: colors['card_border']!),
+                ),
+                onPressed: () async {
+                  final docsDir = await ref.read(appDocumentsDirProvider.future);
+                  final coverCacheDir = Directory(p.join(docsDir, 'comiccatcher', 'covers'));
+                  if (await coverCacheDir.exists()) {
+                    await coverCacheDir.delete(recursive: true);
+                  }
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Image cache cleared!')),
+                    );
+                  }
+                },
+              ),
+              OutlinedButton.icon(
+                icon: Icon(Icons.refresh, size: s(16.0), color: colors['brand_primary']),
+                label: Text('Clear Data Cache', style: TextStyle(color: colors['content_primary'])),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: colors['card_border']!),
+                ),
+                onPressed: () {
+                  ref.read(opdsClientProvider).clearCache();
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Data cache cleared!')),
+                  );
+                },
+              ),
+              OutlinedButton.icon(
+                icon: Icon(Icons.delete, size: s(16.0), color: colors['status_danger']),
+                label: Text('Wipe Library DB', style: TextStyle(color: colors['status_danger'])),
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: colors['status_danger']!),
+                ),
+                onPressed: () {
+                  showDialog(
+                    context: context,
+                    builder: (context) => AlertDialog(
+                      backgroundColor: colors['card_bg'],
+                      title: Text('Wipe Library DB', style: TextStyle(color: colors['content_primary'])),
+                      content: Text('Are you sure you want to reset the local library database?\n\nWARNING: This will permanently wipe all reading progress for local comics. The database will be rebuilt automatically next time you visit the Library.', style: TextStyle(color: colors['content_secondary'])),
+                      actions: [
+                        TextButton(
+                          onPressed: () => Navigator.pop(context),
+                          child: Text('Cancel', style: TextStyle(color: colors['content_primary'])),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            Navigator.pop(context);
+                            final db = ref.read(databaseProvider);
+                            await db.delete(db.comics).go();
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Local library database has been cleared.')),
+                              );
+                            }
+                          },
+                          child: Text('Wipe', style: TextStyle(color: colors['status_danger'])),
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          SizedBox(height: s(40.0)),
+          Divider(color: colors['layout_divider'], thickness: s(1.0)),
+          SizedBox(height: s(20.0)),
+          Text(
+            'ABOUT',
+            style: TextStyle(
+              fontSize: s(12.0),
+              fontWeight: FontWeight.bold,
+              color: colors['content_secondary'],
+            ),
+          ),
+          SizedBox(height: s(10.0)),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Image.asset('assets/app_icon.png', width: s(64.0), height: s(64.0)),
+              SizedBox(width: s(16.0)),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ComicCatcher v1.0.0',
+                      style: TextStyle(
+                        fontSize: s(18.0),
+                        fontWeight: FontWeight.bold,
+                        color: colors['content_primary'],
+                      ),
+                    ),
+                    SizedBox(height: s(4.0)),
+                    Text(
+                      'A comic browser/streamer/downloader/reader for OPDS feeds',
+                      style: TextStyle(
+                        fontSize: s(14.0),
+                        color: colors['content_secondary'],
+                      ),
+                    ),
+                    SizedBox(height: s(8.0)),
+                    MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () {
+                          const url = 'https://github.com/comiccatcher/comiccatcher';
+                          if (Platform.isLinux) {
+                            Process.run('xdg-open', [url]);
+                          } else if (Platform.isWindows) {
+                            Process.run('explorer', [url]);
+                          } else if (Platform.isMacOS) {
+                            Process.run('open', [url]);
+                          }
+                        },
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.code, size: s(16.0), color: colors['brand_primary']),
+                            SizedBox(width: s(4.0)),
+                            Text(
+                              'Project Home on GitHub',
+                              style: TextStyle(
+                                fontSize: s(14.0),
+                                color: colors['brand_primary'],
+                                decoration: TextDecoration.underline,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
