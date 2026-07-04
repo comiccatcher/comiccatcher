@@ -316,9 +316,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
               }
               _remoteProgressionPct = pct;
               if (_remoteTotalPages != null && _remoteTotalPages! > 0) {
-                _remoteProgressionPage = (pct * _remoteTotalPages!).toInt();
-                if (_remoteProgressionPage! < 1 && pct > 0) {
-                   _remoteProgressionPage = 1;
+                _remoteProgressionPage = (pct * _remoteTotalPages!).toInt() + 1;
+                if (_remoteProgressionPage! > _remoteTotalPages!) {
+                  _remoteProgressionPage = _remoteTotalPages!;
                 }
               }
             }
@@ -483,26 +483,57 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         (widget.remotePublication?.metadata?.published != null
             ? widget.remotePublication!.metadata!.published!.split('-').first
             : '');
-    final String title =
-        activeLocalComic?.title ??
-        widget.remotePublication?.metadata?.title ??
-        '';
-
-    final meta = {
-      'title': title,
-      'series': series,
-      'issue': issue,
-      'volume': volume,
-      'year': year,
-    };
-    final labels = Comicbox.generateComicLabels(meta, settings.labelFocus);
-    final String activeTitle =
-        labels['primary'] != null && labels['primary']!.isNotEmpty
-        ? labels['primary']!
-        : (activeLocalComic != null
-              ? p.basenameWithoutExtension(activeLocalComic.filePath)
-              : 'Unknown Book');
-    final String subtitle = labels['secondary'] ?? '';
+    String activeTitle = 'Unknown Book';
+    String subtitle = '';
+    String? opdsSeriesLine;
+    String? opdsSeriesName;
+    String? opdsSeriesPos;
+    
+    if (_activeRemotePub != null) {
+      activeTitle = _activeRemotePub!.metadata?.title ?? 'Unknown Book';
+      subtitle = _activeRemotePub!.metadata?.subtitle ?? '';
+      
+      final belongsTo = _activeRemotePub!.metadata?.belongsTo;
+      if (belongsTo != null) {
+        dynamic coll;
+        if (belongsTo.series != null && belongsTo.series!.isNotEmpty) {
+          coll = belongsTo.series![0];
+        } else if (belongsTo.collection != null && belongsTo.collection!.isNotEmpty) {
+          coll = belongsTo.collection![0];
+        }
+        if (coll != null && coll.name != null && coll.name!.isNotEmpty) {
+          String pos = '';
+          if (coll.position != null) {
+            String pStr = coll.position.toString();
+            if (pStr.endsWith('.0')) pStr = pStr.substring(0, pStr.length - 2);
+            pos = ' #$pStr';
+            opdsSeriesPos = pos;
+          }
+          opdsSeriesName = coll.name!;
+          opdsSeriesLine = '${coll.name}$pos';
+          
+          if (opdsSeriesLine.toLowerCase().trim() == activeTitle.toLowerCase().trim() ||
+              coll.name!.toLowerCase().trim() == activeTitle.toLowerCase().trim()) {
+            opdsSeriesLine = null;
+            opdsSeriesName = null;
+          }
+        }
+      }
+      
+    } else if (activeLocalComic != null) {
+      final meta = {
+        'title': activeLocalComic.title ?? '',
+        'series': series,
+        'issue': issue,
+        'volume': volume,
+        'year': year,
+      };
+      final labels = Comicbox.generateComicLabels(meta, settings.labelFocus);
+      activeTitle = labels['primary'] != null && labels['primary']!.isNotEmpty
+          ? labels['primary']!
+          : p.basenameWithoutExtension(activeLocalComic.filePath);
+      subtitle = labels['secondary'] ?? '';
+    }
 
     // Pre-calculate streamable logic
     bool isStreamable = false;
@@ -811,21 +842,29 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           }
         }
 
-        addRole('Writer', meta.authors);
-        addRole('Penciller', meta.artists);
+        bool isOpds12 = false;
+        if (meta.conformsTo != null) {
+          if (meta.conformsTo is String) {
+            isOpds12 = (meta.conformsTo as String).contains('opds1_2');
+          } else if (meta.conformsTo is List) {
+            isOpds12 = (meta.conformsTo as List).any((e) => e.toString().contains('opds1_2'));
+          }
+        }
+        
+        addRole(isOpds12 ? 'Author' : 'Writer', meta.authors);
+        addRole('Artist', meta.artists);
+        addRole('Penciller', meta.pencilers);
         addRole('Inker', meta.inkers);
         addRole('Colorist', meta.colorists);
         addRole('Letterer', meta.letterers);
+        addRole('Cover Artist', meta.coverArtists);
         addRole('Editor', meta.editors);
         addRole('Contributor', meta.contributors);
       }
     }
 
     final artistCredits = Comicbox.formatArtistCredits(roles);
-    final String publisherVal =
-        activeLocalComic?.publisher ??
-        _activeRemotePub?.metadata?.publishers?.map((p) => p.name).join(', ') ??
-        '';
+
     String month = activeLocalComic?.month ?? '';
     if (activeLocalComic == null &&
         _activeRemotePub?.metadata?.published != null) {
@@ -1117,17 +1156,81 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             ),
           ),
         ],
-        if (publisherVal.isNotEmpty || pubDate.isNotEmpty) ...[
+        if (opdsSeriesLine != null) ...[
           SizedBox(height: s(4.0)),
-          Text(
-            [
-              if (publisherVal.isNotEmpty) publisherVal,
-              if (pubDate.isNotEmpty) pubDate,
-            ].join(' • '),
-            style: TextStyle(
-              fontSize: s(14.0),
-              color: colors['content_secondary'],
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: opdsSeriesName!,
+                  style: const TextStyle(fontStyle: FontStyle.italic),
+                ),
+                if (opdsSeriesPos != null) TextSpan(text: opdsSeriesPos),
+              ],
+              style: TextStyle(
+                fontSize: s(16.0),
+                color: colors['content_primary'],
+              ),
             ),
+          ),
+        ],
+        if (activeLocalComic?.publisher?.isNotEmpty == true || _activeRemotePub?.metadata?.publishers?.isNotEmpty == true || pubDate.isNotEmpty) ...[
+          SizedBox(height: s(4.0)),
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: s(6.0),
+            runSpacing: s(6.0),
+            children: [
+              if (activeLocalComic?.publisher?.isNotEmpty == true)
+                Text(
+                  activeLocalComic!.publisher!,
+                  style: TextStyle(
+                    fontSize: s(14.0),
+                    color: colors['content_secondary'],
+                  ),
+                )
+              else if (_activeRemotePub?.metadata?.publishers != null)
+                ..._activeRemotePub!.metadata!.publishers!.map((p) {
+                  String? href;
+                  if (p.links != null) {
+                    for (final l in p.links!) {
+                      if ((l.type ?? '').contains('opds')) {
+                        href = l.href;
+                        break;
+                      }
+                    }
+                  }
+                  return _buildBadge(
+                    p.name,
+                    colors: colors,
+                    s: s,
+                    onTap: href != null && widget.feed != null
+                        ? () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => FeedBrowserView(
+                                  feed: widget.feed!.copyWith(
+                                    url: _urlJoin(widget.feed!.url, href!),
+                                    name: p.name,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        : null,
+                  );
+                }),
+                
+              if (pubDate.isNotEmpty)
+                Text(
+                  ((activeLocalComic?.publisher?.isNotEmpty == true || _activeRemotePub?.metadata?.publishers?.isNotEmpty == true) ? ' • ' : '') + pubDate,
+                  style: TextStyle(
+                    fontSize: s(14.0),
+                    color: colors['content_secondary'],
+                  ),
+                ),
+            ],
           ),
         ],
         SizedBox(height: s(16.0)),
