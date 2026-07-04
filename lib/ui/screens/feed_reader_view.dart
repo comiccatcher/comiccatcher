@@ -41,6 +41,7 @@ class _FeedReaderViewState extends ConsumerState<FeedReaderView> {
 
   late ProgressionSync _progressionSync;
   String? _progressionUrl;
+  String? _progressionRel;
 
   final Map<int, Uint8List> _pageCache = {};
   final Set<int> _loadingPages = {};
@@ -114,7 +115,7 @@ class _FeedReaderViewState extends ConsumerState<FeedReaderView> {
     }
   }
 
-  String? _discoverProgressionUrl(List<Link>? links) {
+  MapEntry<String, String>? _discoverProgressionUrl(List<Link>? links) {
     if (links == null) return null;
     const progRels = {
       'http://opds-spec.org/rel/progression',
@@ -128,12 +129,12 @@ class _FeedReaderViewState extends ConsumerState<FeedReaderView> {
       final rel = link.rel;
       if (rel is String) {
         if (progRels.contains(rel)) {
-          return link.href;
+          return MapEntry(link.href ?? '', rel);
         }
       } else if (rel is List) {
         for (final r in rel) {
           if (progRels.contains(r.toString())) {
-            return link.href;
+            return MapEntry(link.href ?? '', r.toString());
           }
         }
       }
@@ -165,9 +166,10 @@ class _FeedReaderViewState extends ConsumerState<FeedReaderView> {
             final linksList = manifestData['links'];
             if (linksList is List) {
               final parsedLinks = linksList.map((x) => Link.fromJson(x as Map<String, dynamic>)).toList();
-              final manifestProgUrl = _discoverProgressionUrl(parsedLinks);
-              if (manifestProgUrl != null) {
-                _progressionUrl = _urlJoin(widget.feed.url, manifestProgUrl);
+              final manifestProgInfo = _discoverProgressionUrl(parsedLinks);
+              if (manifestProgInfo != null) {
+                _progressionUrl = _urlJoin(widget.feed.url, manifestProgInfo.key);
+                _progressionRel = manifestProgInfo.value;
               }
             }
           }
@@ -186,9 +188,10 @@ class _FeedReaderViewState extends ConsumerState<FeedReaderView> {
 
       // 2. Discover progression URL if not already done
       if (_progressionUrl == null) {
-        final pubProgUrl = _discoverProgressionUrl(widget.publication.links);
-        if (pubProgUrl != null) {
-          _progressionUrl = _urlJoin(widget.feed.url, pubProgUrl);
+        final pubProgInfo = _discoverProgressionUrl(widget.publication.links);
+        if (pubProgInfo != null) {
+          _progressionUrl = _urlJoin(widget.feed.url, pubProgInfo.key);
+          _progressionRel = pubProgInfo.value;
         }
       }
 
@@ -290,6 +293,7 @@ class _FeedReaderViewState extends ConsumerState<FeedReaderView> {
         href: item.href,
         position: index + 1,
         contentType: item.type ?? 'image/jpeg',
+        rel: _progressionRel,
       );
     }
   }

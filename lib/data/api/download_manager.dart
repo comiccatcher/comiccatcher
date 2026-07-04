@@ -181,16 +181,22 @@ class DownloadManager {
   final List<DownloadTask> _queue = [];
   bool _isWorkerRunning = false;
   
+  void Function(String filePath)? onDownloadCompleted;
+  
   final List<void Function()> _listeners = [];
   
   DownloadManager({Dio? dio, String? downloadDirectory}) : _dio = dio ?? Dio() {
     if (downloadDirectory != null) {
       downloadDir = Directory(downloadDirectory);
     } else {
-      final homeDir = Platform.isWindows 
-          ? Platform.environment['USERPROFILE'] 
-          : Platform.environment['HOME'];
-      downloadDir = Directory(p.join(homeDir ?? '', 'ComicCatcher'));
+      if (Platform.isAndroid || Platform.isIOS) {
+        downloadDir = Directory(p.join(Directory.systemTemp.path, 'ComicCatcher'));
+      } else {
+        final homeDir = Platform.isWindows 
+            ? Platform.environment['USERPROFILE'] 
+            : Platform.environment['HOME'];
+        downloadDir = Directory(p.join(homeDir ?? '', 'ComicCatcher'));
+      }
     }
   }
 
@@ -318,6 +324,7 @@ class DownloadManager {
       final contentLengthStr = headers.value('content-length') ?? '0';
       final totalBytes = int.tryParse(contentLengthStr) ?? 0;
       var downloadedBytes = 0;
+      var lastNotifyTime = DateTime.now();
       
       final sink = targetFile.openWrite();
       final stream = response.data!.stream;
@@ -332,9 +339,16 @@ class DownloadManager {
         }
         sink.add(chunk);
         downloadedBytes += chunk.length;
-        if (totalBytes > 0) {
-          task.progress = downloadedBytes / totalBytes;
+        
+        final now = DateTime.now();
+        if (now.difference(lastNotifyTime).inMilliseconds > 100) {
+          if (totalBytes > 0) {
+            task.progress = downloadedBytes / totalBytes;
+          } else {
+            task.progress = -1.0;
+          }
           _notify();
+          lastNotifyTime = now;
         }
       }
       
@@ -342,6 +356,9 @@ class DownloadManager {
       task.status = kStatusCompleted;
       task.progress = 1.0;
       _logger.info('Completed download: ${task.title} to ${task.filePath}');
+      if (task.filePath != null) {
+        onDownloadCompleted?.call(task.filePath!);
+      }
     } catch (e, stack) {
       if (task.status == kStatusCancelled || (e is DioException && e.type == DioExceptionType.cancel)) {
         _logger.info('Cancelled download: ${task.title}');

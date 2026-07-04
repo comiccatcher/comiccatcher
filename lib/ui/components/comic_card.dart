@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
@@ -183,6 +184,16 @@ class _ComicCardState extends ConsumerState<ComicCard> {
         : UIConstants.cardBorderWidth;
 
     return Focus(
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent) {
+          if (event.logicalKey == LogicalKeyboardKey.enter || 
+              event.logicalKey == LogicalKeyboardKey.space) {
+            widget.onTap();
+            return KeyEventResult.handled;
+          }
+        }
+        return KeyEventResult.ignored;
+      },
       onFocusChange: (focused) {
         setState(() {
           _isFocused = focused;
@@ -211,6 +222,7 @@ class _ComicCardState extends ConsumerState<ComicCard> {
           child: GestureDetector(
             onSecondaryTapDown: widget.onSecondaryTapDown,
             child: InkWell(
+              canRequestFocus: false,
               onTap: widget.onTap,
               onLongPress: widget.onLongPress,
               child: Column(

@@ -9,6 +9,7 @@ import 'utils/logger.dart';
 import 'package:window_manager/window_manager.dart';
 
 void main(List<String> args) async {
+  print('MAIN: Starting...');
   if (args.contains('--help') || args.contains('-h')) {
     print('ComicCatcher - A modern comic reader');
     print('');
@@ -20,8 +21,13 @@ void main(List<String> args) async {
     exit(0);
   }
 
+  print('MAIN: Calling WidgetsFlutterBinding.ensureInitialized...');
   WidgetsFlutterBinding.ensureInitialized();
-  await windowManager.ensureInitialized();
+  
+  if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+    print('MAIN: Initializing windowManager...');
+    await windowManager.ensureInitialized();
+  }
   
   String debugSpec = '';
   for (final arg in args) {
@@ -29,9 +35,14 @@ void main(List<String> args) async {
       debugSpec = arg.substring('--debug='.length);
     }
   }
+  
+  print('MAIN: Calling setupLogging...');
   await setupLogging(debugSpec);
   
+  print('MAIN: Calling SharedPreferences.getInstance()...');
   final prefs = await SharedPreferences.getInstance();
+  
+  print('MAIN: Calling runApp()...');
   runApp(
     ProviderScope(
       overrides: [
@@ -40,6 +51,7 @@ void main(List<String> args) async {
       child: const ComicCatcherApp(),
     ),
   );
+  print('MAIN: runApp() called.');
 }
 
 class ComicCatcherApp extends ConsumerWidget {

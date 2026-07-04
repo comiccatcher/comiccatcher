@@ -12,7 +12,7 @@ const String kDiscoveringFilesMessage = 'Discovering files...';
 
 class LibraryScanner {
   final AppDatabase db;
-  final String libraryDir;
+  String libraryDir;
   bool _isScanning = false;
   bool _cancelFlag = false;
 

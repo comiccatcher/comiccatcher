@@ -744,6 +744,138 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final title = pub.metadata?.title ?? 'Unknown Book';
     final isSelected = _selectedPublications.contains(pub);
 
+    void showMenu(BuildContext cardContext) {
+      if (_isSelectionMode) return;
+      final renderBox = cardContext.findRenderObject() as RenderBox?;
+      if (renderBox == null) return;
+      final targetOffset = renderBox.localToGlobal(Offset.zero);
+      final targetSize = renderBox.size;
+      
+      final List<String> credits = [];
+      final meta = pub.metadata;
+      if (meta != null) {
+        final List<String> authors = [];
+        final authList = meta.authors ?? meta.contributors;
+        if (authList != null) {
+          authors.addAll(authList.map((c) => c.name));
+        }
+        if (authors.isNotEmpty) credits.add('Writer: ${authors.join(', ')}');
+        
+        final List<String> artists = [];
+        final artList = meta.artists ?? meta.pencilers;
+        if (artList != null) {
+          artists.addAll(artList.map((c) => c.name));
+        }
+        if (artists.isNotEmpty) credits.add('Artist: ${artists.join(', ')}');
+      }
+
+      int? pages = meta?.numberOfPages;
+
+      String? publisher;
+      if (meta != null && meta.publishers != null && meta.publishers!.isNotEmpty) {
+         publisher = meta.publishers!.map((p) => p.name).join(', ');
+      }
+
+      String? publishedYear;
+      if (meta != null && meta.published != null) {
+         final d = meta.published!;
+         if (d.length >= 4) {
+           publishedYear = d.substring(0, 4);
+         }
+      }
+
+      String seriesText = '';
+      if (meta != null && meta.belongsTo != null) {
+        final seriesList = meta.belongsTo!.series ?? meta.belongsTo!.collection;
+        if (seriesList != null && seriesList.isNotEmpty) {
+          final sObj = seriesList.first;
+          seriesText = sObj.name;
+          if (sObj.position != null) {
+             String pStr = sObj.position.toString();
+             if (pStr.endsWith('.0')) pStr = pStr.substring(0, pStr.length - 2);
+             seriesText += ' #$pStr';
+          }
+        }
+      }
+
+      int? bytes = meta?.numberOfBytes;
+
+      String? webUrl;
+      if (pub.links != null) {
+        final altHtmlLinks = pub.links!.where((l) => l.rel == 'alternate' && l.type != null && l.type!.contains('html'));
+        if (altHtmlLinks.isNotEmpty) {
+          webUrl = altHtmlLinks.first.href;
+        }
+      }
+
+      showMiniDetailPopover(
+        context: context,
+        colors: colors,
+        targetOffset: targetOffset,
+        targetSize: targetSize,
+        showCover: false,
+        title: title,
+        subtitle: null,
+        series: seriesText,
+        credits: credits,
+        publisher: publisher,
+        published: publishedYear,
+        pages: pages,
+        bytes: bytes,
+        description: pub.metadata?.description ?? 'No description available.',
+        webUrl: webUrl,
+        actions: [
+          PopoverAction(
+            iconName: 'eye',
+            tooltip: 'Details',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ComicDetailView(
+                    remotePublication: pub,
+                    coverUrl: coverUrl,
+                    feed: widget.feed,
+                  ),
+                ),
+              );
+            },
+          ),
+          PopoverAction(
+            iconName: 'select',
+            tooltip: 'Select',
+            onPressed: () {
+              setState(() {
+                _isSelectionMode = true;
+                _selectedPublications.add(pub);
+              });
+            },
+          ),
+          if (pub.links != null && pub.links!.any((l) => l.rel == 'http://opds-spec.org/acquisition'))
+            PopoverAction(
+              iconName: 'download',
+              tooltip: 'Download',
+              onPressed: () {
+                final manager = ref.read(downloadManagerProvider);
+                final acqLink = pub.links!.firstWhere((l) => l.rel == 'http://opds-spec.org/acquisition');
+                if (acqLink.href != null && acqLink.href!.isNotEmpty) {
+                  final downloadUrl = _urlJoin(_navigationStack.last, acqLink.href!);
+                  manager.startDownload(
+                    pub.metadata?.identifier ?? pub.metadata?.title ?? 'unknown',
+                    pub.metadata?.title ?? 'Unknown Book',
+                    downloadUrl,
+                    _getHeaders(),
+                  );
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Started download', style: TextStyle(color: Theme.of(context).colorScheme.onSurface))),
+                  );
+                }
+              },
+            ),
+        ],
+      );
+    }
+
     Widget card = Builder(
       builder: (cardContext) => ComicCard(
         title: title,
@@ -751,6 +883,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         imageUrl: coverUrl,
         headers: _getHeaders(),
         isDimmed: _isSelectionMode && !isSelected,
+        
         onTap: () {
           if (_isSelectionMode) {
             setState(() {
@@ -774,145 +907,23 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             );
           }
         },
+        
         onLongPress: () {
-          if (!_isSelectionMode) {
+          if (_isSelectionMode) {
             setState(() {
-              _isSelectionMode = true;
-              _selectedPublications.add(pub);
-            });
-          }
-        },
-        onSecondaryTapDown: (details) {
-          if (_isSelectionMode) return;
-          final renderBox = cardContext.findRenderObject() as RenderBox?;
-          if (renderBox == null) return;
-          final targetOffset = renderBox.localToGlobal(Offset.zero);
-          final targetSize = renderBox.size;
-          
-          final List<String> credits = [];
-          final meta = pub.metadata;
-          if (meta != null) {
-            final List<String> authors = [];
-            final authList = meta.authors ?? meta.contributors;
-            if (authList != null) {
-              authors.addAll(authList.map((c) => c.name));
-            }
-            if (authors.isNotEmpty) credits.add('Writer: ${authors.join(', ')}');
-            
-            final List<String> artists = [];
-            final artList = meta.artists ?? meta.pencilers;
-            if (artList != null) {
-              artists.addAll(artList.map((c) => c.name));
-            }
-            if (artists.isNotEmpty) credits.add('Artist: ${artists.join(', ')}');
-          }
-
-          int? pages = meta?.numberOfPages;
-
-          String? publisher;
-          if (meta != null && meta.publishers != null && meta.publishers!.isNotEmpty) {
-             publisher = meta.publishers!.map((p) => p.name).join(', ');
-          }
-
-          String? publishedYear;
-          if (meta != null && meta.published != null) {
-             final d = meta.published!;
-             if (d.length >= 4) {
-               publishedYear = d.substring(0, 4);
-             }
-          }
-
-          String seriesText = '';
-          if (meta != null && meta.belongsTo != null) {
-            final seriesList = meta.belongsTo!.series ?? meta.belongsTo!.collection;
-            if (seriesList != null && seriesList.isNotEmpty) {
-              final sObj = seriesList.first;
-              seriesText = sObj.name;
-              if (sObj.position != null) {
-                 String pStr = sObj.position.toString();
-                 if (pStr.endsWith('.0')) pStr = pStr.substring(0, pStr.length - 2);
-                 seriesText += ' #$pStr';
+              if (isSelected) {
+                _selectedPublications.remove(pub);
+                if (_selectedPublications.isEmpty) _isSelectionMode = false;
+              } else {
+                _selectedPublications.add(pub);
               }
-            }
+            });
+          } else {
+            showMenu(cardContext);
           }
-
-          int? bytes = meta?.numberOfBytes;
-
-          String? webUrl;
-          if (pub.links != null) {
-            final altHtmlLinks = pub.links!.where((l) => l.rel == 'alternate' && l.type != null && l.type!.contains('html'));
-            if (altHtmlLinks.isNotEmpty) {
-              webUrl = altHtmlLinks.first.href;
-            }
-          }
-
-          showMiniDetailPopover(
-            context: context,
-            colors: colors,
-            targetOffset: targetOffset,
-            targetSize: targetSize,
-            showCover: false, // Hidden in python Feed Browser
-            title: title,
-            subtitle: null,
-            series: seriesText,
-            credits: credits,
-            publisher: publisher,
-            published: publishedYear,
-            pages: pages,
-            bytes: bytes,
-            description: pub.metadata?.description ?? 'No description available.',
-            webUrl: webUrl,
-            actions: [
-              PopoverAction(
-                iconName: 'eye',
-                tooltip: 'Details',
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ComicDetailView(
-                        remotePublication: pub,
-                        coverUrl: coverUrl,
-                        feed: widget.feed,
-                      ),
-                    ),
-                  );
-                },
-              ),
-              PopoverAction(
-                iconName: 'select',
-                tooltip: 'Select',
-                onPressed: () {
-                  setState(() {
-                    _isSelectionMode = true;
-                    _selectedPublications.add(pub);
-                  });
-                },
-              ),
-              if (pub.links != null && pub.links!.any((l) => l.rel == 'http://opds-spec.org/acquisition'))
-                PopoverAction(
-                  iconName: 'download',
-                  tooltip: 'Download',
-                  onPressed: () {
-                    final manager = ref.read(downloadManagerProvider);
-                    final acqLink = pub.links!.firstWhere((l) => l.rel == 'http://opds-spec.org/acquisition');
-                    if (acqLink.href != null && acqLink.href!.isNotEmpty) {
-                      final downloadUrl = _urlJoin(_navigationStack.last, acqLink.href!);
-                      manager.startDownload(
-                        pub.metadata?.identifier ?? pub.metadata?.title ?? 'unknown',
-                        pub.metadata?.title ?? 'Unknown Book',
-                        downloadUrl,
-                        _getHeaders(),
-                      );
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Started download', style: TextStyle(color: Theme.of(context).colorScheme.onSurface))),
-                      );
-                    }
-                  },
-                ),
-            ],
-          );
         },
+        
+        onSecondaryTapDown: (details) => showMenu(cardContext),
       ),
     );
 

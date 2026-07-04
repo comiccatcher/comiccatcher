@@ -945,6 +945,128 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     final isSelected = _selectedFilePaths.contains(comic.filePath);
 
+    void showMenu(BuildContext cardContext) {
+      if (_isSelectionMode) return;
+      final renderBox = cardContext.findRenderObject() as RenderBox?;
+      if (renderBox == null) return;
+      final targetOffset = renderBox.localToGlobal(Offset.zero);
+      final targetSize = renderBox.size;
+
+      final List<String> credits = [];
+      if (comic.writer != null && comic.writer!.isNotEmpty) credits.add('Writer: ${comic.writer}');
+      if (comic.penciller != null && comic.penciller!.isNotEmpty) credits.add('Penciller: ${comic.penciller}');
+      if (comic.inker != null && comic.inker!.isNotEmpty) credits.add('Inker: ${comic.inker}');
+      if (comic.colorist != null && comic.colorist!.isNotEmpty) credits.add('Colorist: ${comic.colorist}');
+      if (comic.letterer != null && comic.letterer!.isNotEmpty) credits.add('Letterer: ${comic.letterer}');
+      if (comic.editor != null && comic.editor!.isNotEmpty) credits.add('Editor: ${comic.editor}');
+
+      final String published = [
+        if (comic.month != null && comic.month!.isNotEmpty) comic.month,
+        if (comic.year != null && comic.year!.isNotEmpty) comic.year,
+      ].join(' ');
+      
+      int bytes = 0;
+      try {
+        final file = File(comic.filePath);
+        if (file.existsSync()) {
+          bytes = file.lengthSync();
+        }
+      } catch (_) {}
+
+      final String seriesText = [
+        if (comic.series != null && comic.series!.isNotEmpty) comic.series,
+        if (comic.issue != null && comic.issue!.isNotEmpty) '#${comic.issue}',
+      ].join(' ');
+
+      showMiniDetailPopover(
+        context: context,
+        colors: colors,
+        targetOffset: targetOffset,
+        targetSize: targetSize,
+        showCover: false, // The python app doesn't show covers in the grid/browser popovers
+        title: labelTitle,
+        subtitle: subtitle.isEmpty ? null : subtitle,
+        series: seriesText,
+        credits: credits,
+        publisher: comic.publisher,
+        published: published.isEmpty ? null : published,
+        pages: comic.pageCount,
+        bytes: bytes,
+        description: comic.summary ?? 'No description available.',
+        webUrl: comic.web,
+        actions: [
+          PopoverAction(
+            iconName: 'eye',
+            tooltip: 'Details',
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ComicDetailView(localComic: comic),
+                ),
+              );
+            },
+          ),
+          PopoverAction(
+            iconName: 'select',
+            tooltip: 'Select',
+            onPressed: () {
+              setState(() {
+                _isSelectionMode = true;
+                _selectedFilePaths.add(comic.filePath);
+              });
+            },
+          ),
+          PopoverAction(
+            iconName: 'action_read',
+            tooltip: 'Mark Read',
+            onPressed: () async {
+              final db = ref.read(databaseProvider);
+              await db.updateComicProgress(comic.id, comic.pageCount ?? 0, DateTime.now().millisecondsSinceEpoch / 1000.0);
+            },
+          ),
+          PopoverAction(
+            iconName: 'action_unread',
+            tooltip: 'Mark Unread',
+            onPressed: () async {
+              final db = ref.read(databaseProvider);
+              await db.updateComicProgress(comic.id, 0, 0.0);
+            },
+          ),
+          PopoverAction(
+            iconName: 'action_delete',
+            tooltip: 'Delete',
+            onPressed: () async {
+              showDialog(
+                context: context,
+                builder: (context) => AlertDialog(
+                  backgroundColor: colors['bg_header'],
+                  title: Text('Delete Comic', style: TextStyle(color: colors['content_primary'])),
+                  content: Text('Are you sure you want to delete ${comic.title ?? 'this comic'} from disk and library?', style: TextStyle(color: colors['content_primary'])),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: Text('Cancel', style: TextStyle(color: colors['content_secondary'])),
+                    ),
+                    TextButton(
+                      onPressed: () async {
+                        Navigator.pop(context);
+                        try {
+                          File(comic.filePath).deleteSync();
+                        } catch (_) {}
+                        await ref.read(databaseProvider).deleteComic(comic.filePath);
+                      },
+                      child: const Text('Delete', style: TextStyle(color: Colors.red)),
+                    ),
+                  ],
+                ),
+              );
+            },
+          ),
+        ],
+      );
+    }
+
     return Builder(
       builder: (cardContext) => ComicCard(
         title: labelTitle,
@@ -974,140 +1096,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           }
         },
         onLongPress: () {
-          setState(() {
-            _isSelectionMode = true;
-            if (isSelected) {
-              _selectedFilePaths.remove(comic.filePath);
-              if (_selectedFilePaths.isEmpty) {
-                _isSelectionMode = false;
+          if (_isSelectionMode) {
+            setState(() {
+              if (isSelected) {
+                _selectedFilePaths.remove(comic.filePath);
+                if (_selectedFilePaths.isEmpty) {
+                  _isSelectionMode = false;
+                }
+              } else {
+                _selectedFilePaths.add(comic.filePath);
               }
-            } else {
-              _selectedFilePaths.add(comic.filePath);
-            }
-          });
+            });
+          } else {
+            showMenu(cardContext);
+          }
         },
-        onSecondaryTapDown: (details) {
-          if (_isSelectionMode) return;
-          final renderBox = cardContext.findRenderObject() as RenderBox?;
-          if (renderBox == null) return;
-          final targetOffset = renderBox.localToGlobal(Offset.zero);
-          final targetSize = renderBox.size;
-
-          final List<String> credits = [];
-          if (comic.writer != null && comic.writer!.isNotEmpty) credits.add('Writer: ${comic.writer}');
-          if (comic.penciller != null && comic.penciller!.isNotEmpty) credits.add('Penciller: ${comic.penciller}');
-          if (comic.inker != null && comic.inker!.isNotEmpty) credits.add('Inker: ${comic.inker}');
-          if (comic.colorist != null && comic.colorist!.isNotEmpty) credits.add('Colorist: ${comic.colorist}');
-          if (comic.letterer != null && comic.letterer!.isNotEmpty) credits.add('Letterer: ${comic.letterer}');
-          if (comic.editor != null && comic.editor!.isNotEmpty) credits.add('Editor: ${comic.editor}');
-
-          final String published = [
-            if (comic.month != null && comic.month!.isNotEmpty) comic.month,
-            if (comic.year != null && comic.year!.isNotEmpty) comic.year,
-          ].join(' ');
-          
-          int bytes = 0;
-          try {
-            final file = File(comic.filePath);
-            if (file.existsSync()) {
-              bytes = file.lengthSync();
-            }
-          } catch (_) {}
-
-          final String seriesText = [
-            if (comic.series != null && comic.series!.isNotEmpty) comic.series,
-            if (comic.issue != null && comic.issue!.isNotEmpty) '#${comic.issue}',
-          ].join(' ');
-
-          showMiniDetailPopover(
-            context: context,
-            colors: colors,
-            targetOffset: targetOffset,
-            targetSize: targetSize,
-            showCover: false, // The python app doesn't show covers in the grid/browser popovers
-            title: labelTitle,
-            subtitle: subtitle.isEmpty ? null : subtitle,
-            series: seriesText,
-            credits: credits,
-            publisher: comic.publisher,
-            published: published.isEmpty ? null : published,
-            pages: comic.pageCount,
-            bytes: bytes,
-            description: comic.summary ?? 'No description available.',
-            webUrl: comic.web,
-            actions: [
-              PopoverAction(
-                iconName: 'eye',
-                tooltip: 'Details',
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => ComicDetailView(localComic: comic),
-                    ),
-                  );
-                },
-              ),
-              PopoverAction(
-                iconName: 'select',
-                tooltip: 'Select',
-                onPressed: () {
-                  setState(() {
-                    _isSelectionMode = true;
-                    _selectedFilePaths.add(comic.filePath);
-                  });
-                },
-              ),
-              PopoverAction(
-                iconName: 'action_read',
-                tooltip: 'Mark Read',
-                onPressed: () async {
-                  final db = ref.read(databaseProvider);
-                  await db.updateComicProgress(comic.id, comic.pageCount ?? 0, DateTime.now().millisecondsSinceEpoch / 1000.0);
-                },
-              ),
-              PopoverAction(
-                iconName: 'action_unread',
-                tooltip: 'Mark Unread',
-                onPressed: () async {
-                  final db = ref.read(databaseProvider);
-                  await db.updateComicProgress(comic.id, 0, 0.0);
-                },
-              ),
-              PopoverAction(
-                iconName: 'action_delete',
-                tooltip: 'Delete',
-                onPressed: () async {
-                  // Show single confirm delete dialog
-                  showDialog(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      backgroundColor: colors['bg_header'],
-                      title: Text('Delete Comic', style: TextStyle(color: colors['content_primary'])),
-                      content: Text('Are you sure you want to delete ${comic.title ?? 'this comic'} from disk and library?', style: TextStyle(color: colors['content_primary'])),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text('Cancel', style: TextStyle(color: colors['content_secondary'])),
-                        ),
-                        TextButton(
-                          onPressed: () async {
-                            Navigator.pop(context);
-                            try {
-                              File(comic.filePath).deleteSync();
-                            } catch (_) {}
-                            await ref.read(databaseProvider).deleteComic(comic.filePath);
-                          },
-                          child: const Text('Delete', style: TextStyle(color: Colors.red)),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-              ),
-            ],
-          );
-        },
+        onSecondaryTapDown: (details) => showMenu(cardContext),
       ),
     );
   }

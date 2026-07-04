@@ -114,6 +114,9 @@ LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
     final file = File(p.join(dbFolder.path, 'comiccatcher', 'comiccatcher.sqlite'));
+    if (!await file.parent.exists()) {
+      await file.parent.create(recursive: true);
+    }
     return NativeDatabase.createInBackground(file);
   });
 }

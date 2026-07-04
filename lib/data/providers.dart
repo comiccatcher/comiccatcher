@@ -8,6 +8,7 @@ import 'local/database.dart';
 import 'local/library_scanner.dart';
 import 'api/download_manager.dart';
 import 'api/opds_client.dart';
+import 'api/progression_sync.dart';
 
 // Named constants for settings keys and defaults
 const String kSettingLibraryDir = 'library_dir';
@@ -173,13 +174,19 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     return String.fromCharCodes(charCodes);
   }
 
-  void _initDefaultLibraryDir() {
-    final homeDir = Platform.isWindows 
-        ? Platform.environment['USERPROFILE'] 
-        : Platform.environment['HOME'];
-    final defaultDir = p.join(homeDir ?? '', 'ComicCatcher');
+  Future<void> _initDefaultLibraryDir() async {
+    String defaultDir;
+    if (Platform.isAndroid || Platform.isIOS) {
+      final appDir = await getApplicationDocumentsDirectory();
+      defaultDir = p.join(appDir.path, 'ComicCatcher');
+    } else {
+      final homeDir = Platform.isWindows 
+          ? Platform.environment['USERPROFILE'] 
+          : Platform.environment['HOME'];
+      defaultDir = p.join(homeDir ?? '', 'ComicCatcher');
+    }
     state = state.copyWith(libraryDir: defaultDir);
-    _prefs.setString(kSettingLibraryDir, defaultDir);
+    await _prefs.setString(kSettingLibraryDir, defaultDir);
   }
 
   Future<void> setLibraryDir(String dir) async {
@@ -248,18 +255,45 @@ final databaseProvider = Provider<AppDatabase>((ref) {
   return AppDatabase();
 });
 
-// Download manager provider, reactive to changes in libraryDir
+// Download manager provider, reactive to changes in libraryDir without recreating the manager
 final downloadManagerProvider = Provider<DownloadManager>((ref) {
-  final settings = ref.watch(settingsProvider);
-  final manager = DownloadManager(downloadDirectory: settings.libraryDir);
+  final initialDir = ref.read(settingsProvider).libraryDir;
+  final manager = DownloadManager(downloadDirectory: initialDir.isNotEmpty ? initialDir : null);
+  
+  manager.onDownloadCompleted = (filePath) {
+    final scanNotifier = ref.read(scanStateProvider.notifier);
+    if (!scanNotifier.state.isScanning) {
+      scanNotifier.scan();
+    }
+  };
+
+  ref.listen<String>(
+    settingsProvider.select((s) => s.libraryDir),
+    (previous, next) {
+      if (next.isNotEmpty) {
+        manager.setDownloadDir(next);
+      }
+    },
+    fireImmediately: true,
+  );
   return manager;
 });
 
-// Library scanner provider, reactive to database and library directory
+// Library scanner provider
 final libraryScannerProvider = Provider<LibraryScanner>((ref) {
   final db = ref.watch(databaseProvider);
-  final settings = ref.watch(settingsProvider);
-  return LibraryScanner(db: db, libraryDir: settings.libraryDir);
+  final initialDir = ref.read(settingsProvider).libraryDir;
+  final scanner = LibraryScanner(db: db, libraryDir: initialDir);
+  ref.listen<String>(
+    settingsProvider.select((s) => s.libraryDir),
+    (previous, next) {
+      if (next.isNotEmpty) {
+        scanner.libraryDir = next;
+      }
+    },
+    fireImmediately: true,
+  );
+  return scanner;
 });
 
 // Stream provider for all feeds in database
@@ -275,6 +309,13 @@ final comicsStreamProvider = StreamProvider<List<Comic>>((ref) {
 // Provider for OPDS network client
 final opdsClientProvider = Provider<OPDSClient>((ref) {
   return OPDSClient();
+});
+
+// Provider for progression sync
+final progressionSyncProvider = Provider<ProgressionSync>((ref) {
+  final dio = ref.watch(opdsClientProvider).dio; // OPDSClient wraps Dio
+  final settings = ref.watch(settingsProvider);
+  return ProgressionSync(dio, settings.deviceId);
 });
 
 // StateNotifierProvider to reactively expose DownloadManager tasks

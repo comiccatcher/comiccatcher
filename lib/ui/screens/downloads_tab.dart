@@ -100,7 +100,8 @@ class DownloadsTab extends ConsumerWidget {
     Map<String, Color> colors,
   ) {
     final showProgress = task.status == kStatusDownloading || task.status == kStatusPending;
-    final progressVal = task.progress.clamp(0.0, 1.0);
+    final isIndeterminate = task.status == kStatusPending || task.progress < 0;
+    final progressVal = isIndeterminate ? null : task.progress.clamp(0.0, 1.0);
 
     Color statusColor = colors['content_secondary']!;
     if (task.status == kStatusCompleted) {
@@ -168,9 +169,9 @@ class DownloadsTab extends ConsumerWidget {
                   ),
                 ),
                 const Spacer(),
-                if (showProgress)
+                if (showProgress && !isIndeterminate)
                   Text(
-                    '${(progressVal * 100).toStringAsFixed(0)}%',
+                    '${(progressVal! * 100).toStringAsFixed(0)}%',
                     style: TextStyle(
                       fontSize: s(12.0),
                       fontWeight: FontWeight.bold,
@@ -184,7 +185,7 @@ class DownloadsTab extends ConsumerWidget {
               ClipRRect(
                 borderRadius: BorderRadius.circular(s(2.0)),
                 child: LinearProgressIndicator(
-                  value: task.status == kStatusPending ? null : progressVal,
+                  value: progressVal,
                   backgroundColor: colors['bg_item_hover'],
                   color: colors['brand_primary'],
                   minHeight: s(4.0),

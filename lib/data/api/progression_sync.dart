@@ -10,6 +10,11 @@ class ProgressionSync {
   final String _deviceId;
   Timer? _debounceTimer;
 
+  static const String formatLocator = 'locator';
+  static const String formatFlat = 'flat';
+
+  final Map<String, String> _formats = {};
+
   ProgressionSync(this._dio, this._deviceId);
 
   /// Fetches progression data from the given endpoint.
@@ -20,12 +25,21 @@ class ProgressionSync {
         options: Options(headers: headers),
       );
       if (response.statusCode == 200) {
+        Map<String, dynamic>? data;
         if (response.data is Map<String, dynamic>) {
-          return response.data as Map<String, dynamic>;
+          data = response.data as Map<String, dynamic>;
         } else if (response.data is String) {
-          // Fallback if returned as raw string
-          return json.decode(response.data as String) as Map<String, dynamic>;
+          data = json.decode(response.data as String) as Map<String, dynamic>;
         }
+
+        if (data != null) {
+          if (data.containsKey('locator')) {
+            _formats[endpoint] = formatLocator;
+          } else if (data.containsKey('progression')) {
+            _formats[endpoint] = formatFlat;
+          }
+        }
+        return data;
       }
       return null;
     } catch (e) {
@@ -43,6 +57,7 @@ class ProgressionSync {
     String? href,
     int? position,
     String? contentType,
+    String? rel,
   }) {
     _debounceTimer?.cancel();
     _debounceTimer = Timer(const Duration(milliseconds: kSyncDebounceMs), () async {
@@ -51,49 +66,93 @@ class ProgressionSync {
         final shortId = _deviceId.length >= 8 ? _deviceId.substring(0, 8) : _deviceId;
         final deviceName = 'ComicCatcher Flutter ($shortId)';
 
-        final Map<String, dynamic> data = {
-          'modified': nowIso,
-          'device': {
-            'id': 'urn:uuid:$_deviceId',
-            'name': deviceName,
-          },
-          'locator': {
-            'locations': {
+        Map<String, dynamic> buildPayload(String fmt) {
+          if (fmt == formatFlat) {
+            final payload = <String, dynamic>{
+              'modified': nowIso,
+              'device': {
+                'id': 'urn:uuid:$_deviceId',
+                'name': deviceName,
+              },
               'progression': fraction,
-              'totalProgression': fraction,
-              'total_progression': fraction,
-            }
+            };
+            if (position != null) payload['position'] = position;
+            if (title != null) payload['title'] = title;
+            return payload;
+          } else {
+            final payload = <String, dynamic>{
+              'modified': nowIso,
+              'device': {
+                'id': 'urn:uuid:$_deviceId',
+                'name': deviceName,
+              },
+              'locator': {
+                'locations': {
+                  'progression': fraction,
+                  'totalProgression': fraction,
+                  'total_progression': fraction,
+                }
+              }
+            };
+            
+            final locations = payload['locator']['locations'] as Map<String, dynamic>;
+            if (position != null) locations['position'] = position;
+            
+            final locator = payload['locator'] as Map<String, dynamic>;
+            if (title != null) locator['title'] = title;
+            if (href != null) locator['href'] = href;
+            if (contentType != null) locator['type'] = contentType;
+            
+            return payload;
           }
-        };
-
-        final locations = data['locator']['locations'] as Map<String, dynamic>;
-        if (position != null) {
-          locations['position'] = position;
         }
 
-        final locator = data['locator'] as Map<String, dynamic>;
-        if (title != null) {
-          locator['title'] = title;
-        }
-        if (href != null) {
-          locator['href'] = href;
-        }
-        if (contentType != null) {
-          locator['type'] = contentType;
+        if (!_formats.containsKey(endpoint) && rel != null) {
+          if (rel == 'http://opds-spec.org/progression') {
+            _formats[endpoint] = formatFlat;
+          } else {
+            _formats[endpoint] = formatLocator;
+          }
         }
 
-        final response = await _dio.put<dynamic>(
-          endpoint,
-          data: data,
-          options: Options(headers: headers),
-        );
-
-        if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204) {
-          debugPrint(
-            'Failed to sync progression to $endpoint. '
-            'Status: ${response.statusCode}, Attempted: fraction=$fraction, pos=$position, '
-            'Response: ${response.data}'
+        var fmt = _formats[endpoint];
+        if (fmt == null) {
+          // Try legacy locator format first
+          var data = buildPayload(formatLocator);
+          var response = await _dio.put<dynamic>(
+            endpoint,
+            data: data,
+            options: Options(headers: headers, validateStatus: (status) => true),
           );
+
+          if (response.statusCode == 400) {
+            // Fallback to flat format
+            fmt = formatFlat;
+            _formats[endpoint] = formatFlat;
+            data = buildPayload(formatFlat);
+            response = await _dio.put<dynamic>(
+              endpoint,
+              data: data,
+              options: Options(headers: headers, validateStatus: (status) => true),
+            );
+          } else if (response.statusCode == 200 || response.statusCode == 201 || response.statusCode == 204 || response.statusCode == 409) {
+            _formats[endpoint] = formatLocator;
+          }
+        } else {
+          final data = buildPayload(fmt);
+          final response = await _dio.put<dynamic>(
+            endpoint,
+            data: data,
+            options: Options(headers: headers, validateStatus: (status) => true),
+          );
+          
+          if (response.statusCode != 200 && response.statusCode != 201 && response.statusCode != 204 && response.statusCode != 409) {
+            debugPrint(
+              'Failed to sync progression to $endpoint. '
+              'Status: ${response.statusCode}, Attempted: fraction=$fraction, pos=$position, '
+              'Response: ${response.data}'
+            );
+          }
         }
       } catch (e) {
         debugPrint('Failed to sync progression: $e');

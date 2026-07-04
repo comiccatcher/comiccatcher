@@ -38,6 +38,8 @@ class OPDSClient {
 
   OPDSClient({Dio? dio}) : _dio = dio ?? Dio();
 
+  Dio get dio => _dio;
+
   /// Fetches an OPDS feed from the given [url].
   /// Configures headers and basic/bearer/api-key auth using the [feed] DB record.
   Future<OPDSFeed> getFeed(String url, {Feed? feed, bool forceRefresh = false}) async {
@@ -208,5 +210,28 @@ class OPDSClient {
         // Fail silently and keep unresolved search link
       }
     }
+  }
+
+  /// Fetches a full OPDS/WebPub Publication from the given [url].
+  Future<Publication> getPublication(String url, {Feed? feed}) async {
+    final verifySsl = feed?.verifySsl ?? true;
+    _setupSslVerification(_dio, verifySsl);
+
+    final headers = _buildHeaders(feed);
+    final response = await _dio.get<dynamic>(
+      url,
+      options: Options(
+        headers: headers,
+        responseType: ResponseType.json,
+      ),
+    );
+    
+    final data = response.data;
+    if (data is Map<String, dynamic>) {
+       return Publication.fromJson(data);
+    } else if (data is String) {
+       return Publication.fromJson(json.decode(data) as Map<String, dynamic>);
+    }
+    throw FormatException('Unsupported response data type: ${data.runtimeType}');
   }
 }

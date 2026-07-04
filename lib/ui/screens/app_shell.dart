@@ -9,6 +9,7 @@ import 'dart:io';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../data/providers.dart';
+import '../../data/api/download_manager.dart';
 import 'feeds_tab.dart';
 import 'downloads_tab.dart';
 import 'library_tab.dart';
@@ -54,6 +55,8 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     double s(double val) => UIConstants.s(val);
 
+    final activeCount = ref.watch(downloadTasksProvider).values.where((t) => t.status == kStatusDownloading || t.status == kStatusPending).length;
+
     return Shortcuts(
       shortcuts: <ShortcutActivator, Intent>{
         const SingleActivator(LogicalKeyboardKey.f11): const FullscreenIntent(),
@@ -67,8 +70,10 @@ class _AppShellState extends ConsumerState<AppShell> {
         actions: <Type, Action<Intent>>{
           FullscreenIntent: CallbackAction<FullscreenIntent>(
             onInvoke: (intent) async {
-              bool isFullscreen = await windowManager.isFullScreen();
-              await windowManager.setFullScreen(!isFullscreen);
+              if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
+                bool isFullscreen = await windowManager.isFullScreen();
+                await windowManager.setFullScreen(!isFullscreen);
+              }
               return null;
             },
           ),
@@ -140,7 +145,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                       label: const Text('Library'),
                     ),
                     NavigationRailDestination(
-                      icon: AppIcon('download'),
+                      icon: Badge(
+                        isLabelVisible: activeCount > 0,
+                        label: Text(activeCount.toString()),
+                        child: AppIcon('download'),
+                      ),
                       label: const Text('Downloads'),
                     ),
                     NavigationRailDestination(
@@ -199,7 +208,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                       label: 'Library',
                     ),
                     NavigationDestination(
-                      icon: AppIcon('download', size: s(24.0)),
+                      icon: Badge(
+                        isLabelVisible: activeCount > 0,
+                        label: Text(activeCount.toString()),
+                        child: AppIcon('download', size: s(24.0)),
+                      ),
                       label: 'Downloads',
                     ),
                     NavigationDestination(
