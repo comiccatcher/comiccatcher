@@ -14,6 +14,10 @@ import '../style/theme_manager.dart';
 import 'comic_reader_view.dart';
 import 'feed_reader_view.dart';
 import '../../data/local/comicbox.dart';
+import '../../data/api/progression_sync.dart';
+import 'feed_browser_view.dart';
+import '../components/card_ribbon.dart';
+import '../components/comic_card.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
   final Comic? localComic;
@@ -33,8 +37,309 @@ class ComicDetailView extends ConsumerStatefulWidget {
   ConsumerState<ComicDetailView> createState() => _ComicDetailViewState();
 }
 
+class _ComicDetailRibbon extends ConsumerStatefulWidget {
+  final String title;
+  final String url;
+  final Feed feed;
+
+  const _ComicDetailRibbon({
+    required this.title,
+    required this.url,
+    required this.feed,
+    super.key,
+  });
+
+  @override
+  ConsumerState<_ComicDetailRibbon> createState() => _ComicDetailRibbonState();
+}
+
+class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
+  Future<OPDSFeed>? _feedFuture;
+
+  String _urlJoin(String base, String relative) {
+    try {
+      var resolved = Uri.parse(base).resolve(relative).toString();
+      resolved = resolved.replaceAll('%7B', '{').replaceAll('%7D', '}');
+      return resolved;
+    } catch (_) {
+      return relative;
+    }
+  }
+
+  String? _getCoverUrl(Publication pub, String baseUrl) {
+    if (pub.images != null && pub.images!.isNotEmpty) {
+      final href = pub.images!.first.href;
+      if (href != null) return _urlJoin(baseUrl, href);
+    }
+    if (pub.links != null) {
+      for (final link in pub.links!) {
+        final rel = link.rel;
+        if (rel is String &&
+            (rel.contains('image') || rel.contains('thumbnail'))) {
+          if (link.href != null) return _urlJoin(baseUrl, link.href!);
+        } else if (rel is List &&
+            rel.any(
+              (r) =>
+                  r.toString().contains('image') ||
+                  r.toString().contains('thumbnail'),
+            )) {
+          if (link.href != null) return _urlJoin(baseUrl, link.href!);
+        }
+      }
+    }
+    return null;
+  }
+
+  Map<String, String>? _getHeaders() {
+    final Map<String, String> headers = {};
+    if (widget.feed.authType == 'bearer' && widget.feed.bearerToken != null) {
+      headers['Authorization'] = 'Bearer ${widget.feed.bearerToken}';
+    } else if (widget.feed.authType == 'basic' &&
+        widget.feed.username != null &&
+        widget.feed.password != null) {
+      final String credentials =
+          '${widget.feed.username}:${widget.feed.password}';
+      final String encoded = base64.encode(utf8.encode(credentials));
+      headers['Authorization'] = 'Basic $encoded';
+    }
+    return headers;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _fetch();
+  }
+
+  void _fetch() {
+    final client = ref.read(opdsClientProvider);
+    _feedFuture = client.getFeed(widget.url, feed: widget.feed);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<OPDSFeed>(
+      future: _feedFuture,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const SizedBox.shrink();
+        }
+        if (snapshot.hasError || !snapshot.hasData) {
+          return const SizedBox.shrink();
+        }
+        final items = snapshot.data!.publications ?? [];
+        if (items.isEmpty) return const SizedBox.shrink();
+
+        final theme = ref.watch(themeProvider);
+        final colors = theme.colors;
+        double s(double val) => UIConstants.s(val);
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: s(20.0),
+                vertical: s(8.0),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    widget.title,
+                    style: TextStyle(
+                      fontSize: s(18.0),
+                      fontWeight: FontWeight.bold,
+                      color: colors['content_primary'],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => FeedBrowserView(
+                            feed: widget.feed.copyWith(
+                              url: widget.url,
+                              name: widget.title,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('See All'),
+                  ),
+                ],
+              ),
+            ),
+            CardRibbon(
+              itemCount: items.length,
+              itemBuilder: (context, index) {
+                final pub = items[index];
+                final coverUrl = _getCoverUrl(pub, widget.url);
+
+                return ComicCard(
+                  title: pub.metadata?.title ?? 'Unknown',
+                  imageUrl: coverUrl,
+                  headers: _getHeaders(),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => ComicDetailView(
+                          remotePublication: pub,
+                          feed: widget.feed,
+                          coverUrl: coverUrl,
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   bool _isSummaryExpanded = false;
+  Publication? _activeRemotePub;
+  double? _remoteProgressionPct;
+  int? _remoteProgressionPage;
+  int? _remoteTotalPages;
+  bool _isFetchingProgression = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _activeRemotePub = widget.remotePublication;
+    _initRemoteData();
+  }
+
+  Future<void> _initRemoteData() async {
+    if (widget.remotePublication == null || widget.feed == null) return;
+    Publication pub = widget.remotePublication!;
+    final feed = widget.feed!;
+
+    setState(() {
+      _isFetchingProgression = true;
+    });
+
+    try {
+      Link? selfLink;
+      if (pub.links != null) {
+        for (final link in pub.links!) {
+          final type = link.type?.toLowerCase() ?? '';
+          if (type.contains('application/webpub+json') ||
+              type.contains('application/divina+json') ||
+              type.contains('application/opds-publication+json') ||
+              type.contains('application/opds+json')) {
+            selfLink = link;
+            break;
+          }
+        }
+      }
+
+      if (selfLink != null && selfLink.href != null) {
+        try {
+          final fullUrl = _urlJoin(feed.url, selfLink.href!);
+          final opdsClient = ref.read(opdsClientProvider);
+          final fullPub = await opdsClient.getPublication(fullUrl, feed: feed);
+          if (mounted) {
+            setState(() {
+              _activeRemotePub = fullPub;
+              pub = fullPub;
+            });
+          }
+        } catch (e) {
+          debugPrint('Error upgrading metadata: $e');
+        }
+      }
+
+      if (pub.readingOrder != null && pub.readingOrder!.isNotEmpty) {
+        _remoteTotalPages = pub.readingOrder!.length;
+      } else if (pub.metadata?.numberOfPages != null) {
+        _remoteTotalPages = pub.metadata!.numberOfPages;
+      }
+
+      final syncService = ref.read(progressionSyncProvider);
+      String? progUrl;
+      if (pub.links != null) {
+        const progRels = {
+          'http://opds-spec.org/rel/progression',
+          'http://opds-spec.org/progression',
+          'http://readium.org/rel/progression',
+          'http://readium.org/progression',
+          'http://librarysimplified.org/terms/rel/state',
+          'http://www.cantook.com/api/progression',
+        };
+        for (final link in pub.links!) {
+          final rel = link.rel;
+          if (rel is String && progRels.contains(rel)) {
+            progUrl = link.href; break;
+          } else if (rel is List) {
+            for (final r in rel) {
+              if (progRels.contains(r.toString())) {
+                progUrl = link.href; break;
+              }
+            }
+            if (progUrl != null) break;
+          }
+        }
+      }
+      
+      if (progUrl != null) {
+        final Map<String, String> headers = {};
+        if (feed.authType == 'bearer' && feed.bearerToken != null) {
+          headers['Authorization'] = 'Bearer ${feed.bearerToken}';
+        } else if (feed.authType == 'basic' && feed.username != null && feed.password != null) {
+          final String credentials = '${feed.username}:${feed.password}';
+          final String encoded = base64.encode(utf8.encode(credentials));
+          headers['Authorization'] = 'Basic $encoded';
+        }
+        
+        final progData = await syncService.getProgression(_urlJoin(feed.url, progUrl), headers);
+        if (mounted) {
+          setState(() {
+            if (progData != null) {
+              double pct = 0.0;
+              if (progData.containsKey('progression')) {
+                pct = (progData['progression'] as num).toDouble();
+              } else if (progData.containsKey('locator') && progData['locator'] is Map && (progData['locator'] as Map).containsKey('locations')) {
+                final locs = (progData['locator'] as Map)['locations'];
+                if (locs is Map && locs.containsKey('progression')) {
+                  pct = (locs['progression'] as num).toDouble();
+                }
+              }
+              _remoteProgressionPct = pct;
+              if (_remoteTotalPages != null && _remoteTotalPages! > 0) {
+                _remoteProgressionPage = (pct * _remoteTotalPages!).toInt();
+                if (_remoteProgressionPage! < 1 && pct > 0) {
+                   _remoteProgressionPage = 1;
+                }
+              }
+            }
+            _isFetchingProgression = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _isFetchingProgression = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isFetchingProgression = false;
+        });
+      }
+    }
+  }
 
   String _getCoverPath(String docsDir, String filePath) {
     var hashStr = 0;
@@ -59,9 +364,15 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       final rel = link.rel;
       bool isAcq = false;
       if (rel is String) {
-        isAcq = rel.startsWith('http://opds-spec.org/acquisition') || rel == 'http://vaemendis.net/opds-pse/stream';
+        isAcq =
+            rel.startsWith('http://opds-spec.org/acquisition') ||
+            rel == 'http://vaemendis.net/opds-pse/stream';
       } else if (rel is List) {
-        isAcq = rel.any((r) => r.toString().startsWith('http://opds-spec.org/acquisition') || r.toString() == 'http://vaemendis.net/opds-pse/stream');
+        isAcq = rel.any(
+          (r) =>
+              r.toString().startsWith('http://opds-spec.org/acquisition') ||
+              r.toString() == 'http://vaemendis.net/opds-pse/stream',
+        );
       }
       if (isAcq) return link;
     }
@@ -84,10 +395,14 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     return headers;
   }
 
-  Future<void> _startDownload(Publication pub, Link acqLink, String libraryDir) async {
+  Future<void> _startDownload(
+    Publication pub,
+    Link acqLink,
+    String libraryDir,
+  ) async {
     final manager = ref.read(downloadManagerProvider);
     final baseUrl = widget.feed?.url ?? '';
-    final downloadUrl = _urlJoin(baseUrl, acqLink.href ?? ''); 
+    final downloadUrl = _urlJoin(baseUrl, acqLink.href ?? '');
     manager.startDownload(
       pub.identifier ?? pub.metadata?.title ?? 'unknown',
       pub.metadata?.title ?? 'Unknown Book',
@@ -96,7 +411,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     );
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Started download of "${pub.metadata?.title ?? 'Unknown Book'}"'),
+        content: Text(
+          'Started download of "${pub.metadata?.title ?? 'Unknown Book'}"',
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -113,7 +430,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Deleted "${comic.title ?? p.basenameWithoutExtension(comic.filePath)}"'),
+        content: Text(
+          'Deleted "${comic.title ?? p.basenameWithoutExtension(comic.filePath)}"',
+        ),
         duration: const Duration(seconds: 2),
       ),
     );
@@ -134,8 +453,13 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     // 1. Resolve if this comic exists locally (even if we entered via remotePublication)
     Comic? activeLocalComic = widget.localComic;
 
-    if (activeLocalComic == null && widget.remotePublication != null && comicsAsync.value != null) {
-      final remoteTitleNorm = (widget.remotePublication?.metadata?.title ?? 'Unknown Book').toLowerCase().trim();
+    if (activeLocalComic == null &&
+        widget.remotePublication != null &&
+        comicsAsync.value != null) {
+      final remoteTitleNorm =
+          (widget.remotePublication?.metadata?.title ?? 'Unknown Book')
+              .toLowerCase()
+              .trim();
       for (final local in comicsAsync.value!) {
         if (local.title?.toLowerCase().trim() == remoteTitleNorm) {
           activeLocalComic = local;
@@ -144,11 +468,25 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       }
     }
 
-    final String series = activeLocalComic?.series ?? widget.remotePublication?.metadata?.belongsTo?.series?.first.name ?? '';
-    final String issue = activeLocalComic?.issue ?? widget.remotePublication?.metadata?.belongsTo?.series?.first.position?.toString() ?? '';
+    final String series =
+        activeLocalComic?.series ??
+        widget.remotePublication?.metadata?.belongsTo?.series?.first.name ??
+        '';
+    final String issue =
+        activeLocalComic?.issue ??
+        widget.remotePublication?.metadata?.belongsTo?.series?.first.position
+            ?.toString() ??
+        '';
     final String volume = activeLocalComic?.volume ?? '';
-    final String year = activeLocalComic?.year ?? (widget.remotePublication?.metadata?.published != null ? widget.remotePublication!.metadata!.published!.split('-').first : '');
-    final String title = activeLocalComic?.title ?? widget.remotePublication?.metadata?.title ?? '';
+    final String year =
+        activeLocalComic?.year ??
+        (widget.remotePublication?.metadata?.published != null
+            ? widget.remotePublication!.metadata!.published!.split('-').first
+            : '');
+    final String title =
+        activeLocalComic?.title ??
+        widget.remotePublication?.metadata?.title ??
+        '';
 
     final meta = {
       'title': title,
@@ -158,16 +496,49 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       'year': year,
     };
     final labels = Comicbox.generateComicLabels(meta, settings.labelFocus);
-    final String activeTitle = labels['primary'] != null && labels['primary']!.isNotEmpty
+    final String activeTitle =
+        labels['primary'] != null && labels['primary']!.isNotEmpty
         ? labels['primary']!
-        : (activeLocalComic != null ? p.basenameWithoutExtension(activeLocalComic.filePath) : 'Unknown Book');
+        : (activeLocalComic != null
+              ? p.basenameWithoutExtension(activeLocalComic.filePath)
+              : 'Unknown Book');
     final String subtitle = labels['secondary'] ?? '';
+
+    // Pre-calculate streamable logic
+    bool isStreamable = false;
+    String? manifestUrl;
+    if (_activeRemotePub != null && widget.feed != null) {
+      final links = _activeRemotePub!.links ?? [];
+      final hasDivinaLink = links.any(
+        (l) => l.type == 'application/divina+json',
+      );
+      isStreamable = _activeRemotePub!.isDivina || hasDivinaLink;
+
+      for (final link in links) {
+        if (link.type == 'application/webpub+json' ||
+            link.type == 'application/divina+json' ||
+            link.type == 'application/opds-publication+json') {
+          if (link.href != null) {
+            manifestUrl = _urlJoin(widget.feed!.url, link.href!);
+          }
+          break;
+        }
+      }
+
+      if (_activeRemotePub!.readingOrder != null &&
+          _activeRemotePub!.readingOrder!.isEmpty) {
+        isStreamable = false;
+      }
+    }
 
     // 2. Setup Cover Image
     Widget coverWidget;
     File? coverFile;
     if (activeLocalComic != null && docsDirAsync.value != null) {
-      final coverPath = _getCoverPath(docsDirAsync.value!, activeLocalComic.filePath);
+      final coverPath = _getCoverPath(
+        docsDirAsync.value!,
+        activeLocalComic.filePath,
+      );
       final file = File(coverPath);
       if (file.existsSync()) {
         coverFile = file;
@@ -182,84 +553,221 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         headers: _getHeaders(),
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) => Center(
-          child: AppIcon('book', color: colors['content_secondary'], size: s(48.0)),
+          child: AppIcon(
+            'book',
+            color: colors['content_secondary'],
+            size: s(48.0),
+          ),
         ),
       );
-    } else if (widget.remotePublication?.images != null && widget.remotePublication!.images!.isNotEmpty) {
-      final firstImage = widget.remotePublication!.images!.first.href;
+    } else if (_activeRemotePub?.images != null &&
+        _activeRemotePub!.images!.isNotEmpty) {
+      final firstImage = _activeRemotePub!.images!.first.href;
       coverWidget = Image.network(
         firstImage ?? '',
         headers: _getHeaders(),
         fit: BoxFit.cover,
         errorBuilder: (context, error, stackTrace) => Center(
-          child: AppIcon('book', color: colors['content_secondary'], size: s(48.0)),
+          child: AppIcon(
+            'book',
+            color: colors['content_secondary'],
+            size: s(48.0),
+          ),
         ),
       );
     } else {
       coverWidget = Center(
-        child: AppIcon('book', color: colors['content_secondary'], size: s(48.0)),
+        child: AppIcon(
+          'book',
+          color: colors['content_secondary'],
+          size: s(48.0),
+        ),
       );
     }
 
     // Aspect ratio & clickable Read trigger mapping like Python
-    final bool isReadable = activeLocalComic != null;
+    final bool isReadable =
+        activeLocalComic != null ||
+        (isStreamable && widget.feed != null && manifestUrl != null);
     Widget coverBlock = Container(
       width: s(200.0),
       height: s(300.0),
       decoration: BoxDecoration(
         color: colors['bg_item_hover'],
         borderRadius: BorderRadius.circular(s(6.0)),
-        border: Border.all(
-          color: colors['card_border']!,
-          width: s(1.0),
-        ),
+        border: Border.all(color: colors['card_border']!, width: s(1.0)),
       ),
       clipBehavior: Clip.antiAlias,
       child: GestureDetector(
         onTap: isReadable
             ? () {
-                Navigator.of(context, rootNavigator: true).push(
-                  MaterialPageRoute(
-                    builder: (context) => ComicReaderView(comic: activeLocalComic!),
-                  ),
-                );
+                if (activeLocalComic != null) {
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(
+                      builder: (context) =>
+                          ComicReaderView(comic: activeLocalComic!),
+                    ),
+                  );
+                } else if (isStreamable &&
+                    widget.feed != null &&
+                    manifestUrl != null) {
+                  Navigator.of(context, rootNavigator: true).push(
+                    MaterialPageRoute(
+                      builder: (context) => FeedReaderView(
+                        publication: _activeRemotePub!,
+                        feed: widget.feed!,
+                        manifestUrl: manifestUrl!,
+                      ),
+                    ),
+                  );
+                }
               }
             : null,
         child: MouseRegion(
-          cursor: isReadable ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          cursor: isReadable
+              ? SystemMouseCursors.click
+              : SystemMouseCursors.basic,
           child: coverWidget,
         ),
       ),
     );
 
     // 3. Page Progression or Download Progress Bar
-    Widget progressSection = const SizedBox.shrink();
-    if (activeLocalComic != null && activeLocalComic.pageCount != null && activeLocalComic.pageCount! > 0) {
-      final progressPct = activeLocalComic.currentPage / activeLocalComic.pageCount!;
-      progressSection = Padding(
+    Widget coverProgress = const SizedBox.shrink();
+    String? progressText;
+    double? progressPct;
+
+    if (activeLocalComic != null &&
+        activeLocalComic.pageCount != null &&
+        activeLocalComic.pageCount! > 0) {
+      final total = activeLocalComic.pageCount!;
+      final current = activeLocalComic.currentPage;
+      progressPct = current / total;
+
+      if (current >= total && total > 1) {
+        progressText = 'Finished: $total pages read';
+      } else if (current > 1) {
+        progressText =
+            'Page $current of $total (${(progressPct * 100).toStringAsFixed(0)}%)';
+      } else {
+        progressText = '$total Pages';
+      }
+    } else if (_remoteProgressionPct != null || _remoteTotalPages != null) {
+      final total = _remoteTotalPages ?? 0;
+      final current =
+          _remoteProgressionPage ??
+          (_remoteProgressionPct != null && total > 0
+              ? (_remoteProgressionPct! * total).toInt() + 1
+              : 0);
+      progressPct =
+          _remoteProgressionPct ?? (total > 0 ? current / total : null);
+
+      if (total <= 0) {
+        if (progressPct != null && progressPct > 0) {
+          progressText = 'Progress: ${(progressPct * 100).toStringAsFixed(0)}%';
+        } else {
+          progressText = '';
+        }
+      } else if (current >= total && total > 1) {
+        progressText = 'Finished: $total pages read';
+      } else if (current > 1) {
+        if (progressPct != null) {
+          progressText =
+              'Page $current of $total (${(progressPct * 100).toStringAsFixed(0)}%)';
+        } else {
+          progressText = 'Page $current of $total';
+        }
+      } else {
+        progressText = '$total Pages';
+      }
+    }
+
+    if (progressPct != null && progressPct > 0) {
+      coverProgress = ClipRRect(
+        borderRadius: BorderRadius.zero,
+        child: LinearProgressIndicator(
+          value: progressPct,
+          backgroundColor: Colors.transparent,
+          color: progressPct >= 0.99
+              ? colors['status_success']
+              : colors['brand_primary'],
+          minHeight: s(4.0),
+        ),
+      );
+    }
+
+    String? fileSizeStr;
+    if (activeLocalComic != null) {
+      final file = File(activeLocalComic.filePath);
+      if (file.existsSync()) {
+        final bytes = file.lengthSync();
+        if (bytes < 1024) {
+          fileSizeStr = '$bytes B';
+        } else if (bytes < 1024 * 1024) {
+          fileSizeStr = '${(bytes / 1024).toStringAsFixed(1)} KB';
+        } else if (bytes < 1024 * 1024 * 1024) {
+          fileSizeStr = '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+        } else {
+          fileSizeStr =
+              '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+        }
+      }
+    } else if (_activeRemotePub != null) {
+      Link? acqLink = _getAcquisitionLink(_activeRemotePub!);
+      final size = acqLink?.size ?? _activeRemotePub!.metadata?.numberOfBytes;
+      if (size != null) {
+        if (size < 1024) {
+          fileSizeStr = '$size B';
+        } else if (size < 1024 * 1024) {
+          fileSizeStr = '${(size / 1024).toStringAsFixed(1)} KB';
+        } else if (size < 1024 * 1024 * 1024) {
+          fileSizeStr = '${(size / (1024 * 1024)).toStringAsFixed(1)} MB';
+        } else {
+          fileSizeStr =
+              '${(size / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
+        }
+      }
+    }
+
+    Widget infoProgressText = const SizedBox.shrink();
+    if ((progressText != null && progressText.isNotEmpty) ||
+        fileSizeStr != null) {
+      infoProgressText = Padding(
         padding: EdgeInsets.only(top: s(8.0)),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(s(2.0)),
-              child: LinearProgressIndicator(
-                value: progressPct,
-                backgroundColor: colors['bg_item_hover'],
-                color: progressPct >= 0.99 ? colors['status_success'] : colors['brand_primary'],
-                minHeight: s(6.0),
-              ),
-            ),
-            SizedBox(height: s(6.0)),
-            Text(
-              'Progress: ${activeLocalComic.currentPage} / ${activeLocalComic.pageCount} pages (${(progressPct * 100).toStringAsFixed(0)}%)',
-              style: TextStyle(
-                fontSize: s(12.0),
-                fontWeight: FontWeight.bold,
-                color: colors['content_primary'],
-              ),
-            ),
-          ],
+        child: RichText(
+          text: TextSpan(
+            children: [
+              if (progressText != null && progressText.isNotEmpty)
+                TextSpan(
+                  text: progressText,
+                  style: TextStyle(
+                    fontSize: s(13.0),
+                    fontWeight: FontWeight.w500,
+                    color: colors['content_primary'],
+                  ),
+                ),
+              if (progressText != null &&
+                  progressText.isNotEmpty &&
+                  fileSizeStr != null)
+                TextSpan(
+                  text: ' • ',
+                  style: TextStyle(
+                    fontSize: s(13.0),
+                    fontWeight: FontWeight.w500,
+                    color: colors['content_primary'],
+                  ),
+                ),
+              if (fileSizeStr != null)
+                TextSpan(
+                  text: fileSizeStr,
+                  style: TextStyle(
+                    fontSize: s(13.0),
+                    fontWeight: FontWeight.w500,
+                    color: colors['content_secondary'],
+                  ),
+                ),
+            ],
+          ),
         ),
       );
     }
@@ -267,58 +775,69 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     // 4. Resolve Remote Action Elements
     Link? acqLink;
     DownloadTask? downloadTask;
-    if (widget.remotePublication != null) {
-      acqLink = _getAcquisitionLink(widget.remotePublication!);
+    if (_activeRemotePub != null) {
+      acqLink = _getAcquisitionLink(_activeRemotePub!);
       if (acqLink != null) {
-        downloadTask = downloadTasks[widget.remotePublication!.identifier];
+        downloadTask = downloadTasks[_activeRemotePub!.identifier];
       }
     }
 
     // 5. Build Info Column
     final roles = <String, String>{};
+    final rolesOrig = <String, List<Contributor>>{};
 
     if (activeLocalComic != null) {
-      if (activeLocalComic.writer?.isNotEmpty == true) roles['Writer'] = activeLocalComic.writer!;
-      if (activeLocalComic.penciller?.isNotEmpty == true) roles['Penciller'] = activeLocalComic.penciller!;
-      if (activeLocalComic.inker?.isNotEmpty == true) roles['Inker'] = activeLocalComic.inker!;
-      if (activeLocalComic.colorist?.isNotEmpty == true) roles['Colorist'] = activeLocalComic.colorist!;
-      if (activeLocalComic.letterer?.isNotEmpty == true) roles['Letterer'] = activeLocalComic.letterer!;
-      if (activeLocalComic.editor?.isNotEmpty == true) roles['Editor'] = activeLocalComic.editor!;
-      if (activeLocalComic.coverArtist?.isNotEmpty == true) roles['Cover Artist'] = activeLocalComic.coverArtist!;
-    } else if (widget.remotePublication != null) {
-      final meta = widget.remotePublication!.metadata;
+      if (activeLocalComic.writer?.isNotEmpty == true)
+        roles['Writer'] = activeLocalComic.writer!;
+      if (activeLocalComic.penciller?.isNotEmpty == true)
+        roles['Penciller'] = activeLocalComic.penciller!;
+      if (activeLocalComic.inker?.isNotEmpty == true)
+        roles['Inker'] = activeLocalComic.inker!;
+      if (activeLocalComic.colorist?.isNotEmpty == true)
+        roles['Colorist'] = activeLocalComic.colorist!;
+      if (activeLocalComic.letterer?.isNotEmpty == true)
+        roles['Letterer'] = activeLocalComic.letterer!;
+      if (activeLocalComic.editor?.isNotEmpty == true)
+        roles['Editor'] = activeLocalComic.editor!;
+      if (activeLocalComic.coverArtist?.isNotEmpty == true)
+        roles['Cover Artist'] = activeLocalComic.coverArtist!;
+    } else if (_activeRemotePub != null) {
+      final meta = _activeRemotePub!.metadata;
       if (meta != null) {
-        String joinCreds(List<Contributor>? list) => list?.map((c) => c.name).join(', ') ?? '';
-        
-        final w = joinCreds(meta.authors);
-        if (w.isNotEmpty) roles['Writer'] = w;
-        
-        final p = joinCreds(meta.artists);
-        if (p.isNotEmpty) roles['Penciller'] = p;
-        
-        final i = joinCreds(meta.inkers);
-        if (i.isNotEmpty) roles['Inker'] = i;
-        
-        final c = joinCreds(meta.colorists);
-        if (c.isNotEmpty) roles['Colorist'] = c;
-        
-        final l = joinCreds(meta.letterers);
-        if (l.isNotEmpty) roles['Letterer'] = l;
-        
-        final e = joinCreds(meta.editors);
-        if (e.isNotEmpty) roles['Editor'] = e;
-        
-        final ca = joinCreds(meta.contributors);
-        if (ca.isNotEmpty) roles['Contributor'] = ca;
+        void addRole(String label, List<Contributor>? list) {
+          if (list != null && list.isNotEmpty) {
+            rolesOrig[label] = list;
+            roles[label] = list.map((c) => c.name).join(', ');
+          }
+        }
+
+        addRole('Writer', meta.authors);
+        addRole('Penciller', meta.artists);
+        addRole('Inker', meta.inkers);
+        addRole('Colorist', meta.colorists);
+        addRole('Letterer', meta.letterers);
+        addRole('Editor', meta.editors);
+        addRole('Contributor', meta.contributors);
       }
     }
 
     final artistCredits = Comicbox.formatArtistCredits(roles);
-    final String publisherVal = activeLocalComic?.publisher ?? widget.remotePublication?.metadata?.publishers?.map((p) => p.name).join(', ') ?? '';
-    final String month = activeLocalComic?.month ?? '';
+    final String publisherVal =
+        activeLocalComic?.publisher ??
+        _activeRemotePub?.metadata?.publishers?.map((p) => p.name).join(', ') ??
+        '';
+    String month = activeLocalComic?.month ?? '';
+    if (activeLocalComic == null &&
+        _activeRemotePub?.metadata?.published != null) {
+      final parts = _activeRemotePub!.metadata!.published!.split('-');
+      if (parts.length >= 2) month = parts[1];
+    }
     final String pubDate = Comicbox.formatPublicationDate(month, year);
 
-    final String summary = activeLocalComic?.summary ?? widget.remotePublication?.metadata?.description ?? '';
+    final String summary =
+        activeLocalComic?.summary ??
+        widget.remotePublication?.metadata?.description ??
+        '';
 
     // Description Truncation like Python (TRUNC_LIMIT = 400)
     Widget summaryWidget = const SizedBox.shrink();
@@ -377,16 +896,29 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     // 6. Action Button Generation
     final List<Widget> actionButtons = [];
     if (activeLocalComic != null) {
+      String readText = 'Read Now';
+      final pct =
+          activeLocalComic.pageCount != null && activeLocalComic.pageCount! > 0
+          ? activeLocalComic.currentPage / activeLocalComic.pageCount!
+          : 0.0;
+      if (pct >= 0.99) {
+        readText = 'Read Again';
+      } else if (pct > 0.01 || activeLocalComic.currentPage > 1) {
+        readText = 'Resume';
+      }
+
       actionButtons.add(
         ElevatedButton.icon(
           style: ElevatedButton.styleFrom(
             backgroundColor: colors['brand_primary'],
             foregroundColor: colors['text_on_accent'],
             minimumSize: Size(s(150.0), s(40.0)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(s(6.0)),
+            ),
           ),
           icon: AppIcon('book', size: s(18.0)),
-          label: const Text('Read'),
+          label: Text(readText),
           onPressed: () {
             Navigator.of(context, rootNavigator: true).push(
               MaterialPageRoute(
@@ -403,49 +935,42 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             foregroundColor: colors['status_danger'],
             side: BorderSide(color: colors['status_danger']!),
             minimumSize: Size(s(150.0), s(40.0)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(s(6.0)),
+            ),
           ),
           icon: AppIcon('action_delete', size: s(18.0)),
           label: const Text('Delete'),
           onPressed: () => _deleteLocalComic(activeLocalComic!),
         ),
       );
-    } else if (widget.remotePublication != null) {
-      final pub = widget.remotePublication!;
-      bool isStreamable = false;
-      String? manifestUrl;
-      if (widget.feed != null) {
-        final links = pub.links ?? [];
-        final hasDivinaLink = links.any((l) => l.type == 'application/divina+json');
-        isStreamable = pub.isDivina || hasDivinaLink;
-
-        for (final link in links) {
-          if (link.type == 'application/webpub+json' ||
-              link.type == 'application/divina+json' ||
-              link.type == 'application/opds-publication+json') {
-            if (link.href != null) {
-              manifestUrl = _urlJoin(widget.feed!.url, link.href!);
-            }
-            break;
-          }
-        }
-
-        if (pub.readingOrder != null && pub.readingOrder!.isEmpty) {
-          isStreamable = false;
-        }
-      }
-
+    } else if (_activeRemotePub != null) {
+      final pub = _activeRemotePub!;
       if (isStreamable && widget.feed != null) {
+        String readText = 'Read Now';
+        if (_remoteProgressionPct != null) {
+          if (_remoteProgressionPct! >= 0.99) {
+            readText = 'Read Again';
+          } else if (_remoteProgressionPct! > 0.01) {
+            readText = 'Resume';
+          }
+        } else if (_remoteProgressionPage != null &&
+            _remoteProgressionPage! > 1) {
+          readText = 'Resume';
+        }
+
         actionButtons.add(
           ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
               backgroundColor: colors['brand_primary'],
               foregroundColor: colors['text_on_accent'],
               minimumSize: Size(s(150.0), s(40.0)),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(s(6.0)),
+              ),
             ),
             icon: AppIcon('book', size: s(18.0)),
-            label: const Text('Read'),
+            label: Text(readText),
             onPressed: () {
               Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute(
@@ -463,7 +988,16 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       }
 
       if (acqLink != null) {
-        actionButtons.add(_buildRemoteDownloadActions(downloadTask, pub, acqLink, settings.libraryDir, s, colors));
+        actionButtons.add(
+          _buildRemoteDownloadActions(
+            downloadTask,
+            pub,
+            acqLink,
+            settings.libraryDir,
+            s,
+            colors,
+          ),
+        );
       }
     }
 
@@ -493,6 +1027,66 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   fontSize: s(13.0),
                   color: colors['content_primary'],
                 ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget clickableMetadataRow(String label, List<Contributor> contributors) {
+      if (contributors.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: s(4.0)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: s(100.0),
+              child: Text(
+                '$label:',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: s(13.0),
+                  color: colors['content_secondary'],
+                ),
+              ),
+            ),
+            Expanded(
+              child: Wrap(
+                spacing: s(6.0),
+                runSpacing: s(6.0),
+                children: contributors.map((c) {
+                  String? href;
+                  if (c.links != null) {
+                    for (final l in c.links!) {
+                      if ((l.type ?? '').contains('opds')) {
+                        href = l.href;
+                        break;
+                      }
+                    }
+                  }
+                  return _buildBadge(
+                    c.name,
+                    colors: colors,
+                    s: s,
+                    onTap: href != null && widget.feed != null
+                        ? () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => FeedBrowserView(
+                                  feed: widget.feed!.copyWith(
+                                    url: _urlJoin(widget.feed!.url, href!),
+                                    name: c.name,
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        : null,
+                  );
+                }).toList(),
               ),
             ),
           ],
@@ -537,11 +1131,33 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           ),
         ],
         SizedBox(height: s(16.0)),
+        Row(children: actionButtons),
+        if (infoProgressText is Padding) ...[
+          SizedBox(height: s(16.0)),
+          infoProgressText,
+        ],
+        SizedBox(height: s(16.0)),
         for (final cred in artistCredits)
           if (cred.contains(':')) ...[
-            metadataRow(
-              cred.split(':').first.trim(),
-              cred.split(':').sublist(1).join(':').trim(),
+            Builder(
+              builder: (context) {
+                final parts = cred.split(':');
+                final label = parts.first.trim();
+                final value = parts.sublist(1).join(':').trim();
+
+                if (_activeRemotePub != null) {
+                  String sourceRole = label;
+                  if (label == 'Artist' && !rolesOrig.containsKey('Artist')) {
+                    sourceRole = 'Penciller';
+                  }
+                  final contributors = rolesOrig[sourceRole];
+                  if (contributors != null && contributors.isNotEmpty) {
+                    return clickableMetadataRow(label, contributors);
+                  }
+                }
+
+                return metadataRow(label, value);
+              },
             ),
           ],
         _buildGenreRow(activeLocalComic, colors, s),
@@ -552,10 +1168,6 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         ],
         SizedBox(height: s(16.0)),
         summaryWidget,
-        SizedBox(height: s(24.0)),
-        Row(
-          children: actionButtons,
-        ),
       ],
     );
 
@@ -576,53 +1188,130 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           autofocus: true,
           child: Scaffold(
             backgroundColor: colors['bg_main'],
-            appBar: AppBar(
-        title: const Text('Book Details'),
-        elevation: 0,
-      ),
-      body: Align(
-        alignment: Alignment.topCenter,
-        child: Container(
-          constraints: BoxConstraints(maxWidth: s(800.0)),
-          padding: EdgeInsets.all(s(20.0)),
-          child: SingleChildScrollView(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                if (constraints.maxWidth >= 550.0) {
-                  // Desktop/Wide View: Left Cover, Right Details
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Column(
+            appBar: AppBar(title: const Text('Book Details'), elevation: 0),
+            body: Align(
+              alignment: Alignment.topCenter,
+              child: Container(
+                constraints: BoxConstraints(maxWidth: s(800.0)),
+                padding: EdgeInsets.all(s(20.0)),
+                child: Builder(
+                  builder: (context) {
+                    final List<Widget> ribbons = [];
+                    if (_activeRemotePub != null && widget.feed != null) {
+                      final belongsTo = _activeRemotePub!.metadata?.belongsTo;
+                      if (belongsTo != null) {
+                        final seriesList = belongsTo.series ?? [];
+                        for (final s in seriesList) {
+                          if (s.links != null) {
+                            for (final l in s.links!) {
+                              if (l.href != null) {
+                                ribbons.add(
+                                  _ComicDetailRibbon(
+                                    title: s.name ?? 'Series',
+                                    url: _urlJoin(widget.feed!.url, l.href!),
+                                    feed: widget.feed!,
+                                  ),
+                                );
+                              }
+                            }
+                          }
+                        }
+                        final collectionList = belongsTo.collection ?? [];
+                        for (final c in collectionList) {
+                          if (c.links != null) {
+                            for (final l in c.links!) {
+                              if (l.href != null) {
+                                ribbons.add(
+                                  _ComicDetailRibbon(
+                                    title: c.name ?? 'Collection',
+                                    url: _urlJoin(widget.feed!.url, l.href!),
+                                    feed: widget.feed!,
+                                  ),
+                                );
+                              }
+                            }
+                          }
+                        }
+                      }
+
+                      final links = _activeRemotePub!.links ?? [];
+                      for (final link in links) {
+                        final rel = link.rel;
+                        bool isRelated = false;
+                        if (rel is String) {
+                          isRelated = rel == 'related';
+                        } else if (rel is List) {
+                          isRelated = rel.any((r) => r.toString() == 'related');
+                        }
+                        if (isRelated && link.href != null) {
+                          final lType = (link.type ?? '').toLowerCase();
+                          if (lType.contains('opds') ||
+                              lType.contains('atom') ||
+                              lType.contains('xml') ||
+                              lType.contains('json')) {
+                            ribbons.add(
+                              _ComicDetailRibbon(
+                                title: link.title ?? 'Related',
+                                url: _urlJoin(widget.feed!.url, link.href!),
+                                feed: widget.feed!,
+                              ),
+                            );
+                          }
+                        }
+                      }
+                    }
+
+                    return SingleChildScrollView(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          coverBlock,
-                          SizedBox(width: s(200.0), child: progressSection),
+                          LayoutBuilder(
+                            builder: (context, constraints) {
+                              if (constraints.maxWidth >= 550.0) {
+                                return Row(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Column(
+                                      children: [
+                                        coverBlock,
+                                        SizedBox(
+                                          width: s(200.0),
+                                          child: coverProgress,
+                                        ),
+                                      ],
+                                    ),
+                                    SizedBox(width: s(24.0)),
+                                    Expanded(child: mainInfoColumn),
+                                  ],
+                                );
+                              } else {
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Center(child: coverBlock),
+                                    coverProgress,
+                                    SizedBox(height: s(20.0)),
+                                    mainInfoColumn,
+                                  ],
+                                );
+                              }
+                            },
+                          ),
+                          if (ribbons.isNotEmpty) ...[
+                            SizedBox(height: s(24.0)),
+                            ...ribbons,
+                          ],
                         ],
                       ),
-                      SizedBox(width: s(24.0)),
-                      Expanded(
-                        child: mainInfoColumn,
-                      ),
-                    ],
-                  );
-                } else {
-                  // Mobile/Narrow View: Stacked details
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(child: coverBlock),
-                      progressSection,
-                      SizedBox(height: s(20.0)),
-                      mainInfoColumn,
-                    ],
-                  );
-                }
-              },
+                    );
+                  },
+                ),
+              ),
             ),
           ),
         ),
       ),
-    ))));
+    );
   }
 
   Widget _buildRemoteDownloadActions(
@@ -639,7 +1328,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           backgroundColor: colors['brand_primary'],
           foregroundColor: colors['text_on_accent'],
           minimumSize: Size(s(150.0), s(40.0)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(s(6.0)),
+          ),
         ),
         icon: AppIcon('download', size: s(18.0)),
         label: const Text('Download'),
@@ -655,15 +1346,23 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
               onPressed: null,
               style: OutlinedButton.styleFrom(
                 minimumSize: Size(s(120.0), s(40.0)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(s(6.0)),
+                ),
               ),
               child: Text('Pending...', style: TextStyle(fontSize: s(13.0))),
             ),
             SizedBox(width: s(8.0)),
             IconButton(
-              icon: Icon(Icons.cancel, color: colors['status_danger'], size: s(22.0)),
-              onPressed: () => ref.read(downloadManagerProvider).cancelDownload(pub.identifier),
-            )
+              icon: Icon(
+                Icons.cancel,
+                color: colors['status_danger'],
+                size: s(22.0),
+              ),
+              onPressed: () => ref
+                  .read(downloadManagerProvider)
+                  .cancelDownload(pub.identifier),
+            ),
           ],
         );
       case kStatusDownloading:
@@ -689,7 +1388,11 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   SizedBox(width: s(12.0)),
                   Text(
                     '${(task.progress * 100).toStringAsFixed(0)}%',
-                    style: TextStyle(fontSize: s(12.0), fontWeight: FontWeight.bold, color: colors['content_primary']),
+                    style: TextStyle(
+                      fontSize: s(12.0),
+                      fontWeight: FontWeight.bold,
+                      color: colors['content_primary'],
+                    ),
                   ),
                 ],
               ),
@@ -699,14 +1402,22 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   Expanded(
                     child: Text(
                       'Downloading...',
-                      style: TextStyle(fontSize: s(12.0), color: colors['content_secondary']),
+                      style: TextStyle(
+                        fontSize: s(12.0),
+                        color: colors['content_secondary'],
+                      ),
                     ),
                   ),
                   TextButton(
-                    onPressed: () => ref.read(downloadManagerProvider).cancelDownload(pub.identifier),
+                    onPressed: () => ref
+                        .read(downloadManagerProvider)
+                        .cancelDownload(pub.identifier),
                     child: Text(
                       'Cancel',
-                      style: TextStyle(color: colors['status_danger'], fontSize: s(13.0)),
+                      style: TextStyle(
+                        color: colors['status_danger'],
+                        fontSize: s(13.0),
+                      ),
                     ),
                   ),
                 ],
@@ -720,7 +1431,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             backgroundColor: colors['status_success'],
             foregroundColor: colors['text_on_accent'],
             minimumSize: Size(s(150.0), s(40.0)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(s(6.0)),
+            ),
           ),
           icon: AppIcon('check', size: s(18.0)),
           label: const Text('Downloaded'),
@@ -733,7 +1446,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           children: [
             Text(
               'Failed: ${task.error ?? 'Unknown error'}',
-              style: TextStyle(color: colors['status_danger'], fontSize: s(12.0)),
+              style: TextStyle(
+                color: colors['status_danger'],
+                fontSize: s(12.0),
+              ),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
@@ -743,7 +1459,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                 backgroundColor: colors['brand_primary'],
                 foregroundColor: colors['text_on_accent'],
                 minimumSize: Size(s(150.0), s(40.0)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(s(6.0)),
+                ),
               ),
               icon: AppIcon('download', size: s(18.0)),
               label: const Text('Retry Download'),
@@ -758,7 +1476,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             backgroundColor: colors['brand_primary'],
             foregroundColor: colors['text_on_accent'],
             minimumSize: Size(s(150.0), s(40.0)),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(s(6.0)),
+            ),
           ),
           icon: AppIcon('download', size: s(18.0)),
           label: const Text('Download'),
@@ -769,34 +1489,14 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
   List<String> _getGenres(Comic? activeLocalComic) {
     final List<String> genres = [];
-    if (activeLocalComic?.genre != null && activeLocalComic!.genre!.isNotEmpty) {
+    if (activeLocalComic?.genre != null &&
+        activeLocalComic!.genre!.isNotEmpty) {
       genres.addAll(
         activeLocalComic.genre!
             .split(RegExp(r'[,;]'))
             .map((g) => g.trim())
             .where((g) => g.isNotEmpty),
       );
-    }
-    final remoteSubj = widget.remotePublication?.metadata?.subject;
-    if (remoteSubj != null) {
-      if (remoteSubj is String) {
-        if (remoteSubj.isNotEmpty) {
-          genres.add(remoteSubj);
-        }
-      } else if (remoteSubj is List) {
-        for (final item in remoteSubj) {
-          if (item is String && item.isNotEmpty) {
-            genres.add(item);
-          } else if (item is Map && item.containsKey('name')) {
-            final name = item['name'] as String?;
-            if (name != null && name.isNotEmpty) {
-              genres.add(name);
-            }
-          } else if (item != null) {
-            genres.add(item.toString());
-          }
-        }
-      }
     }
     final seen = <String>{};
     return genres.where((g) => seen.add(g.toLowerCase())).toList();
@@ -806,7 +1506,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final List<Map<String, String>> results = [];
     final webField = activeLocalComic?.web;
     if (webField != null && webField.isNotEmpty) {
-      final urls = webField.split(',').map((u) => u.trim()).where((u) => u.isNotEmpty);
+      final urls = webField
+          .split(',')
+          .map((u) => u.trim())
+          .where((u) => u.isNotEmpty);
       for (final url in urls) {
         String label = url;
         try {
@@ -860,14 +1563,23 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     }
   }
 
-  Widget _buildBadge(String label, {VoidCallback? onTap, required Map<String, Color> colors, required double Function(double) s}) {
+  Widget _buildBadge(
+    String label, {
+    VoidCallback? onTap,
+    required Map<String, Color> colors,
+    required double Function(double) s,
+  }) {
     final content = Container(
       padding: EdgeInsets.symmetric(horizontal: s(10.0), vertical: s(4.0)),
       decoration: BoxDecoration(
-        color: onTap != null ? colors['brand_primary']!.withOpacity(0.15) : colors['bg_item_hover'],
+        color: onTap != null
+            ? colors['brand_primary']!.withOpacity(0.15)
+            : colors['bg_item_hover'],
         borderRadius: BorderRadius.circular(s(4.0)),
         border: Border.all(
-          color: onTap != null ? colors['brand_primary']! : colors['layout_divider']!,
+          color: onTap != null
+              ? colors['brand_primary']!
+              : colors['layout_divider']!,
           width: s(1.0),
         ),
       ),
@@ -875,55 +1587,154 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         label,
         style: TextStyle(
           fontSize: s(12.0),
-          color: onTap != null ? colors['brand_primary'] : colors['content_primary'],
+          color: onTap != null
+              ? colors['brand_primary']
+              : colors['content_primary'],
           fontWeight: FontWeight.w500,
         ),
       ),
     );
 
     if (onTap != null) {
-      return InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(s(4.0)),
-        child: content,
-      );
+      return InkWell(onTap: onTap, child: content);
     }
     return content;
   }
 
-  Widget _buildGenreRow(Comic? activeLocalComic, Map<String, Color> colors, double Function(double) s) {
-    final genresList = _getGenres(activeLocalComic);
-    if (genresList.isEmpty) return const SizedBox.shrink();
-
-    return Padding(
-      padding: EdgeInsets.symmetric(vertical: s(4.0)),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: s(100.0),
-            child: Text(
-              'Genre:',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: s(13.0),
-                color: colors['content_secondary'],
+  Widget _buildGenreRow(
+    Comic? activeLocalComic,
+    Map<String, Color> colors,
+    double Function(double) s,
+  ) {
+    if (activeLocalComic != null) {
+      final genresList = _getGenres(activeLocalComic);
+      if (genresList.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: s(4.0)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: s(100.0),
+              child: Text(
+                'Genre:',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: s(13.0),
+                  color: colors['content_secondary'],
+                ),
               ),
             ),
-          ),
-          Expanded(
-            child: Wrap(
-              spacing: s(6.0),
-              runSpacing: s(6.0),
-              children: genresList.map((g) => _buildBadge(g, colors: colors, s: s)).toList(),
+            Expanded(
+              child: Wrap(
+                spacing: s(6.0),
+                runSpacing: s(6.0),
+                children: genresList
+                    .map((g) => _buildBadge(g, colors: colors, s: s))
+                    .toList(),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
+      );
+    }
+
+    if (_activeRemotePub != null) {
+      final remoteSubj = _activeRemotePub!.metadata?.subject;
+      if (remoteSubj == null) return const SizedBox.shrink();
+
+      final List<Widget> subjectBadges = [];
+      if (remoteSubj is String) {
+        if (remoteSubj.isNotEmpty) {
+          subjectBadges.add(_buildSubjectBadge(remoteSubj, null, colors, s));
+        }
+      } else if (remoteSubj is List) {
+        for (final item in remoteSubj) {
+          if (item is String && item.isNotEmpty) {
+            subjectBadges.add(_buildSubjectBadge(item, null, colors, s));
+          } else if (item is Map && item.containsKey('name')) {
+            final name = item['name'] as String?;
+            String? href;
+            if (item.containsKey('links') && item['links'] is List) {
+              for (final l in item['links']) {
+                if (l is Map && (l['type'] ?? '').contains('opds')) {
+                  href = l['href'] as String?;
+                  break;
+                }
+              }
+            }
+            if (name != null && name.isNotEmpty) {
+              subjectBadges.add(_buildSubjectBadge(name, href, colors, s));
+            }
+          }
+        }
+      }
+
+      if (subjectBadges.isEmpty) return const SizedBox.shrink();
+      return Padding(
+        padding: EdgeInsets.symmetric(vertical: s(4.0)),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: s(100.0),
+              child: Text(
+                'Subjects:',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: s(13.0),
+                  color: colors['content_secondary'],
+                ),
+              ),
+            ),
+            Expanded(
+              child: Wrap(
+                spacing: s(6.0),
+                runSpacing: s(6.0),
+                children: subjectBadges,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Widget _buildSubjectBadge(
+    String name,
+    String? href,
+    Map<String, Color> colors,
+    double Function(double) s,
+  ) {
+    return _buildBadge(
+      name,
+      colors: colors,
+      s: s,
+      onTap: href != null && widget.feed != null
+          ? () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => FeedBrowserView(
+                    feed: widget.feed!.copyWith(
+                      url: _urlJoin(widget.feed!.url, href),
+                      name: name,
+                    ),
+                  ),
+                ),
+              );
+            }
+          : null,
     );
   }
 
-  Widget _buildWebLinksRow(Comic? activeLocalComic, Map<String, Color> colors, double Function(double) s) {
+  Widget _buildWebLinksRow(
+    Comic? activeLocalComic,
+    Map<String, Color> colors,
+    double Function(double) s,
+  ) {
     final webLinks = _getWebLinks(activeLocalComic);
     if (webLinks.isEmpty) return const SizedBox.shrink();
 
@@ -947,12 +1758,16 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             child: Wrap(
               spacing: s(6.0),
               runSpacing: s(6.0),
-              children: webLinks.map((wl) => _buildBadge(
-                wl['title']!,
-                onTap: () => _launchUrl(wl['url']!),
-                colors: colors,
-                s: s,
-              )).toList(),
+              children: webLinks
+                  .map(
+                    (wl) => _buildBadge(
+                      wl['title']!,
+                      onTap: () => _launchUrl(wl['url']!),
+                      colors: colors,
+                      s: s,
+                    ),
+                  )
+                  .toList(),
             ),
           ),
         ],
@@ -960,4 +1775,3 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     );
   }
 }
-
