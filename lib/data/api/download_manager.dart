@@ -186,6 +186,22 @@ class DownloadManager {
   final List<void Function()> _listeners = [];
   
   DownloadManager({Dio? dio, String? downloadDirectory}) : _dio = dio ?? Dio() {
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          _logger.info('-> ${options.method} ${options.uri}');
+          return handler.next(options);
+        },
+        onResponse: (response, handler) {
+          _logger.info('<- ${response.statusCode} ${response.requestOptions.uri}');
+          return handler.next(response);
+        },
+        onError: (DioException e, handler) {
+          _logger.severe('<- ${e.response?.statusCode} Error ${e.requestOptions.uri}: ${e.message}');
+          return handler.next(e);
+        },
+      ),
+    );
     if (downloadDirectory != null) {
       downloadDir = Directory(downloadDirectory);
     } else {

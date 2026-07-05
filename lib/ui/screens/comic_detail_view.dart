@@ -24,6 +24,10 @@ class ComicDetailView extends ConsumerStatefulWidget {
   final Publication? remotePublication;
   final String? coverUrl;
   final Feed? feed;
+  final bool showAppBar;
+  final VoidCallback? onPopOverride;
+  final void Function(String url, String title)? onNavigateToUrl;
+  final void Function(Publication pub, String? coverUrl)? onNavigateToPublication;
 
   const ComicDetailView({
     super.key,
@@ -31,6 +35,10 @@ class ComicDetailView extends ConsumerStatefulWidget {
     this.remotePublication,
     this.coverUrl,
     this.feed,
+    this.showAppBar = true,
+    this.onPopOverride,
+    this.onNavigateToUrl,
+    this.onNavigateToPublication,
   });
 
   @override
@@ -41,11 +49,15 @@ class _ComicDetailRibbon extends ConsumerStatefulWidget {
   final String title;
   final String url;
   final Feed feed;
+  final void Function(String url, String title)? onNavigateToUrl;
+  final void Function(Publication pub, String? coverUrl)? onNavigateToPublication;
 
   const _ComicDetailRibbon({
     required this.title,
     required this.url,
     required this.feed,
+    this.onNavigateToUrl,
+    this.onNavigateToPublication,
     super.key,
   });
 
@@ -155,17 +167,21 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                   ),
                   TextButton(
                     onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => FeedBrowserView(
-                            feed: widget.feed.copyWith(
-                              url: widget.url,
-                              name: widget.title,
+                      if (widget.onNavigateToUrl != null) {
+                        widget.onNavigateToUrl!(widget.url, widget.title);
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => FeedBrowserView(
+                              feed: widget.feed.copyWith(
+                                url: widget.url,
+                                name: widget.title,
+                              ),
                             ),
                           ),
-                        ),
-                      );
+                        );
+                      }
                     },
                     child: const Text('See All'),
                   ),
@@ -183,16 +199,22 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                   imageUrl: coverUrl,
                   headers: _getHeaders(),
                   onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => ComicDetailView(
-                          remotePublication: pub,
-                          feed: widget.feed,
-                          coverUrl: coverUrl,
+                    if (widget.onNavigateToPublication != null) {
+                      widget.onNavigateToPublication!(pub, coverUrl);
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ComicDetailView(
+                            remotePublication: pub,
+                            feed: widget.feed,
+                            coverUrl: coverUrl,
+                            onNavigateToUrl: widget.onNavigateToUrl,
+                            onNavigateToPublication: widget.onNavigateToPublication,
+                          ),
                         ),
-                      ),
-                    );
+                      );
+                    }
                   },
                 );
               },
@@ -1111,17 +1133,21 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                     s: s,
                     onTap: href != null && widget.feed != null
                         ? () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => FeedBrowserView(
-                                  feed: widget.feed!.copyWith(
-                                    url: _urlJoin(widget.feed!.url, href!),
-                                    name: c.name,
+                            if (widget.onNavigateToUrl != null) {
+                              widget.onNavigateToUrl!(_urlJoin(widget.feed!.url, href!), c.name);
+                            } else {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => FeedBrowserView(
+                                    feed: widget.feed!.copyWith(
+                                      url: _urlJoin(widget.feed!.url, href!),
+                                      name: c.name,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
+                              );
+                            }
                           }
                         : null,
                   );
@@ -1206,17 +1232,21 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                     s: s,
                     onTap: href != null && widget.feed != null
                         ? () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => FeedBrowserView(
-                                  feed: widget.feed!.copyWith(
-                                    url: _urlJoin(widget.feed!.url, href!),
-                                    name: p.name,
+                            if (widget.onNavigateToUrl != null) {
+                              widget.onNavigateToUrl!(_urlJoin(widget.feed!.url, href!), p.name);
+                            } else {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => FeedBrowserView(
+                                    feed: widget.feed!.copyWith(
+                                      url: _urlJoin(widget.feed!.url, href!),
+                                      name: p.name,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            );
+                              );
+                            }
                           }
                         : null,
                   );
@@ -1282,7 +1312,11 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         actions: <Type, Action<Intent>>{
           EscapeIntent: CallbackAction<EscapeIntent>(
             onInvoke: (intent) {
-              Navigator.of(context).pop();
+              if (widget.onPopOverride != null) {
+                widget.onPopOverride!();
+              } else {
+                Navigator.of(context).pop();
+              }
               return null;
             },
           ),
@@ -1291,7 +1325,22 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           autofocus: true,
           child: Scaffold(
             backgroundColor: colors['bg_main'],
-            appBar: AppBar(title: const Text('Book Details'), elevation: 0),
+            appBar: widget.showAppBar
+                ? AppBar(
+                    title: const Text('Book Details'),
+                    elevation: 0,
+                    leading: IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () {
+                        if (widget.onPopOverride != null) {
+                          widget.onPopOverride!();
+                        } else {
+                          Navigator.of(context).pop();
+                        }
+                      },
+                    ),
+                  )
+                : null,
             body: Align(
               alignment: Alignment.topCenter,
               child: Container(
@@ -1313,6 +1362,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                     title: s.name ?? 'Series',
                                     url: _urlJoin(widget.feed!.url, l.href!),
                                     feed: widget.feed!,
+                                    onNavigateToUrl: widget.onNavigateToUrl,
+                                    onNavigateToPublication: widget.onNavigateToPublication,
                                   ),
                                 );
                               }
@@ -1329,6 +1380,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                     title: c.name ?? 'Collection',
                                     url: _urlJoin(widget.feed!.url, l.href!),
                                     feed: widget.feed!,
+                                    onNavigateToUrl: widget.onNavigateToUrl,
+                                    onNavigateToPublication: widget.onNavigateToPublication,
                                   ),
                                 );
                               }
@@ -1357,6 +1410,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                 title: link.title ?? 'Related',
                                 url: _urlJoin(widget.feed!.url, link.href!),
                                 feed: widget.feed!,
+                                onNavigateToUrl: widget.onNavigateToUrl,
+                                onNavigateToPublication: widget.onNavigateToPublication,
                               ),
                             );
                           }
@@ -1817,17 +1872,21 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       s: s,
       onTap: href != null && widget.feed != null
           ? () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => FeedBrowserView(
-                    feed: widget.feed!.copyWith(
-                      url: _urlJoin(widget.feed!.url, href),
-                      name: name,
+              if (widget.onNavigateToUrl != null) {
+                widget.onNavigateToUrl!(_urlJoin(widget.feed!.url, href), name);
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => FeedBrowserView(
+                      feed: widget.feed!.copyWith(
+                        url: _urlJoin(widget.feed!.url, href),
+                        name: name,
+                      ),
                     ),
                   ),
-                ),
-              );
+                );
+              }
             }
           : null,
     );

@@ -6,6 +6,9 @@ import 'package:xml/xml.dart';
 import '../local/database.dart';
 import '../models/opds.dart';
 import 'opds_parser.dart';
+import '../../utils/logger.dart';
+
+final _logger = getLogger('net');
 
 // Named constants to avoid hard-coded literals
 const String kReasonSuperceded = 'Superceded by new request';
@@ -36,7 +39,24 @@ class OPDSClient {
   final Map<String, OPDSFeed> _cache = {};
   final Map<String, CancelToken> _pendingTokens = {};
 
-  OPDSClient({Dio? dio}) : _dio = dio ?? Dio();
+  OPDSClient({Dio? dio}) : _dio = dio ?? Dio() {
+    _dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          _logger.info('-> ${options.method} ${options.uri}');
+          return handler.next(options);
+        },
+        onResponse: (response, handler) {
+          _logger.info('<- ${response.statusCode} ${response.requestOptions.uri}');
+          return handler.next(response);
+        },
+        onError: (DioException e, handler) {
+          _logger.severe('<- ${e.response?.statusCode} Error ${e.requestOptions.uri}: ${e.message}');
+          return handler.next(e);
+        },
+      ),
+    );
+  }
 
   Dio get dio => _dio;
 
