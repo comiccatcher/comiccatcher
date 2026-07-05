@@ -16,6 +16,7 @@ class GroupedSection extends ConsumerStatefulWidget {
   final VoidCallback? onSeeAll;
   final void Function(Offset)? onContextMenu;
   final ValueChanged<bool>? onToggleCollapsed;
+  final List<Widget>? contextMenuItems;
 
   const GroupedSection({
     super.key,
@@ -28,6 +29,7 @@ class GroupedSection extends ConsumerStatefulWidget {
     this.onSeeAll,
     this.onContextMenu,
     this.onToggleCollapsed,
+    this.contextMenuItems,
   });
 
   @override
@@ -37,6 +39,7 @@ class GroupedSection extends ConsumerStatefulWidget {
 class GroupedSectionState extends ConsumerState<GroupedSection> {
   late bool _isCollapsed;
   late bool _isGridView;
+  final MenuController _menuController = MenuController();
 
   @override
   void initState() {
@@ -86,20 +89,17 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
     final settings = ref.watch(settingsProvider);
     double s(double val) => UIConstants.s(val);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        // Section Header
-        GestureDetector(
-          onSecondaryTapDown: (details) {
-            if (widget.onContextMenu != null) {
-              widget.onContextMenu!(details.globalPosition);
-            }
-          },
-          child: InkWell(
-            onTap: _toggleCollapsed,
-            child: Container(
+    Widget header = GestureDetector(
+      onSecondaryTapDown: (details) {
+        if (widget.contextMenuItems != null && widget.contextMenuItems!.isNotEmpty) {
+          _menuController.open(position: details.localPosition);
+        } else if (widget.onContextMenu != null) {
+          widget.onContextMenu!(details.globalPosition);
+        }
+      },
+      child: InkWell(
+        onTap: _toggleCollapsed,
+        child: Container(
             padding: EdgeInsets.symmetric(vertical: s(8.0)),
             child: Row(
               children: [
@@ -152,7 +152,21 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
             ),
           ),
         ),
-        ),
+      );
+
+    if (widget.contextMenuItems != null && widget.contextMenuItems!.isNotEmpty) {
+      header = MenuAnchor(
+        controller: _menuController,
+        menuChildren: widget.contextMenuItems!,
+        child: header,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        header,
         if (!_isCollapsed) ...[
           SizedBox(height: s(8.0)),
           LayoutBuilder(
