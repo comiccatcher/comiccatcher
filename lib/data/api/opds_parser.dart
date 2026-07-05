@@ -394,7 +394,7 @@ class OPDSParser {
 
           for (final l in entryLinks) {
             final relStr = l.rel?.toString() ?? '';
-            if (l.rel == kRelStart || l.rel == kRelSubsection || l.rel == 'http://opds-spec.org/sort' || relStr.contains('/sort/')) {
+            if (l.rel == kRelStart || l.rel == kRelSubsection || l.rel == 'http://opds-spec.org/sort' || l.rel == 'http://opds-spec.org/facet' || relStr.contains('/sort/')) {
               navHref = l.href;
               navType = l.type;
               if (l.properties != null && l.properties!.containsKey(kKeyCount)) {
@@ -423,15 +423,15 @@ class OPDSParser {
             if (entryTitle.startsWith('➠') || entryTitle.contains('Order By')) {
               isFakeFacet = true;
               facetGroup = 'Order By';
-              navTitle = entryTitle.replaceAll('➠', '').trim();
+              navTitle = entryTitle.replaceAll('➠', '').replaceAll('Order By:', '').replaceAll('Order By', '').trim();
             } else if (entryTitle.startsWith('⇕') || entryTitle.contains('Order ')) {
               isFakeFacet = true;
               facetGroup = 'Direction';
-              navTitle = entryTitle.replaceAll('⇕', '').trim();
-            } else if (entryTitle.startsWith('⌗')) {
+              navTitle = entryTitle.replaceAll('⇕', '').replaceAll('Order Reverse', '').replaceAll('Order:', '').replaceAll('Order', '').trim();
+            } else if (entryTitle.startsWith('⌗') || entryTitle.contains('Filter')) {
               isFakeFacet = true;
               facetGroup = 'Filter';
-              navTitle = entryTitle.replaceAll('⌗', '').trim();
+              navTitle = entryTitle.replaceAll('⌗', '').replaceAll('Filter:', '').replaceAll('Filter', '').trim();
             }
 
             // 2. URL based detection
@@ -548,6 +548,59 @@ class OPDSParser {
 
   /// Parses OPDS 2.0 JSON map and maps it to a unified OPDSFeed.
   static OPDSFeed parseOPDS2(Map<String, dynamic> jsonMap, String sourceUrl) {
+    // Codex places facet navigations into 'groups'.
+    // We promote these groups to feed.facets, and strip them out of feed.groups.
+    if (jsonMap.containsKey('groups') && jsonMap['groups'] is List) {
+      final groups = jsonMap['groups'] as List<dynamic>;
+      final newGroups = <dynamic>[];
+      final newFacets = <dynamic>[];
+
+      for (final g in groups) {
+        if (g is Map<String, dynamic>) {
+          var isFacetGroup = false;
+          if (g.containsKey('navigation') && g['navigation'] is List) {
+            final navList = g['navigation'] as List<dynamic>;
+            for (final n in navList) {
+              if (n is Map<String, dynamic>) {
+                final rel = n['rel'];
+                if (rel == 'http://opds-spec.org/facet' || (rel is List && rel.contains('http://opds-spec.org/facet'))) {
+                  isFacetGroup = true;
+                  break;
+                }
+              }
+            }
+          }
+
+          if (isFacetGroup) {
+            // Clean up the title if it starts with a special character (Codex style)
+            if (g.containsKey('metadata') && g['metadata'] is Map<String, dynamic>) {
+              final metadata = g['metadata'] as Map<String, dynamic>;
+              if (metadata.containsKey('title')) {
+                var title = metadata['title'].toString();
+                title = title.replaceAll('⏿ ', '').replaceAll('⬄ ', '').replaceAll('⇕ ', '').trim();
+                metadata['title'] = title;
+              }
+            }
+            newFacets.add(g);
+          } else {
+            newGroups.add(g);
+          }
+        } else {
+          newGroups.add(g);
+        }
+      }
+
+      jsonMap['groups'] = newGroups.isNotEmpty ? newGroups : null;
+
+      if (newFacets.isNotEmpty) {
+        if (jsonMap.containsKey('facets') && jsonMap['facets'] is List) {
+          (jsonMap['facets'] as List).addAll(newFacets);
+        } else {
+          jsonMap['facets'] = newFacets;
+        }
+      }
+    }
+
     return OPDSFeed.fromJson(jsonMap);
   }
 }

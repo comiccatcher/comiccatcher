@@ -4,6 +4,9 @@ import '../../data/models/opds.dart';
 import '../../data/local/database.dart';
 import '../style/theme_manager.dart';
 import 'feed_tab_content.dart';
+import '../../utils/logger.dart';
+
+final _logger = getLogger('nav');
 
 class FeedBrowserView extends ConsumerStatefulWidget {
   final Feed feed;
@@ -22,8 +25,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> with SingleTi
   @override
   void initState() {
     super.initState();
+    _logger.fine('[browser] Entered feed "${widget.feed.name}" from catalog list. Initializing Browse tab.');
     _tabController = TabController(length: 2, vsync: this);
     _tabController.addListener(() {
+      if (!_tabController.indexIsChanging) {
+        final tabName = _tabController.index == 0 ? 'browse' : 'search';
+        _logger.fine('[browser] Switched top tab to: $tabName');
+      }
       setState(() {});
     });
   }
@@ -84,8 +92,18 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> with SingleTi
           controller: _tabController,
           physics: const NeverScrollableScrollPhysics(),
           children: [
-            FeedTabContent(key: _browseKey, feed: widget.feed, tabMode: 'browse'),
-            FeedTabContent(key: _searchKey, feed: widget.feed, tabMode: 'search'),
+            FeedTabContent(
+              key: _browseKey, 
+              feed: widget.feed, 
+              tabMode: 'browse',
+              onNavigationChanged: () => setState(() {}),
+            ),
+            FeedTabContent(
+              key: _searchKey, 
+              feed: widget.feed, 
+              tabMode: 'search',
+              onNavigationChanged: () => setState(() {}),
+            ),
           ],
         ),
       ),

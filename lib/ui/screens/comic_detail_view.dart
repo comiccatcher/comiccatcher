@@ -139,8 +139,9 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
         if (snapshot.hasError || !snapshot.hasData) {
           return const SizedBox.shrink();
         }
-        final items = snapshot.data!.publications ?? [];
-        if (items.isEmpty) return const SizedBox.shrink();
+        final allItems = snapshot.data!.publications ?? [];
+        if (allItems.isEmpty) return const SizedBox.shrink();
+        final items = allItems.length > 15 ? allItems.sublist(0, 15) : allItems;
 
         final theme = ref.watch(themeProvider);
         final colors = theme.colors;
@@ -233,6 +234,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   int? _remoteProgressionPage;
   int? _remoteTotalPages;
   bool _isFetchingProgression = false;
+  bool _isEnrichingMetadata = true;
 
   @override
   void initState() {
@@ -272,8 +274,12 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           final fullPub = await opdsClient.getPublication(fullUrl, feed: feed);
           if (mounted) {
             setState(() {
-              _activeRemotePub = fullPub;
-              pub = fullPub;
+              if (fullPub.metadata?.title != null && fullPub.metadata!.title!.isNotEmpty) {
+                _activeRemotePub = fullPub;
+                pub = fullPub;
+              } else {
+                debugPrint('WARNING: ComicDetailView rejected enriched publication due to missing title!');
+              }
             });
           }
         } catch (e) {
@@ -286,6 +292,13 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       } else if (pub.metadata?.numberOfPages != null) {
         _remoteTotalPages = pub.metadata!.numberOfPages;
       }
+
+      if (mounted) {
+        setState(() {
+          _isEnrichingMetadata = false;
+        });
+      }
+
 
       final syncService = ref.read(progressionSyncProvider);
       String? progUrl;
@@ -1349,7 +1362,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                 child: Builder(
                   builder: (context) {
                     final List<Widget> ribbons = [];
-                    if (_activeRemotePub != null && widget.feed != null) {
+                    if (_activeRemotePub != null && widget.feed != null && !_isEnrichingMetadata) {
                       final belongsTo = _activeRemotePub!.metadata?.belongsTo;
                       if (belongsTo != null) {
                         final seriesList = belongsTo.series ?? [];

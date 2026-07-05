@@ -8,6 +8,9 @@ import '../../data/api/icon_discovery.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import 'feed_browser_view.dart';
+import '../../utils/logger.dart';
+
+final _logger = getLogger('nav');
 
 class FeedsTab extends ConsumerStatefulWidget {
   const FeedsTab({super.key});
@@ -38,9 +41,12 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
         ).then((_) {
           if (mounted) {
             ref.read(settingsProvider.notifier).setLastFeedId('');
+            _logger.fine('[browser] Returned to catalog list.');
           }
         });
       }
+    } else {
+      _logger.fine('[browser] Loaded catalog list.');
     }
   }
 
@@ -230,6 +236,7 @@ class FeedsListScreen extends ConsumerWidget {
           );
           if (context.mounted) {
             ref.read(settingsProvider.notifier).setLastFeedId('');
+            _logger.fine('[browser] Returned to catalog list.');
           }
         },
       ),

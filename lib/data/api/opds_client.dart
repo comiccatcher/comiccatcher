@@ -37,6 +37,7 @@ String _urlJoin(String base, String relative) {
 class OPDSClient {
   final Dio _dio;
   final Map<String, OPDSFeed> _cache = {};
+  final Map<String, Publication> _pubCache = {};
   final Map<String, CancelToken> _pendingTokens = {};
 
   OPDSClient({Dio? dio}) : _dio = dio ?? Dio() {
@@ -131,12 +132,13 @@ class OPDSClient {
     _pendingTokens.clear();
   }
 
-  /// Clears the in-memory feed cache.
   void clearCache({String? url}) {
     if (url != null) {
       _cache.remove(url);
+      _pubCache.remove(url);
     } else {
       _cache.clear();
+      _pubCache.clear();
     }
   }
 
@@ -233,7 +235,11 @@ class OPDSClient {
   }
 
   /// Fetches a full OPDS/WebPub Publication from the given [url].
-  Future<Publication> getPublication(String url, {Feed? feed}) async {
+  Future<Publication> getPublication(String url, {Feed? feed, bool forceRefresh = false}) async {
+    if (!forceRefresh && _pubCache.containsKey(url)) {
+      return _pubCache[url]!;
+    }
+
     final verifySsl = feed?.verifySsl ?? true;
     _setupSslVerification(_dio, verifySsl);
 
@@ -247,11 +253,24 @@ class OPDSClient {
     );
     
     final data = response.data;
+    
+    Publication parsedPub;
     if (data is Map<String, dynamic>) {
-       return Publication.fromJson(data);
+       parsedPub = Publication.fromJson(data);
     } else if (data is String) {
-       return Publication.fromJson(json.decode(data) as Map<String, dynamic>);
+       parsedPub = Publication.fromJson(json.decode(data) as Map<String, dynamic>);
+    } else {
+       throw FormatException('Unsupported response data type: ${data.runtimeType}');
     }
-    throw FormatException('Unsupported response data type: ${data.runtimeType}');
+
+    if (parsedPub.metadata?.title == null || parsedPub.metadata!.title!.isEmpty) {
+      _logger.warning('WARNING: getPublication fetched a publication with missing/empty title!');
+      _logger.warning('URL: $url');
+      _logger.warning('Raw Data snippet: ${data.toString().length > 300 ? data.toString().substring(0, 300) : data.toString()}');
+    } else {
+      _pubCache[url] = parsedPub;
+    }
+
+    return parsedPub;
   }
 }
