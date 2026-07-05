@@ -189,11 +189,11 @@ class DownloadManager {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          _logger.info('-> ${options.method} ${options.uri}');
+          _logger.fine('-> ${options.method} ${options.uri}');
           return handler.next(options);
         },
         onResponse: (response, handler) {
-          _logger.info('<- ${response.statusCode} ${response.requestOptions.uri}');
+          _logger.fine('<- ${response.statusCode} ${response.requestOptions.uri}');
           return handler.next(response);
         },
         onError: (DioException e, handler) {
@@ -301,7 +301,7 @@ class DownloadManager {
   }
   
   Future<void> _downloadTask(DownloadTask task) async {
-    _logger.info('Starting download: ${task.title} from ${task.url}');
+    _logger.fine('Starting download: ${task.title} from ${task.url}');
     task.status = kStatusDownloading;
     task.cancelToken = CancelToken();
     _notify();
@@ -371,13 +371,13 @@ class DownloadManager {
       await sink.close();
       task.status = kStatusCompleted;
       task.progress = 1.0;
-      _logger.info('Completed download: ${task.title} to ${task.filePath}');
+      _logger.fine('Completed download: ${task.title} to ${task.filePath}');
       if (task.filePath != null) {
         onDownloadCompleted?.call(task.filePath!);
       }
     } catch (e, stack) {
       if (task.status == kStatusCancelled || (e is DioException && e.type == DioExceptionType.cancel)) {
-        _logger.info('Cancelled download: ${task.title}');
+        _logger.fine('Cancelled download: ${task.title}');
         task.status = kStatusCancelled;
       } else {
         _logger.severe('Download failed: ${task.title} from ${task.url} - $e', e, stack);

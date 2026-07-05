@@ -44,11 +44,11 @@ class OPDSClient {
     _dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) {
-          _logger.info('-> ${options.method} ${options.uri}');
+          _logger.fine('-> ${options.method} ${options.uri}');
           return handler.next(options);
         },
         onResponse: (response, handler) {
-          _logger.info('<- ${response.statusCode} ${response.requestOptions.uri}');
+          _logger.fine('<- ${response.statusCode} ${response.requestOptions.uri}');
           return handler.next(response);
         },
         onError: (DioException e, handler) {
