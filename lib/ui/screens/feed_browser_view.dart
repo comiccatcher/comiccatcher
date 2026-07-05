@@ -73,50 +73,55 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> with SingleTi
       browserTitle = '$browserTitle | $subtitle';
     }
 
-    Widget titleText;
-    if (browserTitle.isNotEmpty && browserTitle != widget.feed.name) {
-      titleText = RichText(
-        text: TextSpan(
-          text: widget.feed.name,
-          style: TextStyle(
-            color: colors['content_primary'],
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-          ),
-          children: [
-            TextSpan(
-              text: ' : $browserTitle',
-              style: TextStyle(
-                fontWeight: FontWeight.normal,
-                color: colors['content_primary']?.withValues(alpha: 0.7),
-              ),
-            ),
-          ],
-        ),
-      );
-    } else {
-      titleText = Text(
-        widget.feed.name,
-        style: TextStyle(
-          color: colors['content_primary'],
-          fontSize: 20,
-          fontWeight: FontWeight.bold,
-        ),
-      );
-    }
-
     Widget logo;
     if (widget.feed.iconUrl != null && widget.feed.iconUrl!.isNotEmpty) {
       logo = Image.network(
         widget.feed.iconUrl!,
-        width: 24,
-        height: 24,
+        width: 18,
+        height: 18,
         fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => AppIcon('feeds', size: 24, color: colors['content_primary']),
+        errorBuilder: (context, error, stackTrace) => AppIcon('feeds', size: 18, color: colors['content_primary']),
       );
     } else {
-      logo = AppIcon('feeds', size: 24, color: colors['content_primary']);
+      logo = AppIcon('feeds', size: 18, color: colors['content_primary']);
     }
+
+    final pillButton = Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: () {
+          final activeKey = _tabController.index == 0 ? _browseKey : _searchKey;
+          final state = activeKey.currentState;
+          if (state != null) {
+            state.popToRoot();
+          }
+        },
+        borderRadius: BorderRadius.circular(24.0),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12.0, vertical: 6.0),
+          decoration: BoxDecoration(
+            color: colors['bg_item_hover'],
+            border: Border.all(color: colors['layout_divider'] ?? Colors.grey, width: 1.0),
+            borderRadius: BorderRadius.circular(24.0),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              logo,
+              const SizedBox(width: 8),
+              Text(
+                widget.feed.name,
+                style: TextStyle(
+                  color: colors['content_primary'],
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
 
     return PopScope(
       canPop: _canPop(),
@@ -129,9 +134,20 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> with SingleTi
         appBar: AppBar(
           title: Row(
             children: [
-              logo,
-              const SizedBox(width: 12),
-              Expanded(child: titleText),
+              pillButton,
+              if (browserTitle.isNotEmpty && browserTitle != widget.feed.name) ...[
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    browserTitle,
+                    style: TextStyle(
+                      fontSize: 16,
+                      color: colors['content_primary']?.withValues(alpha: 0.7),
+                    ),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ],
           ),
           backgroundColor: colors['bg_sidebar'],
@@ -140,8 +156,26 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> with SingleTi
           bottom: TabBar(
             controller: _tabController,
             tabs: const [
-              Tab(text: "Browse"),
-              Tab(text: "Search"),
+              Tab(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.explore, size: 18),
+                    SizedBox(width: 8),
+                    Text("Browse"),
+                  ],
+                ),
+              ),
+              Tab(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.search, size: 18),
+                    SizedBox(width: 8),
+                    Text("Search"),
+                  ],
+                ),
+              ),
             ],
             indicatorColor: colors['brand_primary'],
             labelColor: colors['brand_primary'],
