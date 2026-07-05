@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/models/opds.dart';
 import '../../data/local/database.dart';
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import '../style/theme_manager.dart';
 import 'feed_tab_content.dart';
 import '../../utils/logger.dart';
@@ -64,6 +65,59 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> with SingleTi
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;
 
+    final activeKey = _tabController.index == 0 ? _browseKey : _searchKey;
+    final state = activeKey.currentState;
+    String browserTitle = state?.currentTitle ?? '';
+    final subtitle = state?.currentSubtitle;
+    if (subtitle != null && subtitle.isNotEmpty) {
+      browserTitle = '$browserTitle | $subtitle';
+    }
+
+    Widget titleText;
+    if (browserTitle.isNotEmpty && browserTitle != widget.feed.name) {
+      titleText = RichText(
+        text: TextSpan(
+          text: widget.feed.name,
+          style: TextStyle(
+            color: colors['content_primary'],
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+          children: [
+            TextSpan(
+              text: ' : $browserTitle',
+              style: TextStyle(
+                fontWeight: FontWeight.normal,
+                color: colors['content_primary']?.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ),
+      );
+    } else {
+      titleText = Text(
+        widget.feed.name,
+        style: TextStyle(
+          color: colors['content_primary'],
+          fontSize: 20,
+          fontWeight: FontWeight.bold,
+        ),
+      );
+    }
+
+    Widget logo;
+    if (widget.feed.iconUrl != null && widget.feed.iconUrl!.isNotEmpty) {
+      logo = Image.network(
+        widget.feed.iconUrl!,
+        width: 24,
+        height: 24,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => AppIcon('feeds', size: 24, color: colors['content_primary']),
+      );
+    } else {
+      logo = AppIcon('feeds', size: 24, color: colors['content_primary']);
+    }
+
     return PopScope(
       canPop: _canPop(),
       onPopInvokedWithResult: (didPop, result) {
@@ -73,7 +127,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> with SingleTi
       child: Scaffold(
         backgroundColor: colors['bg_main'],
         appBar: AppBar(
-          title: Text(widget.feed.name, style: TextStyle(color: colors['content_primary'])),
+          title: Row(
+            children: [
+              logo,
+              const SizedBox(width: 12),
+              Expanded(child: titleText),
+            ],
+          ),
           backgroundColor: colors['bg_sidebar'],
           iconTheme: IconThemeData(color: colors['content_primary']),
           elevation: 0,
