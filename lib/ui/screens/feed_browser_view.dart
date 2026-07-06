@@ -132,6 +132,19 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> with SingleTi
       child: Scaffold(
         backgroundColor: colors['bg_main'],
         appBar: AppBar(
+          actions: [
+            IconButton(
+              icon: Icon(Icons.refresh, color: colors['content_primary']),
+              tooltip: 'Refresh Feed',
+              onPressed: () {
+                final activeKey = _tabController.index == 0 ? _browseKey : _searchKey;
+                final state = activeKey.currentState;
+                if (state != null) {
+                  state.refreshFeed();
+                }
+              },
+            ),
+          ],
           title: Row(
             children: [
               pillButton,
