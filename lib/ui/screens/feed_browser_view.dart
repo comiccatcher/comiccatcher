@@ -25,6 +25,7 @@ import '../../data/providers.dart';
 import '../feed/feed_card.dart';
 import '../feed/feed_scrollbar.dart';
 import '../feed/facets_panel.dart';
+import '../feed/card_size_gestures.dart';
 import '../feed/legacy_bridge.dart';
 import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
@@ -61,8 +62,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   @override
   void initState() {
     super.initState();
-    _session = FeedSession(loader: ref.read(feedLoaderProvider(_auth)), url: widget.feed.url)
-      ..addListener(_onSession);
+    _session = FeedSession(loader: ref.read(feedLoaderProvider(_auth)), url: widget.feed.url)..addListener(_onSession);
     _covers = ref.read(coverCacheProvider(_auth));
     _collapsed = (ref.read(sharedPreferencesProvider).getStringList(_prefKey) ?? const []).toSet();
     _session.load();
@@ -114,9 +114,30 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final (_, option) = picked;
     if (option.active) return;
     // Like Python, each choice is a new step in the history: back undoes it.
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => FeedBrowserView(feed: widget.feed.copyWith(url: option.url)),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => FeedBrowserView(feed: widget.feed.copyWith(url: option.url)),
+      ),
+    );
+  }
+
+  /// One card-size step bigger (+1) or smaller (-1), from a gesture. In a
+  /// single-section grid the first visible item stays at the top.
+  void _stepCardSize(int delta) {
+    final settings = ref.read(settingsProvider);
+    final i = kCardSizes.indexOf(settings.cardSize);
+    final next = ((i < 0 ? kCardSizes.indexOf(kCardSizeMedium) : i) + delta).clamp(0, kCardSizes.length - 1);
+    if (kCardSizes[next] == settings.cardSize) return;
+    final first = _session.firstVisibleIndex;
+    ref.read(settingsProvider.notifier).setCardSize(kCardSizes[next]);
+    if (first == null || _session.sections.length != 1) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_scroll.hasClients) return;
+      final m = CardMetrics.of(kCardSizes[next], showLabels: settings.showLabels);
+      final columns = _columnsFor(context.size?.width ?? 0, m);
+      final target = (first ~/ columns) * m.height;
+      _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
+    });
   }
 
   void _showViewOptions(BuildContext anchor) {
@@ -153,18 +174,24 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final base = widget.feed.url;
     final target = folderTarget(item, base);
     if (target != null) {
-      Navigator.of(context).push(MaterialPageRoute(
-        builder: (_) => FeedBrowserView(feed: widget.feed.copyWith(url: target, name: item.title)),
-      ));
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => FeedBrowserView(
+            feed: widget.feed.copyWith(url: target, name: item.title),
+          ),
+        ),
+      );
       return;
     }
     final pub = item.rawPub;
     if (pub == null) return;
     final legacyPub = toLegacyPublication(pub, base);
     if (legacyPub == null) return;
-    Navigator.of(context).push(MaterialPageRoute(
-      builder: (_) => ComicDetailView(remotePublication: legacyPub, coverUrl: item.coverUrl, feed: widget.feed),
-    ));
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ComicDetailView(remotePublication: legacyPub, coverUrl: item.coverUrl, feed: widget.feed),
+      ),
+    );
   }
 
   @override
@@ -212,10 +239,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       body: switch (_session.status) {
         FeedSessionStatus.loading when _session.page == null => const SizedBox.shrink(),
         FeedSessionStatus.error => _ErrorView(
-            message: _session.errorMessage ?? 'Failed to load feed',
-            colors: colors,
-            onRetry: () => _session.load(refresh: true),
-          ),
+          message: _session.errorMessage ?? 'Failed to load feed',
+          colors: colors,
+          onRetry: () => _session.load(refresh: true),
+        ),
         _ => _content(colors),
       },
     );
@@ -232,63 +259,74 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       final s = sections[i];
       final collapsed = _collapsed.contains(s.sectionId);
       if (multi) {
-        slivers.add(SliverToBoxAdapter(
-          child: _SectionHeader(
-            title: s.title,
-            collapsed: collapsed,
-            colors: colors,
-            onToggle: () => _toggleSection(s.sectionId),
+        slivers.add(
+          SliverToBoxAdapter(
+            child: _SectionHeader(
+              title: s.title,
+              collapsed: collapsed,
+              colors: colors,
+              onToggle: () => _toggleSection(s.sectionId),
+            ),
           ),
-        ));
+        );
       }
       if (collapsed) continue;
       if (identical(s, _session.main)) {
         slivers.add(_MainGrid(session: _session, metrics: metrics, builder: (item) => _card(item, metrics, colors)));
       } else if (multi && s.layout == SectionLayout.ribbon) {
-        slivers.add(SliverToBoxAdapter(
-          child: _Ribbon(items: s.items, metrics: metrics, builder: (item) => _card(item, metrics, colors)),
-        ));
+        slivers.add(
+          SliverToBoxAdapter(
+            child: _Ribbon(items: s.items, metrics: metrics, builder: (item) => _card(item, metrics, colors)),
+          ),
+        );
       } else {
         slivers.add(_StaticGrid(items: s.items, metrics: metrics, builder: (item) => _card(item, metrics, colors)));
       }
     }
-    slivers.add(SliverToBoxAdapter(child: _Footer(session: _session, colors: colors)));
+    slivers.add(
+      SliverToBoxAdapter(
+        child: _Footer(session: _session, colors: colors),
+      ),
+    );
 
-    return RefreshIndicator(
-      onRefresh: () => _session.load(refresh: true),
-      child: NotificationListener<ScrollNotification>(
-        onNotification: _onScroll,
-        child: Stack(
-          children: [
-            FeedScrollbar(
-              controller: _scroll,
-              color: colors['content_secondary']!.withValues(alpha: 0.6),
-              onThumbHeld: (held) => _session.fetchHeld = held,
-              child: CustomScrollView(
+    return CardSizeGestures(
+      onStep: _stepCardSize,
+      child: RefreshIndicator(
+        onRefresh: () => _session.load(refresh: true),
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScroll,
+          child: Stack(
+            children: [
+              FeedScrollbar(
                 controller: _scroll,
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: slivers,
+                color: colors['content_secondary']!.withValues(alpha: 0.6),
+                onThumbHeld: (held) => _session.fetchHeld = held,
+                child: CustomScrollView(
+                  controller: _scroll,
+                  physics: const CardSizeScrollPhysics(),
+                  slivers: slivers,
+                ),
               ),
-            ),
-            if (_positionLabel != null)
-              Positioned(
-                top: UIConstants.s(8),
-                right: UIConstants.s(24),
-                child: _PositionPill(text: _positionLabel!, colors: colors),
-              ),
-          ],
+              if (_positionLabel != null)
+                Positioned(
+                  top: UIConstants.s(8),
+                  right: UIConstants.s(24),
+                  child: _PositionPill(text: _positionLabel!, colors: colors),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _card(FeedItem? item, CardMetrics metrics, Map<String, Color> colors) => FeedCard(
-        item: item,
-        metrics: metrics,
-        covers: _covers,
-        colors: colors,
-        onTap: item == null ? null : () => _open(item),
-      );
+    item: item,
+    metrics: metrics,
+    covers: _covers,
+    colors: colors,
+    onTap: item == null ? null : () => _open(item),
+  );
 }
 
 /// Columns that fit [width] for cards of [metrics].
@@ -311,26 +349,28 @@ class _MainGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final total = session.grid?.total ?? 0;
-    return SliverLayoutBuilder(builder: (context, constraints) {
-      final columns = _columnsFor(constraints.crossAxisExtent, metrics);
-      if (total > 0 && constraints.remainingPaintExtent > 0) {
-        final rowExtent = metrics.height;
-        final firstRow = (constraints.scrollOffset / rowExtent).floor();
-        final lastRow = ((constraints.scrollOffset + constraints.remainingPaintExtent) / rowExtent).ceil() - 1;
-        session.reportVisibleRange(firstRow * columns, math.min(total - 1, (lastRow + 1) * columns - 1));
-      }
-      return SliverPadding(
-        padding: _gridPadding,
-        sliver: SliverGrid(
-          gridDelegate: _gridDelegate(columns, metrics),
-          delegate: SliverChildBuilderDelegate(
-            (context, i) => Center(child: builder(session.mainItem(i))),
-            childCount: total,
-            addAutomaticKeepAlives: false,
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final columns = _columnsFor(constraints.crossAxisExtent, metrics);
+        if (total > 0 && constraints.remainingPaintExtent > 0) {
+          final rowExtent = metrics.height;
+          final firstRow = (constraints.scrollOffset / rowExtent).floor();
+          final lastRow = ((constraints.scrollOffset + constraints.remainingPaintExtent) / rowExtent).ceil() - 1;
+          session.reportVisibleRange(firstRow * columns, math.min(total - 1, (lastRow + 1) * columns - 1));
+        }
+        return SliverPadding(
+          padding: _gridPadding,
+          sliver: SliverGrid(
+            gridDelegate: _gridDelegate(columns, metrics),
+            delegate: SliverChildBuilderDelegate(
+              (context, i) => Center(child: builder(session.mainItem(i))),
+              childCount: total,
+              addAutomaticKeepAlives: false,
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }
 
@@ -342,19 +382,21 @@ class _StaticGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SliverLayoutBuilder(builder: (context, constraints) {
-      return SliverPadding(
-        padding: _gridPadding,
-        sliver: SliverGrid(
-          gridDelegate: _gridDelegate(_columnsFor(constraints.crossAxisExtent, metrics), metrics),
-          delegate: SliverChildBuilderDelegate(
-            (context, i) => Center(child: builder(items[i])),
-            childCount: items.length,
-            addAutomaticKeepAlives: false,
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        return SliverPadding(
+          padding: _gridPadding,
+          sliver: SliverGrid(
+            gridDelegate: _gridDelegate(_columnsFor(constraints.crossAxisExtent, metrics), metrics),
+            delegate: SliverChildBuilderDelegate(
+              (context, i) => Center(child: builder(items[i])),
+              childCount: items.length,
+              addAutomaticKeepAlives: false,
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }
 
@@ -417,7 +459,12 @@ class _SectionHeader extends StatelessWidget {
       child: InkWell(
         onTap: onToggle,
         child: Padding(
-          padding: EdgeInsets.fromLTRB(UIConstants.gridGutter, UIConstants.s(8), UIConstants.gridGutter, UIConstants.s(4)),
+          padding: EdgeInsets.fromLTRB(
+            UIConstants.gridGutter,
+            UIConstants.s(8),
+            UIConstants.gridGutter,
+            UIConstants.s(4),
+          ),
           child: Row(
             children: [
               Icon(collapsed ? Icons.chevron_right : Icons.expand_more, color: brand, size: UIConstants.s(22)),
@@ -451,7 +498,10 @@ class _Footer extends StatelessWidget {
   Widget build(BuildContext context) {
     final pad = EdgeInsets.all(UIConstants.s(16));
     if (session.loadingMore) {
-      return Padding(padding: pad, child: const Center(child: CircularProgressIndicator()));
+      return Padding(
+        padding: pad,
+        child: const Center(child: CircularProgressIndicator()),
+      );
     }
     final err = session.loadMoreError;
     if (err != null) {
@@ -485,7 +535,11 @@ class _ErrorView extends StatelessWidget {
           children: [
             Icon(Icons.cloud_off, size: UIConstants.s(48), color: colors['content_secondary']),
             SizedBox(height: UIConstants.s(12)),
-            Text(message, textAlign: TextAlign.center, style: TextStyle(color: colors['content_primary'])),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: colors['content_primary']),
+            ),
             SizedBox(height: UIConstants.s(12)),
             FilledButton(onPressed: onRetry, child: const Text('Retry')),
           ],
@@ -511,7 +565,10 @@ class _PositionPill extends StatelessWidget {
         ),
         child: Padding(
           padding: EdgeInsets.symmetric(horizontal: UIConstants.s(12), vertical: UIConstants.s(6)),
-          child: Text(text, style: TextStyle(color: colors['content_primary'], fontSize: UIConstants.fontSizeStatus)),
+          child: Text(
+            text,
+            style: TextStyle(color: colors['content_primary'], fontSize: UIConstants.fontSizeStatus),
+          ),
         ),
       ),
     );

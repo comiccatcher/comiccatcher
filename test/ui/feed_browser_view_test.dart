@@ -15,7 +15,9 @@ import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -209,6 +211,46 @@ void main() {
   testWidgets('no facets, no filter button', (tester) async {
     await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
     expect(find.byTooltip('Filter and sort'), findsNothing);
+  });
+
+  testWidgets('pinch out on the grid makes cards bigger, pinch in smaller', (tester) async {
+    await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+    double cardWidth() => tester.getSize(find.byType(FeedCard).first).width;
+    final medium = cardWidth();
+    final c = tester.getCenter(find.byType(CustomScrollView));
+
+    Future<void> pinch(double from, double to) async {
+      final a = await tester.startGesture(c - Offset(from, 0), pointer: 1);
+      final b = await tester.startGesture(c + Offset(from, 0), pointer: 2);
+      for (var i = 1; i <= 5; i++) {
+        final d = from + (to - from) * i / 5;
+        await a.moveTo(c - Offset(d, 0));
+        await b.moveTo(c + Offset(d, 0));
+        await tester.pump();
+      }
+      await a.up();
+      await b.up();
+      await tester.pumpAndSettle();
+    }
+
+    await pinch(60, 90); // x1.5: one step
+    expect(cardWidth(), greaterThan(medium));
+    await pinch(90, 30); // x0.33: two steps
+    expect(cardWidth(), lessThan(medium));
+  });
+
+  testWidgets('Ctrl + mouse wheel changes card size without scrolling', (tester) async {
+    await _pump(tester, sizes['desktop']!, _feed('$_books?page=1', 'All Books'));
+    final before = tester.getSize(find.byType(FeedCard).first).width;
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.hover(tester.getCenter(find.byType(CustomScrollView))));
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, 100)));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(FeedCard).first).width, lessThan(before));
+    expect(scrollable.position.pixels, 0);
   });
 
   testWidgets('view options: bottom sheet on a phone', (tester) async {
