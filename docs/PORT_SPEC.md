@@ -1,0 +1,270 @@
+# ComicCatcher Flutter — Port Spec & Plan (v2)
+
+**Status:** Draft for review
+**Branch:** `v2` (based on `devel`). When v2 is solid, the current `main` gets renamed to a mothballed branch and `v2` becomes `main`.
+**Reference implementation:** the PyQt app in `../comiccatcher`. Its `docs/DESIGN.md` is the architecture reference, and its code is the **behaviour spec**.
+
+---
+
+## 1. Why a v2
+
+The first Flutter port carried over the *screens* but not the *behaviour* underneath them. The data layer came across reasonably well. The three things that make ComicCatcher worth using did not: the feed engine, the metadata model and the reader.
+
+v2 reverses the order of work:
+
+1. **Logic before widgets.** Port the behaviour as plain Dart with no Flutter imports, and test it.
+2. **Parity is tested, not eyeballed.** The same fixtures go into the Python and Dart code, and the outputs must match.
+3. **The Python app is the spec for *what*, not for *how*.** Desktop interaction patterns (mouse, trackpad, keyboard) are reinterpreted for touch, not copied. Where the Python controls are weak, v2 is allowed to do better.
+
+## 2. Product principles
+
+- **A first-class, standards-only OPDS 2 client.** No server-specific APIs. Use OPDS 2.0 + DiViNa for streaming, the OPDS Progression proposal for read position, OPDS Authentication for login, and facets, groups and pagination as the specs define them. Server quirks get fixed in the reconciler (normalisation), never by calling a proprietary endpoint.
+- OPDS 1.2 (Atom + PSE) remains supported through the same normalised model, as in Python. It is secondary: it must not distort the OPDS 2 design.
+- **Comics first.** It is not a re-fitted e-book reader.
+- **Fast with large catalogs.** Feeds with tens of thousands of entries must scroll and jump instantly.
+- **Metadata drives browsing and presentation,** for both catalog and local comics.
+- **The reader is the product.** It is judged by many small details, and on touch those details must be as polished as the desktop app's mouse and trackpad handling.
+
+## 3. Targets
+
+| Target | Priority | Notes |
+|---|---|---|
+| Android (phone + tablet) | Primary | Touch polish is judged here first |
+| iOS / iPadOS | Primary | |
+| Desktop (Linux, Windows, macOS) | Secondary | Linux desktop is the **development loop** (hot reload, real network and filesystem) |
+| Web | Deferred | Would need a local helper process (CORS, filesystem, CBR). Network and file access sit behind interfaces so it stays possible later. |
+
+## 4. Architecture
+
+```
+lib/
+  core/        Pure Dart, no Flutter imports. Fully unit-tested. Mirrors the Python logic.
+    opds/        models, OPDS 2 JSON parser, OPDS 1.2 Atom parser, auth document
+    feed/        FeedReconciler → FeedPage / FeedSection / FeedItem, main-section heuristic
+    paging/      sparse page model, page-range math, fetch prioritisation
+    metadata/    unified ComicMetadata, label generation, credits/roles
+    reader/      ReaderSession, spread pairing, smart-scroll/pan state machine, fit math
+    library/     grouping, sorting, folder/flat/grouped models
+  data/        I/O: HTTP client + auth, image cache, archive/PDF access, DB, downloads, progression sync
+  ui/          Flutter widgets only. No business logic.
+    feed/  reader/  detail/  library/  shell/  theme/
+```
+
+Rules:
+- `core/` may not import `package:flutter`. This keeps it fast to test and portable (for example to a web helper later).
+- Every rule in `core/` cites the Python function it ports (`// port: feed_page.py FeedPage.main_section`), so drift can be audited.
+- State management stays Riverpod (already in place). Drift stays for SQLite.
+
+### What to keep from the current `devel` code
+
+Each of these is kept **only after it passes parity tests against Python fixtures**. Otherwise it is rewritten.
+
+| File(s) | Plan |
+|---|---|
+| `data/models/opds.dart`, `data/api/opds_parser.dart` | Move to `core/opds/`. Verify against Python models with the crawl fixtures. |
+| `data/api/opds_client.dart` | Keep. Put it behind an interface. |
+| `data/api/progression_sync.dart` | Verify that the locator and flat formats and the debounce match `progression.py`. |
+| `data/api/download_manager.dart` | Keep. Fix the failing test. Port the filename rules from `download_manager.py`. |
+| `data/local/comicbox.dart`, `archive_reader.dart`, `library_scanner.dart`, `database.dart` | Verify against `local_comicbox.py` (flatten) and `local_db.py` |
+| `data/api/icon_discovery.dart` | Keep as is |
+| All of `ui/` | Use as reference only. Rebuild against this spec. |
+| `bad-refactor` branch (`feed_reconciler.dart`, `feed_page.dart`, `feed_tab_content.dart`) | Use as reference only. The reconciler gets re-ported fresh against the fixtures. |
+
+Current health of `devel`: `flutter analyze` reports 7 errors (`feed_tab_content.dart` is missing), and `flutter test` has 19 passing and 2 failing.
+
+## 5. Test & parity strategy
+
+- **Reconciler parity.** `comiccatcher/tests/reconciler/fixtures/{raw,expected}` already holds raw feed → expected report pairs for Codex, Komga, Stump and Lirtuel, including paged scrolling pages. A Dart test feeds each raw file through the Dart reconciler and compares the result with the same report shape. New fixtures come from the crawl sets in `cc/test/feeds/crawls/` (about 8.7k files).
+- **Golden outputs from Python.** A small Python script dumps the outputs of the pure functions to JSON for a matrix of inputs: `generate_comic_labels`, `flatten_comicbox`, `main_section`, page-range math and spread pairing. Dart tests assert equality.
+- **Reader logic** is unit-tested as a state machine, matching Python's `test_reader_logic_unit.py`, which includes a fuzz test.
+- **Widget and golden-image tests** for cards, sections and the reader chrome at phone, tablet and desktop sizes.
+- **`integration_test`** on Linux desktop against recorded feeds, with a live-server smoke run used when needed.
+- **On-device checks** for every reader milestone. Touch feel cannot be judged on desktop.
+
+## 6. Pillar 1 — Feeds that stay fast at any size
+
+### Behaviour to keep exactly (from `feed_reconciler.py`, `feed_page.py`, `scrolled_feed_view.py`, `feed_browser_model.py`)
+
+- **Reconciliation** of any OPDS feed into `FeedPage → FeedSection[] → FeedItem[]`:
+  - Sections come from root publications and navigation, and from each group's publications and navigation.
+  - Each section records its `source_element` (for example `root:publications`, `group[n]:navigation`) and gets a stable `section_id`, so it can be matched across pages.
+  - Section layout is RIBBON (horizontal) or GRID (the main content).
+  - Pagination metadata is captured: `numberOfItems`, `itemsPerPage`, `currentPage`, `next`/`first`/`last`. The paging template is derived, along with whether pages start at 0 or 1, whether paging is offset-based, and the URL of the first page.
+  - A stable logical feed ID is derived from `self` and `first`, with URL normalisation.
+  - Search templates are found (OpenSearch and templated links).
+  - Acquisition links and the reasons a book can't be acquired are worked out, including the `allow_non_comics` filter.
+- **Main-section heuristic** (`FeedPage.main_section`): an explicit ID wins. Otherwise only paginated feeds qualify. Candidates are taken in tiers: sections whose length exactly equals `itemsPerPage` first, then partial matches. Within a tier the source priority is root pubs > root nav > group pubs > group nav. Then come the "single content section" rule and the "last page" rule. This is subtle and covered by fixtures. Port it literally.
+- **Three scroll modes**, chosen per feed:
+  1. **Sparse grid.** The server reports totals up front. The full grid is laid out immediately with placeholders, and pages are fetched as they come into view.
+  2. **Infinite grid.** There are no totals, so `next` pages are appended to the main grid.
+  3. **Infinite sections.** `next` pages bring whole new sections, which are appended.
+  - A paged (dashboard) view remains an optional alternative.
+- **Sparse fetch rules** (`_handle_fetching`):
+  - Compute the visible item range and convert it to pages.
+  - Add ±`SPARSE_FETCH_BUFFER` pages around it.
+  - Cancel in-flight fetches for pages outside that buffer.
+  - Fetch first the pages that are strictly visible, ordered by how many visible items each has. Buffered pages come after.
+  - Cap concurrent fetches at `MAX_CONCURRENT_FETCHES`, and debounce while scrolling.
+  - When building page URLs, page 1 uses `first_page_url`. Other pages use offset or page-number substitution.
+  - Every fetch is tagged with a context ID, and results from a stale context are dropped.
+- When a fetched page arrives, its items are matched to the main grid by `section_id`, with the heuristic as fallback.
+- The pages next to the current one, and the last page, are prefetched.
+- Covers are requested only for visible cards. Sections can be collapsed, and that state is remembered per feed.
+
+### Flutter design
+
+- A single `CustomScrollView`, with a sliver per section header, ribbon and grid.
+- Grids use `SliverGrid` with a **fixed cell extent**, computed from card size and width. Offsets are then O(1): jumping to item 25,000 or dragging the scrollbar anywhere doesn't require any layout. This replaces Python's estimate-then-calibrate step.
+- `SparseItemList` (in `core/paging`) holds the total count, loaded pages and in-flight pages. Unloaded indices render skeleton cards.
+- A draggable scrollbar thumb, with a position label (item n / page n) shown while dragging. Fetching is suppressed during the drag and runs on release.
+- Covers are decoded at display size (`cacheWidth`/`cacheHeight`). Memory LRU, plus a disk cache keyed by SHA-256 of URL and size (as in `image_manager.py`), plus the network. Requests for cards that scroll off screen are cancelled.
+- The target is a steady 60/120 fps on a mid-range Android phone with a 30k-item Codex feed. This is measured with `flutter run --profile`.
+
+### Touch reinterpretation
+
+| Desktop | Touch |
+|---|---|
+| Hover/right-click mini-detail popover | Long-press → mini-detail bottom sheet (phone) or anchored popover (tablet) |
+| Keyboard grid navigation, bulk select with `S`/Space | Long-press enters selection mode, tap toggles, drag-select across cards |
+| Card size `Z`, labels `T`, display mode `P` | View options sheet, plus pinch on the grid to change card size |
+| Breadcrumbs, tabbed history | Back stack that respects the system back gesture, a title bar showing the feed path, and an optional breadcrumb sheet |
+| Facets toolbar | Facets / sort sheet |
+
+## 7. Pillar 2 — Metadata for browsing and presentation
+
+### Behaviour to keep exactly
+
+- **One metadata model** (`ComicMetadata`) fed from two sources:
+  - OPDS `Publication` metadata: contributors by role, `belongsTo` series and collections with position, subjects, publisher and imprint, dates, description, page count, language and links.
+  - comicbox-style local metadata, flattened as in `flatten_comicbox`: title, series, issue, volume, year and month, publisher, imprint, summary, page count, manga, notes, genre, web (explicit field plus identifier URLs, de-duplicated), and credits for writer, penciller, inker, colorist, letterer, editor and cover artist.
+- **Label generation** (`generate_comic_labels`, `subtitle_from_flat`, `get_selective_series_text`):
+  - A volume in the range 1900–2100 is shown as the year, `Series (2022) #13`. Any other volume shows as `Series v2 #13`. With no volume, the year is used.
+  - Focus is "series" or "title", and decides which label is primary.
+  - Series text is only shown when it adds something beyond the title.
+- **Clickable metadata.** On detail pages, contributors and subjects that have links open those feeds. `belongsTo` series and collections, and `related` links, appear as ribbons with "See all (n)".
+- **Detail views** (catalog and local share one layout):
+  - cover with progress overlay
+  - title and subtitle
+  - progression state
+  - expandable description
+  - metadata rows
+  - actions: Read, Download, Delete local copy, and a local-copy indicator with size
+  - fetching of the full publication when the feed entry is only a partial record
+- **Local library**:
+  - modes: folder, flat grid, grouped
+  - group by series, publisher, writer or artist, with an optional "misc" group for one-offs
+  - sort by alpha, date or added, ascending or descending
+  - card size, and labels on or off
+  - read and unread state, and progress bars
+
+### Flutter design
+
+- `core/metadata`: `ComicMetadata`, credit/role normalisation (penciler/penciller, coverArtist/cover_artist and so on, as the current `opds.dart` constants already handle), and the label functions. These are checked against golden outputs from Python.
+- Covers cache the same way as feed covers. Local covers are extracted once during scanning and stored.
+- `MetadataChips` and `CreditList` widgets are shared by the catalog and library detail views, the mini-detail sheet, and the reader's book-info sheet.
+
+## 8. Pillar 3 — The reader
+
+### Behaviour to keep (from `base_reader.py`, `reader_logic.py`, `spread_offset_notes.md`)
+
+- **Session logic.** Reading order is parsed from the manifest's `readingOrder` (falling back to `spine`). Hrefs are resolved against the base URL, and indices are clamped. Progression maps to a page index as `int(pct × total)`, clamped.
+- **Fit modes**: Fit page, Full width, Full height, Original, and Custom (set by zoom). The chosen mode persists.
+- **Layouts**: Single, Double (spread) and Continuous vertical. Auto picks Double when the viewport is wider than it is tall, and Single otherwise.
+- **Spread pairing**:
+  - A first-page-is-cover preference, plus a per-session **offset swap** for files where ads have been stripped.
+  - Pairing alternates between odd and even depending on those two flags.
+  - The navigation step size changes around the cover.
+  - The counter reads "3–4 / 24".
+- **Reading flow**: left-to-right, right-to-left or continuous. Right-to-left mirrors navigation, panning order and the scrubber direction.
+- **Smart pan**, the "typewriter" model, used when the page is larger than the viewport:
+  - Going forward pans across in the reading direction first, then down. Going back reverses this.
+  - Each step overlaps the previous view by a set percentage.
+  - A skip threshold stops it making tiny final steps.
+  - Only once the edge is reached does it turn the page.
+  - A **turn going back lands at the end corner** of the previous page.
+- **Edge bumper and overscroll**:
+  - At a page edge, a second push is needed before the page turns.
+  - Overscroll stretches with damping, up to a maximum, and snaps back over 250 ms.
+  - Pulling past a threshold turns the page.
+- **Book boundaries**: going past the first or last page shows the **adjacent book popover** with its cover and title. That book is the previous or next one in the list the reader was opened from, whether a feed or a local folder. Tapping it carries straight on into that book.
+- **Zoom**:
+  - stepped levels [1.0, 1.5, 2.5, 4.0] for cycling
+  - a minimum scale equal to fit-page
+  - continuous mode targets 1.5 page heights per screen at minimum zoom
+  - high-quality downscaling through cached reduced-size versions of each page (mipmaps)
+- **Background modes**:
+  - Black, White, Custom
+  - colours sampled from the page edges: median, vibrant, contrast frame, temporal mean, 4-way gradient, clean margin
+  - colours from the page as a whole ("vibe"): solid, gradient, temporal
+- **De-yellow filter** (auto-contrast with a 1% cutoff) for old scans.
+- **Chrome**:
+  - title bar, page counter, and a **thumbnail scrubber** that previews pages while scrubbing
+  - auto-hiding overlays (on or off)
+  - a book-info sheet and a settings menu
+- **Progression sync**: OPDS Progression in both the locator and flat formats, with a 1 s debounce and device ID. Local progress is stored in the DB.
+- **Prefetch** of nearby pages, a page cache, and continuous mode that only builds the pages near the viewport.
+
+### Desktop-only (not carried to mobile)
+
+- Trackpad-specific handling: pinch cooldowns, the Windows trackpad helper, the trackpad wizard, and wheel-versus-pixel sensitivity
+- The keyboard map (kept on desktop builds)
+- Cursor auto-hide
+
+### Touch reinterpretation (the core of v2's reader work)
+
+| Python behaviour | Touch design |
+|---|---|
+| Next/prev via keys, wheel or drag | **Tap zones**: left, centre and right thirds, mirrored for RtL. The centre toggles the chrome. Zone sizes are configurable, and can be shown briefly as an overlay on first use. **Horizontal swipe** with the next page following the finger, so the user can peek and cancel. |
+| Smart pan (Space/wheel) | When zoomed or in fit-width, a forward tap does a typewriter pan step (animated) and turns the page only at the end, exactly as in Python. Free panning still works with a drag. |
+| Edge bumper + overscroll | When dragging while zoomed, reaching the edge stops the pan, and a further pull shows a damped stretch with a "release to turn" hint. Releasing past the threshold turns the page; otherwise it snaps back. The same constants are used, scaled to device-independent pixels. |
+| Ctrl+wheel / pinch zoom | Pinch zoom **anchored at the focal point**, with rubber-banding below fit and above the maximum. Fling with inertia when zoomed. |
+| Double-click to cycle zoom | **Double-tap** zooms in on the tapped point using the zoom levels, and a double-tap while zoomed returns to fit. |
+| `[`/`]` and boundary popover | Overscroll at the start or end of a book shows the adjacent-book card. Pulling further, or tapping the card, opens that book. |
+| Layout auto | **Rotation**: Auto layout switches between single and spread when the device rotates, **keeping the current page**. On phones it defaults to single. |
+| Offset swap (`O`) | A spread-offset toggle in the reader sheet, shown only in spread layout. Also a long-press on the counter. |
+| Thumbnail slider | A bottom scrubber with a floating thumbnail preview and page number, using haptic ticks on page boundaries where the platform supports them. |
+| `F`/F11 fullscreen | Always immersive on mobile, with system bars shown together with the chrome |
+| Settings menu `M` | A bottom sheet with sections for layout, fit, flow, background, filters and auto-hide. Changes preview live behind the sheet. |
+| Continuous mode | A vertical scroll that only builds pages near the viewport, keeps pinch-zoom, and turns the book at the ends through the boundary card |
+
+Implementation notes:
+- Flutter's built-in `InteractiveViewer` isn't used for the reader. Its gesture model can't express edge bumpers, typewriter panning or overscroll-to-turn. Instead there is a custom `ReaderViewport` built on `RawGestureDetector`, with explicit page and transform state. All of its maths lives in `core/reader` and is unit-tested.
+- Page images are decoded at the resolution the current zoom needs, and re-decoded at a higher resolution once zooming settles (the equivalent of mipmaps).
+- Spreads are rendered as two page widgets side by side, not composited into one bitmap. That way each page loads and filters on its own.
+
+## 9. Build order & milestones
+
+Each milestone ends with its tests passing and a short demo: desktop for logic and layout, a real device for touch.
+
+0. **Groundwork.**
+   - Get `v2` building: remove or stub the broken feed browser and fix the 2 failing tests.
+   - Set up the `core/` package layout.
+   - Write the Python golden-output dump script.
+1. **Core logic, no UI.**
+   - OPDS models and parsers verified.
+   - FeedReconciler ported, with reconciler fixture parity.
+   - Main-section heuristic.
+   - Sparse paging maths and fetch prioritisation.
+   - `ComicMetadata` and label generation.
+   - `ReaderSession`, spread pairing and the smart-pan state machine.
+2. **Feed browser.** Slivers, sparse grid with skeletons, the three scroll modes, the scrollbar drag, image cache and collapsible sections. *Performance gate: a 30k-item feed on a mid-range Android phone.*
+3. **Reader prototype (on device early).**
+   - First pass: `ReaderViewport` with tap zones, swipe with peek, pinch and double-tap zoom, panning, the edge bumper, overscroll-to-turn, and the scrubber. Iterate on feel.
+   - Then: spreads and offset, continuous mode, background modes, de-yellow, the boundary card and progression sync.
+4. **Detail and metadata views.** Catalog and local detail, clickable metadata, ribbons, and the mini-detail sheet.
+5. **Library.** Scanner, folder / flat / grouped modes, sorting, grouping and progress.
+6. **Everything else.**
+   - Feed management and auth (OPDS Authentication documents)
+   - Search with history
+   - Downloads
+   - Settings and the themes (Dark, Light, OLED, Deep Blue, Light Blue)
+   - Desktop keyboard map
+7. **Cut over.** Rename `main` to `mothballed-v1`, make `v2` the new `main`, and replace the template README.
+
+## 10. Open questions
+
+1. **CBR / CB7**: support them through native libarchive (FFI) on mobile and desktop, or ship CBZ + PDF only at first?
+2. **Background modes**: carry all 12 to mobile, or curate a smaller set (Black, White, Custom, Edge median, Vibe gradient, for example)?
+3. **Manga metadata**: should `manga: yes` (or the OPDS presentation hints) set right-to-left by default? This would be new behaviour, not in Python.
+4. **OPDS 1.2**: keep it in v2 from the start, or add it after OPDS 2 is complete?
+5. **Tablet layout**: master–detail (feed and detail side by side) in landscape, or the phone flow scaled up?
