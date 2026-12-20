@@ -293,6 +293,27 @@ Each milestone ends with its tests passing and a short demo: desktop for logic a
 
 Throughout steps 1–6, every feature must at least *work* on desktop, using mouse clicks and basic keys, even before it's polished.
 
+### Trackpad research spike
+
+A standalone spike, done before the reader's desktop work in step 3 and ideally earlier, since it doesn't depend on anything else. Its results decide how the trackpad adapter is designed and whether `windows-trackpad-helper` is still needed.
+
+- **Harness**: a small Flutter app (`tools/trackpad_probe/`) that logs and visualises the raw pointer events: `PointerPanZoomStart/Update/End`, `PointerScrollEvent` (kind, delta, whether the scroll is pixel-precise), `PointerSignalEvent`, and the scale/pan gesture recognisers. It records timestamps and can export a log. It plays the role of the Python `trackpad_diagnostics.py` / `touch_diagnostics.py` scripts.
+- **Questions to answer per setup:**
+  - Is pinch reported as a pan/zoom event or as Ctrl+wheel?
+  - Is two-finger pan reported as a pan/zoom event or as wheel scroll?
+  - Does the system supply momentum, or does the app have to synthesise it?
+  - Does the end of a gesture arrive reliably?
+  - Does two-finger drag to turn the page work?
+- **Test matrix** (no Mac available):
+
+  | Machine | OS / session | Trackpads |
+  |---|---|---|
+  | Modern work laptop | Windows 11 | built-in (Precision), external USB |
+  | Same laptop | Linux VM | external USB (passed through to the VM). The built-in pad will likely appear as a plain mouse inside the VM, so its results don't count. |
+  | Older laptop | Linux, both Wayland and X11 sessions | built-in, external USB |
+
+- **Output**: a results table appended to this spec, and a decision on the trackpad adapter design.
+
 ## 10. Open questions
 
 1. **CBR / CB7**: support them through native libarchive (FFI) on mobile and desktop, or ship CBZ + PDF only at first?
