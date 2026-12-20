@@ -1,0 +1,96 @@
+{
+  "cases": [
+    {
+      "input": {
+        "date_str": null
+      },
+      "output": [
+        null,
+        null
+      ]
+    },
+    {
+      "input": {
+        "date_str": ""
+      },
+      "output": [
+        null,
+        null
+      ]
+    },
+    {
+      "input": {
+        "date_str": "1984"
+      },
+      "output": [
+        null,
+        "1984"
+      ]
+    },
+    {
+      "input": {
+        "date_str": "1984-02"
+      },
+      "output": [
+        "02",
+        "1984"
+      ]
+    },
+    {
+      "input": {
+        "date_str": "1984-02-14"
+      },
+      "output": [
+        "02",
+        "1984"
+      ]
+    },
+    {
+      "input": {
+        "date_str": "1984-02-14T10:00:00Z"
+      },
+      "output": [
+        "02",
+        "1984"
+      ]
+    },
+    {
+      "input": {
+        "date_str": "Feb 1984"
+      },
+      "output": [
+        null,
+        "1984"
+      ]
+    },
+    {
+      "input": {
+        "date_str": "c. 1984-ish"
+      },
+      "output": [
+        null,
+        "1984"
+      ]
+    },
+    {
+      "input": {
+        "date_str": "12-1984"
+      },
+      "output": [
+        null,
+        "1984"
+      ]
+    },
+    {
+      "input": {
+        "date_str": "no date"
+      },
+      "output": [
+        null,
+        null
+      ]
+    }
+  ],
+  "function": "parse_opds_date",
+  "source": "ui/utils.py"
+}

@@ -88,12 +88,21 @@ Each of these is kept **only after it passes parity tests against Python fixture
 | All of `ui/` | Use as reference only. Rebuild against this spec. |
 | `bad-refactor` branch (`feed_reconciler.dart`, `feed_page.dart`, `feed_tab_content.dart`) | Use as reference only. The reconciler gets re-ported fresh against the fixtures. |
 
-Current health of `devel`: `flutter analyze` reports 7 errors (`feed_tab_content.dart` is missing), and `flutter test` has 19 passing and 2 failing.
+Health of `devel` when v2 branched: `flutter analyze` reported 7 errors (`feed_tab_content.dart` was missing), and `flutter test` had 19 passing and 2 failing. Step 0 fixed both (see §9).
 
 ## 5. Test & parity strategy
 
 - **Reconciler parity.** `comiccatcher/tests/reconciler/fixtures/{raw,expected}` already holds raw feed → expected report pairs for Codex, Komga, Stump and Lirtuel, including paged scrolling pages. A Dart test feeds each raw file through the Dart reconciler and compares the result with the same report shape. New fixtures come from the crawl sets in `cc/test/feeds/crawls/` (about 8.7k files).
-- **Golden outputs from Python.** A small Python script dumps the outputs of the pure functions to JSON for a matrix of inputs: `generate_comic_labels`, `flatten_comicbox`, `main_section`, page-range math and spread pairing. Dart tests assert equality.
+- **Golden outputs from Python.** `comiccatcher/tests/golden/dump_golden.py` writes JSON to `test/fixtures/golden/` (loaded by `test/support/golden.dart`). It covers:
+  - the pure functions: labels, comicbox flattening, series text, credits, dates, file sizes, progression status, `format_opds_publication` across every publication in the fixtures, and the `reader_logic` functions, including scripted `ReaderSession` runs;
+  - the reconciler fixtures: the existing summary report, the **full** reconciled `FeedPage` with every item's fields, and the chosen main section, each with `allow_non_comics` both off and on.
+
+  Logic that is embedded in Qt widgets has no Python function to call: the page-range and fetch-priority maths in `_handle_fetching`, smart pan, and spread pairing. For those, Dart tests are written by hand from the Python code. Regenerate the goldens whenever the Python logic changes:
+  ```
+  cd comiccatcher
+  QT_QPA_PLATFORM=offscreen <venv>/bin/python tests/golden/dump_golden.py --out ../comiccatcher_flutter/test/fixtures/golden
+  ```
+- **Goldens record what Python does now, not what it should do.** The Python regression case `scrolling/codex_p3` (the last page of a paged Codex feed) currently fails: the expected file says "Virtualized Grid", but the code reports "Static Mode". The goldens capture the current behaviour; see open question 6.
 - **Reader logic** is unit-tested as a state machine, matching Python's `test_reader_logic_unit.py`, which includes a fuzz test.
 - **Widget and golden-image tests** for cards, sections and the reader chrome at phone, tablet and desktop sizes.
 - **`integration_test`** on Linux desktop against recorded feeds, with a live-server smoke run used when needed.
@@ -191,7 +200,7 @@ Both columns of this table are kept, in the same build. The desktop behaviour st
 - **Fit modes**: Fit page, Full width, Full height, Original, and Custom (set by zoom). The chosen mode persists.
 - **Layouts**: Single, Double (spread) and Continuous vertical. Auto picks Double when the viewport is wider than it is tall, and Single otherwise.
 - **Spread pairing**:
-  - A first-page-is-cover preference, plus a per-session **offset swap** for files where ads have been stripped.
+  - A first-page-is-cover preference, plus a per-session **offset swap** for files where ads have been stripped. *New in v2:* this is designed in `spread_offset_notes.md` but was never implemented in Python, which always pairs pages 0–1, 2–3 and so on. There is no Python reference to match.
   - Pairing alternates between odd and even depending on those two flags.
   - The navigation step size changes around the cover.
   - The counter reads "3–4 / 24".
@@ -321,3 +330,4 @@ A standalone spike, done before the reader's desktop work in step 3 and ideally 
 3. **Manga metadata**: should `manga: yes` (or the OPDS presentation hints) set right-to-left by default? This would be new behaviour, not in Python.
 4. **OPDS 1.2**: keep it in v2 from the start, or add it after OPDS 2 is complete?
 5. **Tablet layout**: master–detail (feed and detail side by side) in landscape, or the phone flow scaled up?
+6. **Last page of a paged feed** (`codex_p3`): should the final page of a paged feed with known totals stay a virtualized grid (what the old expected file says), or is "static" correct (what the code does now)? Possibly related to the todo item about Codex's last nav page having more than `itemsPerPage` items.

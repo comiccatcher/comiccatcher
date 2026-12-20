@@ -1,0 +1,57 @@
+{
+  "cases": [
+    {
+      "input": {
+        "item": null
+      },
+      "output": "image/jpeg"
+    },
+    {
+      "input": {
+        "item": {}
+      },
+      "output": "image/jpeg"
+    },
+    {
+      "input": {
+        "item": {
+          "type": "image/png"
+        }
+      },
+      "output": "image/png"
+    },
+    {
+      "input": {
+        "item": {
+          "mediaType": "image/webp"
+        }
+      },
+      "output": "image/webp"
+    },
+    {
+      "input": {
+        "item": {
+          "mediaType": "image/webp",
+          "type": ""
+        }
+      },
+      "output": "image/webp"
+    },
+    {
+      "input": {
+        "item": {
+          "type": 5
+        }
+      },
+      "output": "image/jpeg"
+    },
+    {
+      "input": {
+        "item": "junk"
+      },
+      "output": "image/jpeg"
+    }
+  ],
+  "function": "guess_mime",
+  "source": "ui/reader_logic.py"
+}

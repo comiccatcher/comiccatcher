@@ -1,0 +1,2842 @@
+{
+  "base_url": "http://localhost/test",
+  "raw": "raw/lirtuel_latest.json",
+  "variants": [
+    {
+      "allow_non_comics": false,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 1,
+        "facets": [
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?author_country=BE&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": null,
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Belgian literature",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&in_reading_list=1&sort_by=issued_on_desc",
+                "properties": null,
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Reading list",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Filter by",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&sort_by=created_at_desc",
+                "properties": null,
+                "rel": "http://opds-spec.org/sort/new",
+                "size": null,
+                "templated": false,
+                "title": "Recent acquisitions",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": null,
+                "rel": "self",
+                "size": null,
+                "templated": false,
+                "title": "Recent releases",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Sort",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": null,
+                "rel": "self",
+                "size": null,
+                "templated": false,
+                "title": "Available",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?sort_by=issued_on_desc",
+                "properties": null,
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "All",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Availability",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&language=fre&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 11756
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "French",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&language=eng&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 502
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "English",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Language",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&nature=ebook&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 12257
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Ebooks",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&nature=web&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 1
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Online resources",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Media type",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=F&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 5760
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Fiction & Related items",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=D&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 654
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Biography, Literature & Literary studies",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=Y&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 2009
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Children's, Teenage & Educational",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=K&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 35
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Economics, Finance, Business & Management",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=X&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 2277
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Graphic novels, Comic books, Cartoons",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=V&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 182
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Health, Relationships & Personal development",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=N&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 87
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "History & Archaeology",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=W&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 232
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Lifestyle, Hobbies & Leisure",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=P&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 27
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Mathematics & Science",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=M&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 38
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Medicine & Nursing",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=Q&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 98
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Philosophy & Religion",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=J&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 497
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Society & Social Sciences",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=S&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 39
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Sports & Active outdoor recreation",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=A&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 110
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "The Arts",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Category",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?audience=adult&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 9066
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Adult",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=youth&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 1348
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Youth",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=5_and_under&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 43
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "5 years old and under",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=6_to_8&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 173
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "6-8 years old",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=9_to_11&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 239
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "9-11 years old",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=12_and_over&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 650
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "12 years old and over",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Audience",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?accessibility=fully_accessible&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 631
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Fully accessible",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?accessibility=textual_access&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 3213
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Screen-reader and text-to-speech friendly",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?accessibility=synchronized_text_and_audio&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 4
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Synchronized text and audio",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?accessibility=auditory_access&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 1
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Full audio",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Accessibility",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?author_country=AU&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 111
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Australia",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=BE&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 742
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Belgium",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=CA&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 250
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Canada",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=FR&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 5242
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "France",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=IT&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 199
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Italy",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=JP&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 618
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Japan",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=ES&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 118
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Spain",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=GB&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 857
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "United Kingdom",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=US&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 1981
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "United States",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Author's country",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          }
+        ],
+        "feed_items_per_page": 40,
+        "first_page_url": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&sort_by=issued_on_desc",
+        "is_offset_based": false,
+        "is_paginated": true,
+        "main_section": "pubs_https://www.lirtuel.be/v1/resources.opds2",
+        "main_section_id": "pubs_https://www.lirtuel.be/v1/resources.opds2",
+        "next_url": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page=2&sort_by=issued_on_desc",
+        "pagination_base_number": 1,
+        "pagination_template": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page={page}&sort_by=issued_on_desc",
+        "search_template": "https://www.lirtuel.be/v1/resources.opds2{?query}",
+        "sections": [
+          {
+            "current_page": 1,
+            "is_main": true,
+            "items": [
+              {
+                "cover_url": "https://couverture.numilog.com/9782404081755_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782404024837",
+                "imprint": null,
+                "page_index": null,
+                "series": "Totem",
+                "size_bytes": null,
+                "subtitle": "485p",
+                "title": "L'épicerie du paradis sur Terre",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226503503_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226511836",
+                "imprint": null,
+                "page_index": null,
+                "series": "Romans français",
+                "size_bytes": null,
+                "subtitle": "271p",
+                "title": "Submersion",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/3b/5cd3f8187d93ee455186fead39242133f190f6.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782378769222",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "Le refuge occulte pour chats d'Agnes Aubert",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/cb/898f0ff39ba8faf663de5939bd83a5dc67804e.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782073119964",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "340p",
+                "title": "Les pieds froids : récit",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782385295202_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782385293857",
+                "imprint": null,
+                "page_index": null,
+                "series": "Poche",
+                "size_bytes": null,
+                "subtitle": "248p",
+                "title": "Au train où va la vie",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782487606364_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782493816511",
+                "imprint": null,
+                "page_index": null,
+                "series": "Nami poche",
+                "size_bytes": null,
+                "subtitle": "493p",
+                "title": "Quand le jardin refleurira",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/d7/79c1ec852a324534910738ef0ac2839a74d776.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782385772079",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "256p",
+                "title": "Le berger d'Alep",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/b1/ea2fee23722540323af45f57949a7ff6e6c828.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782073129895",
+                "imprint": null,
+                "page_index": null,
+                "series": "Blanche",
+                "size_bytes": null,
+                "subtitle": "297p",
+                "title": "Les évadés du convoi 53",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226506061_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510570",
+                "imprint": null,
+                "page_index": null,
+                "series": "Pratique",
+                "size_bytes": null,
+                "subtitle": "300p",
+                "title": "Le guide so british des bonnes manières",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226502544_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510426",
+                "imprint": null,
+                "page_index": null,
+                "series": "Grandes traductions",
+                "size_bytes": null,
+                "subtitle": "236p",
+                "title": "Echoués sur le rivage",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/a0/45e15c4969cd29bf3c1fd91ff3d0b3bdc9c64a.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782290437353",
+                "imprint": null,
+                "page_index": null,
+                "series": "Le chat du bibliothécaire",
+                "size_bytes": null,
+                "subtitle": "#11",
+                "title": "Le chat du bibliothécaire. Vol. 11. Crimes et coup de griffe",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226504562_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510587",
+                "imprint": null,
+                "page_index": null,
+                "series": "Développement personnel",
+                "size_bytes": null,
+                "subtitle": "335p",
+                "title": "Sortez du mode survie ! : le guide pour apprendre à aller mieux : stress & cortisol, inflammation, traumas",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/74/d438348220f9c74406f7414ac8a3bec52e65d5.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782205216202",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "204p",
+                "title": "Outline",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/5a/ef8243121e422a9d4e1da509a75a45df25303b.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782383993223",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "347p",
+                "title": "M comme meurtre ?",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/c8/7d593884cf3588c3e15c57ceacd21a18660aae.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791038704213",
+                "imprint": null,
+                "page_index": null,
+                "series": "Z-a",
+                "size_bytes": null,
+                "subtitle": "519p",
+                "title": "Lire Lolita à Téhéran",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://images.immateriel.fr/covers/YUHWD22.png",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782367934853",
+                "imprint": null,
+                "page_index": null,
+                "series": "Neptune",
+                "size_bytes": null,
+                "subtitle": "346p",
+                "title": "La planète des toudous",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/1c/890849a567422229a4a32914d19722afbf9b7d.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782357209831",
+                "imprint": null,
+                "page_index": null,
+                "series": "Roman",
+                "size_bytes": null,
+                "subtitle": "318p",
+                "title": "La saison des pluies",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782487606319_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782487606630",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "318p",
+                "title": "La supérette du bord de mer",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/bf/66be794c847314404d0f1349c9674b7a9b05f2.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791034912124",
+                "imprint": null,
+                "page_index": null,
+                "series": "Policier",
+                "size_bytes": null,
+                "subtitle": "262p",
+                "title": "Saigon",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/52/4d0ad5c7f4ac8ff07301181b4967e7a51ba8a5.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782073060679",
+                "imprint": null,
+                "page_index": null,
+                "series": "Du monde entier",
+                "size_bytes": null,
+                "subtitle": "205p",
+                "title": "Ce qui reste",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/b0/e110e6c93ba8241d04eed3af6a472436177e2e.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782073113375",
+                "imprint": null,
+                "page_index": null,
+                "series": "Série noire",
+                "size_bytes": null,
+                "subtitle": "584p",
+                "title": "Celles qui ne dorment pas : Nash",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782017896173_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782017353034",
+                "imprint": null,
+                "page_index": null,
+                "series": "Mythic",
+                "size_bytes": null,
+                "subtitle": "354p",
+                "title": "Celle qui dansait avec les ténèbres",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/06/cfd86c6d89648a7c4c5f7e66d4bc92b4c11bc3.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782743670580",
+                "imprint": null,
+                "page_index": null,
+                "series": "Rivages-Imaginaire",
+                "size_bytes": null,
+                "subtitle": "284p",
+                "title": "De l'origine des espèces",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/d8/5f2c1c7d1bc02e9356e663a91ea0b2fe059a95.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782330219550",
+                "imprint": null,
+                "page_index": null,
+                "series": "Domaine étranger",
+                "size_bytes": null,
+                "subtitle": "234p",
+                "title": "Vous êtes ici",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782824625881_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782824625447",
+                "imprint": null,
+                "page_index": null,
+                "series": "Chère Jane Austen",
+                "size_bytes": null,
+                "subtitle": "#2",
+                "title": "Chère Jane Austen. Vol. 2. Saphirs et suspicion",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/27/d802f21a78116f79bc1ecfff88a6efae2cbfff.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791041121144",
+                "imprint": null,
+                "page_index": null,
+                "series": "Grand angle",
+                "size_bytes": null,
+                "subtitle": "59p",
+                "title": "Mort blanche",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/83/33c05df2097c766a7479026468c656a09a0091.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782080149688",
+                "imprint": null,
+                "page_index": null,
+                "series": "Littérature française",
+                "size_bytes": null,
+                "subtitle": "258p",
+                "title": "Le prieur de Bethléem",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/ef/c89b08035991357e38a3f82acd6547706fd79b.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782205215779",
+                "imprint": null,
+                "page_index": null,
+                "series": "Les missions fantastiques de Kathy Austin",
+                "size_bytes": null,
+                "subtitle": "#5",
+                "title": "Les missions fantastiques de Kathy Austin. Vol. 5",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://images.immateriel.fr/covers/UXBTKN8.png",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782367936697",
+                "imprint": null,
+                "page_index": null,
+                "series": "La dentelle du cygne",
+                "size_bytes": null,
+                "subtitle": "139p",
+                "title": "La grande oeuvre du temps",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/d4/6ee0156f8bb70b367070d0e89c8a203cfc3d0b.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791041121120",
+                "imprint": null,
+                "page_index": null,
+                "series": "Dred Scott",
+                "size_bytes": null,
+                "subtitle": "#2",
+                "title": "Dred Scott. Vol. 2. L'empire invisible",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226506276_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510501",
+                "imprint": null,
+                "page_index": null,
+                "series": "Documents",
+                "size_bytes": null,
+                "subtitle": "172p",
+                "title": "Un rêve plus loin",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/61/e0209322b41e234042ea5234a8879fc1ce7fab.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782080164346",
+                "imprint": null,
+                "page_index": null,
+                "series": "Romans 8-10 ans",
+                "size_bytes": null,
+                "subtitle": "124p",
+                "title": "La classe fantastique. Cassius et Freluquet",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226508157_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510327",
+                "imprint": null,
+                "page_index": null,
+                "series": "Romans français",
+                "size_bytes": null,
+                "subtitle": "358p",
+                "title": "L'étrange odyssée de la famille Monsieur",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226507556_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510372",
+                "imprint": null,
+                "page_index": null,
+                "series": "Romans français",
+                "size_bytes": null,
+                "subtitle": "301p",
+                "title": "Malgré tout ce qui nous sépare",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/6f/a0253e8fbf288ef4bff7682ee6882636325673.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782384318049",
+                "imprint": null,
+                "page_index": null,
+                "series": "Musiques",
+                "size_bytes": null,
+                "subtitle": "91p",
+                "title": "Le code Bach : enquête sur l'un des plus fabuleux mystères de l'histoire de la musique",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/e7/32bcdb3d488f83863e93208e2630fe8a9f6c75.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782808517188",
+                "imprint": null,
+                "page_index": null,
+                "series": "Nelson",
+                "size_bytes": null,
+                "subtitle": "#28",
+                "title": "Nelson. Vol. 28. Piégé comme un rat",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/e4/b9fb098197ca12ebb40f48f23d5741159a96dd.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782808219570",
+                "imprint": null,
+                "page_index": null,
+                "series": "Fils du tonnerre",
+                "size_bytes": null,
+                "subtitle": "#2",
+                "title": "Fils du tonnerre. Vol. 2. Le chaudron d'Hymir",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/21/74371acaeff521d5ec890dd38fd6a708e51249.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791040123200",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "385p",
+                "title": "Avant que tombe la nuit",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782889840625_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782889703753",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "223p",
+                "title": "Les épinards préfèrent les agrumes plutôt que le thé vert : bien manger ne suffit plus : ce que personne ne vous dit sur la cuisson et l'association des aliments",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/13/130bc03af661291b20d572fded48e48d37ad6c.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782487819702",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "231p",
+                "title": "Cavillore : roman noir",
+                "type": 1,
+                "year": "2026"
+              }
+            ],
+            "items_per_page": 40,
+            "layout": 2,
+            "next_url": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page=2&sort_by=issued_on_desc",
+            "section_id": "pubs_https://www.lirtuel.be/v1/resources.opds2",
+            "self_url": null,
+            "source_element": "root:publications",
+            "title": "Publications",
+            "total_items": 12258
+          }
+        ],
+        "subtitle": null,
+        "title": "Recent releases",
+        "total_pages": 307
+      },
+      "report": {
+        "main_section": "Publications",
+        "next_url": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page=2&sort_by=issued_on_desc",
+        "offset_based": false,
+        "page_info": {
+          "current": 1,
+          "items_per_page": 40,
+          "total_items": 12258,
+          "total_pages": 307
+        },
+        "paginated": true,
+        "paging_base": 1,
+        "paging_template": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page={page}&sort_by=issued_on_desc",
+        "scroll_mode": "Virtualized Grid (pre-allocates rows for total count)",
+        "search_template": "https://www.lirtuel.be/v1/resources.opds2{?query}",
+        "sections": [
+          {
+            "count": 40,
+            "is_main": true,
+            "layout": "GRID",
+            "source": "root:publications",
+            "title": "Publications"
+          }
+        ],
+        "title": "Recent releases"
+      }
+    },
+    {
+      "allow_non_comics": true,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 1,
+        "facets": [
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?author_country=BE&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": null,
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Belgian literature",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&in_reading_list=1&sort_by=issued_on_desc",
+                "properties": null,
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Reading list",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Filter by",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&sort_by=created_at_desc",
+                "properties": null,
+                "rel": "http://opds-spec.org/sort/new",
+                "size": null,
+                "templated": false,
+                "title": "Recent acquisitions",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": null,
+                "rel": "self",
+                "size": null,
+                "templated": false,
+                "title": "Recent releases",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Sort",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": null,
+                "rel": "self",
+                "size": null,
+                "templated": false,
+                "title": "Available",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?sort_by=issued_on_desc",
+                "properties": null,
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "All",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Availability",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&language=fre&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 11756
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "French",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&language=eng&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 502
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "English",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Language",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&nature=ebook&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 12257
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Ebooks",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&nature=web&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 1
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Online resources",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Media type",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=F&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 5760
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Fiction & Related items",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=D&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 654
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Biography, Literature & Literary studies",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=Y&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 2009
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Children's, Teenage & Educational",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=K&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 35
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Economics, Finance, Business & Management",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=X&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 2277
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Graphic novels, Comic books, Cartoons",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=V&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 182
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Health, Relationships & Personal development",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=N&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 87
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "History & Archaeology",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=W&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 232
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Lifestyle, Hobbies & Leisure",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=P&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 27
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Mathematics & Science",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=M&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 38
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Medicine & Nursing",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=Q&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 98
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Philosophy & Religion",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=J&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 497
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Society & Social Sciences",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=S&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 39
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Sports & Active outdoor recreation",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?available_now_for_opds=1&category=A&category_standard=thema&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 110
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "The Arts",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Category",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?audience=adult&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 9066
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Adult",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=youth&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 1348
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Youth",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=5_and_under&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 43
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "5 years old and under",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=6_to_8&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 173
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "6-8 years old",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=9_to_11&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 239
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "9-11 years old",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?audience=12_and_over&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 650
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "12 years old and over",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Audience",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?accessibility=fully_accessible&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 631
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Fully accessible",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?accessibility=textual_access&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 3213
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Screen-reader and text-to-speech friendly",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?accessibility=synchronized_text_and_audio&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 4
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Synchronized text and audio",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?accessibility=auditory_access&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 1
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Full audio",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Accessibility",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "/v1/resources.opds2?author_country=AU&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 111
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Australia",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=BE&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 742
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Belgium",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=CA&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 250
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Canada",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=FR&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 5242
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "France",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=IT&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 199
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Italy",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=JP&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 618
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Japan",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=ES&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 118
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "Spain",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=GB&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 857
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "United Kingdom",
+                "type": "application/opds+json"
+              },
+              {
+                "href": "/v1/resources.opds2?author_country=US&available_now_for_opds=1&sort_by=issued_on_desc",
+                "properties": {
+                  "numberOfItems": 1981
+                },
+                "rel": null,
+                "size": null,
+                "templated": false,
+                "title": "United States",
+                "type": "application/opds+json"
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Author's country",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          }
+        ],
+        "feed_items_per_page": 40,
+        "first_page_url": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&sort_by=issued_on_desc",
+        "is_offset_based": false,
+        "is_paginated": true,
+        "main_section": "pubs_https://www.lirtuel.be/v1/resources.opds2",
+        "main_section_id": "pubs_https://www.lirtuel.be/v1/resources.opds2",
+        "next_url": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page=2&sort_by=issued_on_desc",
+        "pagination_base_number": 1,
+        "pagination_template": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page={page}&sort_by=issued_on_desc",
+        "search_template": "https://www.lirtuel.be/v1/resources.opds2{?query}",
+        "sections": [
+          {
+            "current_page": 1,
+            "is_main": true,
+            "items": [
+              {
+                "cover_url": "https://couverture.numilog.com/9782404081755_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782404024837",
+                "imprint": null,
+                "page_index": null,
+                "series": "Totem",
+                "size_bytes": null,
+                "subtitle": "485p",
+                "title": "L'épicerie du paradis sur Terre",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226503503_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226511836",
+                "imprint": null,
+                "page_index": null,
+                "series": "Romans français",
+                "size_bytes": null,
+                "subtitle": "271p",
+                "title": "Submersion",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/3b/5cd3f8187d93ee455186fead39242133f190f6.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782378769222",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "Le refuge occulte pour chats d'Agnes Aubert",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/cb/898f0ff39ba8faf663de5939bd83a5dc67804e.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782073119964",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "340p",
+                "title": "Les pieds froids : récit",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782385295202_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782385293857",
+                "imprint": null,
+                "page_index": null,
+                "series": "Poche",
+                "size_bytes": null,
+                "subtitle": "248p",
+                "title": "Au train où va la vie",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782487606364_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782493816511",
+                "imprint": null,
+                "page_index": null,
+                "series": "Nami poche",
+                "size_bytes": null,
+                "subtitle": "493p",
+                "title": "Quand le jardin refleurira",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/d7/79c1ec852a324534910738ef0ac2839a74d776.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782385772079",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "256p",
+                "title": "Le berger d'Alep",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/b1/ea2fee23722540323af45f57949a7ff6e6c828.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782073129895",
+                "imprint": null,
+                "page_index": null,
+                "series": "Blanche",
+                "size_bytes": null,
+                "subtitle": "297p",
+                "title": "Les évadés du convoi 53",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226506061_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510570",
+                "imprint": null,
+                "page_index": null,
+                "series": "Pratique",
+                "size_bytes": null,
+                "subtitle": "300p",
+                "title": "Le guide so british des bonnes manières",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226502544_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510426",
+                "imprint": null,
+                "page_index": null,
+                "series": "Grandes traductions",
+                "size_bytes": null,
+                "subtitle": "236p",
+                "title": "Echoués sur le rivage",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/a0/45e15c4969cd29bf3c1fd91ff3d0b3bdc9c64a.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782290437353",
+                "imprint": null,
+                "page_index": null,
+                "series": "Le chat du bibliothécaire",
+                "size_bytes": null,
+                "subtitle": "#11",
+                "title": "Le chat du bibliothécaire. Vol. 11. Crimes et coup de griffe",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226504562_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510587",
+                "imprint": null,
+                "page_index": null,
+                "series": "Développement personnel",
+                "size_bytes": null,
+                "subtitle": "335p",
+                "title": "Sortez du mode survie ! : le guide pour apprendre à aller mieux : stress & cortisol, inflammation, traumas",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/74/d438348220f9c74406f7414ac8a3bec52e65d5.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782205216202",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "204p",
+                "title": "Outline",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/5a/ef8243121e422a9d4e1da509a75a45df25303b.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782383993223",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "347p",
+                "title": "M comme meurtre ?",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/c8/7d593884cf3588c3e15c57ceacd21a18660aae.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791038704213",
+                "imprint": null,
+                "page_index": null,
+                "series": "Z-a",
+                "size_bytes": null,
+                "subtitle": "519p",
+                "title": "Lire Lolita à Téhéran",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://images.immateriel.fr/covers/YUHWD22.png",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782367934853",
+                "imprint": null,
+                "page_index": null,
+                "series": "Neptune",
+                "size_bytes": null,
+                "subtitle": "346p",
+                "title": "La planète des toudous",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/1c/890849a567422229a4a32914d19722afbf9b7d.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782357209831",
+                "imprint": null,
+                "page_index": null,
+                "series": "Roman",
+                "size_bytes": null,
+                "subtitle": "318p",
+                "title": "La saison des pluies",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782487606319_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782487606630",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "318p",
+                "title": "La supérette du bord de mer",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/bf/66be794c847314404d0f1349c9674b7a9b05f2.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791034912124",
+                "imprint": null,
+                "page_index": null,
+                "series": "Policier",
+                "size_bytes": null,
+                "subtitle": "262p",
+                "title": "Saigon",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/52/4d0ad5c7f4ac8ff07301181b4967e7a51ba8a5.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782073060679",
+                "imprint": null,
+                "page_index": null,
+                "series": "Du monde entier",
+                "size_bytes": null,
+                "subtitle": "205p",
+                "title": "Ce qui reste",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/b0/e110e6c93ba8241d04eed3af6a472436177e2e.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782073113375",
+                "imprint": null,
+                "page_index": null,
+                "series": "Série noire",
+                "size_bytes": null,
+                "subtitle": "584p",
+                "title": "Celles qui ne dorment pas : Nash",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782017896173_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782017353034",
+                "imprint": null,
+                "page_index": null,
+                "series": "Mythic",
+                "size_bytes": null,
+                "subtitle": "354p",
+                "title": "Celle qui dansait avec les ténèbres",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/06/cfd86c6d89648a7c4c5f7e66d4bc92b4c11bc3.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782743670580",
+                "imprint": null,
+                "page_index": null,
+                "series": "Rivages-Imaginaire",
+                "size_bytes": null,
+                "subtitle": "284p",
+                "title": "De l'origine des espèces",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/d8/5f2c1c7d1bc02e9356e663a91ea0b2fe059a95.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782330219550",
+                "imprint": null,
+                "page_index": null,
+                "series": "Domaine étranger",
+                "size_bytes": null,
+                "subtitle": "234p",
+                "title": "Vous êtes ici",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782824625881_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782824625447",
+                "imprint": null,
+                "page_index": null,
+                "series": "Chère Jane Austen",
+                "size_bytes": null,
+                "subtitle": "#2",
+                "title": "Chère Jane Austen. Vol. 2. Saphirs et suspicion",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/27/d802f21a78116f79bc1ecfff88a6efae2cbfff.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791041121144",
+                "imprint": null,
+                "page_index": null,
+                "series": "Grand angle",
+                "size_bytes": null,
+                "subtitle": "59p",
+                "title": "Mort blanche",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/83/33c05df2097c766a7479026468c656a09a0091.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782080149688",
+                "imprint": null,
+                "page_index": null,
+                "series": "Littérature française",
+                "size_bytes": null,
+                "subtitle": "258p",
+                "title": "Le prieur de Bethléem",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/ef/c89b08035991357e38a3f82acd6547706fd79b.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782205215779",
+                "imprint": null,
+                "page_index": null,
+                "series": "Les missions fantastiques de Kathy Austin",
+                "size_bytes": null,
+                "subtitle": "#5",
+                "title": "Les missions fantastiques de Kathy Austin. Vol. 5",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://images.immateriel.fr/covers/UXBTKN8.png",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782367936697",
+                "imprint": null,
+                "page_index": null,
+                "series": "La dentelle du cygne",
+                "size_bytes": null,
+                "subtitle": "139p",
+                "title": "La grande oeuvre du temps",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/d4/6ee0156f8bb70b367070d0e89c8a203cfc3d0b.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791041121120",
+                "imprint": null,
+                "page_index": null,
+                "series": "Dred Scott",
+                "size_bytes": null,
+                "subtitle": "#2",
+                "title": "Dred Scott. Vol. 2. L'empire invisible",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226506276_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510501",
+                "imprint": null,
+                "page_index": null,
+                "series": "Documents",
+                "size_bytes": null,
+                "subtitle": "172p",
+                "title": "Un rêve plus loin",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/61/e0209322b41e234042ea5234a8879fc1ce7fab.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782080164346",
+                "imprint": null,
+                "page_index": null,
+                "series": "Romans 8-10 ans",
+                "size_bytes": null,
+                "subtitle": "124p",
+                "title": "La classe fantastique. Cassius et Freluquet",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226508157_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510327",
+                "imprint": null,
+                "page_index": null,
+                "series": "Romans français",
+                "size_bytes": null,
+                "subtitle": "358p",
+                "title": "L'étrange odyssée de la famille Monsieur",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782226507556_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782226510372",
+                "imprint": null,
+                "page_index": null,
+                "series": "Romans français",
+                "size_bytes": null,
+                "subtitle": "301p",
+                "title": "Malgré tout ce qui nous sépare",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/6f/a0253e8fbf288ef4bff7682ee6882636325673.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782384318049",
+                "imprint": null,
+                "page_index": null,
+                "series": "Musiques",
+                "size_bytes": null,
+                "subtitle": "91p",
+                "title": "Le code Bach : enquête sur l'un des plus fabuleux mystères de l'histoire de la musique",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/e7/32bcdb3d488f83863e93208e2630fe8a9f6c75.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782808517188",
+                "imprint": null,
+                "page_index": null,
+                "series": "Nelson",
+                "size_bytes": null,
+                "subtitle": "#28",
+                "title": "Nelson. Vol. 28. Piégé comme un rat",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/e4/b9fb098197ca12ebb40f48f23d5741159a96dd.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782808219570",
+                "imprint": null,
+                "page_index": null,
+                "series": "Fils du tonnerre",
+                "size_bytes": null,
+                "subtitle": "#2",
+                "title": "Fils du tonnerre. Vol. 2. Le chaudron d'Hymir",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.edenlivres.fr/medias/21/74371acaeff521d5ec890dd38fd6a708e51249.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9791040123200",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "385p",
+                "title": "Avant que tombe la nuit",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://couverture.numilog.com/9782889840625_W300.jpg",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782889703753",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "223p",
+                "title": "Les épinards préfèrent les agrumes plutôt que le thé vert : bien manger ne suffit plus : ce que personne ne vous dit sur la cuisson et l'association des aliments",
+                "type": 1,
+                "year": "2026"
+              },
+              {
+                "cover_url": "https://assets.cantook.net/medias/13/130bc03af661291b20d572fded48e48d37ad6c.jpg?h=-&w=200",
+                "download_format": null,
+                "download_url": null,
+                "identifier": "urn:isbn:9782487819702",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": "231p",
+                "title": "Cavillore : roman noir",
+                "type": 1,
+                "year": "2026"
+              }
+            ],
+            "items_per_page": 40,
+            "layout": 2,
+            "next_url": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page=2&sort_by=issued_on_desc",
+            "section_id": "pubs_https://www.lirtuel.be/v1/resources.opds2",
+            "self_url": null,
+            "source_element": "root:publications",
+            "title": "Publications",
+            "total_items": 12258
+          }
+        ],
+        "subtitle": null,
+        "title": "Recent releases",
+        "total_pages": 307
+      },
+      "report": {
+        "main_section": "Publications",
+        "next_url": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page=2&sort_by=issued_on_desc",
+        "offset_based": false,
+        "page_info": {
+          "current": 1,
+          "items_per_page": 40,
+          "total_items": 12258,
+          "total_pages": 307
+        },
+        "paginated": true,
+        "paging_base": 1,
+        "paging_template": "https://www.lirtuel.be/v1/resources.opds2?available_now_for_opds=1&page={page}&sort_by=issued_on_desc",
+        "scroll_mode": "Virtualized Grid (pre-allocates rows for total count)",
+        "search_template": "https://www.lirtuel.be/v1/resources.opds2{?query}",
+        "sections": [
+          {
+            "count": 40,
+            "is_main": true,
+            "layout": "GRID",
+            "source": "root:publications",
+            "title": "Publications"
+          }
+        ],
+        "title": "Recent releases"
+      }
+    }
+  ]
+}

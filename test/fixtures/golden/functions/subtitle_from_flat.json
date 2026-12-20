@@ -1,0 +1,431 @@
+{
+  "cases": [
+    {
+      "input": {
+        "flat": {
+          "colorist": "Tatjana Wood",
+          "cover_artist": "Stephen Bissette",
+          "editor": "Karen Berger",
+          "genre": "Horror, Superhero",
+          "imprint": "Vertigo",
+          "inker": "John Totleben",
+          "issue": "21",
+          "letterer": "John Costanza",
+          "manga": "No",
+          "month": 2,
+          "notes": "Tagged with comicbox",
+          "page_count": 24,
+          "penciller": "Stephen Bissette",
+          "publisher": "DC Comics",
+          "series": "Swamp Thing",
+          "summary": "Alec Holland was never human.",
+          "title": "The Anatomy Lesson",
+          "volume": 2,
+          "web": "https://example.com/swamp-thing-21, https://comicvine.example/issue/1",
+          "writer": "Alan Moore",
+          "year": 1984
+        }
+      },
+      "output": "Swamp Thing #21 (1984)"
+    },
+    {
+      "input": {
+        "flat": {
+          "colorist": "",
+          "cover_artist": "",
+          "editor": "",
+          "genre": "",
+          "imprint": null,
+          "inker": "",
+          "issue": "1",
+          "letterer": "",
+          "manga": null,
+          "month": null,
+          "notes": null,
+          "page_count": null,
+          "penciller": "",
+          "publisher": null,
+          "series": "Hellboy",
+          "summary": null,
+          "title": "Unwrapped",
+          "volume": null,
+          "web": "",
+          "writer": "",
+          "year": null
+        }
+      },
+      "output": "Hellboy #1"
+    },
+    {
+      "input": {
+        "flat": {
+          "colorist": "",
+          "cover_artist": "",
+          "editor": "",
+          "genre": "",
+          "imprint": null,
+          "inker": "",
+          "issue": "1",
+          "letterer": "",
+          "manga": null,
+          "month": null,
+          "notes": null,
+          "page_count": null,
+          "penciller": "",
+          "publisher": null,
+          "series": "Saga",
+          "summary": null,
+          "title": null,
+          "volume": 2012,
+          "web": "",
+          "writer": "",
+          "year": "2012-03-14"
+        }
+      },
+      "output": "Saga #1 (2012)"
+    },
+    {
+      "input": {
+        "flat": {
+          "colorist": "",
+          "cover_artist": "",
+          "editor": "",
+          "genre": "Sci-Fi, Drama",
+          "imprint": null,
+          "inker": "",
+          "issue": null,
+          "letterer": "",
+          "manga": null,
+          "month": null,
+          "notes": null,
+          "page_count": null,
+          "penciller": "",
+          "publisher": null,
+          "series": null,
+          "summary": "a, b",
+          "title": "Lists",
+          "volume": null,
+          "web": "https://a.example",
+          "writer": "",
+          "year": null
+        }
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "flat": {
+          "colorist": "",
+          "cover_artist": "",
+          "editor": "",
+          "genre": "Noir",
+          "imprint": "Black Label",
+          "inker": "",
+          "issue": null,
+          "letterer": "",
+          "manga": null,
+          "month": null,
+          "notes": null,
+          "page_count": null,
+          "penciller": "",
+          "publisher": null,
+          "series": null,
+          "summary": null,
+          "title": "Strings",
+          "volume": null,
+          "web": "",
+          "writer": "",
+          "year": null
+        }
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "flat": {
+          "colorist": "",
+          "cover_artist": "",
+          "editor": "",
+          "genre": "",
+          "imprint": null,
+          "inker": "",
+          "issue": null,
+          "letterer": "",
+          "manga": null,
+          "month": null,
+          "notes": null,
+          "page_count": null,
+          "penciller": "",
+          "publisher": null,
+          "series": null,
+          "summary": null,
+          "title": "Odd credits",
+          "volume": null,
+          "web": "",
+          "writer": "C",
+          "year": null
+        }
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "flat": {
+          "_comicbox_error": "bad archive",
+          "_comicbox_status": "error"
+        }
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "flat": {
+          "_comicbox_status": "empty",
+          "colorist": "",
+          "cover_artist": "",
+          "editor": "",
+          "genre": "",
+          "imprint": null,
+          "inker": "",
+          "issue": null,
+          "letterer": "",
+          "manga": null,
+          "month": null,
+          "notes": null,
+          "page_count": null,
+          "penciller": "",
+          "publisher": null,
+          "series": null,
+          "summary": null,
+          "title": null,
+          "volume": null,
+          "web": "",
+          "writer": "",
+          "year": null
+        }
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "flat": {
+          "_comicbox_status": "empty",
+          "colorist": "",
+          "cover_artist": "",
+          "editor": "",
+          "genre": "",
+          "imprint": null,
+          "inker": "",
+          "issue": null,
+          "letterer": "",
+          "manga": null,
+          "month": null,
+          "notes": null,
+          "page_count": null,
+          "penciller": "",
+          "publisher": null,
+          "series": null,
+          "summary": null,
+          "title": null,
+          "volume": null,
+          "web": "",
+          "writer": "",
+          "year": null
+        }
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "flat": {}
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "flat": {
+          "title": "The Anatomy Lesson"
+        }
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing"
+        }
+      },
+      "output": "Swamp Thing #21"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "1982"
+        }
+      },
+      "output": "Swamp Thing #21"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "2"
+        }
+      },
+      "output": "Swamp Thing #21"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "1899"
+        }
+      },
+      "output": "Swamp Thing #21"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "2101"
+        }
+      },
+      "output": "Swamp Thing #21"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "year": 1984
+        }
+      },
+      "output": "Swamp Thing #21 (1984)"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "year": "1984-02-01"
+        }
+      },
+      "output": "Swamp Thing #21 (1984)"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "year": "84"
+        }
+      },
+      "output": "Swamp Thing #21 (84)"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "2",
+          "year": 1984
+        }
+      },
+      "output": "Swamp Thing #21 (1984)"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "title": "The Anatomy Lesson"
+        }
+      },
+      "output": "Swamp Thing #21"
+    },
+    {
+      "input": {
+        "flat": {
+          "series": "Swamp Thing",
+          "title": "The Anatomy Lesson",
+          "year": 1984
+        }
+      },
+      "output": "Swamp Thing (1984)"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "13",
+          "series": "Superman",
+          "title": "Superman",
+          "volume": "2022"
+        }
+      },
+      "output": "Superman #13"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "1.5",
+          "series": "Superman"
+        }
+      },
+      "output": "Superman #1.5"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": " 7 ",
+          "series": "  Padded  ",
+          "title": "  Spaced  "
+        }
+      },
+      "output": "Padded #7"
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": "3",
+          "series": "",
+          "title": "Issue Only"
+        }
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "flat": {
+          "issue": 54,
+          "series": "Saga"
+        }
+      },
+      "output": "Saga #54"
+    },
+    {
+      "input": {
+        "flat": {
+          "series": "X",
+          "year": "1984-02-14"
+        }
+      },
+      "output": "X (1984)"
+    },
+    {
+      "input": {
+        "flat": {
+          "year": 1984
+        }
+      },
+      "output": "(1984)"
+    }
+  ],
+  "function": "subtitle_from_flat",
+  "source": "ui/local_comicbox.py"
+}

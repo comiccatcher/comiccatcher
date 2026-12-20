@@ -1,0 +1,110 @@
+{
+  "cases": [
+    {
+      "input": {
+        "current_page": 1,
+        "pct": null,
+        "total_pages": 0
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "current_page": 1,
+        "pct": 0.0,
+        "total_pages": 0
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "current_page": 1,
+        "pct": 0.42,
+        "total_pages": 0
+      },
+      "output": "Progress: 42%"
+    },
+    {
+      "input": {
+        "current_page": 0,
+        "pct": 0.42,
+        "total_pages": 0
+      },
+      "output": "Progress: 42%"
+    },
+    {
+      "input": {
+        "current_page": 1,
+        "pct": null,
+        "total_pages": 24
+      },
+      "output": "24 Pages"
+    },
+    {
+      "input": {
+        "current_page": 1,
+        "pct": 0.0,
+        "total_pages": 24
+      },
+      "output": "24 Pages"
+    },
+    {
+      "input": {
+        "current_page": 2,
+        "pct": null,
+        "total_pages": 24
+      },
+      "output": "Page 2 of 24"
+    },
+    {
+      "input": {
+        "current_page": 12,
+        "pct": 0.5,
+        "total_pages": 24
+      },
+      "output": "Page 12 of 24 (50%)"
+    },
+    {
+      "input": {
+        "current_page": 12,
+        "pct": 0.4999,
+        "total_pages": 24
+      },
+      "output": "Page 12 of 24 (49%)"
+    },
+    {
+      "input": {
+        "current_page": 24,
+        "pct": 1.0,
+        "total_pages": 24
+      },
+      "output": "Finished: 24 pages read"
+    },
+    {
+      "input": {
+        "current_page": 25,
+        "pct": null,
+        "total_pages": 24
+      },
+      "output": "Finished: 24 pages read"
+    },
+    {
+      "input": {
+        "current_page": 1,
+        "pct": null,
+        "total_pages": 1
+      },
+      "output": "1 Pages"
+    },
+    {
+      "input": {
+        "current_page": 1,
+        "pct": 1.0,
+        "total_pages": 1
+      },
+      "output": "1 Pages"
+    }
+  ],
+  "function": "format_progression_status",
+  "source": "ui/utils.py"
+}

@@ -1,0 +1,109 @@
+{
+  "cases": [
+    {
+      "input": {
+        "meta": {}
+      },
+      "output": {
+        "credits": "",
+        "genre": null,
+        "imprint": null,
+        "manga": null,
+        "notes": null,
+        "pages": null,
+        "published": "",
+        "publisher": null,
+        "series": null,
+        "summary": null,
+        "title": null,
+        "web": null
+      }
+    },
+    {
+      "input": {
+        "meta": {
+          "colorist": "Tatjana Wood",
+          "editor": "Karen Berger",
+          "genre": "Horror",
+          "imprint": "Vertigo",
+          "inker": "John Totleben",
+          "issue": "21",
+          "letterer": "John Costanza",
+          "manga": "No",
+          "month": 2,
+          "notes": "n",
+          "page_count": 24,
+          "penciller": "Stephen Bissette",
+          "publisher": "DC Comics",
+          "series": "Swamp Thing",
+          "summary": "Never human.",
+          "title": "The Anatomy Lesson",
+          "web": "https://example.com",
+          "writer": "Alan Moore",
+          "year": 1984
+        }
+      },
+      "output": {
+        "credits": "Writer: Alan Moore\nPenciller: Stephen Bissette\nInker: John Totleben\nColorist: Tatjana Wood\nLetterer: John Costanza\nEditor: Karen Berger",
+        "genre": "Horror",
+        "imprint": "Vertigo",
+        "manga": "No",
+        "notes": "n",
+        "pages": 24,
+        "published": "February 1984",
+        "publisher": "DC Comics",
+        "series": "Swamp Thing #21",
+        "summary": "Never human.",
+        "title": "The Anatomy Lesson",
+        "web": "https://example.com"
+      }
+    },
+    {
+      "input": {
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "title": "Swamp Thing #21"
+        }
+      },
+      "output": {
+        "credits": "",
+        "genre": null,
+        "imprint": null,
+        "manga": null,
+        "notes": null,
+        "pages": null,
+        "published": "",
+        "publisher": null,
+        "series": null,
+        "summary": null,
+        "title": "Swamp Thing #21",
+        "web": null
+      }
+    },
+    {
+      "input": {
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing"
+        }
+      },
+      "output": {
+        "credits": "",
+        "genre": null,
+        "imprint": null,
+        "manga": null,
+        "notes": null,
+        "pages": null,
+        "published": "",
+        "publisher": null,
+        "series": null,
+        "summary": null,
+        "title": null,
+        "web": null
+      }
+    }
+  ],
+  "function": "format_library_metadata",
+  "source": "ui/components/mini_detail_popover.py"
+}

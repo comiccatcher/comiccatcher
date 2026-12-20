@@ -1,0 +1,173 @@
+{
+  "cases": [
+    {
+      "input": {
+        "roles": {}
+      },
+      "output": []
+    },
+    {
+      "input": {
+        "roles": {
+          "Writer": "Alan Moore"
+        }
+      },
+      "output": [
+        "Writer: Alan Moore"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Author": "Alan Moore"
+        }
+      },
+      "output": [
+        "Author: Alan Moore"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Author": "Someone Else",
+          "Writer": "Alan Moore"
+        }
+      },
+      "output": [
+        "Writer: Alan Moore"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Colorist": "A",
+          "Inker": "A",
+          "Penciller": "A"
+        }
+      },
+      "output": [
+        "Artist: A"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Colorist": "B",
+          "Inker": "A",
+          "Penciller": "A"
+        }
+      },
+      "output": [
+        "Artist: A",
+        "Colorist: B"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Inker": "A",
+          "Penciller": "A"
+        }
+      },
+      "output": [
+        "Artist: A"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Colorist": "C",
+          "Inker": "B",
+          "Penciller": "A"
+        }
+      },
+      "output": [
+        "Penciller: A",
+        "Inker: B",
+        "Colorist: C"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Artist": "A"
+        }
+      },
+      "output": [
+        "Artist: A"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Artist": "A",
+          "Inker": "A"
+        }
+      },
+      "output": [
+        "Artist: A"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Artist": "A",
+          "Penciller": "P"
+        }
+      },
+      "output": [
+        "Penciller: P"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Inker": "I"
+        }
+      },
+      "output": [
+        "Inker: I"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Contributor": "X",
+          "Cover Artist": "CA",
+          "Editor": "E",
+          "Letterer": "L"
+        }
+      },
+      "output": [
+        "Letterer: L",
+        "Cover Artist: CA",
+        "Editor: E",
+        "Contributor: X"
+      ]
+    },
+    {
+      "input": {
+        "roles": {
+          "Colorist": "C",
+          "Cover Artist": "CA",
+          "Editor": "E",
+          "Inker": "I",
+          "Letterer": "L",
+          "Penciller": "P",
+          "Writer": "W"
+        }
+      },
+      "output": [
+        "Writer: W",
+        "Penciller: P",
+        "Inker: I",
+        "Colorist: C",
+        "Letterer: L",
+        "Cover Artist: CA",
+        "Editor: E"
+      ]
+    }
+  ],
+  "function": "format_artist_credits",
+  "source": "ui/utils.py"
+}

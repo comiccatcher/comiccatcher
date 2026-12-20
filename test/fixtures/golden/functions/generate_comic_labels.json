@@ -1,0 +1,496 @@
+{
+  "cases": [
+    {
+      "input": {
+        "focus": "series",
+        "meta": {}
+      },
+      "output": [
+        "Unknown Comic",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {}
+      },
+      "output": [
+        "Unknown Comic",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "title": "The Anatomy Lesson"
+        }
+      },
+      "output": [
+        "The Anatomy Lesson",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "title": "The Anatomy Lesson"
+        }
+      },
+      "output": [
+        "The Anatomy Lesson",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing"
+        }
+      },
+      "output": [
+        "Swamp Thing #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing"
+        }
+      },
+      "output": [
+        "Swamp Thing #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "1982"
+        }
+      },
+      "output": [
+        "Swamp Thing (1982) #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "1982"
+        }
+      },
+      "output": [
+        "Swamp Thing (1982) #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "2"
+        }
+      },
+      "output": [
+        "Swamp Thing v2 #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "2"
+        }
+      },
+      "output": [
+        "Swamp Thing v2 #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "1899"
+        }
+      },
+      "output": [
+        "Swamp Thing v1899 #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "1899"
+        }
+      },
+      "output": [
+        "Swamp Thing v1899 #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "2101"
+        }
+      },
+      "output": [
+        "Swamp Thing v2101 #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "2101"
+        }
+      },
+      "output": [
+        "Swamp Thing v2101 #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "year": 1984
+        }
+      },
+      "output": [
+        "Swamp Thing (1984) #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "year": 1984
+        }
+      },
+      "output": [
+        "Swamp Thing (1984) #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "year": "1984-02-01"
+        }
+      },
+      "output": [
+        "Swamp Thing (1984) #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "year": "1984-02-01"
+        }
+      },
+      "output": [
+        "Swamp Thing (1984) #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "year": "84"
+        }
+      },
+      "output": [
+        "Swamp Thing #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "year": "84"
+        }
+      },
+      "output": [
+        "Swamp Thing #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "2",
+          "year": 1984
+        }
+      },
+      "output": [
+        "Swamp Thing v2 #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "volume": "2",
+          "year": 1984
+        }
+      },
+      "output": [
+        "Swamp Thing v2 #21",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "title": "The Anatomy Lesson"
+        }
+      },
+      "output": [
+        "Swamp Thing #21",
+        "The Anatomy Lesson"
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "21",
+          "series": "Swamp Thing",
+          "title": "The Anatomy Lesson"
+        }
+      },
+      "output": [
+        "The Anatomy Lesson",
+        "Swamp Thing #21"
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "series": "Swamp Thing",
+          "title": "The Anatomy Lesson",
+          "year": 1984
+        }
+      },
+      "output": [
+        "Swamp Thing (1984)",
+        "The Anatomy Lesson"
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "series": "Swamp Thing",
+          "title": "The Anatomy Lesson",
+          "year": 1984
+        }
+      },
+      "output": [
+        "The Anatomy Lesson",
+        "Swamp Thing (1984)"
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "13",
+          "series": "Superman",
+          "title": "Superman",
+          "volume": "2022"
+        }
+      },
+      "output": [
+        "Superman (2022) #13",
+        "Superman"
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "13",
+          "series": "Superman",
+          "title": "Superman",
+          "volume": "2022"
+        }
+      },
+      "output": [
+        "Superman",
+        "Superman (2022) #13"
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "1.5",
+          "series": "Superman"
+        }
+      },
+      "output": [
+        "Superman #1.5",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "1.5",
+          "series": "Superman"
+        }
+      },
+      "output": [
+        "Superman #1.5",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": " 7 ",
+          "series": "  Padded  ",
+          "title": "  Spaced  "
+        }
+      },
+      "output": [
+        "Padded #7",
+        "Spaced"
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": " 7 ",
+          "series": "  Padded  ",
+          "title": "  Spaced  "
+        }
+      },
+      "output": [
+        "Spaced",
+        "Padded #7"
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": "3",
+          "series": "",
+          "title": "Issue Only"
+        }
+      },
+      "output": [
+        "Issue Only",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": "3",
+          "series": "",
+          "title": "Issue Only"
+        }
+      },
+      "output": [
+        "Issue Only",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "series",
+        "meta": {
+          "issue": 54,
+          "series": "Saga"
+        }
+      },
+      "output": [
+        "Saga #54",
+        ""
+      ]
+    },
+    {
+      "input": {
+        "focus": "title",
+        "meta": {
+          "issue": 54,
+          "series": "Saga"
+        }
+      },
+      "output": [
+        "Saga #54",
+        ""
+      ]
+    }
+  ],
+  "function": "generate_comic_labels",
+  "source": "ui/local_comicbox.py"
+}

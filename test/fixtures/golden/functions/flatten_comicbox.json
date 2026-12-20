@@ -1,0 +1,381 @@
+{
+  "cases": [
+    {
+      "input": {
+        "d": {
+          "comicbox": {
+            "credits": {
+              "Alan Moore": {
+                "roles": {
+                  "Writer": {}
+                }
+              },
+              "John Costanza": {
+                "roles": {
+                  "Letterer": {}
+                }
+              },
+              "John Totleben": {
+                "roles": {
+                  "Inker": {}
+                }
+              },
+              "Karen Berger": {
+                "roles": {
+                  "Editor": {}
+                }
+              },
+              "Stephen Bissette": {
+                "roles": {
+                  "CoverArtist": {},
+                  "Penciller": {}
+                }
+              },
+              "Tatjana Wood": {
+                "roles": {
+                  "Colorist": {}
+                }
+              }
+            },
+            "date": {
+              "month": 2,
+              "year": 1984
+            },
+            "genres": {
+              "Horror": {},
+              "Superhero": {}
+            },
+            "identifiers": {
+              "comicvine": {
+                "url": "https://comicvine.example/issue/1"
+              },
+              "metron": {
+                "url": "https://example.com/swamp-thing-21"
+              }
+            },
+            "imprint": {
+              "name": "Vertigo"
+            },
+            "issue": {
+              "name": "21",
+              "number": 21
+            },
+            "manga": "No",
+            "notes": "Tagged with comicbox",
+            "page_count": 24,
+            "publisher": {
+              "name": "DC Comics"
+            },
+            "series": {
+              "name": "Swamp Thing"
+            },
+            "summary": "Alec Holland was never human.",
+            "title": "The Anatomy Lesson",
+            "volume": {
+              "number": 2
+            },
+            "web": "https://example.com/swamp-thing-21"
+          }
+        }
+      },
+      "output": {
+        "colorist": "Tatjana Wood",
+        "cover_artist": "Stephen Bissette",
+        "editor": "Karen Berger",
+        "genre": "Horror, Superhero",
+        "imprint": "Vertigo",
+        "inker": "John Totleben",
+        "issue": "21",
+        "letterer": "John Costanza",
+        "manga": "No",
+        "month": 2,
+        "notes": "Tagged with comicbox",
+        "page_count": 24,
+        "penciller": "Stephen Bissette",
+        "publisher": "DC Comics",
+        "series": "Swamp Thing",
+        "summary": "Alec Holland was never human.",
+        "title": "The Anatomy Lesson",
+        "volume": 2,
+        "web": "https://example.com/swamp-thing-21, https://comicvine.example/issue/1",
+        "writer": "Alan Moore",
+        "year": 1984
+      }
+    },
+    {
+      "input": {
+        "d": {
+          "issue": {
+            "number": "1"
+          },
+          "series": {
+            "name": "Hellboy"
+          },
+          "title": "Unwrapped"
+        }
+      },
+      "output": {
+        "colorist": "",
+        "cover_artist": "",
+        "editor": "",
+        "genre": "",
+        "imprint": null,
+        "inker": "",
+        "issue": "1",
+        "letterer": "",
+        "manga": null,
+        "month": null,
+        "notes": null,
+        "page_count": null,
+        "penciller": "",
+        "publisher": null,
+        "series": "Hellboy",
+        "summary": null,
+        "title": "Unwrapped",
+        "volume": null,
+        "web": "",
+        "writer": "",
+        "year": null
+      }
+    },
+    {
+      "input": {
+        "d": {
+          "comicbox": {
+            "date": {
+              "cover_date": "2012-03-14"
+            },
+            "issue": {
+              "number": "1"
+            },
+            "series": {
+              "name": "Saga"
+            },
+            "volume": 2012
+          }
+        }
+      },
+      "output": {
+        "colorist": "",
+        "cover_artist": "",
+        "editor": "",
+        "genre": "",
+        "imprint": null,
+        "inker": "",
+        "issue": "1",
+        "letterer": "",
+        "manga": null,
+        "month": null,
+        "notes": null,
+        "page_count": null,
+        "penciller": "",
+        "publisher": null,
+        "series": "Saga",
+        "summary": null,
+        "title": null,
+        "volume": 2012,
+        "web": "",
+        "writer": "",
+        "year": "2012-03-14"
+      }
+    },
+    {
+      "input": {
+        "d": {
+          "comicbox": {
+            "genres": [
+              "Sci-Fi",
+              "Drama"
+            ],
+            "summary": [
+              "a",
+              "b"
+            ],
+            "title": "Lists",
+            "web": [
+              "https://a.example",
+              "https://a.example",
+              ""
+            ]
+          }
+        }
+      },
+      "output": {
+        "colorist": "",
+        "cover_artist": "",
+        "editor": "",
+        "genre": "Sci-Fi, Drama",
+        "imprint": null,
+        "inker": "",
+        "issue": null,
+        "letterer": "",
+        "manga": null,
+        "month": null,
+        "notes": null,
+        "page_count": null,
+        "penciller": "",
+        "publisher": null,
+        "series": null,
+        "summary": "a, b",
+        "title": "Lists",
+        "volume": null,
+        "web": "https://a.example",
+        "writer": "",
+        "year": null
+      }
+    },
+    {
+      "input": {
+        "d": {
+          "comicbox": {
+            "genres": "Noir",
+            "imprint": "Black Label",
+            "title": "Strings"
+          }
+        }
+      },
+      "output": {
+        "colorist": "",
+        "cover_artist": "",
+        "editor": "",
+        "genre": "Noir",
+        "imprint": "Black Label",
+        "inker": "",
+        "issue": null,
+        "letterer": "",
+        "manga": null,
+        "month": null,
+        "notes": null,
+        "page_count": null,
+        "penciller": "",
+        "publisher": null,
+        "series": null,
+        "summary": null,
+        "title": "Strings",
+        "volume": null,
+        "web": "",
+        "writer": "",
+        "year": null
+      }
+    },
+    {
+      "input": {
+        "d": {
+          "comicbox": {
+            "credits": {
+              "A": "not-a-dict",
+              "B": {
+                "roles": [
+                  "Writer"
+                ]
+              },
+              "C": {
+                "roles": {
+                  "Writer": {}
+                }
+              }
+            },
+            "title": "Odd credits"
+          }
+        }
+      },
+      "output": {
+        "colorist": "",
+        "cover_artist": "",
+        "editor": "",
+        "genre": "",
+        "imprint": null,
+        "inker": "",
+        "issue": null,
+        "letterer": "",
+        "manga": null,
+        "month": null,
+        "notes": null,
+        "page_count": null,
+        "penciller": "",
+        "publisher": null,
+        "series": null,
+        "summary": null,
+        "title": "Odd credits",
+        "volume": null,
+        "web": "",
+        "writer": "C",
+        "year": null
+      }
+    },
+    {
+      "input": {
+        "d": {
+          "_comicbox_error": "bad archive",
+          "_comicbox_status": "error"
+        }
+      },
+      "output": {
+        "_comicbox_error": "bad archive",
+        "_comicbox_status": "error"
+      }
+    },
+    {
+      "input": {
+        "d": {}
+      },
+      "output": {
+        "_comicbox_status": "empty",
+        "colorist": "",
+        "cover_artist": "",
+        "editor": "",
+        "genre": "",
+        "imprint": null,
+        "inker": "",
+        "issue": null,
+        "letterer": "",
+        "manga": null,
+        "month": null,
+        "notes": null,
+        "page_count": null,
+        "penciller": "",
+        "publisher": null,
+        "series": null,
+        "summary": null,
+        "title": null,
+        "volume": null,
+        "web": "",
+        "writer": "",
+        "year": null
+      }
+    },
+    {
+      "input": {
+        "d": {
+          "comicbox": {}
+        }
+      },
+      "output": {
+        "_comicbox_status": "empty",
+        "colorist": "",
+        "cover_artist": "",
+        "editor": "",
+        "genre": "",
+        "imprint": null,
+        "inker": "",
+        "issue": null,
+        "letterer": "",
+        "manga": null,
+        "month": null,
+        "notes": null,
+        "page_count": null,
+        "penciller": "",
+        "publisher": null,
+        "series": null,
+        "summary": null,
+        "title": null,
+        "volume": null,
+        "web": "",
+        "writer": "",
+        "year": null
+      }
+    }
+  ],
+  "function": "flatten_comicbox",
+  "source": "ui/local_comicbox.py"
+}

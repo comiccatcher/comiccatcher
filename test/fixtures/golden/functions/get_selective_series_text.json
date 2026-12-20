@@ -1,0 +1,126 @@
+{
+  "cases": [
+    {
+      "input": {
+        "position": 1,
+        "series_name": "Saga",
+        "title": null
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": 1,
+        "series_name": null,
+        "title": "Saga"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": 1,
+        "series_name": "Saga",
+        "title": "Saga #1"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": "1.0",
+        "series_name": "Saga",
+        "title": "Saga #1"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": 1,
+        "series_name": "Saga",
+        "title": "Saga #001"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": 2,
+        "series_name": "Saga",
+        "title": "Saga Vol. 1"
+      },
+      "output": "Saga #2"
+    },
+    {
+      "input": {
+        "position": 1,
+        "series_name": "Saga",
+        "title": "Chapter One"
+      },
+      "output": "Saga #1"
+    },
+    {
+      "input": {
+        "position": 13,
+        "series_name": "Superman",
+        "title": "Superman (2022) #13"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": 13.0,
+        "series_name": "Superman",
+        "title": "Superman 13"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": null,
+        "series_name": "Superman",
+        "title": "Superman"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": 5,
+        "series_name": "Walking Dead",
+        "title": "The Walking Dead"
+      },
+      "output": "Walking Dead #5"
+    },
+    {
+      "input": {
+        "position": "1",
+        "series_name": "Batman",
+        "title": "Batman: Year One"
+      },
+      "output": "Batman #1"
+    },
+    {
+      "input": {
+        "position": 1,
+        "series_name": "X-Men",
+        "title": "X-Men #1"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": 1,
+        "series_name": "X-Men",
+        "title": "x men 1"
+      },
+      "output": null
+    },
+    {
+      "input": {
+        "position": 1.5,
+        "series_name": "Saga",
+        "title": "Saga #1.5"
+      },
+      "output": null
+    }
+  ],
+  "function": "get_selective_series_text",
+  "source": "ui/components/mini_detail_popover.py"
+}

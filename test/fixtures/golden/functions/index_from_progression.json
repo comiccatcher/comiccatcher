@@ -1,0 +1,97 @@
+{
+  "cases": [
+    {
+      "input": {
+        "progress_pct": 0.0,
+        "total": 10
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "progress_pct": 0.05,
+        "total": 10
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "progress_pct": 0.1,
+        "total": 10
+      },
+      "output": 1
+    },
+    {
+      "input": {
+        "progress_pct": 0.99,
+        "total": 10
+      },
+      "output": 9
+    },
+    {
+      "input": {
+        "progress_pct": 1.0,
+        "total": 10
+      },
+      "output": 9
+    },
+    {
+      "input": {
+        "progress_pct": 1.5,
+        "total": 10
+      },
+      "output": 9
+    },
+    {
+      "input": {
+        "progress_pct": -0.5,
+        "total": 10
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "progress_pct": 0.5,
+        "total": 0
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "progress_pct": 0.5,
+        "total": 1
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "progress_pct": "0.5",
+        "total": 10
+      },
+      "output": 5
+    },
+    {
+      "input": {
+        "progress_pct": "bad",
+        "total": 10
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "progress_pct": null,
+        "total": 10
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "progress_pct": 0.333333,
+        "total": 3
+      },
+      "output": 0
+    }
+  ],
+  "function": "index_from_progression",
+  "source": "ui/reader_logic.py"
+}

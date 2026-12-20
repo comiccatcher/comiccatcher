@@ -1,0 +1,287 @@
+{
+  "cases": [
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "ops": [
+          "next",
+          "next",
+          "prev",
+          [
+            "jump",
+            4
+          ],
+          "next",
+          [
+            "jump",
+            -3
+          ],
+          "prev",
+          [
+            "set_progression",
+            0.5
+          ],
+          [
+            "set_progression",
+            1.0
+          ],
+          [
+            "set_index",
+            2
+          ]
+        ],
+        "start_index": 0,
+        "total": 5
+      },
+      "output": [
+        {
+          "can_next": true,
+          "can_prev": true,
+          "current_url": "http://h/opds/book/p2.jpg",
+          "index": 1,
+          "op": "next",
+          "returned": 1
+        },
+        {
+          "can_next": true,
+          "can_prev": true,
+          "current_url": "http://h/opds/book/p3.jpg",
+          "index": 2,
+          "op": "next",
+          "returned": 2
+        },
+        {
+          "can_next": true,
+          "can_prev": true,
+          "current_url": "http://h/opds/book/p2.jpg",
+          "index": 1,
+          "op": "prev",
+          "returned": 1
+        },
+        {
+          "can_next": false,
+          "can_prev": true,
+          "current_url": "http://h/opds/book/p5.jpg",
+          "index": 4,
+          "op": [
+            "jump",
+            4
+          ],
+          "returned": 4
+        },
+        {
+          "can_next": false,
+          "can_prev": true,
+          "current_url": "http://h/opds/book/p5.jpg",
+          "index": 4,
+          "op": "next",
+          "returned": 4
+        },
+        {
+          "can_next": true,
+          "can_prev": false,
+          "current_url": "http://h/opds/book/p1.jpg",
+          "index": 0,
+          "op": [
+            "jump",
+            -3
+          ],
+          "returned": 0
+        },
+        {
+          "can_next": true,
+          "can_prev": false,
+          "current_url": "http://h/opds/book/p1.jpg",
+          "index": 0,
+          "op": "prev",
+          "returned": 0
+        },
+        {
+          "can_next": true,
+          "can_prev": true,
+          "current_url": "http://h/opds/book/p3.jpg",
+          "index": 2,
+          "op": [
+            "set_progression",
+            0.5
+          ],
+          "returned": 2
+        },
+        {
+          "can_next": false,
+          "can_prev": true,
+          "current_url": "http://h/opds/book/p5.jpg",
+          "index": 4,
+          "op": [
+            "set_progression",
+            1.0
+          ],
+          "returned": 4
+        },
+        {
+          "can_next": true,
+          "can_prev": true,
+          "current_url": "http://h/opds/book/p3.jpg",
+          "index": 2,
+          "op": [
+            "set_index",
+            2
+          ],
+          "returned": 2
+        }
+      ]
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "ops": [
+          "next",
+          "prev",
+          [
+            "jump",
+            3
+          ]
+        ],
+        "start_index": 0,
+        "total": 1
+      },
+      "output": [
+        {
+          "can_next": false,
+          "can_prev": false,
+          "current_url": "http://h/opds/book/p1.jpg",
+          "index": 0,
+          "op": "next",
+          "returned": 0
+        },
+        {
+          "can_next": false,
+          "can_prev": false,
+          "current_url": "http://h/opds/book/p1.jpg",
+          "index": 0,
+          "op": "prev",
+          "returned": 0
+        },
+        {
+          "can_next": false,
+          "can_prev": false,
+          "current_url": "http://h/opds/book/p1.jpg",
+          "index": 0,
+          "op": [
+            "jump",
+            3
+          ],
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "ops": [
+          "next",
+          "prev",
+          [
+            "jump",
+            2
+          ],
+          [
+            "set_progression",
+            0.5
+          ]
+        ],
+        "start_index": 0,
+        "total": 0
+      },
+      "output": [
+        {
+          "can_next": false,
+          "can_prev": false,
+          "current_url": "",
+          "index": 0,
+          "op": "next",
+          "returned": 0
+        },
+        {
+          "can_next": false,
+          "can_prev": false,
+          "current_url": "",
+          "index": 0,
+          "op": "prev",
+          "returned": 0
+        },
+        {
+          "can_next": false,
+          "can_prev": false,
+          "current_url": "",
+          "index": 0,
+          "op": [
+            "jump",
+            2
+          ],
+          "returned": 0
+        },
+        {
+          "can_next": false,
+          "can_prev": false,
+          "current_url": "",
+          "index": 0,
+          "op": [
+            "set_progression",
+            0.5
+          ],
+          "returned": 0
+        }
+      ]
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "ops": [
+          "prev",
+          "next",
+          "next",
+          "next"
+        ],
+        "start_index": 7,
+        "total": 3
+      },
+      "output": [
+        {
+          "can_next": false,
+          "can_prev": true,
+          "current_url": "",
+          "index": 6,
+          "op": "prev",
+          "returned": 6
+        },
+        {
+          "can_next": false,
+          "can_prev": true,
+          "current_url": "",
+          "index": 6,
+          "op": "next",
+          "returned": 6
+        },
+        {
+          "can_next": false,
+          "can_prev": true,
+          "current_url": "",
+          "index": 6,
+          "op": "next",
+          "returned": 6
+        },
+        {
+          "can_next": false,
+          "can_prev": true,
+          "current_url": "",
+          "index": 6,
+          "op": "next",
+          "returned": 6
+        }
+      ]
+    }
+  ],
+  "function": "ReaderSession",
+  "source": "ui/reader_logic.py"
+}

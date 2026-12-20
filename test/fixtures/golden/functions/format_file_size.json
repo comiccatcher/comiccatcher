@@ -1,0 +1,84 @@
+{
+  "cases": [
+    {
+      "input": {
+        "size_bytes": -1
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "size_bytes": 0
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "size_bytes": 1
+      },
+      "output": "1.0 B"
+    },
+    {
+      "input": {
+        "size_bytes": 1023
+      },
+      "output": "1023.0 B"
+    },
+    {
+      "input": {
+        "size_bytes": 1024
+      },
+      "output": "1.0 KB"
+    },
+    {
+      "input": {
+        "size_bytes": 1536
+      },
+      "output": "1.5 KB"
+    },
+    {
+      "input": {
+        "size_bytes": 1048575
+      },
+      "output": "1024.0 KB"
+    },
+    {
+      "input": {
+        "size_bytes": 1048576
+      },
+      "output": "1.0 MB"
+    },
+    {
+      "input": {
+        "size_bytes": 52428800
+      },
+      "output": "50.0 MB"
+    },
+    {
+      "input": {
+        "size_bytes": 1073741824
+      },
+      "output": "1.0 GB"
+    },
+    {
+      "input": {
+        "size_bytes": 1099511627776
+      },
+      "output": "1.0 TB"
+    },
+    {
+      "input": {
+        "size_bytes": 1125899906842624
+      },
+      "output": "1.0 PB"
+    },
+    {
+      "input": {
+        "size_bytes": 5629499534213120
+      },
+      "output": "5.0 PB"
+    }
+  ],
+  "function": "format_file_size",
+  "source": "ui/utils.py"
+}

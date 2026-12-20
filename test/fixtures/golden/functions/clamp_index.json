@@ -1,0 +1,55 @@
+{
+  "cases": [
+    {
+      "input": {
+        "idx": -1,
+        "total": 5
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "idx": 0,
+        "total": 5
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "idx": 4,
+        "total": 5
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "idx": 5,
+        "total": 5
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "idx": 99,
+        "total": 5
+      },
+      "output": 4
+    },
+    {
+      "input": {
+        "idx": 3,
+        "total": 0
+      },
+      "output": 0
+    },
+    {
+      "input": {
+        "idx": 3,
+        "total": -1
+      },
+      "output": 0
+    }
+  ],
+  "function": "clamp_index",
+  "source": "ui/reader_logic.py"
+}

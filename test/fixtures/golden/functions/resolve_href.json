@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "href": "p1.jpg"
+      },
+      "output": "http://h/opds/book/p1.jpg"
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book",
+        "href": "p1.jpg"
+      },
+      "output": "http://h/opds/book/p1.jpg"
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "href": "/abs/p1.jpg"
+      },
+      "output": "http://h/abs/p1.jpg"
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "href": "../p1.jpg"
+      },
+      "output": "http://h/opds/p1.jpg"
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "href": "https://cdn.example/p1.jpg"
+      },
+      "output": "https://cdn.example/p1.jpg"
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "href": "http://cdn.example/p1.jpg"
+      },
+      "output": "http://cdn.example/p1.jpg"
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "href": ""
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "base_url": "",
+        "href": "p1.jpg"
+      },
+      "output": "/p1.jpg"
+    },
+    {
+      "input": {
+        "base_url": null,
+        "href": "p1.jpg"
+      },
+      "output": "/p1.jpg"
+    },
+    {
+      "input": {
+        "base_url": "http://h/opds/book/",
+        "href": "p 1.jpg?x=1#f"
+      },
+      "output": "http://h/opds/book/p 1.jpg?x=1#f"
+    }
+  ],
+  "function": "resolve_href",
+  "source": "ui/reader_logic.py"
+}

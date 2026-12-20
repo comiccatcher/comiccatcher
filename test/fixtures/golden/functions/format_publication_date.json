@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "input": {
+        "month": null,
+        "year": null
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "month": 2,
+        "year": 1984
+      },
+      "output": "February 1984"
+    },
+    {
+      "input": {
+        "month": "02",
+        "year": "1984"
+      },
+      "output": "February 1984"
+    },
+    {
+      "input": {
+        "month": 13,
+        "year": 1984
+      },
+      "output": "1984"
+    },
+    {
+      "input": {
+        "month": 0,
+        "year": 1984
+      },
+      "output": "1984"
+    },
+    {
+      "input": {
+        "month": "x",
+        "year": 1984
+      },
+      "output": "1984"
+    },
+    {
+      "input": {
+        "month": 12,
+        "year": null
+      },
+      "output": "December"
+    },
+    {
+      "input": {
+        "month": null,
+        "year": 2022
+      },
+      "output": "2022"
+    },
+    {
+      "input": {
+        "month": "",
+        "year": ""
+      },
+      "output": ""
+    },
+    {
+      "input": {
+        "month": 1,
+        "year": "1984"
+      },
+      "output": "January 1984"
+    }
+  ],
+  "function": "format_publication_date",
+  "source": "ui/utils.py"
+}

@@ -1,0 +1,93 @@
+{
+  "cases": [
+    {
+      "input": {
+        "manifest": null
+      },
+      "output": []
+    },
+    {
+      "input": {
+        "manifest": {}
+      },
+      "output": []
+    },
+    {
+      "input": {
+        "manifest": {
+          "readingOrder": "not-a-list"
+        }
+      },
+      "output": []
+    },
+    {
+      "input": {
+        "manifest": {
+          "readingOrder": [
+            {
+              "href": "p1.jpg",
+              "type": "image/jpeg"
+            },
+            {
+              "type": "image/png"
+            },
+            "junk",
+            {
+              "href": "p3.png"
+            }
+          ]
+        }
+      },
+      "output": [
+        {
+          "href": "p1.jpg",
+          "type": "image/jpeg"
+        },
+        {
+          "href": "p3.png"
+        }
+      ]
+    },
+    {
+      "input": {
+        "manifest": {
+          "spine": [
+            {
+              "href": "s1.jpg"
+            },
+            {
+              "href": "s2.jpg"
+            }
+          ]
+        }
+      },
+      "output": [
+        {
+          "href": "s1.jpg"
+        },
+        {
+          "href": "s2.jpg"
+        }
+      ]
+    },
+    {
+      "input": {
+        "manifest": {
+          "readingOrder": [],
+          "spine": [
+            {
+              "href": "s1.jpg"
+            }
+          ]
+        }
+      },
+      "output": [
+        {
+          "href": "s1.jpg"
+        }
+      ]
+    }
+  ],
+  "function": "parse_reading_order",
+  "source": "ui/reader_logic.py"
+}

@@ -1,0 +1,335 @@
+{
+  "metadata": {
+    "title": "Gem Lolirucuce",
+    "modified": "2026-04-20T04:48:31.829000Z",
+    "itemsPerPage": 40,
+    "currentPage": 3,
+    "numberOfItems": 106
+  },
+  "links": [
+    {
+      "href": "/codex/opds/v2.0/r/0/3?topGroup=p",
+      "rel": "self",
+      "type": "application/opds+json"
+    },
+    {
+      "href": "/codex/opds/auth/v1",
+      "rel": "http://opds-spec.org/auth/document",
+      "type": "application/opds-authentication+json"
+    },
+    {
+      "href": "/codex/opds/v2.0/s/0/1{?query}&topGroup=s",
+      "rel": "search",
+      "type": "application/opds+json",
+      "templated": true
+    },
+    {
+      "href": "/codex/opds/v2.0/",
+      "rel": "start",
+      "type": "application/opds+json"
+    },
+    {
+      "href": "/codex/opds/v2.0/r/0/1?topGroup=p",
+      "rel": "first",
+      "type": "application/opds+json"
+    },
+    {
+      "href": "/codex/opds/v2.0/r/0/2?topGroup=p",
+      "rel": "previous",
+      "type": "application/opds+json"
+    }
+  ],
+  "navigation": [
+    {
+      "href": "/codex/opds/v2.0/p/80/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Vojidare Mehar"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/81/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Lujap Defu Nalogudatel"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/106/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Hoceset Lefafo"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/82/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Hoceset Fagafecemukado"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/83/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Sarisif Mejuruvelo"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/84/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Cumokijud"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/85/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Jor 5 Lefafo"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/86/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Rokoz Lefafo"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/104/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "self hasipatom"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/87/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Gonuvivaso"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/88/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Jevakeba"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/89/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Zumeruma"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/90/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Nupuga & Nemupoj"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/92/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Tev Sudod Vopag"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/93/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Fahiv Lefafo"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/91/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "JID Canolug"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/94/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Rif Bep"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/95/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Rif Hukid"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/96/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Ranile"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/97/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Pirufos"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/98/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Manil Lefafo"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/99/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Pegubot"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/100/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Nutisakej"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/101/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Nudalakupalo"
+    },
+    {
+      "href": "/codex/opds/v2.0/p/102/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Sajapel, Nov."
+    },
+    {
+      "href": "/codex/opds/v2.0/p/103/1?topGroup=p",
+      "rel": "subsection",
+      "type": "application/opds+json",
+      "title": "Secevedon Sabuzemipihod"
+    }
+  ],
+  "groups": [
+    {
+      "metadata": {
+        "title": "Gem Lolirucuce",
+        "itemsPerPage": 40,
+        "currentPage": 3,
+        "numberOfItems": 106
+      }
+    },
+    {
+      "metadata": {
+        "title": "Rif Husifo"
+      },
+      "navigation": [
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p",
+          "rel": "subsection",
+          "type": "application/opds+json",
+          "title": "Lolirucuce"
+        },
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=s",
+          "rel": "subsection",
+          "type": "application/opds+json",
+          "title": "Vuvufe"
+        },
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=c",
+          "rel": "subsection",
+          "type": "application/opds+json",
+          "title": "Gageka"
+        },
+        {
+          "href": "/codex/opds/v2.0/f/0/1?topGroup=f",
+          "rel": "subsection",
+          "type": "application/opds+json",
+          "title": "Sokahip"
+        },
+        {
+          "href": "/codex/opds/v2.0/a/0/1?topGroup=a&orderBy=kovag_vod_peheba",
+          "rel": "subsection",
+          "type": "application/opds+json",
+          "title": "Nifub Haba"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "title": "\u23ff Depi Fozomi"
+      },
+      "navigation": [
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p&filters=%7B%22nububobo%22%3A+%22HEHUFO%22%7D",
+          "rel": "http://opds-spec.org/facet",
+          "type": "application/opds+json",
+          "title": "Pohomo"
+        },
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p&filters=%7B%22nububobo%22%3A+%22TO_BIMEDEZO%22%7D",
+          "rel": "http://opds-spec.org/facet",
+          "type": "application/opds+json",
+          "title": "Mu Bigurole"
+        },
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p&filters=%7B%22nububobo%22%3A+%22CENO%22%7D",
+          "rel": "http://opds-spec.org/facet",
+          "type": "application/opds+json",
+          "title": "Depi"
+        },
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p&filters=%7B%22nububobo%22%3A+%22%22%7D",
+          "rel": "http://opds-spec.org/facet",
+          "type": "application/opds+json",
+          "title": "Gem"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "title": "\u2b04 Narov Ju"
+      },
+      "navigation": [
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderBy=bigi",
+          "rel": "http://opds-spec.org/facet",
+          "type": "application/opds+json",
+          "title": "Baku"
+        },
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderBy=lora_jaza",
+          "rel": "http://opds-spec.org/facet",
+          "type": "application/opds+json",
+          "title": "Furo"
+        },
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderBy=gesucifu",
+          "rel": "http://opds-spec.org/facet",
+          "type": "application/opds+json",
+          "title": "Nocebele"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "title": "\u21d5 Narov Potubevac"
+      },
+      "navigation": [
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderReverse=Heduk",
+          "rel": "http://opds-spec.org/facet",
+          "type": "application/opds+json",
+          "title": "Rufodecer"
+        },
+        {
+          "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderReverse=Dape",
+          "rel": "http://opds-spec.org/facet",
+          "type": "application/opds+json",
+          "title": "Vekeberume"
+        }
+      ]
+    },
+    {
+      "metadata": {
+        "title": "Riben (Zifac filters & cunet)"
+      },
+      "navigation": [
+        {
+          "href": "/codex/opds/v2.0/",
+          "rel": "start",
+          "type": "application/opds+json",
+          "title": "Riben"
+        }
+      ]
+    }
+  ]
+}
