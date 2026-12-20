@@ -576,6 +576,18 @@ class OPDSFeed {
     );
   }
 
+  /// A copy with different top-level links (e.g. resolved search templates).
+  OPDSFeed copyWithLinks(List<Link> newLinks) => OPDSFeed(
+        metadata: metadata,
+        links: newLinks,
+        publications: publications,
+        navigation: navigation,
+        groups: groups,
+        facets: facets,
+        authentication: authentication,
+        extras: extras,
+      );
+
   /// Facets that parsed as groups.
   List<Group> get facetGroups => facets?.whereType<Group>().toList() ?? const [];
 
