@@ -1,0 +1,159 @@
+// Widget tests for the v2 feed browser at phone, tablet and desktop sizes,
+// against a fake OPDS server.
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:comiccatcher_flutter/data/feed/feed_session.dart';
+import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
+import 'package:comiccatcher_flutter/data/images/image_providers.dart';
+import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
+import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
+import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _root = 'http://s/opds';
+const _books = 'http://s/opds/books';
+const _total = 500;
+const _ipp = 50;
+
+Map<String, dynamic> _pub(int i) => {
+      'metadata': {'title': 'Book $i', 'identifier': 'b$i'},
+      'links': [
+        {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/$i', 'type': 'application/vnd.comicbook+zip'},
+      ],
+    };
+
+/// A dashboard (navigation + a ribbon group) and a 500-book paged catalog.
+String _respond(Uri uri) {
+  if (uri.toString() == _root) {
+    return jsonEncode({
+      'metadata': {'title': 'Home'},
+      'links': [
+        {'rel': 'self', 'href': _root, 'type': 'application/opds+json'},
+      ],
+      'navigation': [
+        {'href': _books, 'title': 'All Books', 'type': 'application/opds+json', 'rel': 'subsection'},
+        {'href': '$_root/series', 'title': 'Series', 'type': 'application/opds+json', 'rel': 'subsection'},
+      ],
+      'groups': [
+        {
+          'metadata': {'title': 'Latest'},
+          'publications': [for (var i = 0; i < 8; i++) _pub(i)],
+        },
+      ],
+    });
+  }
+  final n = int.parse(uri.queryParameters['page'] ?? '1');
+  final start = (n - 1) * _ipp;
+  return jsonEncode({
+    'metadata': {'title': 'All Books', 'numberOfItems': _total, 'itemsPerPage': _ipp, 'currentPage': n},
+    'links': [
+      {'rel': 'self', 'href': '$_books?page=$n', 'type': 'application/opds+json'},
+      if (start + _ipp < _total) {'rel': 'next', 'href': '$_books?page=${n + 1}', 'type': 'application/opds+json'},
+    ],
+    'publications': [for (var i = start; i < start + _ipp && i < _total; i++) _pub(i)],
+  });
+}
+
+class FakeServer implements HttpClientAdapter {
+  final List<String> requested = [];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
+    requested.add(o.uri.toString());
+    if (o.uri.path.startsWith('/dl') || o.uri.path.startsWith('/cover')) return ResponseBody.fromString('', 404);
+    return ResponseBody.fromString(_respond(o.uri), 200, headers: {
+      Headers.contentTypeHeader: ['application/opds+json'],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Feed _feed(String url, String name) => Feed(
+      id: 'f1',
+      name: name,
+      url: url,
+      authType: 'none',
+      verifySsl: true,
+      pagingMode: 'scrolled',
+      skipDetailView: false,
+    );
+
+Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final server = FakeServer();
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
+      coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
+    ],
+    child: MaterialApp(home: FeedBrowserView(feed: feed)),
+  ));
+  await tester.pumpAndSettle();
+  return server;
+}
+
+void main() {
+  const sizes = {'phone': Size(390, 844), 'tablet': Size(1024, 768), 'desktop': Size(1600, 1000)};
+
+  for (final entry in sizes.entries) {
+    testWidgets('dashboard renders sections and ribbon (${entry.key})', (tester) async {
+      await _pump(tester, entry.value, _feed(_root, 'Home'));
+      expect(find.text('Browse'), findsOneWidget);
+      expect(find.text('Latest'), findsOneWidget);
+      expect(find.text('All Books'), findsOneWidget);
+      expect(find.text('Book 0'), findsOneWidget);
+    });
+  }
+
+  testWidgets('collapsing a section hides its cards and is remembered', (tester) async {
+    await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+    await tester.tap(find.text('Latest'));
+    await tester.pumpAndSettle();
+    expect(find.text('Book 0'), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getKeys().where((k) => k.startsWith(kCollapsedSectionsPrefKey)), isNotEmpty);
+  });
+
+  testWidgets('tapping a folder opens it in a new browser', (tester) async {
+    await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+    await tester.tap(find.text('All Books'));
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2));
+    expect(find.text('Book 0'), findsOneWidget);
+  });
+
+  testWidgets('sparse grid: a far jump shows skeletons, then fetches that page', (tester) async {
+    final server = await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
+    expect(find.text('Book 0'), findsOneWidget);
+
+    final metrics = CardMetrics.of('medium', showLabels: true);
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    // Two columns on a phone: row 200 holds items 400-401 (page 9).
+    scrollable.position.jumpTo(200 * metrics.height);
+    await tester.pump();
+    expect(find.text('Book 400'), findsNothing); // not loaded yet
+
+    await tester.pump(kFetchDebounce + const Duration(milliseconds: 50));
+    await tester.pumpAndSettle();
+    expect(server.requested, contains('$_books?page=9'));
+    expect(find.text('Book 400'), findsOneWidget);
+    // Pages far from the jump were never requested.
+    expect(server.requested.where((u) => u.contains('page=5')), isEmpty);
+  });
+}

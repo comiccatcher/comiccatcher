@@ -1,36 +1,472 @@
-// Placeholder feed browser for the v2 rebuild.
+// The v2 feed browser: one scroll view of section headers, ribbons and
+// fixed-extent grids, with a sparse main grid for large paged feeds.
 //
-// The v1 browser depended on `feed_tab_content.dart`, which was never
-// committed (it exists only on the `bad-refactor` branch). The real browser is
-// rebuilt in step 2 of docs/PORT_SPEC.md; the v1 implementation remains in git
-// history on `devel` for reference. This stub keeps the existing navigation
-// entry points (feeds tab, detail view links) compiling.
+// port: ui/views/feed_browser.py, ui/views/scrolled_feed_view.py
+// Behaviour and paging rules live in data/feed/feed_session.dart and core.
+
+import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../data/local/database.dart';
-import '../style/theme_manager.dart';
 
-class FeedBrowserView extends ConsumerWidget {
+import '../../core/feed/feed_navigation.dart';
+import '../../core/feed/feed_page.dart';
+import '../../core/feed/feed_reconciler.dart';
+import '../../core/paging/page_fetch.dart';
+import '../../data/feed/feed_session.dart';
+import '../../data/images/cover_cache.dart';
+import '../../data/images/image_providers.dart';
+import '../../data/local/database.dart';
+import '../../data/opds/opds_http.dart';
+import '../../data/opds/opds_providers.dart';
+import '../../data/providers.dart';
+import '../feed/feed_card.dart';
+import '../feed/legacy_bridge.dart';
+import '../style/theme_manager.dart';
+import '../style/ui_constants.dart';
+import 'comic_detail_view.dart';
+
+/// Preference key prefix for collapsed sections, per feed.
+const String kCollapsedSectionsPrefKey = 'v2.collapsed_sections.';
+
+/// How long the scroll position label stays after scrolling stops.
+const Duration kPositionLabelLinger = Duration(milliseconds: 900);
+
+class FeedBrowserView extends ConsumerStatefulWidget {
+  /// The feed profile; its `url` is the feed shown and its `name` the title.
   final Feed feed;
 
   const FeedBrowserView({super.key, required this.feed});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<FeedBrowserView> createState() => _FeedBrowserViewState();
+}
+
+class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
+  late final FeedAuth _auth = FeedAuth.fromFeed(widget.feed);
+  late final FeedSession _session;
+  late final CoverCache _covers;
+  final ScrollController _scroll = ScrollController();
+  Set<String> _collapsed = {};
+  String? _positionLabel;
+  Timer? _labelTimer;
+
+  String get _prefKey => '$kCollapsedSectionsPrefKey${FeedReconciler.normalizeUrl(widget.feed.url)}';
+
+  @override
+  void initState() {
+    super.initState();
+    _session = FeedSession(loader: ref.read(feedLoaderProvider(_auth)), url: widget.feed.url)
+      ..addListener(_onSession);
+    _covers = ref.read(coverCacheProvider(_auth));
+    _collapsed = (ref.read(sharedPreferencesProvider).getStringList(_prefKey) ?? const []).toSet();
+    _session.load();
+  }
+
+  @override
+  void dispose() {
+    _labelTimer?.cancel();
+    _session
+      ..removeListener(_onSession)
+      ..dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _onSession() {
+    if (!mounted) return;
+    setState(() {});
+    // Content may still be shorter than the screen: keep loading.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadMore());
+  }
+
+  void _maybeLoadMore() {
+    if (!mounted || !_session.canLoadMore || _session.loadingMore || _session.loadMoreError != null) return;
+    if (!_scroll.hasClients) return;
+    final pos = _scroll.position;
+    if (shouldLoadNext(
+      contentHeight: pos.maxScrollExtent + pos.viewportDimension,
+      scrollOffset: pos.pixels,
+      viewportHeight: pos.viewportDimension,
+      minThreshold: UIConstants.s(kInfiniteScrollMinThreshold),
+    )) {
+      _session.loadMore();
+    }
+  }
+
+  void _toggleSection(String id) {
+    setState(() => _collapsed.contains(id) ? _collapsed.remove(id) : _collapsed.add(id));
+    ref.read(sharedPreferencesProvider).setStringList(_prefKey, _collapsed.toList());
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth != 0) return false;
+    if (n is ScrollUpdateNotification) {
+      _maybeLoadMore();
+      _updatePositionLabel();
+    }
+    return false;
+  }
+
+  void _updatePositionLabel() {
+    final g = _session.grid;
+    final first = _session.firstVisibleIndex;
+    if (!_session.isSparse || g == null || first == null) return;
+    final label = 'Item ${first + 1} of ${g.total} · Page ${pageAtIndex(first, g.itemsPerPage)}';
+    _labelTimer?.cancel();
+    _labelTimer = Timer(kPositionLabelLinger, () {
+      if (mounted) setState(() => _positionLabel = null);
+    });
+    if (label != _positionLabel) setState(() => _positionLabel = label);
+  }
+
+  void _open(FeedItem item) {
+    final base = widget.feed.url;
+    final target = folderTarget(item, base);
+    if (target != null) {
+      Navigator.of(context).push(MaterialPageRoute(
+        builder: (_) => FeedBrowserView(feed: widget.feed.copyWith(url: target, name: item.title)),
+      ));
+      return;
+    }
+    final pub = item.rawPub;
+    if (pub == null) return;
+    final legacyPub = toLegacyPublication(pub, base);
+    if (legacyPub == null) return;
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => ComicDetailView(remotePublication: legacyPub, coverUrl: item.coverUrl, feed: widget.feed),
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final colors = ref.watch(themeProvider).colors;
+    final title = _session.page?.title;
     return Scaffold(
       backgroundColor: colors['bg_main'],
       appBar: AppBar(
-        title: Text(feed.name),
+        title: Text(widget.feed.name.isNotEmpty ? widget.feed.name : (title ?? '')),
         backgroundColor: colors['bg_sidebar'],
         foregroundColor: colors['content_primary'],
         elevation: 0,
+        bottom: _session.fetchingPages > 0 || _session.status == FeedSessionStatus.loading
+            ? PreferredSize(
+                preferredSize: const Size.fromHeight(2),
+                child: LinearProgressIndicator(minHeight: 2, color: colors['brand_primary']),
+              )
+            : null,
+        actions: [
+          IconButton(
+            tooltip: 'Refresh',
+            icon: const Icon(Icons.refresh),
+            onPressed: () => _session.load(refresh: true),
+          ),
+        ],
       ),
-      body: Center(
-        child: Text(
-          'Feed browser is being rebuilt (v2, step 2).',
-          style: TextStyle(color: colors['content_secondary']),
+      body: switch (_session.status) {
+        FeedSessionStatus.loading when _session.page == null => const SizedBox.shrink(),
+        FeedSessionStatus.error => _ErrorView(
+            message: _session.errorMessage ?? 'Failed to load feed',
+            colors: colors,
+            onRetry: () => _session.load(refresh: true),
+          ),
+        _ => _content(colors),
+      },
+    );
+  }
+
+  Widget _content(Map<String, Color> colors) {
+    final settings = ref.watch(settingsProvider);
+    final metrics = CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
+    final sections = _session.sections;
+    final multi = sections.length > 1;
+
+    final slivers = <Widget>[];
+    for (var i = 0; i < sections.length; i++) {
+      final s = sections[i];
+      final collapsed = _collapsed.contains(s.sectionId);
+      if (multi) {
+        slivers.add(SliverToBoxAdapter(
+          child: _SectionHeader(
+            title: s.title,
+            collapsed: collapsed,
+            colors: colors,
+            onToggle: () => _toggleSection(s.sectionId),
+          ),
+        ));
+      }
+      if (collapsed) continue;
+      if (identical(s, _session.main)) {
+        slivers.add(_MainGrid(session: _session, metrics: metrics, builder: (item) => _card(item, metrics, colors)));
+      } else if (multi && s.layout == SectionLayout.ribbon) {
+        slivers.add(SliverToBoxAdapter(
+          child: _Ribbon(items: s.items, metrics: metrics, builder: (item) => _card(item, metrics, colors)),
+        ));
+      } else {
+        slivers.add(_StaticGrid(items: s.items, metrics: metrics, builder: (item) => _card(item, metrics, colors)));
+      }
+    }
+    slivers.add(SliverToBoxAdapter(child: _Footer(session: _session, colors: colors)));
+
+    return RefreshIndicator(
+      onRefresh: () => _session.load(refresh: true),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: Stack(
+          children: [
+            Scrollbar(
+              controller: _scroll,
+              interactive: true,
+              child: CustomScrollView(
+                controller: _scroll,
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: slivers,
+              ),
+            ),
+            if (_positionLabel != null)
+              Positioned(
+                top: UIConstants.s(8),
+                right: UIConstants.s(24),
+                child: _PositionPill(text: _positionLabel!, colors: colors),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _card(FeedItem? item, CardMetrics metrics, Map<String, Color> colors) => FeedCard(
+        item: item,
+        metrics: metrics,
+        covers: _covers,
+        colors: colors,
+        onTap: item == null ? null : () => _open(item),
+      );
+}
+
+/// Columns that fit [width] for cards of [metrics].
+int _columnsFor(double width, CardMetrics metrics) =>
+    math.max(1, ((width - UIConstants.gridGutter * 2) / metrics.width).floor());
+
+SliverGridDelegate _gridDelegate(int columns, CardMetrics metrics) =>
+    SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisExtent: metrics.height);
+
+EdgeInsets get _gridPadding => EdgeInsets.symmetric(horizontal: UIConstants.gridGutter);
+
+/// The main grid: every slot of the feed is laid out up front (sparse mode)
+/// and reports which items are on screen so their pages can be fetched.
+class _MainGrid extends StatelessWidget {
+  final FeedSession session;
+  final CardMetrics metrics;
+  final Widget Function(FeedItem? item) builder;
+  const _MainGrid({required this.session, required this.metrics, required this.builder});
+
+  @override
+  Widget build(BuildContext context) {
+    final total = session.grid?.total ?? 0;
+    return SliverLayoutBuilder(builder: (context, constraints) {
+      final columns = _columnsFor(constraints.crossAxisExtent, metrics);
+      if (total > 0 && constraints.remainingPaintExtent > 0) {
+        final rowExtent = metrics.height;
+        final firstRow = (constraints.scrollOffset / rowExtent).floor();
+        final lastRow = ((constraints.scrollOffset + constraints.remainingPaintExtent) / rowExtent).ceil() - 1;
+        session.reportVisibleRange(firstRow * columns, math.min(total - 1, (lastRow + 1) * columns - 1));
+      }
+      return SliverPadding(
+        padding: _gridPadding,
+        sliver: SliverGrid(
+          gridDelegate: _gridDelegate(columns, metrics),
+          delegate: SliverChildBuilderDelegate(
+            (context, i) => Center(child: builder(session.mainItem(i))),
+            childCount: total,
+            addAutomaticKeepAlives: false,
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _StaticGrid extends StatelessWidget {
+  final List<FeedItem> items;
+  final CardMetrics metrics;
+  final Widget Function(FeedItem? item) builder;
+  const _StaticGrid({required this.items, required this.metrics, required this.builder});
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverLayoutBuilder(builder: (context, constraints) {
+      return SliverPadding(
+        padding: _gridPadding,
+        sliver: SliverGrid(
+          gridDelegate: _gridDelegate(_columnsFor(constraints.crossAxisExtent, metrics), metrics),
+          delegate: SliverChildBuilderDelegate(
+            (context, i) => Center(child: builder(items[i])),
+            childCount: items.length,
+            addAutomaticKeepAlives: false,
+          ),
+        ),
+      );
+    });
+  }
+}
+
+class _Ribbon extends StatefulWidget {
+  final List<FeedItem> items;
+  final CardMetrics metrics;
+  final Widget Function(FeedItem? item) builder;
+  const _Ribbon({required this.items, required this.metrics, required this.builder});
+
+  @override
+  State<_Ribbon> createState() => _RibbonState();
+}
+
+class _RibbonState extends State<_Ribbon> {
+  final ScrollController _controller = ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final gutter = UIConstants.ribbonScrollbarGutter;
+    return SizedBox(
+      height: widget.metrics.height + gutter,
+      child: Scrollbar(
+        controller: _controller,
+        interactive: true,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: gutter),
+          child: ListView.builder(
+            controller: _controller,
+            scrollDirection: Axis.horizontal,
+            padding: _gridPadding,
+            itemExtent: widget.metrics.width,
+            itemCount: widget.items.length,
+            itemBuilder: (context, i) => widget.builder(widget.items[i]),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionHeader extends StatelessWidget {
+  final String title;
+  final bool collapsed;
+  final Map<String, Color> colors;
+  final VoidCallback onToggle;
+  const _SectionHeader({required this.title, required this.collapsed, required this.colors, required this.onToggle});
+
+  @override
+  Widget build(BuildContext context) {
+    final brand = colors['brand_primary'];
+    return Semantics(
+      button: true,
+      expanded: !collapsed,
+      child: InkWell(
+        onTap: onToggle,
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(UIConstants.gridGutter, UIConstants.s(8), UIConstants.gridGutter, UIConstants.s(4)),
+          child: Row(
+            children: [
+              Icon(collapsed ? Icons.chevron_right : Icons.expand_more, color: brand, size: UIConstants.s(22)),
+              SizedBox(width: UIConstants.s(6)),
+              Expanded(
+                child: Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: brand,
+                    fontSize: UIConstants.fontSizeSectionHeader,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _Footer extends StatelessWidget {
+  final FeedSession session;
+  final Map<String, Color> colors;
+  const _Footer({required this.session, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final pad = EdgeInsets.all(UIConstants.s(16));
+    if (session.loadingMore) {
+      return Padding(padding: pad, child: const Center(child: CircularProgressIndicator()));
+    }
+    final err = session.loadMoreError;
+    if (err != null) {
+      return Padding(
+        padding: pad,
+        child: Column(
+          children: [
+            Text(err, style: TextStyle(color: colors['content_secondary'])),
+            TextButton(onPressed: session.loadMore, child: const Text('Retry')),
+          ],
+        ),
+      );
+    }
+    return SizedBox(height: UIConstants.viewportMargin);
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  final String message;
+  final Map<String, Color> colors;
+  final VoidCallback onRetry;
+  const _ErrorView({required this.message, required this.colors, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: EdgeInsets.all(UIConstants.s(24)),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.cloud_off, size: UIConstants.s(48), color: colors['content_secondary']),
+            SizedBox(height: UIConstants.s(12)),
+            Text(message, textAlign: TextAlign.center, style: TextStyle(color: colors['content_primary'])),
+            SizedBox(height: UIConstants.s(12)),
+            FilledButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PositionPill extends StatelessWidget {
+  final String text;
+  final Map<String, Color> colors;
+  const _PositionPill({required this.text, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors['bg_header']!.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(UIConstants.s(14)),
+          border: Border.all(color: colors['layout_divider']!),
+        ),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: UIConstants.s(12), vertical: UIConstants.s(6)),
+          child: Text(text, style: TextStyle(color: colors['content_primary'], fontSize: UIConstants.fontSizeStatus)),
         ),
       ),
     );
