@@ -24,6 +24,7 @@ v2 reverses the order of work:
 - **Fast with large catalogs.** Feeds with tens of thousands of entries must scroll and jump instantly.
 - **Metadata drives browsing and presentation,** for both catalog and local comics.
 - **The reader is the product.** It is judged by many small details, and on touch those details must be as polished as the desktop app's mouse and trackpad handling.
+- **One app for mobile and desktop.** v2 is meant to replace the PyQt app eventually, so the desktop feature set must not be lost. Touch polish comes first, but nothing may be designed in a way that rules out desktop parity later (see §4 "Input model").
 
 ## 3. Targets
 
@@ -31,7 +32,7 @@ v2 reverses the order of work:
 |---|---|---|
 | Android (phone + tablet) | Primary | Touch polish is judged here first |
 | iOS / iPadOS | Primary | |
-| Desktop (Linux, Windows, macOS) | Secondary | Linux desktop is the **development loop** (hot reload, real network and filesystem) |
+| Desktop (Linux, Windows, macOS) | Primary (polish later) | Must reach full PyQt feature parity before the PyQt app is retired. It works throughout development but gets polished after the touch milestones. Linux desktop is also the **development loop** (hot reload, real network and filesystem). |
 | Web | Deferred | Would need a local helper process (CORS, filesystem, CBR). Network and file access sit behind interfaces so it stays possible later. |
 
 ## 4. Architecture
@@ -54,6 +55,23 @@ Rules:
 - `core/` may not import `package:flutter`. This keeps it fast to test and portable (for example to a web helper later).
 - Every rule in `core/` cites the Python function it ports (`// port: feed_page.py FeedPage.main_section`), so drift can be audited.
 - State management stays Riverpod (already in place). Drift stays for SQLite.
+
+### Input model (applies to every screen)
+
+Each input device is an *adapter* that turns events into the same set of **intents**. Neither the UI nor `core/` knows which device an intent came from.
+
+```
+touch (tap zones, swipe, pinch, double-tap)  ─┐
+mouse (click, drag, wheel, right-click)      ─┤
+trackpad (pan/zoom pointer events)           ─┼─▶ intents ─▶ core state machines
+keyboard (Shortcuts/Actions)                 ─┘
+```
+
+- **Reader intents**: `next`, `prev`, `smartStep(forward|back)`, `panBy`, `zoomAt(focal, scale)`, `cycleZoom(at)`, `cycleFit`, `cycleLayout`, `cycleFlow`, `swapSpreadOffset`, `goTo(page)`, `firstPage`/`lastPage`, `adjacentBook(dir)`, `toggleChrome`, `showInfo`, `showSettings`, `toggleFullscreen`, `exit`. These cover the whole Python keyboard and help-popover map, so desktop parity means writing adapters rather than redesigning anything.
+- **Browser intents**: activate, show mini-detail, context menu, toggle selection, move focus (by row, column, section), cycle display mode, card size, labels, grouping, collapse/expand section, follow a section's link.
+- Every widget handles keyboard focus from the start (Flutter `Focus`/`FocusTraversalGroup`), even before the desktop keyboard map is built out.
+- Pointer-only affordances are designed in from the start and simply not shown on touch: hover states, right-click context menus, a wheel that runs smart scroll, and tooltips.
+- **Layouts adapt by window size, not by platform.** A resizable desktop window moves through the phone, tablet and desktop layouts, and does so smoothly.
 
 ### What to keep from the current `devel` code
 
@@ -121,6 +139,8 @@ Current health of `devel`: `flutter analyze` reports 7 errors (`feed_tab_content
 - The target is a steady 60/120 fps on a mid-range Android phone with a 30k-item Codex feed. This is measured with `flutter run --profile`.
 
 ### Touch reinterpretation
+
+Both columns of this table are kept, in the same build. The desktop behaviour stays on desktop and the touch behaviour is added for touch.
 
 | Desktop | Touch |
 |---|---|
@@ -204,15 +224,19 @@ Current health of `devel`: `flutter analyze` reports 7 errors (`feed_tab_content
 - **Progression sync**: OPDS Progression in both the locator and flat formats, with a 1 s debounce and device ID. Local progress is stored in the DB.
 - **Prefetch** of nearby pages, a page cache, and continuous mode that only builds the pages near the viewport.
 
-### Desktop-only (not carried to mobile)
+### Desktop behaviour (kept for desktop builds, polished later)
 
-- Trackpad-specific handling: pinch cooldowns, the Windows trackpad helper, the trackpad wizard, and wheel-versus-pixel sensitivity
-- The keyboard map (kept on desktop builds)
-- Cursor auto-hide
+None of this is dropped. It is built as desktop input adapters on top of the same intents (§4), after the touch reader milestone:
+- The full keyboard map from the Python help popover. This includes the smart-scroll rule that, at a page edge, a second press is needed before the page turns.
+- Mouse: wheel smart scroll, Ctrl+wheel zoom, double-click zoom cycling, drag to pan or turn the page, and click handling that tells a click apart from a drag (the click dead-zone).
+- Trackpad: pinch and two-finger pan through Flutter's pointer pan/zoom events, with kinetic momentum and overscroll (the `KineticConstants`/`OverscrollConstants` values). Still to check: how far Flutter's own trackpad support goes on Windows and Linux/Wayland, and therefore whether the Windows trackpad helper and the trackpad wizard are still needed.
+- Cursor auto-hide, F/F11 fullscreen, and window-level behaviour.
+
+The physics (kinetic decay, overscroll damping, snap-back) lives in `core/reader` and is shared. Touch fling and trackpad momentum use the same code.
 
 ### Touch reinterpretation (the core of v2's reader work)
 
-| Python behaviour | Touch design |
+| Python behaviour (kept on desktop) | Touch design |
 |---|---|
 | Next/prev via keys, wheel or drag | **Tap zones**: left, centre and right thirds, mirrored for RtL. The centre toggles the chrome. Zone sizes are configurable, and can be shown briefly as an overlay on first use. **Horizontal swipe** with the next page following the finger, so the user can peek and cancel. |
 | Smart pan (Space/wheel) | When zoomed or in fit-width, a forward tap does a typewriter pan step (animated) and turns the page only at the end, exactly as in Python. Free panning still works with a drag. |
@@ -258,8 +282,16 @@ Each milestone ends with its tests passing and a short demo: desktop for logic a
    - Search with history
    - Downloads
    - Settings and the themes (Dark, Light, OLED, Deep Blue, Light Blue)
-   - Desktop keyboard map
-7. **Cut over.** Rename `main` to `mothballed-v1`, make `v2` the new `main`, and replace the template README.
+7. **Cut over (Flutter repo).** Rename `main` to `mothballed-v1`, make `v2` the new `main`, and replace the template README.
+8. **Desktop parity.**
+   - Keyboard map and keyboard navigation in the browser
+   - Mouse and wheel adapters, and trackpad pinch/pan with momentum
+   - Context menus and hover, and window behaviour
+   - Desktop packaging (MSI/WinGet, deb/APT, AppImage, macOS)
+
+   Check against a feature checklist taken from the PyQt README and help popovers. **When it passes, the PyQt app can be retired.**
+
+Throughout steps 1–6, every feature must at least *work* on desktop, using mouse clicks and basic keys, even before it's polished.
 
 ## 10. Open questions
 
