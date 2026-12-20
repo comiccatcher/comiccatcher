@@ -1,0 +1,609 @@
+{
+  "base_url": "http://books.example/all?sort=title",
+  "osdd": {},
+  "parsed": {
+    "authentication": null,
+    "facets": [
+      {
+        "links": [
+          {
+            "href": "http://books.example/all?sort=title",
+            "properties": {
+              "active": true,
+              "count": 10
+            },
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Title",
+            "type": null
+          },
+          {
+            "href": "http://books.example/all?sort=date",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Date",
+            "type": null
+          }
+        ],
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Sort",
+          "translator": null
+        },
+        "navigation": null,
+        "publications": null
+      },
+      {
+        "links": [
+          {
+            "href": "http://books.example/all?lang=en",
+            "properties": {
+              "active": true
+            },
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "English",
+            "type": null
+          }
+        ],
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Language",
+          "translator": null
+        },
+        "navigation": null,
+        "publications": null
+      },
+      {
+        "links": [
+          {
+            "href": "http://books.example/all?x=1",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Ungrouped",
+            "type": null
+          }
+        ],
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Options",
+          "translator": null
+        },
+        "navigation": null,
+        "publications": null
+      }
+    ],
+    "groups": null,
+    "links": [
+      {
+        "href": "http://books.example/related",
+        "properties": {
+          "count": 3
+        },
+        "rel": "related",
+        "size": null,
+        "templated": false,
+        "title": "Related",
+        "type": null
+      },
+      {
+        "href": "http://books.example/search{?query}",
+        "properties": null,
+        "rel": "search",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": "application/opds+json"
+      }
+    ],
+    "metadata": {
+      "artist": null,
+      "author": null,
+      "belongsTo": null,
+      "colorist": null,
+      "conformsTo": [
+        "opds1_2"
+      ],
+      "contributor": null,
+      "coverArtist": null,
+      "currentPage": 1,
+      "description": null,
+      "editor": null,
+      "identifier": "urn:facets",
+      "illustrator": null,
+      "imprint": null,
+      "inker": null,
+      "itemsPerPage": 50,
+      "language": null,
+      "letterer": null,
+      "modified": null,
+      "numberOfBytes": null,
+      "numberOfItems": null,
+      "numberOfPages": null,
+      "penciler": null,
+      "presentation": null,
+      "published": null,
+      "publisher": null,
+      "subject": null,
+      "subtitle": null,
+      "title": "All Books",
+      "translator": null
+    },
+    "navigation": null,
+    "publications": null
+  },
+  "source_url": "http://books.example/all?sort=title",
+  "variants": [
+    {
+      "allow_non_comics": false,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 1,
+        "facets": [
+          {
+            "links": [
+              {
+                "href": "http://books.example/all?sort=title",
+                "properties": {
+                  "active": true,
+                  "count": 10
+                },
+                "rel": "http://opds-spec.org/facet",
+                "size": null,
+                "templated": false,
+                "title": "Title",
+                "type": null
+              },
+              {
+                "href": "http://books.example/all?sort=date",
+                "properties": null,
+                "rel": "http://opds-spec.org/facet",
+                "size": null,
+                "templated": false,
+                "title": "Date",
+                "type": null
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Sort",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "http://books.example/all?lang=en",
+                "properties": {
+                  "active": true
+                },
+                "rel": "http://opds-spec.org/facet",
+                "size": null,
+                "templated": false,
+                "title": "English",
+                "type": null
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Language",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "http://books.example/all?x=1",
+                "properties": null,
+                "rel": "http://opds-spec.org/facet",
+                "size": null,
+                "templated": false,
+                "title": "Ungrouped",
+                "type": null
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Options",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          }
+        ],
+        "feed_items_per_page": 50,
+        "first_page_url": "http://books.example/all?sort=title",
+        "is_offset_based": false,
+        "is_paginated": false,
+        "main_section": null,
+        "main_section_id": null,
+        "next_url": null,
+        "pagination_base_number": 1,
+        "pagination_template": null,
+        "search_template": "http://books.example/search{?query}",
+        "sections": [],
+        "subtitle": null,
+        "title": "All Books",
+        "total_pages": null
+      },
+      "report": {
+        "main_section": null,
+        "next_url": null,
+        "offset_based": false,
+        "page_info": {
+          "current": 1,
+          "items_per_page": 50,
+          "total_items": null,
+          "total_pages": null
+        },
+        "paginated": false,
+        "paging_base": 1,
+        "paging_template": null,
+        "scroll_mode": "Static Mode (no pagination)",
+        "search_template": "http://books.example/search{?query}",
+        "sections": [],
+        "title": "All Books"
+      }
+    },
+    {
+      "allow_non_comics": true,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 1,
+        "facets": [
+          {
+            "links": [
+              {
+                "href": "http://books.example/all?sort=title",
+                "properties": {
+                  "active": true,
+                  "count": 10
+                },
+                "rel": "http://opds-spec.org/facet",
+                "size": null,
+                "templated": false,
+                "title": "Title",
+                "type": null
+              },
+              {
+                "href": "http://books.example/all?sort=date",
+                "properties": null,
+                "rel": "http://opds-spec.org/facet",
+                "size": null,
+                "templated": false,
+                "title": "Date",
+                "type": null
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Sort",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "http://books.example/all?lang=en",
+                "properties": {
+                  "active": true
+                },
+                "rel": "http://opds-spec.org/facet",
+                "size": null,
+                "templated": false,
+                "title": "English",
+                "type": null
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Language",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          },
+          {
+            "links": [
+              {
+                "href": "http://books.example/all?x=1",
+                "properties": null,
+                "rel": "http://opds-spec.org/facet",
+                "size": null,
+                "templated": false,
+                "title": "Ungrouped",
+                "type": null
+              }
+            ],
+            "metadata": {
+              "artist": null,
+              "author": null,
+              "belongsTo": null,
+              "colorist": null,
+              "conformsTo": null,
+              "contributor": null,
+              "coverArtist": null,
+              "currentPage": null,
+              "description": null,
+              "editor": null,
+              "identifier": null,
+              "illustrator": null,
+              "imprint": null,
+              "inker": null,
+              "itemsPerPage": null,
+              "language": null,
+              "letterer": null,
+              "modified": null,
+              "numberOfBytes": null,
+              "numberOfItems": null,
+              "numberOfPages": null,
+              "penciler": null,
+              "presentation": null,
+              "published": null,
+              "publisher": null,
+              "subject": null,
+              "subtitle": null,
+              "title": "Options",
+              "translator": null
+            },
+            "navigation": null,
+            "publications": null
+          }
+        ],
+        "feed_items_per_page": 50,
+        "first_page_url": "http://books.example/all?sort=title",
+        "is_offset_based": false,
+        "is_paginated": false,
+        "main_section": null,
+        "main_section_id": null,
+        "next_url": null,
+        "pagination_base_number": 1,
+        "pagination_template": null,
+        "search_template": "http://books.example/search{?query}",
+        "sections": [],
+        "subtitle": null,
+        "title": "All Books",
+        "total_pages": null
+      },
+      "report": {
+        "main_section": null,
+        "next_url": null,
+        "offset_based": false,
+        "page_info": {
+          "current": 1,
+          "items_per_page": 50,
+          "total_items": null,
+          "total_pages": null
+        },
+        "paginated": false,
+        "paging_base": 1,
+        "paging_template": null,
+        "scroll_mode": "Static Mode (no pagination)",
+        "search_template": "http://books.example/search{?query}",
+        "sections": [],
+        "title": "All Books"
+      }
+    }
+  ],
+  "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:opds=\"http://opds-spec.org/2010/catalog\" xmlns:opensearch=\"http://a9.com/-/spec/opensearch/1.1/\" xmlns:pse=\"http://vaemendis.net/opds-pse/ns\" xmlns:thr=\"http://purl.org/syndication/thread/1.0\" xmlns:dc=\"http://purl.org/dc/terms/\" xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:opds2=\"http://opds-spec.org/\">\n  <id>urn:facets</id>\n  <title>All Books</title>\n  <opensearch:itemsPerPage>50</opensearch:itemsPerPage>\n  <opensearch:startIndex>0</opensearch:startIndex>\n  <link rel=\"http://opds-spec.org/facet\" href=\"/all?sort=title\" title=\"Title\" opds:facetGroup=\"Sort\" opds:activeFacet=\"true\" thr:count=\"10\"/>\n  <link rel=\"http://opds-spec.org/facet\" href=\"/all?sort=date\" title=\"Date\" opds:facetGroup=\"Sort\"/>\n  <link rel=\"http://opds-spec.org/facet\" href=\"/all?sort=date\" title=\"Date\" opds:facetGroup=\"Sort\"/>\n  <link rel=\"http://opds-spec.org/facet\" href=\"/all?lang=en\" title=\"English\" opds2:facetGroup=\"Language\" opds2:activeFacet=\"true\"/>\n  <link rel=\"http://opds-spec.org/facet\" href=\"/all?x=1\" title=\"Ungrouped\"/>\n  <link rel=\"related\" href=\"/related\" title=\"Related\" thr:count=\"3\"/>\n  <link rel=\"search\" href=\"/search{?query}\" type=\"application/opds+json\"/>\n  <link href=\"/no-rel\"/>\n  <entry>\n    <title>No Links</title>\n  </entry>\n</feed>\n"
+}

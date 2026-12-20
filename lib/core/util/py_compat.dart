@@ -71,3 +71,46 @@ bool pyIsDigit(String s) => _asciiDigits.hasMatch(s);
 
 /// Python `s[:n]`.
 String pyPrefix(String s, int n) => s.length <= n ? s : s.substring(0, n);
+
+/// Characters Python's `str.isspace()` accepts (used by strip and int()).
+bool pyIsSpace(int c) =>
+    (c >= 0x09 && c <= 0x0D) ||
+    (c >= 0x1C && c <= 0x20) ||
+    c == 0x85 ||
+    c == 0xA0 ||
+    c == 0x1680 ||
+    (c >= 0x2000 && c <= 0x200A) ||
+    c == 0x2028 ||
+    c == 0x2029 ||
+    c == 0x202F ||
+    c == 0x205F ||
+    c == 0x3000;
+
+/// Python `s.strip()` (Dart's `trim` uses a different whitespace set).
+String pyStrip(String s) {
+  var start = 0, end = s.length;
+  while (start < end && pyIsSpace(s.codeUnitAt(start))) {
+    start++;
+  }
+  while (end > start && pyIsSpace(s.codeUnitAt(end - 1))) {
+    end--;
+  }
+  return s.substring(start, end);
+}
+
+final RegExp _pyIntLiteral = RegExp(r'^[+-]?[0-9]+(_[0-9]+)*$');
+
+/// Python `int(s)` for a string: surrounding whitespace, a sign and single
+/// underscores between digits are allowed. Throws [FormatException] where
+/// Python raises ValueError. (Non-ASCII decimal digits are not supported.)
+int pyInt(String s) {
+  final t = pyStrip(s);
+  if (!_pyIntLiteral.hasMatch(t)) throw FormatException('invalid literal for int(): $s');
+  return int.parse(t.replaceAll('_', ''));
+}
+
+/// Python `a // b` for ints (floors toward negative infinity).
+int pyFloorDiv(int a, int b) {
+  final q = a ~/ b;
+  return (q * b != a && (a < 0) != (b < 0)) ? q - 1 : q;
+}

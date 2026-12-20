@@ -6,6 +6,8 @@
 // keeps empty path segments, and normalises case. The PyQt app builds every
 // cover, page, and pagination URL with urljoin, so the port reproduces it.
 
+import 'dart:convert';
+
 const String _schemeChars = 'abcdefghijklmnopqrstuvwxyz'
     'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
     '0123456789'
@@ -157,4 +159,70 @@ String urljoin(String? base, String? url) {
 
   final joined = resolved.join('/');
   return urlUnsplit(scheme, netloc, joined.isEmpty ? '/' : joined, query, fragment);
+}
+
+/// Schemes whose last path segment may carry ";params" (Python `uses_params`).
+const Set<String> _usesParams = {
+  '', 'ftp', 'hdl', 'prospero', 'http', 'imap', 'https', 'shttp', 'rtsp', 'rtsps', 'rtspu', 'sip', 'sips', 'mms',
+  'sftp', 'tel',
+};
+
+/// Python `urlparse(url).path`: the split path without ";params" on its
+/// last segment.
+String urlparsePath(String url) {
+  final parts = urlSplit(url);
+  final path = parts.path;
+  if (!_usesParams.contains(parts.scheme ?? '') || !path.contains(';')) return path;
+  final slash = path.lastIndexOf('/');
+  final i = slash >= 0 ? path.indexOf(';', slash) : path.indexOf(';');
+  return i < 0 ? path : path.substring(0, i);
+}
+
+/// Python `urlparse(url).query` ("" when absent).
+String urlparseQuery(String url) => urlSplit(url).query ?? '';
+
+final RegExp _hexPair = RegExp(r'^[0-9A-Fa-f]{2}$');
+
+/// Python `urllib.parse.unquote_plus` (UTF-8, malformed bytes replaced).
+/// A "%" not followed by two hex digits is kept literally.
+String unquotePlus(String s) {
+  final src = s.replaceAll('+', ' ');
+  if (!src.contains('%')) return src;
+  final out = StringBuffer();
+  final bytes = <int>[];
+  void flushBytes() {
+    if (bytes.isEmpty) return;
+    out.write(utf8.decode(bytes, allowMalformed: true));
+    bytes.clear();
+  }
+
+  var i = 0;
+  while (i < src.length) {
+    if (src[i] == '%' && i + 3 <= src.length && _hexPair.hasMatch(src.substring(i + 1, i + 3))) {
+      bytes.add(int.parse(src.substring(i + 1, i + 3), radix: 16));
+      i += 3;
+      continue;
+    }
+    flushBytes();
+    out.write(src[i]);
+    i++;
+  }
+  flushBytes();
+  return out.toString();
+}
+
+/// Python `urllib.parse.parse_qs(query)`: "&"-separated pairs, blank values
+/// and pairs without "=" dropped, names and values unquoted; values grouped
+/// per name in order.
+Map<String, List<String>> parseQs(String query) {
+  final result = <String, List<String>>{};
+  for (final pair in query.split('&')) {
+    if (pair.isEmpty) continue;
+    final eq = pair.indexOf('=');
+    if (eq < 0) continue;
+    final value = pair.substring(eq + 1);
+    if (value.isEmpty) continue;
+    result.putIfAbsent(unquotePlus(pair.substring(0, eq)), () => []).add(unquotePlus(value));
+  }
+  return result;
 }

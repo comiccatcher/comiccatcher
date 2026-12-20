@@ -1,0 +1,616 @@
+{
+  "base_url": "https://gutenberg.example/ebooks.opds/",
+  "osdd": {},
+  "parsed": {
+    "authentication": null,
+    "facets": null,
+    "groups": null,
+    "links": [],
+    "metadata": {
+      "artist": null,
+      "author": null,
+      "belongsTo": null,
+      "colorist": null,
+      "conformsTo": [
+        "opds1_2"
+      ],
+      "contributor": null,
+      "coverArtist": null,
+      "currentPage": null,
+      "description": null,
+      "editor": null,
+      "identifier": null,
+      "illustrator": null,
+      "imprint": null,
+      "inker": null,
+      "itemsPerPage": null,
+      "language": null,
+      "letterer": null,
+      "modified": null,
+      "numberOfBytes": null,
+      "numberOfItems": null,
+      "numberOfPages": null,
+      "penciler": null,
+      "presentation": null,
+      "published": null,
+      "publisher": null,
+      "subject": null,
+      "subtitle": null,
+      "title": "Content",
+      "translator": null
+    },
+    "navigation": null,
+    "publications": [
+      {
+        "actions": null,
+        "belongsTo": null,
+        "images": [],
+        "links": [
+          {
+            "href": "https://gutenberg.example/d/x1.cbz",
+            "properties": null,
+            "rel": "http://opds-spec.org/acquisition",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/x-cbz"
+          },
+          {
+            "href": "https://gutenberg.example/ebooks.opds/x1",
+            "properties": null,
+            "rel": "self",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/atom+xml;type=entry"
+          }
+        ],
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": [
+            "opds1_2"
+          ],
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": "<div class=\"a&amp;b\" title=\"q&quot;t\">Hello <b>bold</b><br>after &amp; &lt;tag&gt;<img src=\"/i.png\" alt=\"x\">tail</div><p>Second</p> trailing \n\nRights: Public domain",
+          "editor": null,
+          "identifier": "https://gutenberg.example/ebooks.opds/x1",
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "XHTML",
+          "translator": null
+        },
+        "readingOrder": null,
+        "resources": null
+      },
+      {
+        "actions": null,
+        "belongsTo": null,
+        "images": [],
+        "links": [
+          {
+            "href": "https://gutenberg.example/d/x2.cbz",
+            "properties": null,
+            "rel": "http://opds-spec.org/acquisition",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/x-cbz"
+          },
+          {
+            "href": "https://gutenberg.example/ebooks.opds/x2",
+            "properties": null,
+            "rel": "self",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/atom+xml;type=entry"
+          }
+        ],
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": [
+            "opds1_2"
+          ],
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": "only text",
+          "editor": null,
+          "identifier": "https://gutenberg.example/ebooks.opds/x2",
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Empty XHTML",
+          "translator": null
+        },
+        "readingOrder": null,
+        "resources": null
+      },
+      {
+        "actions": null,
+        "belongsTo": null,
+        "images": [],
+        "links": [
+          {
+            "href": "https://gutenberg.example/d/x3.cbz",
+            "properties": null,
+            "rel": "http://opds-spec.org/acquisition",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/x-cbz"
+          },
+          {
+            "href": "https://gutenberg.example/ebooks.opds/x3",
+            "properties": null,
+            "rel": "self",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/atom+xml;type=entry"
+          }
+        ],
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": [
+            "opds1_2"
+          ],
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": "<p>See //example.com and <a href=\"https://example.org\">https://example.org</a> and <a href=\"https://gutenberg.org/x\">x</a></p>",
+          "editor": null,
+          "identifier": "https://gutenberg.example/ebooks.opds/x3",
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "HTML",
+          "translator": null
+        },
+        "readingOrder": null,
+        "resources": null
+      },
+      {
+        "actions": null,
+        "belongsTo": null,
+        "images": [],
+        "links": [
+          {
+            "href": "https://gutenberg.example/d/x4.cbz",
+            "properties": null,
+            "rel": "http://opds-spec.org/acquisition",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/x-cbz"
+          },
+          {
+            "href": "https://gutenberg.example/ebooks.opds/x4",
+            "properties": null,
+            "rel": "self",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/atom+xml;type=entry"
+          }
+        ],
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": [
+            "opds1_2"
+          ],
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": "Plain text. \n\nRights: Mine",
+          "editor": null,
+          "identifier": "https://gutenberg.example/ebooks.opds/x4",
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": "1999-01",
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Text",
+          "translator": null
+        },
+        "readingOrder": null,
+        "resources": null
+      },
+      {
+        "actions": null,
+        "belongsTo": null,
+        "images": [],
+        "links": [
+          {
+            "href": "https://gutenberg.example/d/x5.cbz",
+            "properties": null,
+            "rel": "http://opds-spec.org/acquisition",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/x-cbz"
+          },
+          {
+            "href": "https://gutenberg.example/ebooks.opds/x5",
+            "properties": null,
+            "rel": "self",
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "application/atom+xml;type=entry"
+          }
+        ],
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": [
+            "opds1_2"
+          ],
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": "fallback content \n\nRights: No description to append to",
+          "editor": null,
+          "identifier": "https://gutenberg.example/ebooks.opds/x5",
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Rights only",
+          "translator": null
+        },
+        "readingOrder": null,
+        "resources": null
+      }
+    ]
+  },
+  "source_url": "https://gutenberg.example/ebooks.opds/",
+  "variants": [
+    {
+      "allow_non_comics": false,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 1,
+        "facets": [],
+        "feed_items_per_page": null,
+        "first_page_url": "https://gutenberg.example/ebooks.opds/",
+        "is_offset_based": false,
+        "is_paginated": false,
+        "main_section": null,
+        "main_section_id": null,
+        "next_url": null,
+        "pagination_base_number": 1,
+        "pagination_template": null,
+        "search_template": null,
+        "sections": [
+          {
+            "current_page": 1,
+            "is_main": false,
+            "items": [
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x1.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x1",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "XHTML",
+                "type": 1,
+                "year": null
+              },
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x2.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x2",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "Empty XHTML",
+                "type": 1,
+                "year": null
+              },
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x3.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x3",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "HTML",
+                "type": 1,
+                "year": null
+              },
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x4.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x4",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "Text",
+                "type": 1,
+                "year": "1999"
+              },
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x5.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x5",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "Rights only",
+                "type": 1,
+                "year": null
+              }
+            ],
+            "items_per_page": 5,
+            "layout": 2,
+            "next_url": null,
+            "section_id": "pubs_https://gutenberg.example/ebooks.opds",
+            "self_url": null,
+            "source_element": "root:publications",
+            "title": "Publications",
+            "total_items": 5
+          }
+        ],
+        "subtitle": null,
+        "title": "Content",
+        "total_pages": null
+      },
+      "report": {
+        "main_section": null,
+        "next_url": null,
+        "offset_based": false,
+        "page_info": {
+          "current": 1,
+          "items_per_page": null,
+          "total_items": null,
+          "total_pages": null
+        },
+        "paginated": false,
+        "paging_base": 1,
+        "paging_template": null,
+        "scroll_mode": "Static Mode (no pagination)",
+        "search_template": null,
+        "sections": [
+          {
+            "count": 5,
+            "is_main": false,
+            "layout": "GRID",
+            "source": "root:publications",
+            "title": "Publications"
+          }
+        ],
+        "title": "Content"
+      }
+    },
+    {
+      "allow_non_comics": true,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 1,
+        "facets": [],
+        "feed_items_per_page": null,
+        "first_page_url": "https://gutenberg.example/ebooks.opds/",
+        "is_offset_based": false,
+        "is_paginated": false,
+        "main_section": null,
+        "main_section_id": null,
+        "next_url": null,
+        "pagination_base_number": 1,
+        "pagination_template": null,
+        "search_template": null,
+        "sections": [
+          {
+            "current_page": 1,
+            "is_main": false,
+            "items": [
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x1.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x1",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "XHTML",
+                "type": 1,
+                "year": null
+              },
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x2.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x2",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "Empty XHTML",
+                "type": 1,
+                "year": null
+              },
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x3.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x3",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "HTML",
+                "type": 1,
+                "year": null
+              },
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x4.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x4",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "Text",
+                "type": 1,
+                "year": "1999"
+              },
+              {
+                "cover_url": null,
+                "download_format": "application/x-cbz",
+                "download_url": "https://gutenberg.example/d/x5.cbz",
+                "identifier": "https://gutenberg.example/ebooks.opds/x5",
+                "imprint": null,
+                "page_index": null,
+                "series": null,
+                "size_bytes": null,
+                "subtitle": null,
+                "title": "Rights only",
+                "type": 1,
+                "year": null
+              }
+            ],
+            "items_per_page": 5,
+            "layout": 2,
+            "next_url": null,
+            "section_id": "pubs_https://gutenberg.example/ebooks.opds",
+            "self_url": null,
+            "source_element": "root:publications",
+            "title": "Publications",
+            "total_items": 5
+          }
+        ],
+        "subtitle": null,
+        "title": "Content",
+        "total_pages": null
+      },
+      "report": {
+        "main_section": null,
+        "next_url": null,
+        "offset_based": false,
+        "page_info": {
+          "current": 1,
+          "items_per_page": null,
+          "total_items": null,
+          "total_pages": null
+        },
+        "paginated": false,
+        "paging_base": 1,
+        "paging_template": null,
+        "scroll_mode": "Static Mode (no pagination)",
+        "search_template": null,
+        "sections": [
+          {
+            "count": 5,
+            "is_main": false,
+            "layout": "GRID",
+            "source": "root:publications",
+            "title": "Publications"
+          }
+        ],
+        "title": "Content"
+      }
+    }
+  ],
+  "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:opds=\"http://opds-spec.org/2010/catalog\" xmlns:opensearch=\"http://a9.com/-/spec/opensearch/1.1/\" xmlns:pse=\"http://vaemendis.net/opds-pse/ns\" xmlns:thr=\"http://purl.org/syndication/thread/1.0\" xmlns:dc=\"http://purl.org/dc/terms/\" xmlns:dcterms=\"http://purl.org/dc/terms/\" xmlns:xh=\"http://www.w3.org/1999/xhtml\">\n  <title>Content</title>\n  <entry>\n    <id>x1</id>\n    <title>XHTML</title>\n    <content type=\"xhtml\"><xh:div class=\"a&amp;b\" title='q\"t'>Hello <xh:b>bold</xh:b><xh:br/>after &amp; &lt;tag&gt;<xh:img src=\"/i.png\" alt=\"x\"/>tail</xh:div><xh:p>Second</xh:p> trailing</content>\n    <rights>Public domain</rights>\n    <link rel=\"http://opds-spec.org/acquisition\" href=\"/d/x1.cbz\" type=\"application/x-cbz\"/>\n  </entry>\n  <entry>\n    <id>x2</id>\n    <title>Empty XHTML</title>\n    <content type=\"xhtml\">  only text  </content>\n    <link rel=\"http://opds-spec.org/acquisition\" href=\"/d/x2.cbz\" type=\"application/x-cbz\"/>\n  </entry>\n  <entry>\n    <id>x3</id>\n    <title>HTML</title>\n    <summary type=\"html\">&lt;p&gt;See //example.com and &lt;a href=\"//example.org\"&gt;//example.org&lt;/a&gt; and https:&lt;a href=\"//gutenberg.org/x\"&gt;x&lt;/a&gt;&lt;/p&gt;</summary>\n    <content>ignored, summary comes first</content>\n    <link rel=\"http://opds-spec.org/acquisition\" href=\"/d/x3.cbz\" type=\"application/x-cbz\"/>\n  </entry>\n  <entry>\n    <id>x4</id>\n    <title>Text</title>\n    <content>  Plain text.  </content>\n    <rights>Mine</rights>\n    <dcterms:issued>1999-01</dcterms:issued>\n    <link rel=\"http://opds-spec.org/acquisition\" href=\"/d/x4.cbz\" type=\"application/x-cbz\"/>\n  </entry>\n  <entry>\n    <id>x5</id>\n    <title>Rights only</title>\n    <rights>No description to append to</rights>\n    <summary></summary>\n    <content>fallback content</content>\n    <link rel=\"http://opds-spec.org/acquisition\" href=\"/d/x5.cbz\" type=\"application/x-cbz\"/>\n  </entry>\n</feed>\n"
+}

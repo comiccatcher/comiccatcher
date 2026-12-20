@@ -1,0 +1,6 @@
+{
+  "error": true,
+  "osdd": {},
+  "source_url": "http://bad.example/",
+  "xml": "<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>broken</feed>"
+}

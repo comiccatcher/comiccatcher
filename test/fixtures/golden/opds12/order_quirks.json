@@ -1,0 +1,141 @@
+{
+  "base_url": "http://quirks.example/list",
+  "osdd": {
+    "http://quirks.example/osdd-broken": "<OpenSearchDescription><Url template='/s?q={searchTerms}'>"
+  },
+  "parsed": {
+    "authentication": null,
+    "facets": null,
+    "groups": null,
+    "links": [
+      {
+        "href": "http://quirks.example/page?start=40",
+        "properties": null,
+        "rel": "next",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": "application/atom+xml"
+      }
+    ],
+    "metadata": {
+      "artist": null,
+      "author": null,
+      "belongsTo": null,
+      "colorist": null,
+      "conformsTo": [
+        "opds1_2"
+      ],
+      "contributor": null,
+      "coverArtist": null,
+      "currentPage": 31,
+      "description": null,
+      "editor": null,
+      "identifier": null,
+      "illustrator": null,
+      "imprint": null,
+      "inker": null,
+      "itemsPerPage": 10,
+      "language": null,
+      "letterer": null,
+      "modified": null,
+      "numberOfBytes": null,
+      "numberOfItems": null,
+      "numberOfPages": null,
+      "penciler": null,
+      "presentation": null,
+      "published": null,
+      "publisher": null,
+      "subject": null,
+      "subtitle": null,
+      "title": "Order quirks",
+      "translator": null
+    },
+    "navigation": null,
+    "publications": null
+  },
+  "source_url": "http://quirks.example/list",
+  "variants": [
+    {
+      "allow_non_comics": false,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 31,
+        "facets": [],
+        "feed_items_per_page": null,
+        "first_page_url": null,
+        "is_offset_based": true,
+        "is_paginated": true,
+        "main_section": null,
+        "main_section_id": null,
+        "next_url": "http://quirks.example/page?start=40",
+        "pagination_base_number": 1,
+        "pagination_template": "http://quirks.example/page?start={page}",
+        "search_template": null,
+        "sections": [],
+        "subtitle": null,
+        "title": "Order quirks",
+        "total_pages": null
+      },
+      "report": {
+        "main_section": null,
+        "next_url": "http://quirks.example/page?start=40",
+        "offset_based": true,
+        "page_info": {
+          "current": 31,
+          "items_per_page": null,
+          "total_items": null,
+          "total_pages": null
+        },
+        "paginated": true,
+        "paging_base": 1,
+        "paging_template": "http://quirks.example/page?start={page}",
+        "scroll_mode": "Static (Next URL ignored due to Dashboard heuristic)",
+        "search_template": null,
+        "sections": [],
+        "title": "Order quirks"
+      }
+    },
+    {
+      "allow_non_comics": true,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 31,
+        "facets": [],
+        "feed_items_per_page": null,
+        "first_page_url": null,
+        "is_offset_based": true,
+        "is_paginated": true,
+        "main_section": null,
+        "main_section_id": null,
+        "next_url": "http://quirks.example/page?start=40",
+        "pagination_base_number": 1,
+        "pagination_template": "http://quirks.example/page?start={page}",
+        "search_template": null,
+        "sections": [],
+        "subtitle": null,
+        "title": "Order quirks",
+        "total_pages": null
+      },
+      "report": {
+        "main_section": null,
+        "next_url": "http://quirks.example/page?start=40",
+        "offset_based": true,
+        "page_info": {
+          "current": 31,
+          "items_per_page": null,
+          "total_items": null,
+          "total_pages": null
+        },
+        "paginated": true,
+        "paging_base": 1,
+        "paging_template": "http://quirks.example/page?start={page}",
+        "scroll_mode": "Static (Next URL ignored due to Dashboard heuristic)",
+        "search_template": null,
+        "sections": [],
+        "title": "Order quirks"
+      }
+    }
+  ],
+  "xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<feed xmlns=\"http://www.w3.org/2005/Atom\" xmlns:opds=\"http://opds-spec.org/2010/catalog\" xmlns:opensearch=\"http://a9.com/-/spec/opensearch/1.1/\" xmlns:pse=\"http://vaemendis.net/opds-pse/ns\" xmlns:thr=\"http://purl.org/syndication/thread/1.0\" xmlns:dc=\"http://purl.org/dc/terms/\" xmlns:dcterms=\"http://purl.org/dc/terms/\">\n  <title>Order quirks</title>\n  <opensearch:startIndex>30</opensearch:startIndex>\n  <opensearch:itemsPerPage>10</opensearch:itemsPerPage>\n  <opensearch:totalResults>abc</opensearch:totalResults>\n  <link rel=\"search\" href=\"/osdd-broken\" type=\"application/opensearchdescription+xml\"/>\n  <link rel=\"search\" href=\"/osdd-missing\" type=\"application/opensearchdescription+xml\"/>\n  <link rel=\"next\" href=\"/page?start=40\" type=\"application/atom+xml\"/>\n</feed>\n"
+}

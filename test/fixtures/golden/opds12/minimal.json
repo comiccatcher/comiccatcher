@@ -1,0 +1,129 @@
+{
+  "base_url": "http://min.example/",
+  "osdd": {},
+  "parsed": {
+    "authentication": null,
+    "facets": null,
+    "groups": null,
+    "links": [],
+    "metadata": {
+      "artist": null,
+      "author": null,
+      "belongsTo": null,
+      "colorist": null,
+      "conformsTo": [
+        "opds1_2"
+      ],
+      "contributor": null,
+      "coverArtist": null,
+      "currentPage": null,
+      "description": null,
+      "editor": null,
+      "identifier": null,
+      "illustrator": null,
+      "imprint": null,
+      "inker": null,
+      "itemsPerPage": null,
+      "language": null,
+      "letterer": null,
+      "modified": null,
+      "numberOfBytes": null,
+      "numberOfItems": null,
+      "numberOfPages": null,
+      "penciler": null,
+      "presentation": null,
+      "published": null,
+      "publisher": null,
+      "subject": null,
+      "subtitle": null,
+      "title": "",
+      "translator": null
+    },
+    "navigation": null,
+    "publications": null
+  },
+  "source_url": "http://min.example/",
+  "variants": [
+    {
+      "allow_non_comics": false,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 1,
+        "facets": [],
+        "feed_items_per_page": null,
+        "first_page_url": "http://min.example/",
+        "is_offset_based": false,
+        "is_paginated": false,
+        "main_section": null,
+        "main_section_id": null,
+        "next_url": null,
+        "pagination_base_number": 1,
+        "pagination_template": null,
+        "search_template": null,
+        "sections": [],
+        "subtitle": null,
+        "title": "Feed",
+        "total_pages": null
+      },
+      "report": {
+        "main_section": null,
+        "next_url": null,
+        "offset_based": false,
+        "page_info": {
+          "current": 1,
+          "items_per_page": null,
+          "total_items": null,
+          "total_pages": null
+        },
+        "paginated": false,
+        "paging_base": 1,
+        "paging_template": null,
+        "scroll_mode": "Static Mode (no pagination)",
+        "search_template": null,
+        "sections": [],
+        "title": "Feed"
+      }
+    },
+    {
+      "allow_non_comics": true,
+      "page": {
+        "breadcrumbs": [],
+        "current_page": 1,
+        "facets": [],
+        "feed_items_per_page": null,
+        "first_page_url": "http://min.example/",
+        "is_offset_based": false,
+        "is_paginated": false,
+        "main_section": null,
+        "main_section_id": null,
+        "next_url": null,
+        "pagination_base_number": 1,
+        "pagination_template": null,
+        "search_template": null,
+        "sections": [],
+        "subtitle": null,
+        "title": "Feed",
+        "total_pages": null
+      },
+      "report": {
+        "main_section": null,
+        "next_url": null,
+        "offset_based": false,
+        "page_info": {
+          "current": 1,
+          "items_per_page": null,
+          "total_items": null,
+          "total_pages": null
+        },
+        "paginated": false,
+        "paging_base": 1,
+        "paging_template": null,
+        "scroll_mode": "Static Mode (no pagination)",
+        "search_template": null,
+        "sections": [],
+        "title": "Feed"
+      }
+    }
+  ],
+  "xml": "<feed xmlns=\"http://www.w3.org/2005/Atom\"/>"
+}
