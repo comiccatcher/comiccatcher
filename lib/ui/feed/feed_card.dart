@@ -10,9 +10,19 @@ import '../../data/images/cover_cache.dart';
 import '../../data/providers.dart';
 import '../style/ui_constants.dart';
 import 'cover_image.dart';
+import 'elided_label.dart';
 
-/// Lines of title text under a card.
+/// Lines of title text under a card, and in the internal label strip.
 const int kCardLabelLines = 2;
+
+/// Middle-elide budgets as multiples of the label width (Python: the
+/// literal 1.65 in draw_label; ELIDED_TEXT_WIDTH_FACTOR in
+/// draw_internal_label). Wider than one line, so two wrapped lines fill.
+const double kCardLabelElideFactor = 1.65;
+const double kInternalLabelElideFactor = 1.7;
+
+/// Internal label strip background alpha (Python: bg_main, alpha 180).
+const int kInternalLabelAlpha = 180;
 
 /// Card geometry for a size setting ("small", "medium", "large").
 class CardMetrics {
@@ -73,9 +83,22 @@ class FeedCard extends StatelessWidget {
             url: it.coverUrl,
             cache: covers,
             displayWidth: metrics.width - p * 2,
-            placeholder: _Fallback(item: it, colors: colors, showTitle: !metrics.showLabels),
+            placeholder: _Fallback(item: it, colors: colors),
           );
     if (isFolder) cover = _FolderFrame(colors: colors, child: cover);
+    // Labels off: folders always carry their title inside the card; books
+    // only when they have no cover (Python paint_card / draw_folder_stack).
+    if (!loading && !metrics.showLabels) {
+      final strip = _InternalLabel(text: it.title, colors: colors);
+      cover = isFolder
+          ? Stack(fit: StackFit.expand, children: [cover, strip])
+          : CoverImage(
+              url: it.coverUrl,
+              cache: covers,
+              displayWidth: metrics.width - p * 2,
+              placeholder: Stack(fit: StackFit.expand, children: [_Fallback(item: it, colors: colors), strip]),
+            );
+    }
 
     final card = Padding(
       padding: metrics.boxInsets,
@@ -98,11 +121,14 @@ class FeedCard extends StatelessWidget {
                     height: UIConstants.cardLabelHeight - p,
                     child: loading
                         ? const SizedBox.shrink()
-                        : Text(
-                            it.title,
-                            maxLines: kCardLabelLines,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: colors['content_primary'], fontSize: UIConstants.fontSizeCardLabel),
+                        : Align(
+                            alignment: Alignment.topCenter,
+                            child: ElidedLabel(
+                              text: it.title,
+                              widthFactor: kCardLabelElideFactor,
+                              maxLines: kCardLabelLines,
+                              style: TextStyle(color: colors['content_primary'], fontSize: UIConstants.fontSizeCardLabel),
+                            ),
                           ),
                   ),
                 ),
@@ -127,37 +153,62 @@ class FeedCard extends StatelessWidget {
   }
 }
 
-/// Shown when a card has no cover (or it failed): an icon, plus the title
-/// when labels are hidden (as Python's internal backup label).
+/// Shown when a card has no cover (or it failed): a faint icon.
 class _Fallback extends StatelessWidget {
   final FeedItem item;
   final Map<String, Color> colors;
-  final bool showTitle;
-  const _Fallback({required this.item, required this.colors, required this.showTitle});
+  const _Fallback({required this.item, required this.colors});
 
   @override
   Widget build(BuildContext context) {
     final isFolder = item.type == ItemType.folder;
     return ColoredBox(
       color: colors['bg_item_hover']!,
+      child: Center(
+        child: Icon(isFolder ? Icons.folder_outlined : Icons.menu_book_outlined,
+            size: UIConstants.s(40), color: colors['content_secondary']!.withValues(alpha: 0.6)),
+      ),
+    );
+  }
+}
+
+/// Title strip inside the cover area, used when labels are off: two lines,
+/// centred, middle-elided, on a translucent background.
+/// port: base_card_delegate.py draw_internal_label
+class _InternalLabel extends StatelessWidget {
+  final String text;
+  final Map<String, Color> colors;
+  const _InternalLabel({required this.text, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final style = TextStyle(color: colors['content_primary'], fontSize: UIConstants.fontSizeCardLabel);
+    final margin = UIConstants.s(4);
+    final probe = TextPainter(
+      text: TextSpan(text: 'Ag', style: style),
+      textDirection: TextDirection.ltr,
+      textScaler: MediaQuery.textScalerOf(context),
+    )..layout();
+    final line = probe.height;
+    probe.dispose();
+    return Align(
+      alignment: Alignment.bottomCenter,
       child: Padding(
-        padding: EdgeInsets.all(UIConstants.cardPadding * 2),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(isFolder ? Icons.folder_outlined : Icons.menu_book_outlined,
-                size: UIConstants.s(40), color: colors['content_secondary']!.withValues(alpha: 0.6)),
-            if (showTitle) ...[
-              SizedBox(height: UIConstants.cardPadding),
-              Text(
-                item.title,
-                textAlign: TextAlign.center,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: colors['content_secondary'], fontSize: UIConstants.fontSizeCardLabel),
-              ),
-            ],
-          ],
+        padding: EdgeInsets.all(margin),
+        child: Container(
+          height: line * kCardLabelLines + margin,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            color: colors['bg_main']!.withAlpha(kInternalLabelAlpha),
+            borderRadius: BorderRadius.circular(margin),
+          ),
+          alignment: Alignment.center,
+          child: ElidedLabel(
+            text: text,
+            widthFactor: kInternalLabelElideFactor,
+            maxLines: kCardLabelLines,
+            style: style,
+          ),
         ),
       ),
     );
