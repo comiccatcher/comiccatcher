@@ -88,7 +88,8 @@ void main() {
 
       final flat = Comicbox.flatten(nested);
 
-      expect(flat['_comicbox_status'], equals(kComicboxStatusOk));
+      // Like Python's flatten_comicbox, a successful flatten carries no status.
+      expect(flat.containsKey('_comicbox_status'), isFalse);
       expect(flat['title'], equals('The Killing Joke'));
       expect(flat['series'], equals('Batman'));
       expect(flat['issue'], equals('1'));

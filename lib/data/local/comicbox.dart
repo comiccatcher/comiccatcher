@@ -2,6 +2,9 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 import 'archive_reader.dart';
+import '../../core/metadata/comic_labels.dart' as core_labels;
+import '../../core/metadata/comicbox_flatten.dart' as core_flatten;
+import '../../core/metadata/formatting.dart' as core_format;
 
 // Named constants to avoid hardcoded string/integer literals
 const String kComicboxStatusOk = 'ok';
@@ -18,8 +21,6 @@ const String kRoleCoverArtist = 'CoverArtist';
 
 final RegExp kFilenameRegex = RegExp(r'^(.*?)\s*#(\d+)\s*(?:\((\d{4})\))?');
 final RegExp kFilenameYearRegex = RegExp(r'^(.*?)\s*\((\d{4})\)');
-final RegExp kVolumeYearRegex = RegExp(r'^\d{4}$');
-final RegExp kYearPrefixRegex = RegExp(r'^\d{4}');
 
 class Comicbox {
   final String filePath;
@@ -169,222 +170,27 @@ class Comicbox {
     return ArchiveReader.readPageBytes(filePath, name);
   }
 
-  /// Static helper to flatten the nested comicbox map into flat database fields.
+  /// Flattens a [toDict] result into flat database fields.
+  ///
+  /// Delegates to core/metadata (the parity-tested port of Python's
+  /// flatten_comicbox). [toDict] marks success with an "ok" status, which
+  /// Python's comicbox never sets and which flatten_comicbox would treat as
+  /// an error passthrough, so it is removed first.
   static Map<String, dynamic> flatten(Map<String, dynamic> d) {
-    final status = d['_comicbox_status'];
-    if (status != null && status != kComicboxStatusOk) {
-      return {
-        '_comicbox_status': status,
-        '_comicbox_error': d['_comicbox_error'],
-      };
+    if (d['_comicbox_status'] == kComicboxStatusOk) {
+      d = Map<String, dynamic>.of(d)..remove('_comicbox_status');
     }
-
-    // extracts "comicbox" if present
-    final inner = d.containsKey('comicbox') && d['comicbox'] is Map
-        ? d['comicbox'] as Map<String, dynamic>
-        : d;
-
-    final flat = <String, dynamic>{};
-
-    dynamic getNested(Map<String, dynamic> m, List<String> keys) {
-      dynamic current = m;
-      for (final key in keys) {
-        if (current is Map && current.containsKey(key)) {
-          current = current[key];
-        } else {
-          return null;
-        }
-      }
-      return current;
-    }
-
-    flat['title'] = inner['title']?.toString();
-    flat['series'] = getNested(inner, ['series', 'name'])?.toString();
-
-    final issueName = getNested(inner, ['issue', 'name']);
-    final issueNum = getNested(inner, ['issue', 'number']);
-    flat['issue'] = (issueName ?? issueNum)?.toString();
-
-    final volumeNum = getNested(inner, ['volume', 'number']);
-    final volumeDirect = inner['volume'];
-    flat['volume'] = (volumeNum ?? volumeDirect)?.toString();
-
-    final yearDirect = getNested(inner, ['date', 'year']);
-    final coverDate = getNested(inner, ['date', 'cover_date']);
-    flat['year'] = (yearDirect ?? coverDate)?.toString();
-
-    flat['month'] = getNested(inner, ['date', 'month'])?.toString();
-    flat['publisher'] = getNested(inner, ['publisher', 'name'])?.toString();
-
-    var summary = inner['summary'];
-    if (summary is List) {
-      flat['summary'] = summary.join(', ');
-    } else if (summary is Map) {
-      flat['summary'] = summary.keys.join(', ');
-    } else {
-      flat['summary'] = summary?.toString();
-    }
-
-    flat['page_count'] = inner['page_count'];
-    flat['manga'] = inner['manga']?.toString();
-    flat['notes'] = inner['notes']?.toString();
-
-    final imprintName = getNested(inner, ['imprint', 'name']);
-    final imprintDirect = inner['imprint'];
-    flat['imprint'] = (imprintName ?? imprintDirect)?.toString();
-
-    final genres = inner['genres'];
-    if (genres is List) {
-      flat['genre'] = genres.join(', ');
-    } else if (genres is Map) {
-      flat['genre'] = genres.keys.join(', ');
-    } else {
-      flat['genre'] = genres?.toString() ?? '';
-    }
-
-    final webUrls = <String>[];
-    final web = inner['web'];
-    if (web is List) {
-      webUrls.addAll(web.map((w) => w.toString()));
-    } else if (web != null && web.toString().isNotEmpty) {
-      webUrls.add(web.toString());
-    }
-
-    final identifiers = inner['identifiers'];
-    if (identifiers is Map) {
-      for (final key in identifiers.keys) {
-        final val = identifiers[key];
-        if (val is Map && val.containsKey('url')) {
-          final url = val['url']?.toString();
-          if (url != null && url.isNotEmpty) {
-            webUrls.add(url);
-          }
-        }
-      }
-    }
-
-    // Deduplicate maintaining insertion order
-    flat['web'] = webUrls.toSet().join(', ');
-
-    final credits = inner['credits'];
-    List<String> namesForRole(dynamic creds, String role) {
-      final names = <String>[];
-      if (creds is Map) {
-        for (final name in creds.keys) {
-          final info = creds[name];
-          if (info is Map && info.containsKey('roles')) {
-            final roles = info['roles'];
-            if (roles is Map && roles.containsKey(role)) {
-              names.add(name.toString());
-            }
-          }
-        }
-      }
-      return names;
-    }
-
-    flat['writer'] = namesForRole(credits, kRoleWriter).join(', ');
-    flat['penciller'] = namesForRole(credits, kRolePenciller).join(', ');
-    flat['inker'] = namesForRole(credits, kRoleInker).join(', ');
-    flat['colorist'] = namesForRole(credits, kRoleColorist).join(', ');
-    flat['letterer'] = namesForRole(credits, kRoleLetterer).join(', ');
-    flat['editor'] = namesForRole(credits, kRoleEditor).join(', ');
-    flat['cover_artist'] = namesForRole(credits, kRoleCoverArtist).join(', ');
-
-    final hasAny = flat.keys.any((k) => !k.startsWith('_') && flat[k] != null && flat[k].toString().trim().isNotEmpty);
-    if (!hasAny) {
-      flat['_comicbox_status'] = kComicboxStatusEmpty;
-    } else {
-      flat['_comicbox_status'] = kComicboxStatusOk;
-    }
-
-    return flat;
+    return core_flatten.flattenComicbox(d);
   }
 
-  /// Static helper to generate subtitles: "Series (Year) #Issue"
-  static String subtitleFromFlat(Map<String, dynamic> flat) {
-    final series = (flat['series']?.toString() ?? '').trim();
-    final issue = (flat['issue']?.toString() ?? '').trim();
-    final year = flat['year']?.toString() ?? '';
+  /// Subtitle like "Swamp Thing #57 (1987)". Delegates to core/metadata.
+  static String subtitleFromFlat(Map<String, dynamic> flat) => core_labels.subtitleFromFlat(flat);
 
-    var yearS = '';
-    if (year.isNotEmpty) {
-      final match = kYearPrefixRegex.firstMatch(year);
-      if (match != null) {
-        yearS = match.group(0)!;
-      } else {
-        yearS = year;
-      }
-    }
-
-    final parts = <String>[];
-    if (series.isNotEmpty) {
-      if (issue.isNotEmpty) {
-        parts.add('$series #$issue');
-      } else {
-        parts.add(series);
-      }
-    }
-
-    if (yearS.isNotEmpty) {
-      parts.add('($yearS)');
-    }
-
-    return parts.join(' ').trim();
-  }
-
-  /// Static helper to generate primary/secondary UI labels based on focus preference
+  /// Primary/secondary card labels for a label-focus setting ("series" or
+  /// "title"). Delegates to core/metadata.
   static Map<String, String> generateComicLabels(Map<String, dynamic> meta, String focus) {
-    final series = (meta['series']?.toString() ?? '').trim();
-    final issue = (meta['issue']?.toString() ?? '').trim();
-    final volume = (meta['volume']?.toString() ?? '').trim();
-    final year = meta['year']?.toString() ?? '';
-    final title = (meta['title']?.toString() ?? '').trim();
-
-    final seriesParts = <String>[];
-    if (series.isNotEmpty) {
-      seriesParts.add(series);
-
-      var isYear = false;
-      if (volume.isNotEmpty && kVolumeYearRegex.hasMatch(volume)) {
-        final vVal = int.tryParse(volume);
-        if (vVal != null && vVal >= 1900 && vVal <= 2100) {
-          isYear = true;
-        }
-      }
-
-      if (isYear) {
-        seriesParts.add('($volume)');
-      } else if (volume.isNotEmpty) {
-        seriesParts.add('v$volume');
-      } else if (year.isNotEmpty) {
-        final match = kYearPrefixRegex.firstMatch(year);
-        if (match != null) {
-          seriesParts.add('(${match.group(0)!})');
-        }
-      }
-
-      if (issue.isNotEmpty) {
-        seriesParts.add('#$issue');
-      }
-    }
-
-    final seriesInfo = seriesParts.join(' ').trim();
-
-    String primary;
-    String secondary;
-    if (focus == 'title' && title.isNotEmpty) {
-      primary = title;
-      secondary = seriesInfo;
-    } else {
-      primary = seriesInfo.isNotEmpty ? seriesInfo : (title.isNotEmpty ? title : 'Unknown Comic');
-      secondary = primary != title ? title : '';
-    }
-
-    return {
-      'primary': primary,
-      'secondary': secondary,
-    };
+    final labels = core_labels.generateComicLabels(meta, core_labels.LabelFocus.parse(focus));
+    return {'primary': labels.primary, 'secondary': labels.secondary};
   }
 
   /// Parses fallback metadata from file name.
@@ -412,68 +218,10 @@ class Comicbox {
     return meta;
   }
 
-  /// Intelligently group artist roles (Penciller, Inker, Colorist) if they share contributors
-  static List<String> formatArtistCredits(Map<String, String> roles) {
-    final finalCreds = <String>[];
-    if (roles.containsKey('Writer') && roles['Writer']!.isNotEmpty) {
-      finalCreds.add('Writer: ${roles['Writer']}');
-    } else if (roles.containsKey('Author') && roles['Author']!.isNotEmpty) {
-      finalCreds.add('Author: ${roles['Author']}');
-    }
+  /// Credit lines with matching artist roles merged. Delegates to core/metadata.
+  static List<String> formatArtistCredits(Map<String, String> roles) => core_format.formatArtistCredits(roles);
 
-    final p = (roles['Penciller']?.isNotEmpty == true) ? roles['Penciller'] : roles['Artist'];
-    final i = roles['Inker'];
-    final c = roles['Colorist'];
-
-    if (p != null && p.isNotEmpty && p == i) {
-      if (c == p) {
-        finalCreds.add('Artist: $p');
-      } else {
-        finalCreds.add('Artist: $p');
-        if (c != null && c.isNotEmpty) {
-          finalCreds.add('Colorist: $c');
-        }
-      }
-    } else {
-      if (p != null && p.isNotEmpty) {
-        final label = roles.containsKey('Artist') && (roles['Penciller'] == null || roles['Penciller']!.isEmpty)
-            ? 'Artist'
-            : 'Penciller';
-        finalCreds.add('$label: $p');
-      }
-      if (i != null && i.isNotEmpty) {
-        finalCreds.add('Inker: $i');
-      }
-      if (c != null && c.isNotEmpty) {
-        finalCreds.add('Colorist: $c');
-      }
-    }
-
-    for (final role in ['Letterer', 'Cover Artist', 'Editor', 'Contributor']) {
-      if (roles.containsKey(role) && roles[role]!.isNotEmpty) {
-        finalCreds.add('$role: ${roles[role]}');
-      }
-    }
-
-    return finalCreds;
-  }
-
-  /// Consistently format Month Year or just Year
-  static String formatPublicationDate(String? month, String? year) {
-    final dateParts = <String>[];
-    if (month != null && month.isNotEmpty) {
-      final mVal = int.tryParse(month);
-      if (mVal != null && mVal >= 1 && mVal <= 12) {
-        const monthNames = [
-          'January', 'February', 'March', 'April', 'May', 'June',
-          'July', 'August', 'September', 'October', 'November', 'December'
-        ];
-        dateParts.add(monthNames[mVal - 1]);
-      }
-    }
-    if (year != null && year.isNotEmpty) {
-      dateParts.add(year);
-    }
-    return dateParts.join(' ').trim();
-  }
+  /// "Month Year" or just the year. Delegates to core/metadata.
+  static String formatPublicationDate(String? month, String? year) =>
+      core_format.formatPublicationDate(month, year);
 }

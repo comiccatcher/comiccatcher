@@ -1,0 +1,279 @@
+{
+  "cases": [
+    {
+      "input": {
+        "base": "http://h/a/b/c",
+        "url": "d"
+      },
+      "output": "http://h/a/b/d"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c",
+        "url": "./d"
+      },
+      "output": "http://h/a/b/d"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c",
+        "url": "../d"
+      },
+      "output": "http://h/a/d"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c",
+        "url": "../../../../d"
+      },
+      "output": "http://h/d"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c",
+        "url": "/d"
+      },
+      "output": "http://h/d"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c",
+        "url": "//other/d"
+      },
+      "output": "http://other/d"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c",
+        "url": "?q=1"
+      },
+      "output": "http://h/a/b/c?q=1"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c?x=1",
+        "url": ""
+      },
+      "output": "http://h/a/b/c?x=1"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c?x=1#f",
+        "url": "#g"
+      },
+      "output": "http://h/a/b/c?x=1#g"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c?x=1",
+        "url": "#g"
+      },
+      "output": "http://h/a/b/c?x=1#g"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/",
+        "url": "d?e=f#g"
+      },
+      "output": "http://h/a/b/d?e=f#g"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/",
+        "url": "."
+      },
+      "output": "http://h/a/b/"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/",
+        "url": ".."
+      },
+      "output": "http://h/a/"
+    },
+    {
+      "input": {
+        "base": "http://h/a//b/",
+        "url": "c"
+      },
+      "output": "http://h/a/b/c"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/",
+        "url": "c//d"
+      },
+      "output": "http://h/a/b/c/d"
+    },
+    {
+      "input": {
+        "base": "http://h",
+        "url": "d"
+      },
+      "output": "http://h/d"
+    },
+    {
+      "input": {
+        "base": "http://h",
+        "url": "/d"
+      },
+      "output": "http://h/d"
+    },
+    {
+      "input": {
+        "base": "http://h:8080/x/y",
+        "url": "z"
+      },
+      "output": "http://h:8080/x/z"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "https://other/x"
+      },
+      "output": "https://other/x"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "HTTP://other/x"
+      },
+      "output": "http://other/x"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "mailto:x@y"
+      },
+      "output": "mailto:x@y"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "urn:isbn:123"
+      },
+      "output": "urn:isbn:123"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "p 1.jpg?x=1#f"
+      },
+      "output": "http://h/a/p 1.jpg?x=1#f"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "café.jpg"
+      },
+      "output": "http://h/a/café.jpg"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "  d"
+      },
+      "output": "http://h/a/d"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "d\n"
+      },
+      "output": "http://h/a/d"
+    },
+    {
+      "input": {
+        "base": "",
+        "url": "d"
+      },
+      "output": "d"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": ""
+      },
+      "output": "http://h/a/b"
+    },
+    {
+      "input": {
+        "base": "/a/b/c",
+        "url": "d"
+      },
+      "output": "/a/b/d"
+    },
+    {
+      "input": {
+        "base": "/a/b/c",
+        "url": "../d"
+      },
+      "output": "/a/d"
+    },
+    {
+      "input": {
+        "base": "a/b",
+        "url": "c"
+      },
+      "output": "a/c"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/",
+        "url": "c;p=1"
+      },
+      "output": "http://h/a/b/c;p=1"
+    },
+    {
+      "input": {
+        "base": "http://h/opds/v2.0/",
+        "url": "/opds/v2.0/s/0/1?topGroup=s"
+      },
+      "output": "http://h/opds/v2.0/s/0/1?topGroup=s"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "?"
+      },
+      "output": "http://h/a/b?"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b",
+        "url": "#"
+      },
+      "output": "http://h/a/b#"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b?q",
+        "url": "?"
+      },
+      "output": "http://h/a/b?"
+    },
+    {
+      "input": {
+        "base": "file:///a/b",
+        "url": "c"
+      },
+      "output": "file:///a/c"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c/",
+        "url": "../../"
+      },
+      "output": "http://h/a/"
+    },
+    {
+      "input": {
+        "base": "http://h/a/b/c/",
+        "url": "./"
+      },
+      "output": "http://h/a/b/c/"
+    }
+  ],
+  "function": "urljoin",
+  "source": "urllib.parse (Python stdlib)"
+}
