@@ -2,8 +2,11 @@
 //
 // port: ui/views/base_browser.py (cycle_card_size, _toggle_labels),
 //       ui/views/feed_browser.py (expand_all, collapse_all, toggle_labels)
-// Shown as a bottom sheet; the same sheet serves mouse users until the
-// desktop header and keyboard map land (step 8).
+// Phones get a bottom sheet; wide windows get a popover anchored under the
+// button that opened it (what mouse users expect). Same controls in both.
+// Keyboard shortcuts and the header context menu come with step 8.
+
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,15 +18,69 @@ import '../style/ui_constants.dart';
 /// Card sizes in cycle order (Python `cycle_card_size`).
 const List<String> kCardSizes = [kCardSizeSmall, kCardSizeMedium, kCardSizeLarge];
 
-Future<void> showViewOptionsSheet(
-  BuildContext context, {
+/// Width of the wide-layout popover.
+const double kViewOptionsPopoverWidth = 340;
+
+/// Gap between the anchor button and the popover, and the popover's minimum
+/// distance from the window edge.
+const double kPopoverGap = 4;
+const double kPopoverEdgeMargin = 8;
+
+const Duration kPopoverFade = Duration(milliseconds: 120);
+
+/// Shows the view options for the browser. [anchorContext] is the context
+/// of the button that opened them; the popover hangs below it.
+Future<void> showViewOptions(
+  BuildContext anchorContext, {
   VoidCallback? onExpandAll,
   VoidCallback? onCollapseAll,
 }) {
-  return showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (_) => _ViewOptions(onExpandAll: onExpandAll, onCollapseAll: onCollapseAll),
+  final options = _ViewOptions(onExpandAll: onExpandAll, onCollapseAll: onCollapseAll);
+  final screen = MediaQuery.sizeOf(anchorContext);
+  if (screen.width < kDesktopBreakpoint) {
+    return showModalBottomSheet<void>(
+      context: anchorContext,
+      showDragHandle: true,
+      builder: (_) => options,
+    );
+  }
+
+  final box = anchorContext.findRenderObject()! as RenderBox;
+  final anchor = box.localToGlobal(Offset.zero) & box.size;
+  final width = UIConstants.s(kViewOptionsPopoverWidth);
+  final margin = UIConstants.s(kPopoverEdgeMargin);
+  // Right-align with the button, kept inside the window.
+  final left = (anchor.right - width).clamp(margin, math.max(margin, screen.width - width - margin)).toDouble();
+  final top = anchor.bottom + UIConstants.s(kPopoverGap);
+
+  return showGeneralDialog<void>(
+    context: anchorContext,
+    barrierDismissible: true,
+    barrierLabel: MaterialLocalizations.of(anchorContext).modalBarrierDismissLabel,
+    barrierColor: Colors.transparent,
+    transitionDuration: kPopoverFade,
+    transitionBuilder: (context, animation, _, child) => FadeTransition(opacity: animation, child: child),
+    pageBuilder: (context, _, _) => Stack(
+      children: [
+        Positioned(
+          left: left,
+          top: top,
+          width: width,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: math.max(0, screen.height - top - margin)),
+            child: Material(
+              elevation: 8,
+              borderRadius: BorderRadius.circular(UIConstants.s(10)),
+              clipBehavior: Clip.antiAlias,
+              child: SingleChildScrollView(
+                padding: EdgeInsets.only(top: UIConstants.s(12)),
+                child: options,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }
 

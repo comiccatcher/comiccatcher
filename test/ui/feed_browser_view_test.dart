@@ -156,4 +156,28 @@ void main() {
     // Pages far from the jump were never requested.
     expect(server.requested.where((u) => u.contains('page=5')), isEmpty);
   });
+  testWidgets('view options: bottom sheet on a phone', (tester) async {
+    await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
+    await tester.tap(find.byTooltip('View options'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsOneWidget);
+    expect(find.text('Card size'), findsOneWidget);
+  });
+
+  testWidgets('view options: popover under the button on wide screens', (tester) async {
+    await _pump(tester, sizes['desktop']!, _feed(_root, 'Home'));
+    final button = tester.getRect(find.byTooltip('View options'));
+    await tester.tap(find.byTooltip('View options'));
+    await tester.pumpAndSettle();
+    expect(find.byType(BottomSheet), findsNothing);
+    final panel = tester.getRect(find.ancestor(of: find.text('Card size'), matching: find.byType(Material)).first);
+    expect(panel.top, greaterThanOrEqualTo(button.bottom));
+    expect(panel.right, lessThanOrEqualTo(sizes['desktop']!.width));
+
+    // Collapse all applies and closes the popover.
+    await tester.tap(find.text('Collapse all'));
+    await tester.pumpAndSettle();
+    expect(find.text('Card size'), findsNothing);
+    expect(find.text('Book 0'), findsNothing);
+  });
 }

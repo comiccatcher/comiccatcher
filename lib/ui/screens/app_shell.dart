@@ -24,9 +24,6 @@ class SwitchTabIntent extends Intent {
 }
 class ScanIntent extends Intent { const ScanIntent(); }
 
-// Responsive layout breakpoint named constant
-const double kDesktopBreakpoint = 600.0;
-
 // Providers for navigation index tracking
 final navIndexProvider = StateProvider<int>((ref) {
   return ref.read(settingsProvider).lastNavIndex;

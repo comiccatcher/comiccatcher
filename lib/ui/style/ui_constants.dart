@@ -2,6 +2,10 @@ import 'package:flutter/widgets.dart';
 
 class EscapeIntent extends Intent { const EscapeIntent(); }
 
+/// Widths at or above this get the wide (rail, popover) layout; below it
+/// the phone layout (bottom bar, bottom sheets).
+const double kDesktopBreakpoint = 600.0;
+
 class UIConstants {
   static double _scaleFactor = 1.0;
 

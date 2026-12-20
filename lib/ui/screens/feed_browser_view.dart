@@ -23,7 +23,7 @@ import '../../data/opds/opds_providers.dart';
 import '../../data/providers.dart';
 import '../feed/feed_card.dart';
 import '../feed/legacy_bridge.dart';
-import '../feed/view_options_sheet.dart';
+import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import 'comic_detail_view.dart';
@@ -105,10 +105,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     ref.read(sharedPreferencesProvider).setStringList(_prefKey, ids.toList());
   }
 
-  void _showViewOptions() {
+  void _showViewOptions(BuildContext anchor) {
     final multi = _session.sections.length > 1;
-    showViewOptionsSheet(
-      context,
+    showViewOptions(
+      anchor,
       onExpandAll: multi ? () => _setCollapsed({}) : null,
       onCollapseAll: multi ? () => _setCollapsed({for (final s in _session.sections) s.sectionId}) : null,
     );
@@ -171,10 +171,12 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               )
             : null,
         actions: [
-          IconButton(
-            tooltip: 'View options',
-            icon: const Icon(Icons.tune),
-            onPressed: _showViewOptions,
+          Builder(
+            builder: (anchor) => IconButton(
+              tooltip: 'View options',
+              icon: const Icon(Icons.tune),
+              onPressed: () => _showViewOptions(anchor),
+            ),
           ),
           IconButton(
             tooltip: 'Refresh',
