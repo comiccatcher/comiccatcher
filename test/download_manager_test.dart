@@ -53,10 +53,12 @@ void main() {
       final streamController = StreamController<Uint8List>();
       
       dio.httpClientAdapter = MockAdapter((options) async {
-        // Yield chunks asynchronously
-        Timer(Duration(milliseconds: 10), () => streamController.add(Uint8List.fromList([1, 2, 3])));
-        Timer(Duration(milliseconds: 20), () => streamController.add(Uint8List.fromList([4, 5, 6])));
-        Timer(Duration(milliseconds: 30), () => streamController.close());
+        // Yield chunks asynchronously. DownloadManager throttles progress
+        // notifications to one per 100 ms, so chunks must be spaced past that
+        // window for a progress update to be observed.
+        Timer(Duration(milliseconds: 150), () => streamController.add(Uint8List.fromList([1, 2, 3])));
+        Timer(Duration(milliseconds: 300), () => streamController.add(Uint8List.fromList([4, 5, 6])));
+        Timer(Duration(milliseconds: 310), () => streamController.close());
 
         return ResponseBody(
           streamController.stream,
