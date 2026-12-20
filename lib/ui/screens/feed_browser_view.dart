@@ -8,7 +8,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/feed/feed_navigation.dart';
@@ -24,6 +23,7 @@ import '../../data/opds/opds_providers.dart';
 import '../../data/providers.dart';
 import '../feed/feed_card.dart';
 import '../feed/legacy_bridge.dart';
+import '../feed/view_options_sheet.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import 'comic_detail_view.dart';
@@ -97,8 +97,21 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   void _toggleSection(String id) {
-    setState(() => _collapsed.contains(id) ? _collapsed.remove(id) : _collapsed.add(id));
-    ref.read(sharedPreferencesProvider).setStringList(_prefKey, _collapsed.toList());
+    _setCollapsed(_collapsed.contains(id) ? (_collapsed..remove(id)) : (_collapsed..add(id)));
+  }
+
+  void _setCollapsed(Set<String> ids) {
+    setState(() => _collapsed = ids);
+    ref.read(sharedPreferencesProvider).setStringList(_prefKey, ids.toList());
+  }
+
+  void _showViewOptions() {
+    final multi = _session.sections.length > 1;
+    showViewOptionsSheet(
+      context,
+      onExpandAll: multi ? () => _setCollapsed({}) : null,
+      onCollapseAll: multi ? () => _setCollapsed({for (final s in _session.sections) s.sectionId}) : null,
+    );
   }
 
   bool _onScroll(ScrollNotification n) {
@@ -158,6 +171,11 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               )
             : null,
         actions: [
+          IconButton(
+            tooltip: 'View options',
+            icon: const Icon(Icons.tune),
+            onPressed: _showViewOptions,
+          ),
           IconButton(
             tooltip: 'Refresh',
             icon: const Icon(Icons.refresh),

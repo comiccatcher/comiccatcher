@@ -7,11 +7,9 @@ import 'package:flutter/material.dart';
 
 import '../../core/feed/feed_page.dart';
 import '../../data/images/cover_cache.dart';
+import '../../data/providers.dart';
 import '../style/ui_constants.dart';
 import 'cover_image.dart';
-
-const String kCardSizeSmall = 'small';
-const String kCardSizeLarge = 'large';
 
 /// Lines of title text under a card.
 const int kCardLabelLines = 2;
