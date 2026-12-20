@@ -19,7 +19,7 @@ v2 reverses the order of work:
 ## 2. Product principles
 
 - **A first-class, standards-only OPDS 2 client.** No server-specific APIs. Use OPDS 2.0 + DiViNa for streaming, the OPDS Progression proposal for read position, OPDS Authentication for login, and facets, groups and pagination as the specs define them. Server quirks get fixed in the reconciler (normalisation), never by calling a proprietary endpoint.
-- OPDS 1.2 (Atom + PSE) remains supported through the same normalised model, as in Python. It is secondary: it must not distort the OPDS 2 design.
+- OPDS 1.2 (Atom + PSE) is supported **from the start** (decided), through the same normalised model, as in Python. It is secondary: it must not distort the OPDS 2 design.
 - **Comics first.** It is not a re-fitted e-book reader.
 - **Fast with large catalogs.** Feeds with tens of thousands of entries must scroll and jump instantly.
 - **Metadata drives browsing and presentation,** for both catalog and local comics.
@@ -221,10 +221,9 @@ Both columns of this table are kept, in the same build. The desktop behaviour st
   - a minimum scale equal to fit-page
   - continuous mode targets 1.5 page heights per screen at minimum zoom
   - high-quality downscaling through cached reduced-size versions of each page (mipmaps)
-- **Background modes**:
-  - Black, White, Custom
-  - colours sampled from the page edges: median, vibrant, contrast frame, temporal mean, 4-way gradient, clean margin
-  - colours from the page as a whole ("vibe"): solid, gradient, temporal
+- **Background modes** (decided: port a smaller set first):
+  - v2 first set: **Black, White, Custom, Edge median, Vibe gradient**.
+  - The other Python modes can follow later: edge-sampled vibrant, contrast frame, temporal mean, 4-way gradient, clean margin; vibe solid and temporal.
 - **De-yellow filter** (auto-contrast with a 1% cutoff) for old scans.
 - **Chrome**:
   - title bar, page counter, and a **thumbnail scrubber** that previews pages while scrubbing
@@ -325,9 +324,9 @@ A standalone spike, done before the reader's desktop work in step 3 and ideally 
 
 ## 10. Open questions
 
-1. **CBR / CB7**: support them through native libarchive (FFI) on mobile and desktop, or ship CBZ + PDF only at first?
-2. **Background modes**: carry all 12 to mobile, or curate a smaller set (Black, White, Custom, Edge median, Vibe gradient, for example)?
+1. ~~**CBR / CB7**~~ **Decided:** supported up front, alongside CBZ and PDF, if a workable native route exists (libarchive via FFI, or a maintained plugin) on Android, iOS and desktop. Evaluate this before the reader milestone (step 3).
+2. ~~**Background modes**~~ **Decided:** a smaller set for now (Black, White, Custom, Edge median, Vibe gradient); see §8.
 3. **Manga metadata**: should `manga: yes` (or the OPDS presentation hints) set right-to-left by default? This would be new behaviour, not in Python.
-4. **OPDS 1.2**: keep it in v2 from the start, or add it after OPDS 2 is complete?
+4. ~~**OPDS 1.2**~~ **Decided:** in from the start. The Atom parser (`opds12_parser.py`) is ported into `core/opds/` with parity tests, before the feed browser depends on feeds being OPDS 2 only.
 5. **Tablet layout**: master–detail (feed and detail side by side) in landscape, or the phone flow scaled up?
 6. **Last page of a paged feed** (`codex_p3`): should the final page of a paged feed with known totals stay a virtualized grid (what the old expected file says), or is "static" correct (what the code does now)? Possibly related to the todo item about Codex's last nav page having more than `itemsPerPage` items.
