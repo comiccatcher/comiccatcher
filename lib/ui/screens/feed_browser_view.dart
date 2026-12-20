@@ -22,6 +22,7 @@ import '../../data/opds/opds_http.dart';
 import '../../data/opds/opds_providers.dart';
 import '../../data/providers.dart';
 import '../feed/feed_card.dart';
+import '../feed/feed_scrollbar.dart';
 import '../feed/legacy_bridge.dart';
 import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
@@ -236,9 +237,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         onNotification: _onScroll,
         child: Stack(
           children: [
-            Scrollbar(
+            FeedScrollbar(
               controller: _scroll,
-              interactive: true,
+              color: colors['content_secondary']!.withValues(alpha: 0.6),
+              onThumbHeld: (held) => _session.fetchHeld = held,
               child: CustomScrollView(
                 controller: _scroll,
                 physics: const AlwaysScrollableScrollPhysics(),

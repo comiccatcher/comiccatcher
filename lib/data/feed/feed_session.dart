@@ -56,6 +56,7 @@ class FeedSession extends ChangeNotifier {
   final Set<int> _pendingPages = {};
   (int, int)? _visible;
   Timer? _debounce;
+  bool _fetchHeld = false;
 
   /// Increases on every (re)load; results from older generations are dropped
   /// (Python's context id).
@@ -152,8 +153,24 @@ class FeedSession extends ChangeNotifier {
 
   void _scheduleFetch() {
     _debounce?.cancel();
+    if (_fetchHeld) return;
     _debounce = Timer(kFetchDebounce, _planFetches);
   }
+
+  /// Holds page fetching while the scrollbar thumb is being dragged, so
+  /// sweeping across a big feed does not fetch the pages it passes over.
+  /// Releasing plans fetches for wherever the drag ended, at once.
+  set fetchHeld(bool held) {
+    if (held == _fetchHeld) return;
+    _fetchHeld = held;
+    if (held) {
+      _debounce?.cancel();
+    } else if (_visible != null) {
+      _planFetches();
+    }
+  }
+
+  bool get fetchHeld => _fetchHeld;
 
   void _planFetches() {
     final g = grid;
@@ -208,7 +225,7 @@ class FeedSession extends ChangeNotifier {
     if (gen != _generation) return;
     _notify();
     // One fetch at a time: plan the next once this one settles.
-    if (_visible != null) _planFetches();
+    if (_visible != null && !_fetchHeld) _planFetches();
   }
 
   /// Loads the next page in the infinite modes.

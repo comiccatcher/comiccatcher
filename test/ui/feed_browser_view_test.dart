@@ -12,6 +12,7 @@ import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
+import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -156,6 +157,32 @@ void main() {
     // Pages far from the jump were never requested.
     expect(server.requested.where((u) => u.contains('page=5')), isEmpty);
   });
+  testWidgets('dragging the scrollbar thumb fetches only where it is released', (tester) async {
+    final server = await _pump(tester, sizes['desktop']!, _feed('$_books?page=1', 'All Books'));
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final before = server.requested.length;
+
+    // Show the thumb, then press it at the top right and drag to the bottom.
+    scrollable.position.jumpTo(1);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300)); // thumb fades in
+    final area = tester.getRect(find.byType(FeedScrollbar));
+    final g = await tester.startGesture(Offset(area.right - 3, area.top + 20));
+    await tester.pump(const Duration(milliseconds: 200));
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(Offset(0, area.height / 12));
+      await tester.pump(kFetchDebounce * 2); // pauses mid-drag
+    }
+    expect(server.requested.length, before, reason: 'nothing fetched while the thumb is held');
+    expect(scrollable.position.pixels, greaterThan(scrollable.position.maxScrollExtent / 2));
+
+    await g.up();
+    await tester.pumpAndSettle();
+    final fetched = server.requested.skip(before).toList();
+    expect(fetched, isNotEmpty);
+    expect(fetched.every((u) => int.parse(Uri.parse(u).queryParameters['page']!) >= 7), isTrue, reason: '$fetched');
+  });
+
   testWidgets('view options: bottom sheet on a phone', (tester) async {
     await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
     await tester.tap(find.byTooltip('View options'));

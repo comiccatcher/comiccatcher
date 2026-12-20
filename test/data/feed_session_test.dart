@@ -96,6 +96,23 @@ void main() {
     s.dispose();
   });
 
+  test('scrollbar hold: nothing fetched while held, release fetches where it ended', () async {
+    final server = FakeServer();
+    final s = _session(server);
+    await s.load();
+    s.fetchHeld = true;
+    s.reportVisibleRange(20, 30); // page 2, passed over
+    s.reportVisibleRange(40, 50); // page 3, passed over
+    s.reportVisibleRange(80, 95); // page 5, released here
+    await _settle();
+    expect(server.requested, hasLength(1)); // only the initial load
+    s.fetchHeld = false;
+    await _settle();
+    expect(server.requested.skip(1), ['$_base?page=5']);
+    expect(s.mainItem(85)!.title, 'Book 85');
+    s.dispose();
+  });
+
   test('unloaded items read as null and queue their page', () async {
     final server = FakeServer();
     final s = _session(server);
