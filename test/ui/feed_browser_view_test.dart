@@ -61,6 +61,16 @@ String _respond(Uri uri) {
       if (start + _ipp < _total) {'rel': 'next', 'href': '$_books?page=${n + 1}', 'type': 'application/opds+json'},
     ],
     'publications': [for (var i = start; i < start + _ipp && i < _total; i++) _pub(i)],
+    'facets': [
+      {
+        'metadata': {'title': 'Sort'},
+        'links': [
+          {'href': '$_books?sort=title', 'title': 'Title', 'rel': uri.queryParameters['sort'] == 'date' ? 'x' : 'self'},
+          {'href': '$_books?sort=date', 'title': 'Date', 'rel': uri.queryParameters['sort'] == 'date' ? 'self' : 'x',
+           'properties': {'numberOfItems': _total}},
+        ],
+      },
+    ],
   });
 }
 
@@ -181,6 +191,24 @@ void main() {
     final fetched = server.requested.skip(before).toList();
     expect(fetched, isNotEmpty);
     expect(fetched.every((u) => int.parse(Uri.parse(u).queryParameters['page']!) >= 7), isTrue, reason: '$fetched');
+  });
+
+  testWidgets('facets: shown with active choice; picking one opens it', (tester) async {
+    final server = await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
+    await tester.tap(find.byTooltip('Filter and sort'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sort'), findsOneWidget);
+    final title = tester.widget<ChoiceChip>(find.ancestor(of: find.text('Title'), matching: find.byType(ChoiceChip)));
+    expect(title.selected, isTrue);
+    await tester.tap(find.text('Date (500)'));
+    await tester.pumpAndSettle();
+    expect(server.requested.last, '$_books?sort=date');
+    expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2));
+  });
+
+  testWidgets('no facets, no filter button', (tester) async {
+    await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
+    expect(find.byTooltip('Filter and sort'), findsNothing);
   });
 
   testWidgets('view options: bottom sheet on a phone', (tester) async {

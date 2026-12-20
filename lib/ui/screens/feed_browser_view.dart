@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/feed/facets.dart';
 import '../../core/feed/feed_navigation.dart';
 import '../../core/feed/feed_page.dart';
 import '../../core/feed/feed_reconciler.dart';
@@ -23,6 +24,7 @@ import '../../data/opds/opds_providers.dart';
 import '../../data/providers.dart';
 import '../feed/feed_card.dart';
 import '../feed/feed_scrollbar.dart';
+import '../feed/facets_panel.dart';
 import '../feed/legacy_bridge.dart';
 import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
@@ -106,6 +108,17 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     ref.read(sharedPreferencesProvider).setStringList(_prefKey, ids.toList());
   }
 
+  Future<void> _showFacets(BuildContext anchor, List<FacetGroup> groups) async {
+    final picked = await showFacets(anchor, groups);
+    if (picked == null || !mounted) return;
+    final (_, option) = picked;
+    if (option.active) return;
+    // Like Python, each choice is a new step in the history: back undoes it.
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => FeedBrowserView(feed: widget.feed.copyWith(url: option.url)),
+    ));
+  }
+
   void _showViewOptions(BuildContext anchor) {
     final multi = _session.sections.length > 1;
     showViewOptions(
@@ -158,6 +171,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   Widget build(BuildContext context) {
     final colors = ref.watch(themeProvider).colors;
     final title = _session.page?.title;
+    final page = _session.page;
+    final facets = page == null ? const <FacetGroup>[] : facetGroupsOf(page, _session.url);
     return Scaffold(
       backgroundColor: colors['bg_main'],
       appBar: AppBar(
@@ -172,6 +187,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               )
             : null,
         actions: [
+          if (facets.isNotEmpty)
+            Builder(
+              builder: (anchor) => IconButton(
+                tooltip: 'Filter and sort',
+                icon: const Icon(Icons.filter_list),
+                onPressed: () => _showFacets(anchor, facets),
+              ),
+            ),
           Builder(
             builder: (anchor) => IconButton(
               tooltip: 'View options',
