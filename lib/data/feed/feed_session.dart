@@ -16,6 +16,8 @@ import '../../core/feed/feed_reconciler.dart';
 import '../../core/feed/scroll_mode.dart';
 import '../../core/paging/page_fetch.dart';
 import '../../core/paging/sparse_items.dart';
+import '../../core/opds/models.dart';
+import '../../core/util/url.dart';
 import '../opds/feed_loader.dart';
 
 /// Pause in scrolling before page fetches are planned (Python debounce).
@@ -23,12 +25,41 @@ const Duration kFetchDebounce = Duration(milliseconds: 150);
 
 enum FeedSessionStatus { loading, ready, error }
 
+/// Python's paging-mode values, as stored on the feed profile.
+const String kPagingModeScrolled = 'scrolled';
+const String kPagingModePaged = 'paged';
+
 class FeedSession extends ChangeNotifier {
   final FeedLoader loader;
-  final String url;
   final bool allowNonComics;
 
-  FeedSession({required this.loader, required this.url, this.allowNonComics = false});
+  /// The page currently shown. Changes when paged mode moves between pages.
+  String url;
+
+  /// Paged mode: one server page at a time, with first/previous/next/last
+  /// navigation, instead of one continuous scroll (Python paging_mode).
+  bool get paged => _paged;
+  bool _paged;
+
+  FeedSession({required this.loader, required this.url, this.allowNonComics = false, bool paged = false})
+      : _paged = paged;
+
+  /// Paging links of the current page, resolved (Python _paging_urls).
+  Map<PageNavRel, String> pagingUrls = const {};
+
+  /// The page a paged navigation is heading for, while it loads.
+  int? loadingPage;
+
+  /// After switching to scrolled mode: the item to bring into view. The
+  /// browser consumes it with [takeJumpIndex].
+  int? _jumpIndex;
+  int? takeJumpIndex() {
+    final i = _jumpIndex;
+    _jumpIndex = null;
+    return i;
+  }
+
+  OPDSFeed? _feed;
 
   FeedSessionStatus status = FeedSessionStatus.loading;
   String? errorMessage;
@@ -75,31 +106,105 @@ class FeedSession extends ChangeNotifier {
   /// Pages currently being fetched (for a busy indicator).
   int get fetchingPages => _inFlight.length;
 
-  Future<void> load({bool refresh = false}) async {
+  Future<void> load({bool refresh = false, int? expectedPage}) async {
     final gen = ++_generation;
     _cancelFetches();
     status = FeedSessionStatus.loading;
     errorMessage = null;
     _notify();
     try {
-      final feed = await loader.getFeed(url, forceRefresh: refresh);
+      final target = url;
+      final feed = await loader.getFeed(target, forceRefresh: refresh);
       if (gen != _generation) return;
-      _apply(FeedReconciler.reconcile(feed, url, allowNonComics: allowNonComics));
+      _feed = feed;
+      _apply(_reconcile(feed, target, expectedPage));
       status = FeedSessionStatus.ready;
+      loadingPage = null;
     } on FeedCancelled {
       return;
     } catch (e) {
       if (gen != _generation) return;
       status = FeedSessionStatus.error;
       errorMessage = e.toString();
+      loadingPage = null;
     }
+    _notify();
+  }
+
+  FeedPage _reconcile(OPDSFeed feed, String target, int? expectedPage) {
+    final p = FeedReconciler.reconcile(feed, target, allowNonComics: allowNonComics);
+    // Servers that omit currentPage (Codex 1.2): trust the page we asked for.
+    // Python infers it from the " (Page N)" history title.
+    if (expectedPage != null && feed.metadata?.currentPage == null && p.currentPage == 1) {
+      p.currentPage = expectedPage;
+      p.mainSection?.currentPage = expectedPage;
+    }
+    pagingUrls = {
+      for (final l in feed.links)
+        for (final r in PageNavRel.values)
+          if (l.href != null && l.rels.contains(r.name)) r: urljoin(target, l.href),
+    };
+    return p;
+  }
+
+  /// Whether the page has any first/previous/next/last link.
+  bool get hasPaging => pagingUrls.isNotEmpty;
+
+  /// Paged mode: moves to the page [rel] points at, in place.
+  Future<void> goTo(PageNavRel rel) async {
+    final target = pagingUrls[rel];
+    final p = page;
+    if (target == null || p == null) return;
+    final expected = targetPage(rel, current: p.currentPage, totalPages: p.totalPages);
+    url = target;
+    loadingPage = expected;
+    await load(expectedPage: expected);
+  }
+
+  /// Switches between paged and scrolled mode, keeping the reader's place
+  /// (Python _on_paging_mode_changed): scrolled to paged opens the page
+  /// that was on screen; paged to scrolled brings that page's first item
+  /// into view.
+  Future<void> setPaged(bool value) async {
+    if (value == _paged) return;
+    final p = page;
+    final feed = _feed;
+    _paged = value;
+    if (p == null || feed == null) {
+      _notify();
+      return;
+    }
+    if (value) {
+      final first = firstVisibleIndex;
+      final template = p.paginationTemplate;
+      final targetNo = first == null ? p.currentPage : pageAtIndex(first, itemsPerPageFor(p));
+      if (targetNo != p.currentPage && template != null) {
+        url = pageUrl(
+          page: targetNo,
+          template: template,
+          itemsPerPage: itemsPerPageFor(p),
+          isOffsetBased: p.isOffsetBased,
+          baseNumber: p.paginationBaseNumber,
+          firstPageUrl: p.firstPageUrl,
+        );
+        loadingPage = targetNo;
+        await load(expectedPage: targetNo);
+        return;
+      }
+    } else {
+      _jumpIndex = indexForPage(p.currentPage,
+          feedItemsPerPage: p.feedItemsPerPage, sectionItemsPerPage: p.mainSection?.itemsPerPage);
+    }
+    _cancelFetches();
+    _apply(_reconcile(feed, url, p.currentPage));
     _notify();
   }
 
   void _apply(FeedPage p) {
     page = p;
-    mode = scrollModeFor(p);
-    sections = orderedSections(p, mode);
+    // Paged mode shows the page as served: sections in order, no paging.
+    mode = _paged ? FeedScrollMode.static : scrollModeFor(p);
+    sections = _paged ? p.sections : orderedSections(p, mode);
     main = p.mainSection;
     nextUrl = p.nextUrl;
     loadingMore = false;

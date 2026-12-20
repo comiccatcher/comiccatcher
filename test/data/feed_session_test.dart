@@ -24,7 +24,7 @@ Map<String, dynamic> _pub(int i) => {
 
 /// A catalog of [_total] books, [_ipp] per page, at `$_base?page=N`.
 /// [withTotals] = false gives an infinite (next-link only) feed.
-String _page(int n, {bool withTotals = true}) {
+String _page(int n, {bool withTotals = true, bool withCurrentPage = true}) {
   final start = (n - 1) * _ipp;
   final end = (start + _ipp).clamp(0, _total);
   return jsonEncode({
@@ -32,12 +32,14 @@ String _page(int n, {bool withTotals = true}) {
       'title': 'All Books',
       if (withTotals) 'numberOfItems': _total,
       'itemsPerPage': _ipp,
-      'currentPage': n,
+      if (withCurrentPage) 'currentPage': n,
     },
     'links': [
       {'rel': 'self', 'href': '$_base?page=$n', 'type': 'application/opds+json'},
       if (n > 1) {'rel': 'first', 'href': '$_base?page=1', 'type': 'application/opds+json'},
       if (end < _total) {'rel': 'next', 'href': '$_base?page=${n + 1}', 'type': 'application/opds+json'},
+      if (n > 1) {'rel': 'previous', 'href': '$_base?page=${n - 1}', 'type': 'application/opds+json'},
+      if (withTotals) {'rel': 'last', 'href': '$_base?page=${(_total / _ipp).ceil()}', 'type': 'application/opds+json'},
     ],
     'publications': [for (var i = start; i < end; i++) _pub(i)],
   });
@@ -45,6 +47,7 @@ String _page(int n, {bool withTotals = true}) {
 
 class FakeServer implements HttpClientAdapter {
   final bool withTotals;
+  bool omitCurrentPage = false;
   final List<String> requested = [];
   final Map<String, Completer<void>> gates = {};
   FakeServer({this.withTotals = true});
@@ -56,7 +59,7 @@ class FakeServer implements HttpClientAdapter {
     final gate = gates[url];
     if (gate != null) await Future.any([gate.future, if (cancelFuture != null) cancelFuture]);
     final n = int.parse(o.uri.queryParameters['page'] ?? '1');
-    return ResponseBody.fromString(_page(n, withTotals: withTotals), 200, headers: {
+    return ResponseBody.fromString(_page(n, withTotals: withTotals, withCurrentPage: !omitCurrentPage), 200, headers: {
       Headers.contentTypeHeader: ['application/opds+json'],
     });
   }
@@ -110,6 +113,69 @@ void main() {
     await _settle();
     expect(server.requested.skip(1), ['$_base?page=5']);
     expect(s.mainItem(85)!.title, 'Book 85');
+    s.dispose();
+  });
+
+  group('paged mode', () {
+    test('shows one page as served, with its paging links', () async {
+      final s = FeedSession(loader: FeedLoader(Dio()..httpClientAdapter = FakeServer()), url: '$_base?page=1', paged: true);
+      await s.load();
+      expect(s.mode, FeedScrollMode.static);
+      expect(s.isSparse, isFalse);
+      expect(s.grid!.total, _ipp);
+      // Page 1 of the fake server offers next and last only.
+      expect(s.pagingUrls.keys.toSet(), {PageNavRel.next, PageNavRel.last});
+      expect(s.pagingUrls[PageNavRel.last], '$_base?page=5');
+      s.dispose();
+    });
+
+    test('next / last / previous move in place', () async {
+      final server = FakeServer();
+      final s = FeedSession(loader: FeedLoader(Dio()..httpClientAdapter = server), url: '$_base?page=1', paged: true);
+      await s.load();
+      await s.goTo(PageNavRel.next);
+      expect(s.url, '$_base?page=2');
+      expect(s.page!.currentPage, 2);
+      expect(s.mainItem(0)!.title, 'Book 20');
+      await s.goTo(PageNavRel.last);
+      expect(s.page!.currentPage, 5);
+      await s.goTo(PageNavRel.previous);
+      expect(s.page!.currentPage, 4);
+      expect(s.loadingPage, isNull);
+      s.dispose();
+    });
+
+    test('scrolled to paged opens the page that was on screen', () async {
+      final server = FakeServer();
+      final s = _session(server);
+      await s.load();
+      s.reportVisibleRange(62, 70); // page 4
+      await s.setPaged(true);
+      expect(s.url, '$_base?page=4');
+      expect(s.page!.currentPage, 4);
+      expect(s.mode, FeedScrollMode.static);
+      expect(s.mainItem(0)!.title, 'Book 60');
+      s.dispose();
+    });
+
+    test('paged to scrolled brings the page\'s first item into view', () async {
+      final s = FeedSession(loader: FeedLoader(Dio()..httpClientAdapter = FakeServer()), url: '$_base?page=3', paged: true);
+      await s.load();
+      await s.setPaged(false);
+      expect(s.isSparse, isTrue);
+      expect(s.takeJumpIndex(), 40);
+      expect(s.takeJumpIndex(), isNull); // consumed
+      expect(s.mainItem(40)!.title, 'Book 40');
+      s.dispose();
+    });
+  });
+
+  test('missing currentPage: the page asked for is trusted', () async {
+    final server = FakeServer()..omitCurrentPage = true;
+    final s = FeedSession(loader: FeedLoader(Dio()..httpClientAdapter = server), url: '$_base?page=1', paged: true);
+    await s.load();
+    await s.goTo(PageNavRel.next);
+    expect(s.page!.currentPage, 2);
     s.dispose();
   });
 

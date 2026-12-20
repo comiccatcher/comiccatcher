@@ -105,6 +105,13 @@ class AppDatabase extends _$AppDatabase {
     return into(feeds).insertOnConflictUpdate(companion);
   }
 
+  /// Saves only the paging mode of feed [id] ("scrolled" or "paged").
+  /// (Browsers of sub-folders carry a copy of the feed with the folder's
+  /// URL, so writing the whole row would overwrite the feed's URL.)
+  Future<void> setFeedPagingMode(String id, String mode) {
+    return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(pagingMode: Value(mode)));
+  }
+
   Future<int> deleteFeed(String id) {
     return (delete(feeds)..where((t) => t.id.equals(id))).go();
   }

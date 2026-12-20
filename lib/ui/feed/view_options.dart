@@ -19,23 +19,44 @@ const List<String> kCardSizes = [kCardSizeSmall, kCardSizeMedium, kCardSizeLarge
 
 /// Shows the view options for the browser. [anchorContext] is the context
 /// of the button that opened them.
+/// [paged] and [onPagedChanged] add the scrolled / paged switch (Python
+/// P key and header buttons); it is saved per feed by the caller.
 Future<void> showViewOptions(
   BuildContext anchorContext, {
+  bool? paged,
+  ValueChanged<bool>? onPagedChanged,
   VoidCallback? onExpandAll,
   VoidCallback? onCollapseAll,
 }) =>
     showAdaptivePanel<void>(
       anchorContext,
-      builder: (_) => _ViewOptions(onExpandAll: onExpandAll, onCollapseAll: onCollapseAll),
+      builder: (_) => _ViewOptions(
+        paged: paged,
+        onPagedChanged: onPagedChanged,
+        onExpandAll: onExpandAll,
+        onCollapseAll: onCollapseAll,
+      ),
     );
 
-class _ViewOptions extends ConsumerWidget {
+class _ViewOptions extends ConsumerStatefulWidget {
+  final bool? paged;
+  final ValueChanged<bool>? onPagedChanged;
   final VoidCallback? onExpandAll;
   final VoidCallback? onCollapseAll;
-  const _ViewOptions({this.onExpandAll, this.onCollapseAll});
+  const _ViewOptions({this.paged, this.onPagedChanged, this.onExpandAll, this.onCollapseAll});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ViewOptions> createState() => _ViewOptionsState();
+}
+
+class _ViewOptionsState extends ConsumerState<_ViewOptions> {
+  late bool? _paged = widget.paged;
+
+  VoidCallback? get onExpandAll => widget.onExpandAll;
+  VoidCallback? get onCollapseAll => widget.onCollapseAll;
+
+  @override
+  Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final colors = ref.watch(themeProvider).colors;
@@ -63,6 +84,23 @@ class _ViewOptions extends ConsumerWidget {
                 onSelectionChanged: (s) => notifier.setCardSize(s.first),
               ),
             ),
+            if (_paged != null && widget.onPagedChanged != null) ...[
+              Padding(padding: pad, child: Text('Display', style: label)),
+              Padding(
+                padding: pad,
+                child: SegmentedButton<bool>(
+                  segments: const [
+                    ButtonSegment(value: false, icon: Icon(Icons.view_stream), label: Text('Scrolled')),
+                    ButtonSegment(value: true, icon: Icon(Icons.auto_stories), label: Text('Paged')),
+                  ],
+                  selected: {_paged!},
+                  onSelectionChanged: (v) {
+                    setState(() => _paged = v.first);
+                    widget.onPagedChanged!(v.first);
+                  },
+                ),
+              ),
+            ],
             SwitchListTile(
               contentPadding: pad,
               title: const Text('Show labels'),

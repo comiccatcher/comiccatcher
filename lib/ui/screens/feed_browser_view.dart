@@ -55,6 +55,9 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   final ScrollController _scroll = ScrollController();
   Set<String> _collapsed = {};
   String? _positionLabel;
+
+  /// URL of the page last shown, to notice paged-mode page changes.
+  String? _shownUrl;
   Timer? _labelTimer;
 
   String get _prefKey => '$kCollapsedSectionsPrefKey${FeedReconciler.normalizeUrl(widget.feed.url)}';
@@ -62,7 +65,11 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   @override
   void initState() {
     super.initState();
-    _session = FeedSession(loader: ref.read(feedLoaderProvider(_auth)), url: widget.feed.url)..addListener(_onSession);
+    _session = FeedSession(
+      loader: ref.read(feedLoaderProvider(_auth)),
+      url: widget.feed.url,
+      paged: widget.feed.pagingMode == kPagingModePaged,
+    )..addListener(_onSession);
     _covers = ref.read(coverCacheProvider(_auth));
     _collapsed = (ref.read(sharedPreferencesProvider).getStringList(_prefKey) ?? const []).toSet();
     _session.load();
@@ -81,8 +88,37 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   void _onSession() {
     if (!mounted) return;
     setState(() {});
-    // Content may still be shorter than the screen: keep loading.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadMore());
+    final jump = _session.takeJumpIndex();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (jump != null) {
+        _scrollToMainIndex(jump);
+      } else if (_session.status == FeedSessionStatus.ready && _session.url != _shownUrl) {
+        // A new page (paged mode) starts at the top, as Python's render.
+        if (_shownUrl != null && _scroll.hasClients) _scroll.jumpTo(0);
+      }
+      if (_session.status == FeedSessionStatus.ready) _shownUrl = _session.url;
+      // Content may still be shorter than the screen: keep loading.
+      _maybeLoadMore();
+    });
+  }
+
+  /// Scrolls the main grid so item [index] is on the top row. Only for a
+  /// single-section page, where the grid starts at the top of the scroll.
+  void _scrollToMainIndex(int index, {CardMetrics? metrics}) {
+    if (!mounted || !_scroll.hasClients || _session.sections.length != 1) return;
+    final settings = ref.read(settingsProvider);
+    final m = metrics ?? CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
+    final columns = _columnsFor(context.size?.width ?? 0, m);
+    final target = (index ~/ columns) * m.height;
+    _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
+  }
+
+  String get _pagingMode => _session.paged ? kPagingModePaged : kPagingModeScrolled;
+
+  void _setPaged(bool paged) {
+    if (paged == _session.paged) return;
+    _session.setPaged(paged);
+    ref.read(databaseProvider).setFeedPagingMode(widget.feed.id, _pagingMode);
   }
 
   void _maybeLoadMore() {
@@ -116,7 +152,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     // Like Python, each choice is a new step in the history: back undoes it.
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => FeedBrowserView(feed: widget.feed.copyWith(url: option.url)),
+        builder: (_) => FeedBrowserView(feed: _childFeed(option.url)),
       ),
     );
   }
@@ -130,20 +166,17 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     if (kCardSizes[next] == settings.cardSize) return;
     final first = _session.firstVisibleIndex;
     ref.read(settingsProvider.notifier).setCardSize(kCardSizes[next]);
-    if (first == null || _session.sections.length != 1) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted || !_scroll.hasClients) return;
-      final m = CardMetrics.of(kCardSizes[next], showLabels: settings.showLabels);
-      final columns = _columnsFor(context.size?.width ?? 0, m);
-      final target = (first ~/ columns) * m.height;
-      _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
-    });
+    if (first == null) return;
+    final m = CardMetrics.of(kCardSizes[next], showLabels: settings.showLabels);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToMainIndex(first, metrics: m));
   }
 
   void _showViewOptions(BuildContext anchor) {
     final multi = _session.sections.length > 1;
     showViewOptions(
       anchor,
+      paged: _session.paged,
+      onPagedChanged: _setPaged,
       onExpandAll: multi ? () => _setCollapsed({}) : null,
       onCollapseAll: multi ? () => _setCollapsed({for (final s in _session.sections) s.sectionId}) : null,
     );
@@ -170,14 +203,28 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     if (label != _positionLabel) setState(() => _positionLabel = label);
   }
 
+  /// Feed name (or page title), with " (Page N)" in paged mode (Python
+  /// _sync_history_title).
+  String _title(String? pageTitle) {
+    final base = widget.feed.name.isNotEmpty ? widget.feed.name : (pageTitle ?? '');
+    final p = _session.page;
+    return _session.paged && p != null ? pagedTitle(base, p.currentPage) : base;
+  }
+
+  /// The feed profile for a browser opened from here, in this mode.
+  Feed _childFeed(String url, {String? name}) =>
+      widget.feed.copyWith(url: url, name: name ?? widget.feed.name, pagingMode: _pagingMode);
+
   void _open(FeedItem item) {
-    final base = widget.feed.url;
+    // Relative links resolve against the page on screen (Python
+    // _last_loaded_url), which in paged mode is not the starting URL.
+    final base = _session.url;
     final target = folderTarget(item, base);
     if (target != null) {
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => FeedBrowserView(
-            feed: widget.feed.copyWith(url: target, name: item.title),
+            feed: _childFeed(target, name: item.title),
           ),
         ),
       );
@@ -203,7 +250,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     return Scaffold(
       backgroundColor: colors['bg_main'],
       appBar: AppBar(
-        title: Text(widget.feed.name.isNotEmpty ? widget.feed.name : (title ?? '')),
+        title: Text(_title(title)),
         backgroundColor: colors['bg_sidebar'],
         foregroundColor: colors['content_primary'],
         elevation: 0,
@@ -245,6 +292,9 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         ),
         _ => _content(colors),
       },
+      bottomNavigationBar: _session.paged && _session.hasPaging && _session.page != null
+          ? _PagingBar(session: _session, colors: colors)
+          : null,
     );
   }
 
@@ -568,6 +618,64 @@ class _PositionPill extends StatelessWidget {
           child: Text(
             text,
             style: TextStyle(color: colors['content_primary'], fontSize: UIConstants.fontSizeStatus),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// First / previous / "Page n of m" / next / last, for paged mode.
+/// port: ui/components/paging_control.py (update_state, set_loading_state)
+class _PagingBar extends StatelessWidget {
+  final FeedSession session;
+  final Map<String, Color> colors;
+  const _PagingBar({required this.session, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final p = session.page!;
+    final loading = session.loadingPage;
+    final total = p.totalPages;
+    final String label;
+    if (loading != null) {
+      label = total != null ? 'Page $loading (of $total)' : 'Loading Page $loading…';
+    } else {
+      label = total != null ? 'Page ${p.currentPage} of $total' : 'Page ${p.currentPage}';
+    }
+    Widget button(PageNavRel rel, IconData icon, String tooltip) => IconButton(
+          tooltip: tooltip,
+          icon: Icon(icon),
+          visualDensity: VisualDensity.compact,
+          color: colors['content_primary'],
+          onPressed: loading == null && session.pagingUrls.containsKey(rel) ? () => session.goTo(rel) : null,
+        );
+    return Material(
+      color: colors['bg_sidebar'],
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: UIConstants.headerHeight,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              button(PageNavRel.first, Icons.first_page, 'First page'),
+              button(PageNavRel.previous, Icons.chevron_left, 'Previous page'),
+              // The label gives way on narrow screens or with large text.
+              Flexible(
+                child: Padding(
+                  padding: EdgeInsets.symmetric(horizontal: UIConstants.s(8)),
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: colors['content_primary'], fontSize: UIConstants.fontSizePaging),
+                  ),
+                ),
+              ),
+              button(PageNavRel.next, Icons.chevron_right, 'Next page'),
+              button(PageNavRel.last, Icons.last_page, 'Last page'),
+            ],
           ),
         ),
       ),

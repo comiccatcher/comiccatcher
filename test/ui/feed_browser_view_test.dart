@@ -15,6 +15,7 @@ import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -61,6 +62,9 @@ String _respond(Uri uri) {
     'links': [
       {'rel': 'self', 'href': '$_books?page=$n', 'type': 'application/opds+json'},
       if (start + _ipp < _total) {'rel': 'next', 'href': '$_books?page=${n + 1}', 'type': 'application/opds+json'},
+      if (n > 1) {'rel': 'first', 'href': '$_books?page=1', 'type': 'application/opds+json'},
+      if (n > 1) {'rel': 'previous', 'href': '$_books?page=${n - 1}', 'type': 'application/opds+json'},
+      {'rel': 'last', 'href': '$_books?page=${_total ~/ _ipp}', 'type': 'application/opds+json'},
     ],
     'publications': [for (var i = start; i < start + _ipp && i < _total; i++) _pub(i)],
     'facets': [
@@ -92,18 +96,24 @@ class FakeServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Feed _feed(String url, String name) => Feed(
+Feed _feed(String url, String name, {String pagingMode = 'scrolled'}) => Feed(
       id: 'f1',
       name: name,
       url: url,
       authType: 'none',
       verifySsl: true,
-      pagingMode: 'scrolled',
+      pagingMode: pagingMode,
       skipDetailView: false,
     );
 
+/// The database used by the last [_pump] (in memory, holding [feed]).
+late AppDatabase _db;
+
 Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed) async {
   SharedPreferences.setMockInitialValues({});
+  _db = AppDatabase(NativeDatabase.memory());
+  addTearDown(_db.close);
+  await tester.runAsync(() => _db.upsertFeed(feed.toCompanion(true)));
   final prefs = await SharedPreferences.getInstance();
   final server = FakeServer();
   tester.view.physicalSize = size;
@@ -112,6 +122,7 @@ Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed) async {
   await tester.pumpWidget(ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
+      databaseProvider.overrideWithValue(_db),
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
     ],
@@ -251,6 +262,45 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.getSize(find.byType(FeedCard).first).width, lessThan(before));
     expect(scrollable.position.pixels, 0);
+  });
+
+  testWidgets('paged mode: switch on, page through, title and mode saved', (tester) async {
+    await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
+    expect(find.text('Page 1 of 10'), findsNothing);
+    await tester.tap(find.byTooltip('View options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Paged'));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('Card size'))).pop();
+    await tester.pumpAndSettle();
+
+    expect(find.text('Page 1 of 10'), findsOneWidget);
+    await tester.tap(find.byTooltip('Next page'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 2 of 10'), findsOneWidget);
+    expect(find.text('All Books (Page 2)'), findsOneWidget);
+    expect(find.text('Book 50'), findsOneWidget);
+    await tester.tap(find.byTooltip('Last page'));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 10 of 10'), findsOneWidget);
+    expect(tester.widget<IconButton>(find.widgetWithIcon(IconButton, Icons.chevron_right)).onPressed, isNull);
+
+    final saved = await tester.runAsync(() => _db.select(_db.feeds).getSingle());
+    expect(saved!.pagingMode, 'paged');
+    expect(saved.url, '$_books?page=1', reason: 'only the mode is written');
+  });
+
+  testWidgets('paged to scrolled keeps the place', (tester) async {
+    await _pump(tester, sizes['phone']!, _feed('$_books?page=4', 'All Books', pagingMode: 'paged'));
+    expect(find.text('Page 4 of 10'), findsOneWidget);
+    await tester.tap(find.byTooltip('View options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Scrolled'));
+    await tester.pumpAndSettle();
+    Navigator.of(tester.element(find.text('Card size'))).pop();
+    await tester.pumpAndSettle();
+    expect(find.text('Page 4 of 10'), findsNothing);
+    expect(find.text('Book 150'), findsOneWidget); // first item of page 4
   });
 
   testWidgets('view options: bottom sheet on a phone', (tester) async {
