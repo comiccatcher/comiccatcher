@@ -73,3 +73,27 @@ List<String> listReconcilerCases() {
       .toList()
     ..sort();
 }
+
+/// Root of the local-only crawl fixtures (git-ignored; generated with
+/// `dump_golden.py --crawls ... --local-out test/fixtures/local/crawls`).
+const String kLocalCrawlRoot = 'test/fixtures/local/crawls';
+
+/// Paths of local crawl fixtures relative to [kLocalCrawlRoot], e.g.
+/// `komga/<file>.json`. Empty when the local fixtures have not been generated.
+List<String> listLocalCrawlFixtures() {
+  final root = Directory(kLocalCrawlRoot);
+  if (!root.existsSync()) return const [];
+  final rootPath = root.uri.path;
+  return root
+      .listSync(recursive: true)
+      .whereType<File>()
+      .where((f) => f.path.endsWith('.json') && f.uri.pathSegments.last != 'rejected.json')
+      .map((f) => f.uri.path.substring(rootPath.length))
+      .toList()
+    ..sort();
+}
+
+/// Decodes a local crawl fixture.
+Map<String, dynamic> loadLocalCrawlFixture(String relativePath) {
+  return jsonDecode(File('$kLocalCrawlRoot/$relativePath').readAsStringSync()) as Map<String, dynamic>;
+}

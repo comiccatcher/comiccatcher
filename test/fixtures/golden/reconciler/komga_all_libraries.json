@@ -1,5 +1,1309 @@
 {
   "base_url": "http://localhost/test",
+  "parsed": {
+    "authentication": null,
+    "facets": null,
+    "groups": [
+      {
+        "links": null,
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Lizoko",
+          "translator": null
+        },
+        "navigation": [
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAGYXPMVBBQ",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "655pe Nijeparupol Nakijij: Racohamu (7569)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAH94CGV55E",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "655pe Nijeparupol Nakijij: Nuhujonos Dadu (7569)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAH5QARV3H7",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "655pe Nijeparupol Nakijij: Nobemeciv ja kuv Tecopi (7569)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAGZ5T4V211",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "655pe Nijeparupol Nakijij: S-Ber (7569)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHBDYWVCM5",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "6327 (7560)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHP2YCVCPS",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "6418 (6448)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHBDV0V1VE",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "6430 (7553)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAGSBA0V8KC",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "7555 JO (6422)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHF5HRV55G",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "7575 Kehap Berir (7575)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAH7Q50VCSQ",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "7575 Lano Faz (7575)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHE1CGV1SZ",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "7544 Pesum (7564)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAGXEHGVDRJ",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "7544 Dukes (7564)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHPQE8V1JM",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "75GI (7564)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHFWHWV5JB",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "75GI: Zinakizam (7577)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0Q2NZ09W5M2AW",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "06 (7571)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHFWP0V9N8",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "N Bih & N Sedu (7568)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAGSE68V7AE",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "N Hunatifaso Sad (7577)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHKY10V8EJ",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "N Kot Malibunir (7565)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHNHMCV17D",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "N Sad Rejor Pu (7575)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/series/0PKAHGZ4CVEJV",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "N Nocotu no ka Giranuv (7577)",
+            "type": "application/opds+json"
+          }
+        ],
+        "publications": null
+      },
+      {
+        "links": null,
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Takininir",
+          "translator": null
+        },
+        "navigation": [
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=4Jevavi%20Bakohac",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "9Dokuvu Vorozeb",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Gukabi",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Cumacu",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Buvuce%20LolorEtaj",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Forozi MazagArad",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Cuhabomo%20Jibuhu",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Vemilubi Feruve",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Tononimabe%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Jaruribeco Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Tufi%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Vofu Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Mezor%20Mehar",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Belen Zidah",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Gehodap%27s%20Neli%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Kuvevas'f Fade Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Tiroluki%20Murite%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Zasukaci Hafabe Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Tiroluki%20Helipaguk%20Nalogudatel",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Zasukaci Dudofizur Batecarekep",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Tusudoluk%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Palemavop Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Limazu%20Jibuhu",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Tubofa Feruve",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Buhutok",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Lilevur",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Runibu%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Carigi Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Gohekiz%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Pepobaz Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fekuha%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Fojalo Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fane",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Kazi",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=TUB%20Canolug",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "ZAK Jehasof",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Zisucim%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Lezarus Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Desomuboh%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Popadocuj Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Hohefole%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Lajasuli Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Neli%20Nuzituz%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Fade Cagajom Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=VefalizEzoka.org",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "CivafekIfuco.mok",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Basif%20Midi%20Canolug",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Kofaz Laje Jehasof",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Hogur%20Ranite",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Bosav Heluze",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=LoragAlubOcore",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "SonupEgedAtocu",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Sela%21%20Canolug",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Hobi! Jehasof",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Dagonok%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Rolijop Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Vuzajek%20Mehar",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Kozirom Zidah",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Kusurosi",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Dutomuga",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Cizulumaz%20Mehar",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Beketofof Zidah",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Nozocahim",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Dipiverin",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Nuvasuzugot",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Mofinubihot",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Recasi%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Nibote Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Micuma",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Cobovo",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Lefafo%20Vokezigisa",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Fehate Juguhukuzu",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fucetazoze",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Sasuhitoda",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Viced%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Fupoh Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Panale%20Lepinezaz",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Zenibo Fafopijog",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Pamokuk",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Jodakac",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Naso%20Nakep%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Time Pudeb Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=MI%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "NI Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fokez%20Fehane",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Mudom Mepucu",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Kijo-Lib%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Mimo-Pek Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Lup%20Tar",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Tob Sod",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Ropoleha",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Vebelazu",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fivug%20%26%20Hozasulet",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Gimop & Cilelocan",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=MEFIRA",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "GASUSO",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Libufevo%20Sabuzemipihod",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Hijekuza Hikivesoverar",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Dihodut",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Javafef",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Hanuro%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Papili Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Dozoharebetip",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Gutilogodigem",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Bupijih%20Ruresiveneru",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Pizugoh Gevurahofeta",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Kadud%20Fitono%20Mehar",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Locuj Sutoge Zidah",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Ziv%20Lefafo%20%28BA%29",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Zas Fehate (JA)",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Sivati%20Puko",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Kafiro Navu",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Febalog%2013",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Guzemav 68",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=CojehiCugiboh",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "TaraloLojibuz",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Hekeh%20Bivef",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Vanug Herur",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Hoseku%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Cezonu Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Netazuzoz",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Pipohoniv",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Roci%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Piga Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=FOR%20Mejuruvelo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "GEK Banonagifa",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fidul",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Lusuz",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fidul%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Lusuz Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Kav%20Bafu%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Fab Laca Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Zico%20Gedu",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Dovo Bago",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Caj%20Gimebalote%20Kopifida",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Bej Pokefatini Muzahoka",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Vofa%20Durov%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Lori Kiles Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Jug%20Dice%20Canolug",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Jic Bopa Jehasof",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Vopitesi%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Bekelovu Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Mifibele",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Duneludo",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fukebo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Zecala",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fukebo%20Lefafo%20cak%20MI%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Zecala Fehate vav NI Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Jonuluk%20Mejuruvelo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Jazugum Banonagifa",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Zocited%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Gabumum Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Vel%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Sit Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Batevapagumohe",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Civenerijodita",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Tihonu%20Vofupu",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Cegatu Pazumu",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Vojidare%20Mehar",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Jekidosa Zidah",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Lujap%20Defu%20Nalogudatel",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Gabam Beci Batecarekep",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Hoceset%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Fopipag Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Hoceset%20Fagafecemukado",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Fopipag Temuzobumarevu",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Sarisif%20Mejuruvelo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Daloren Banonagifa",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Cumokijud",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Kolapezun",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Jor%205%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Leb 0 Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Rokoz%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Lofun Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=self%20hasipatom",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "jumo metarasus",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Gonuvivaso",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Lukagozobo",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Jevakeba",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Susupoge",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Zumeruma",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Rifesezi",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Nupuga%20%26%20Nemupoj",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Pufuri & Nupufuk",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Tev%20Sudod%20Vopag",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Geb Rojam Putup",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Fahiv%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Hikon Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=JID%20Canolug",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "NUD Jehasof",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Rif%20Bep",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Gen Haz",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Rif%20Hukid",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Gen Hadap",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Ranile",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Zugevi",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Pirufos",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Teduhop",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Manil%20Lefafo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Litad Fehate",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Pegubot",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Zotijef",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Nutisakej",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Lomujonet",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Nudalakupalo",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Savulidebacu",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Sajapel%2C%20Nov.",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Kinuvoh, Zam.",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?publisher=Secevedon%20Sabuzemipihod",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": "Carakifuf Hikivesoverar",
+            "type": "application/opds+json"
+          }
+        ],
+        "publications": null
+      }
+    ],
+    "links": [
+      {
+        "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse",
+        "properties": null,
+        "rel": "self",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": null
+      },
+      {
+        "href": "http://comics.example.test:8443/komga/opds/v2/catalog",
+        "properties": null,
+        "rel": "start",
+        "size": null,
+        "templated": false,
+        "title": "Diri",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:8443/komga/opds/v2/search{?query}",
+        "properties": null,
+        "rel": "search",
+        "size": null,
+        "templated": true,
+        "title": "Kotaro",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse?page=1",
+        "properties": null,
+        "rel": "next",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": null
+      }
+    ],
+    "metadata": {
+      "artist": null,
+      "author": null,
+      "belongsTo": null,
+      "colorist": null,
+      "conformsTo": null,
+      "contributor": null,
+      "coverArtist": null,
+      "currentPage": 1,
+      "description": null,
+      "editor": null,
+      "identifier": null,
+      "illustrator": null,
+      "imprint": null,
+      "inker": null,
+      "itemsPerPage": 20,
+      "language": null,
+      "letterer": null,
+      "modified": "2026-04-19T21:30:22.852239513-07:00",
+      "numberOfBytes": null,
+      "numberOfItems": 3635,
+      "numberOfPages": null,
+      "penciler": null,
+      "presentation": null,
+      "published": null,
+      "publisher": null,
+      "subject": null,
+      "subtitle": null,
+      "title": "Sol dudogijed",
+      "translator": null
+    },
+    "navigation": [
+      {
+        "href": "http://comics.example.test:8443/komga/opds/v2/libraries",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Cotihumuduc",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:8443/komga/opds/v2/libraries/browse",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Tojeju",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:8443/komga/opds/v2/libraries/readlists",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Rane mozof",
+        "type": "application/opds+json"
+      }
+    ],
+    "publications": null
+  },
   "raw": "raw/komga_all_libraries.json",
   "variants": [
     {

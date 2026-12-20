@@ -3,6 +3,8 @@
 import 'package:comiccatcher_flutter/core/metadata/comic_labels.dart';
 import 'package:comiccatcher_flutter/core/metadata/comicbox_flatten.dart';
 import 'package:comiccatcher_flutter/core/metadata/formatting.dart';
+import 'package:comiccatcher_flutter/core/metadata/publication_summary.dart';
+import 'package:comiccatcher_flutter/core/opds/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/golden.dart';
@@ -30,6 +32,8 @@ void main() {
   parity('get_selective_series_text',
       (i) => selectiveSeriesText(i['title'] as String?, i['series_name'] as String?, i['position']));
   parity('format_library_metadata', (i) => formatLibraryMetadata(Map<String, dynamic>.from(i['meta'] as Map)));
+  parity('format_opds_publication',
+      (i) => formatOpdsPublication(Publication.fromJson(i['publication'])!));
   parity('format_artist_credits', (i) => formatArtistCredits(Map<String, String>.from(i['roles'] as Map)));
   parity('format_publication_date', (i) => formatPublicationDate(i['month'], i['year']));
   parity('format_file_size', (i) => formatFileSize(i['size_bytes'] as int));

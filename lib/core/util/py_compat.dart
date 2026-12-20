@@ -26,7 +26,25 @@ String pyStr(Object? v) {
   if (v is int) return v.toString();
   if (v is double) return pyFloatStr(v);
   if (v is String) return v;
+  if (v is Map || v is List) return pyRepr(v);
   return v.toString();
+}
+
+/// Python `repr(v)` for JSON-like values (used where Python stringifies a
+/// dict or list, e.g. `str(some_dict)`).
+String pyRepr(Object? v) {
+  if (v is String) {
+    // Python prefers single quotes unless the string contains one and no double quote.
+    final useDouble = v.contains("'") && !v.contains('"');
+    final q = useDouble ? '"' : "'";
+    final escaped = v.replaceAll(r'\', r'\\').replaceAll('\n', r'\n').replaceAll('\r', r'\r').replaceAll('\t', r'\t');
+    return '$q${useDouble ? escaped : escaped.replaceAll("'", r"\'")}$q';
+  }
+  if (v is Map) {
+    return '{${v.entries.map((e) => '${pyRepr(e.key)}: ${pyRepr(e.value)}').join(', ')}}';
+  }
+  if (v is List) return '[${v.map(pyRepr).join(', ')}]';
+  return pyStr(v);
 }
 
 /// Python `repr(float)`: shortest round-trip digits, always a decimal point

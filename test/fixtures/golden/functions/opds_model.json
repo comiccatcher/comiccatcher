@@ -1,0 +1,762 @@
+{
+  "cases": [
+    {
+      "input": {
+        "json": {
+          "author": "A",
+          "colorist": {
+            "title": "Titled"
+          },
+          "editor": {
+            "name": "E",
+            "role": "x"
+          },
+          "inker": [
+            "I1",
+            {
+              "name": "I2"
+            }
+          ],
+          "letterer": {
+            "role": "nameless"
+          },
+          "publisher": [
+            {
+              "label": "Labelled"
+            }
+          ]
+        },
+        "model": "Metadata"
+      },
+      "output": {
+        "artist": null,
+        "author": [
+          {
+            "links": null,
+            "name": "A",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "belongsTo": null,
+        "colorist": [
+          {
+            "links": null,
+            "name": "Titled",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "conformsTo": null,
+        "contributor": null,
+        "coverArtist": null,
+        "currentPage": null,
+        "description": null,
+        "editor": [
+          {
+            "links": null,
+            "name": "E",
+            "role": "x",
+            "sortAs": null
+          }
+        ],
+        "identifier": null,
+        "illustrator": null,
+        "imprint": null,
+        "inker": [
+          {
+            "links": null,
+            "name": "I1",
+            "role": null,
+            "sortAs": null
+          },
+          {
+            "links": null,
+            "name": "I2",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "itemsPerPage": null,
+        "language": null,
+        "letterer": [
+          {
+            "links": null,
+            "name": "{'role': 'nameless'}",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "modified": null,
+        "numberOfBytes": null,
+        "numberOfItems": null,
+        "numberOfPages": null,
+        "penciler": null,
+        "presentation": null,
+        "published": null,
+        "publisher": [
+          {
+            "links": null,
+            "name": "Labelled",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "subject": null,
+        "subtitle": null,
+        "title": null,
+        "translator": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "cover_artist": "C",
+          "penciller": "P"
+        },
+        "model": "Metadata"
+      },
+      "output": {
+        "artist": null,
+        "author": null,
+        "belongsTo": null,
+        "colorist": null,
+        "conformsTo": null,
+        "contributor": null,
+        "coverArtist": [
+          {
+            "links": null,
+            "name": "C",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "currentPage": null,
+        "description": null,
+        "editor": null,
+        "identifier": null,
+        "illustrator": null,
+        "imprint": null,
+        "inker": null,
+        "itemsPerPage": null,
+        "language": null,
+        "letterer": null,
+        "modified": null,
+        "numberOfBytes": null,
+        "numberOfItems": null,
+        "numberOfPages": null,
+        "penciler": [
+          {
+            "links": null,
+            "name": "P",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "presentation": null,
+        "published": null,
+        "publisher": null,
+        "subject": null,
+        "subtitle": null,
+        "title": null,
+        "translator": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "coverArtist": "C1",
+          "cover_artist": "C2",
+          "penciler": "P1",
+          "penciller": "P2"
+        },
+        "model": "Metadata"
+      },
+      "output": {
+        "artist": null,
+        "author": null,
+        "belongsTo": null,
+        "colorist": null,
+        "conformsTo": null,
+        "contributor": null,
+        "coverArtist": [
+          {
+            "links": null,
+            "name": "C1",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "cover_artist": "C2",
+        "currentPage": null,
+        "description": null,
+        "editor": null,
+        "identifier": null,
+        "illustrator": null,
+        "imprint": null,
+        "inker": null,
+        "itemsPerPage": null,
+        "language": null,
+        "letterer": null,
+        "modified": null,
+        "numberOfBytes": null,
+        "numberOfItems": null,
+        "numberOfPages": null,
+        "penciler": [
+          {
+            "links": null,
+            "name": "P1",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "penciller": "P2",
+        "presentation": null,
+        "published": null,
+        "publisher": null,
+        "subject": null,
+        "subtitle": null,
+        "title": null,
+        "translator": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "artist": [
+            {
+              "name": "A",
+              "role": "CoverArtist"
+            },
+            {
+              "name": "B"
+            }
+          ],
+          "coverArtist": "C"
+        },
+        "model": "Metadata"
+      },
+      "output": {
+        "artist": [
+          {
+            "links": null,
+            "name": "B",
+            "role": null,
+            "sortAs": null
+          }
+        ],
+        "author": null,
+        "belongsTo": null,
+        "colorist": null,
+        "conformsTo": null,
+        "contributor": null,
+        "coverArtist": [
+          {
+            "links": null,
+            "name": "C",
+            "role": null,
+            "sortAs": null
+          },
+          {
+            "links": null,
+            "name": "A",
+            "role": "CoverArtist",
+            "sortAs": null
+          }
+        ],
+        "currentPage": null,
+        "description": null,
+        "editor": null,
+        "identifier": null,
+        "illustrator": null,
+        "imprint": null,
+        "inker": null,
+        "itemsPerPage": null,
+        "language": null,
+        "letterer": null,
+        "modified": null,
+        "numberOfBytes": null,
+        "numberOfItems": null,
+        "numberOfPages": null,
+        "penciler": null,
+        "presentation": null,
+        "published": null,
+        "publisher": null,
+        "subject": null,
+        "subtitle": null,
+        "title": null,
+        "translator": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "artist": [
+            {
+              "name": "A",
+              "role": "coverartist"
+            }
+          ]
+        },
+        "model": "Metadata"
+      },
+      "output": {
+        "artist": null,
+        "author": null,
+        "belongsTo": null,
+        "colorist": null,
+        "conformsTo": null,
+        "contributor": null,
+        "coverArtist": [
+          {
+            "links": null,
+            "name": "A",
+            "role": "coverartist",
+            "sortAs": null
+          }
+        ],
+        "currentPage": null,
+        "description": null,
+        "editor": null,
+        "identifier": null,
+        "illustrator": null,
+        "imprint": null,
+        "inker": null,
+        "itemsPerPage": null,
+        "language": null,
+        "letterer": null,
+        "modified": null,
+        "numberOfBytes": null,
+        "numberOfItems": null,
+        "numberOfPages": null,
+        "penciler": null,
+        "presentation": null,
+        "published": null,
+        "publisher": null,
+        "subject": null,
+        "subtitle": null,
+        "title": null,
+        "translator": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "@type": "x",
+          "conformsTo": [
+            "a",
+            "b"
+          ],
+          "currentPage": " 3 ",
+          "itemsPerPage": 20.0,
+          "language": "en",
+          "numberOfItems": "120",
+          "subject": [
+            "s",
+            {
+              "name": "n"
+            }
+          ]
+        },
+        "model": "Metadata"
+      },
+      "output": {
+        "@type": "x",
+        "artist": null,
+        "author": null,
+        "belongsTo": null,
+        "colorist": null,
+        "conformsTo": [
+          "a",
+          "b"
+        ],
+        "contributor": null,
+        "coverArtist": null,
+        "currentPage": 3,
+        "description": null,
+        "editor": null,
+        "identifier": null,
+        "illustrator": null,
+        "imprint": null,
+        "inker": null,
+        "itemsPerPage": 20,
+        "language": "en",
+        "letterer": null,
+        "modified": null,
+        "numberOfBytes": null,
+        "numberOfItems": 120,
+        "numberOfPages": null,
+        "penciler": null,
+        "presentation": null,
+        "published": null,
+        "publisher": null,
+        "subject": [
+          "s",
+          {
+            "name": "n"
+          }
+        ],
+        "subtitle": null,
+        "title": null,
+        "translator": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "belongsTo": "Saga"
+        },
+        "model": "Metadata"
+      },
+      "output": {
+        "artist": null,
+        "author": null,
+        "belongsTo": {
+          "collection": null,
+          "series": [
+            {
+              "identifier": null,
+              "links": null,
+              "name": "Saga",
+              "numberOfItems": null,
+              "position": null,
+              "sortAs": null
+            }
+          ]
+        },
+        "colorist": null,
+        "conformsTo": null,
+        "contributor": null,
+        "coverArtist": null,
+        "currentPage": null,
+        "description": null,
+        "editor": null,
+        "identifier": null,
+        "illustrator": null,
+        "imprint": null,
+        "inker": null,
+        "itemsPerPage": null,
+        "language": null,
+        "letterer": null,
+        "modified": null,
+        "numberOfBytes": null,
+        "numberOfItems": null,
+        "numberOfPages": null,
+        "penciler": null,
+        "presentation": null,
+        "published": null,
+        "publisher": null,
+        "subject": null,
+        "subtitle": null,
+        "title": null,
+        "translator": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "belongsTo": {
+            "collection": [
+              "Image"
+            ],
+            "series": {
+              "name": "Saga",
+              "position": 3
+            }
+          }
+        },
+        "model": "Metadata"
+      },
+      "output": {
+        "artist": null,
+        "author": null,
+        "belongsTo": {
+          "collection": [
+            {
+              "identifier": null,
+              "links": null,
+              "name": "Image",
+              "numberOfItems": null,
+              "position": null,
+              "sortAs": null
+            }
+          ],
+          "series": [
+            {
+              "identifier": null,
+              "links": null,
+              "name": "Saga",
+              "numberOfItems": null,
+              "position": 3.0,
+              "sortAs": null
+            }
+          ]
+        },
+        "colorist": null,
+        "conformsTo": null,
+        "contributor": null,
+        "coverArtist": null,
+        "currentPage": null,
+        "description": null,
+        "editor": null,
+        "identifier": null,
+        "illustrator": null,
+        "imprint": null,
+        "inker": null,
+        "itemsPerPage": null,
+        "language": null,
+        "letterer": null,
+        "modified": null,
+        "numberOfBytes": null,
+        "numberOfItems": null,
+        "numberOfPages": null,
+        "penciler": null,
+        "presentation": null,
+        "published": null,
+        "publisher": null,
+        "subject": null,
+        "subtitle": null,
+        "title": null,
+        "translator": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "belongsTo": {
+            "collection": [],
+            "series": [
+              {
+                "name": "S",
+                "position": "1a"
+              },
+              {
+                "name": "T",
+                "position": 2.5
+              }
+            ]
+          }
+        },
+        "model": "Metadata"
+      },
+      "output": {
+        "artist": null,
+        "author": null,
+        "belongsTo": {
+          "collection": [],
+          "series": [
+            {
+              "identifier": null,
+              "links": null,
+              "name": "S",
+              "numberOfItems": null,
+              "position": "1a",
+              "sortAs": null
+            },
+            {
+              "identifier": null,
+              "links": null,
+              "name": "T",
+              "numberOfItems": null,
+              "position": 2.5,
+              "sortAs": null
+            }
+          ]
+        },
+        "colorist": null,
+        "conformsTo": null,
+        "contributor": null,
+        "coverArtist": null,
+        "currentPage": null,
+        "description": null,
+        "editor": null,
+        "identifier": null,
+        "illustrator": null,
+        "imprint": null,
+        "inker": null,
+        "itemsPerPage": null,
+        "language": null,
+        "letterer": null,
+        "modified": null,
+        "numberOfBytes": null,
+        "numberOfItems": null,
+        "numberOfPages": null,
+        "penciler": null,
+        "presentation": null,
+        "published": null,
+        "publisher": null,
+        "subject": null,
+        "subtitle": null,
+        "title": null,
+        "translator": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "href": "a"
+        },
+        "model": "Link"
+      },
+      "output": {
+        "href": "a",
+        "properties": null,
+        "rel": null,
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "href": "a",
+          "rel": [
+            "self",
+            "first"
+          ],
+          "size": "12",
+          "templated": null,
+          "x-extra": 1
+        },
+        "model": "Link"
+      },
+      "output": {
+        "href": "a",
+        "properties": null,
+        "rel": [
+          "self",
+          "first"
+        ],
+        "size": 12,
+        "templated": null,
+        "title": null,
+        "type": null,
+        "x-extra": 1
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "href": "a",
+          "properties": {
+            "numberOfItems": 4
+          },
+          "templated": "true"
+        },
+        "model": "Link"
+      },
+      "output": {
+        "href": "a",
+        "properties": {
+          "numberOfItems": 4
+        },
+        "rel": null,
+        "size": null,
+        "templated": true,
+        "title": null,
+        "type": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "id": "urn:x",
+          "metadata": {
+            "identifier": "m",
+            "title": "T"
+          }
+        },
+        "model": "Publication"
+      },
+      "output": {
+        "actions": null,
+        "belongsTo": null,
+        "id": "urn:x",
+        "images": null,
+        "links": null,
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": "m",
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "T",
+          "translator": null
+        },
+        "readingOrder": null,
+        "resources": null
+      }
+    },
+    {
+      "input": {
+        "json": {
+          "belongsTo": "Saga",
+          "readingOrder": [
+            {
+              "href": "p1",
+              "type": "image/jpeg"
+            }
+          ]
+        },
+        "model": "Publication"
+      },
+      "output": {
+        "actions": null,
+        "belongsTo": {
+          "collection": null,
+          "series": [
+            {
+              "identifier": null,
+              "links": null,
+              "name": "Saga",
+              "numberOfItems": null,
+              "position": null,
+              "sortAs": null
+            }
+          ]
+        },
+        "images": null,
+        "links": null,
+        "metadata": null,
+        "readingOrder": [
+          {
+            "href": "p1",
+            "properties": null,
+            "rel": null,
+            "size": null,
+            "templated": false,
+            "title": null,
+            "type": "image/jpeg"
+          }
+        ],
+        "resources": null
+      }
+    }
+  ],
+  "function": "opds_model",
+  "source": "models/opds.py"
+}

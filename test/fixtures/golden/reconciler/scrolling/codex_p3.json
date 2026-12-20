@@ -1,5 +1,691 @@
 {
   "base_url": "http://localhost/test",
+  "parsed": {
+    "authentication": null,
+    "facets": null,
+    "groups": [
+      {
+        "links": null,
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": 3,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": 40,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": 106,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Gem Lolirucuce",
+          "translator": null
+        },
+        "navigation": null,
+        "publications": null
+      },
+      {
+        "links": null,
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Rif Husifo",
+          "translator": null
+        },
+        "navigation": [
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p",
+            "properties": null,
+            "rel": "subsection",
+            "size": null,
+            "templated": false,
+            "title": "Lolirucuce",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=s",
+            "properties": null,
+            "rel": "subsection",
+            "size": null,
+            "templated": false,
+            "title": "Vuvufe",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=c",
+            "properties": null,
+            "rel": "subsection",
+            "size": null,
+            "templated": false,
+            "title": "Gageka",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/f/0/1?topGroup=f",
+            "properties": null,
+            "rel": "subsection",
+            "size": null,
+            "templated": false,
+            "title": "Sokahip",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/a/0/1?topGroup=a&orderBy=kovag_vod_peheba",
+            "properties": null,
+            "rel": "subsection",
+            "size": null,
+            "templated": false,
+            "title": "Nifub Haba",
+            "type": "application/opds+json"
+          }
+        ],
+        "publications": null
+      },
+      {
+        "links": null,
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "⏿ Depi Fozomi",
+          "translator": null
+        },
+        "navigation": [
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p&filters=%7B%22nububobo%22%3A+%22HEHUFO%22%7D",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Pohomo",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p&filters=%7B%22nububobo%22%3A+%22TO_BIMEDEZO%22%7D",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Mu Bigurole",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p&filters=%7B%22nububobo%22%3A+%22CENO%22%7D",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Depi",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p&filters=%7B%22nububobo%22%3A+%22%22%7D",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Gem",
+            "type": "application/opds+json"
+          }
+        ],
+        "publications": null
+      },
+      {
+        "links": null,
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "⬄ Narov Ju",
+          "translator": null
+        },
+        "navigation": [
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderBy=bigi",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Baku",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderBy=lora_jaza",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Furo",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderBy=gesucifu",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Nocebele",
+            "type": "application/opds+json"
+          }
+        ],
+        "publications": null
+      },
+      {
+        "links": null,
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "⇕ Narov Potubevac",
+          "translator": null
+        },
+        "navigation": [
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderReverse=Heduk",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Rufodecer",
+            "type": "application/opds+json"
+          },
+          {
+            "href": "/codex/opds/v2.0/r/0/1?topGroup=p&orderReverse=Dape",
+            "properties": null,
+            "rel": "http://opds-spec.org/facet",
+            "size": null,
+            "templated": false,
+            "title": "Vekeberume",
+            "type": "application/opds+json"
+          }
+        ],
+        "publications": null
+      },
+      {
+        "links": null,
+        "metadata": {
+          "artist": null,
+          "author": null,
+          "belongsTo": null,
+          "colorist": null,
+          "conformsTo": null,
+          "contributor": null,
+          "coverArtist": null,
+          "currentPage": null,
+          "description": null,
+          "editor": null,
+          "identifier": null,
+          "illustrator": null,
+          "imprint": null,
+          "inker": null,
+          "itemsPerPage": null,
+          "language": null,
+          "letterer": null,
+          "modified": null,
+          "numberOfBytes": null,
+          "numberOfItems": null,
+          "numberOfPages": null,
+          "penciler": null,
+          "presentation": null,
+          "published": null,
+          "publisher": null,
+          "subject": null,
+          "subtitle": null,
+          "title": "Riben (Zifac filters & cunet)",
+          "translator": null
+        },
+        "navigation": [
+          {
+            "href": "/codex/opds/v2.0/",
+            "properties": null,
+            "rel": "start",
+            "size": null,
+            "templated": false,
+            "title": "Riben",
+            "type": "application/opds+json"
+          }
+        ],
+        "publications": null
+      }
+    ],
+    "links": [
+      {
+        "href": "/codex/opds/v2.0/r/0/3?topGroup=p",
+        "properties": null,
+        "rel": "self",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/auth/v1",
+        "properties": null,
+        "rel": "http://opds-spec.org/auth/document",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": "application/opds-authentication+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/s/0/1{?query}&topGroup=s",
+        "properties": null,
+        "rel": "search",
+        "size": null,
+        "templated": true,
+        "title": null,
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/",
+        "properties": null,
+        "rel": "start",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/r/0/1?topGroup=p",
+        "properties": null,
+        "rel": "first",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/r/0/2?topGroup=p",
+        "properties": null,
+        "rel": "previous",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": "application/opds+json"
+      }
+    ],
+    "metadata": {
+      "artist": null,
+      "author": null,
+      "belongsTo": null,
+      "colorist": null,
+      "conformsTo": null,
+      "contributor": null,
+      "coverArtist": null,
+      "currentPage": 3,
+      "description": null,
+      "editor": null,
+      "identifier": null,
+      "illustrator": null,
+      "imprint": null,
+      "inker": null,
+      "itemsPerPage": 40,
+      "language": null,
+      "letterer": null,
+      "modified": "2026-04-20T04:48:31.829000Z",
+      "numberOfBytes": null,
+      "numberOfItems": 106,
+      "numberOfPages": null,
+      "penciler": null,
+      "presentation": null,
+      "published": null,
+      "publisher": null,
+      "subject": null,
+      "subtitle": null,
+      "title": "Gem Lolirucuce",
+      "translator": null
+    },
+    "navigation": [
+      {
+        "href": "/codex/opds/v2.0/p/80/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Vojidare Mehar",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/81/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Lujap Defu Nalogudatel",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/106/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Hoceset Lefafo",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/82/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Hoceset Fagafecemukado",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/83/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Sarisif Mejuruvelo",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/84/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Cumokijud",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/85/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Jor 5 Lefafo",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/86/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Rokoz Lefafo",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/104/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "self hasipatom",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/87/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Gonuvivaso",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/88/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Jevakeba",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/89/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Zumeruma",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/90/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Nupuga & Nemupoj",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/92/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Tev Sudod Vopag",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/93/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Fahiv Lefafo",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/91/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "JID Canolug",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/94/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Rif Bep",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/95/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Rif Hukid",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/96/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Ranile",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/97/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Pirufos",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/98/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Manil Lefafo",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/99/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Pegubot",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/100/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Nutisakej",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/101/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Nudalakupalo",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/102/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Sajapel, Nov.",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "/codex/opds/v2.0/p/103/1?topGroup=p",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "Secevedon Sabuzemipihod",
+        "type": "application/opds+json"
+      }
+    ],
+    "publications": null
+  },
   "raw": "raw/scrolling/codex_p3.json",
   "variants": [
     {

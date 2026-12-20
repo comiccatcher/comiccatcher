@@ -43,3 +43,6 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Local-only parity fixtures sampled from private server crawls (see docs/PORT_SPEC.md §5)
+/test/fixtures/local/

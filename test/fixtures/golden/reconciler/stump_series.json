@@ -1,5 +1,253 @@
 {
   "base_url": "http://localhost/test",
+  "parsed": {
+    "authentication": null,
+    "facets": null,
+    "groups": null,
+    "links": [
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series",
+        "properties": null,
+        "rel": "self",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": null
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/catalog",
+        "properties": null,
+        "rel": "start",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": null
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series?page=2",
+        "properties": null,
+        "rel": "next",
+        "size": null,
+        "templated": false,
+        "title": null,
+        "type": null
+      }
+    ],
+    "metadata": {
+      "artist": null,
+      "author": null,
+      "belongsTo": null,
+      "colorist": null,
+      "conformsTo": null,
+      "contributor": null,
+      "coverArtist": null,
+      "currentPage": 1,
+      "description": null,
+      "editor": null,
+      "identifier": null,
+      "illustrator": null,
+      "imprint": null,
+      "inker": null,
+      "itemsPerPage": 20,
+      "language": null,
+      "letterer": null,
+      "modified": "2026-04-20T04:30:23.288458603+00:00",
+      "numberOfBytes": null,
+      "numberOfItems": 3636,
+      "numberOfPages": null,
+      "penciler": null,
+      "presentation": null,
+      "published": null,
+      "publisher": null,
+      "subject": null,
+      "subtitle": null,
+      "title": "Tojeju Lizoko",
+      "translator": null
+    },
+    "navigation": [
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/2ba1cc5a-f6d2-43ca-a724-5560d9de255d",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "655pe Nijeparupol Nakijij - Racohamu (7569)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/d0cf5e21-9cb6-4863-81c7-4e2a71556e0e",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "655pe Nijeparupol Nakijij - Nuhujonos Dadu (7569)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/3952740f-0383-484c-b2d6-20abc9c71864",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "655pe Nijeparupol Nakijij - Nobemeciv ja kuv Tecopi (7569)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/7b3a01a4-a2e9-4433-9afc-dbf80bc8b084",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "655pe Nijeparupol Nakijij - S-Ber (7569)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/78194d81-b9b5-40b9-bdef-a6661ba35bee",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "6327 (7560)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/fcbbb987-4e12-4c5c-bb8d-c989884fe083",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "6418 (6448)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/03423364-72ba-49e8-9a7d-61725bb4a077",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "6430 (7553)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/51f75e2b-561c-4596-9606-71586395d50f",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "7555 JO (6422)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/108f9bb9-bae8-4e27-8d8f-6391d695936f",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "7575 Kehap Berir (7575)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/798fa488-14bf-4e13-9d4d-814ea6c56adb",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "7575 Lano Faz (7575)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/d64c71f6-56e2-4f35-bfb2-48b1ca5d5ba3",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "7544 Pesum (7564)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/2c4eca44-d4af-4c58-b52c-dc8cfdc55417",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "7544 Dukes (7564)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/644dc137-e96f-4d93-b05f-32742b490e09",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "75GI (7564)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/e57d8909-ff4b-44b2-a7ec-508dcbc4a3b2",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "75GI - Zinakizam (7577)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/22297a34-1357-4cac-9354-ad8160e19c45",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "06 (7571)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/04f0bc12-5aec-46dc-9701-e8cd8216483f",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "N Bih & N Sedu (7568)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/24f861ec-44d8-4ff1-ac5f-a1303683aaec",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "N Hunatifaso Sad (7577)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/80fe85d4-8917-43cd-8d7c-12ff91bcaafb",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "N Kot Malibunir (7565)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/1abece8a-c1ff-4d07-9794-090b2b8ec882",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "N Sad Rejor Pu (7575)",
+        "type": "application/opds+json"
+      },
+      {
+        "href": "http://comics.example.test:10801/opds/v2.0/series/66480392-ac8d-405a-84e3-7297ec8a2b1e",
+        "properties": null,
+        "rel": "subsection",
+        "size": null,
+        "templated": false,
+        "title": "N Nocotu no ka Giranuv (7577)",
+        "type": "application/opds+json"
+      }
+    ],
+    "publications": null
+  },
   "raw": "raw/stump_series.json",
   "variants": [
     {
