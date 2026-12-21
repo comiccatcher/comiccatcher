@@ -19,6 +19,7 @@ import '../../data/api/progression_sync.dart';
 import 'feed_browser_view.dart';
 import '../components/card_ribbon.dart';
 import '../components/comic_card.dart';
+import '../components/see_all_button.dart';
 import '../reader/reader_screen.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
@@ -51,6 +52,10 @@ class _ComicDetailRibbon extends ConsumerStatefulWidget {
   final String title;
   final String url;
   final Feed feed;
+
+  /// The series' or collection's size, when the server gives it (Python
+  /// _add_ribbon number_of_items).
+  final int? numberOfItems;
   final void Function(String url, String title)? onNavigateToUrl;
   final void Function(Publication pub, String? coverUrl)? onNavigateToPublication;
 
@@ -58,6 +63,7 @@ class _ComicDetailRibbon extends ConsumerStatefulWidget {
     required this.title,
     required this.url,
     required this.feed,
+    this.numberOfItems,
     this.onNavigateToUrl,
     this.onNavigateToPublication,
     super.key,
@@ -158,17 +164,23 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                 vertical: s(8.0),
               ),
               child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    widget.title,
-                    style: TextStyle(
-                      fontSize: s(18.0),
-                      fontWeight: FontWeight.bold,
-                      color: colors['content_primary'],
+                  Flexible(
+                    child: Text(
+                      widget.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: s(18.0),
+                        fontWeight: FontWeight.bold,
+                        color: colors['content_primary'],
+                      ),
                     ),
                   ),
-                  TextButton(
+                  SizedBox(width: s(kSeeAllGap)),
+                  SeeAllButton(
+                    label: seeAllLabel(widget.numberOfItems),
+                    colors: colors,
                     onPressed: () {
                       if (widget.onNavigateToUrl != null) {
                         widget.onNavigateToUrl!(widget.url, widget.title);
@@ -186,7 +198,6 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                         );
                       }
                     },
-                    child: const Text('See All'),
                   ),
                 ],
               ),
@@ -1384,6 +1395,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                     title: s.name ?? 'Series',
                                     url: _urlJoin(widget.feed!.url, l.href!),
                                     feed: widget.feed!,
+                                    numberOfItems: s.numberOfItems,
                                     onNavigateToUrl: widget.onNavigateToUrl,
                                     onNavigateToPublication: widget.onNavigateToPublication,
                                   ),
@@ -1402,6 +1414,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                     title: c.name ?? 'Collection',
                                     url: _urlJoin(widget.feed!.url, l.href!),
                                     feed: widget.feed!,
+                                    numberOfItems: c.numberOfItems,
                                     onNavigateToUrl: widget.onNavigateToUrl,
                                     onNavigateToPublication: widget.onNavigateToPublication,
                                   ),

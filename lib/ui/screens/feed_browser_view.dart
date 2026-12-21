@@ -23,6 +23,7 @@ import '../../data/opds/opds_http.dart';
 import '../../data/opds/opds_providers.dart';
 import '../../data/providers.dart';
 import '../components/card_ribbon.dart';
+import '../components/see_all_button.dart';
 import '../feed/feed_card.dart';
 import '../feed/feed_icon.dart';
 import '../feed/feed_scrollbar.dart';
@@ -226,6 +227,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   Feed _childFeed(String url, {String? name}) =>
       widget.feed.copyWith(url: url, name: name ?? widget.feed.name, pagingMode: _pagingMode);
 
+  /// Python navigate_requested(self_url, title): a section's full feed.
+  void _openSection(FeedSection s) {
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => FeedBrowserView(feed: _childFeed(s.selfUrl!, name: s.title))),
+    );
+  }
+
   void _open(FeedItem item) {
     // Relative links resolve against the page on screen (Python
     // _last_loaded_url), which in paged mode is not the starting URL.
@@ -340,6 +348,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               collapsed: collapsed,
               colors: colors,
               onToggle: () => _toggleSection(s.sectionId),
+              seeAllLabel: s.selfUrl == null ? null : seeAllLabel(s.totalItems, shown: s.items.length),
+              onSeeAll: s.selfUrl == null ? null : () => _openSection(s),
             ),
           ),
         );
@@ -486,7 +496,19 @@ class _SectionHeader extends StatelessWidget {
   final bool collapsed;
   final Map<String, Color> colors;
   final VoidCallback onToggle;
-  const _SectionHeader({required this.title, required this.collapsed, required this.colors, required this.onToggle});
+
+  /// A section with its own feed (Python self_url) offers See All.
+  final String? seeAllLabel;
+  final VoidCallback? onSeeAll;
+
+  const _SectionHeader({
+    required this.title,
+    required this.collapsed,
+    required this.colors,
+    required this.onToggle,
+    this.seeAllLabel,
+    this.onSeeAll,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -507,7 +529,7 @@ class _SectionHeader extends StatelessWidget {
             children: [
               Icon(collapsed ? Icons.chevron_right : Icons.expand_more, color: brand, size: UIConstants.s(22)),
               SizedBox(width: UIConstants.s(6)),
-              Expanded(
+              Flexible(
                 child: Text(
                   title,
                   maxLines: 1,
@@ -519,6 +541,10 @@ class _SectionHeader extends StatelessWidget {
                   ),
                 ),
               ),
+              if (onSeeAll != null) ...[
+                SizedBox(width: UIConstants.s(kSeeAllGap)),
+                SeeAllButton(label: seeAllLabel!, onPressed: onSeeAll!, colors: colors),
+              ],
             ],
           ),
         ),

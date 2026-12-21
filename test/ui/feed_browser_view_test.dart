@@ -14,11 +14,14 @@ import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
+import 'package:comiccatcher_flutter/ui/components/see_all_button.dart';
+import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,7 +53,10 @@ String _respond(Uri uri) {
       ],
       'groups': [
         {
-          'metadata': {'title': 'Latest'},
+          'metadata': {'title': 'Latest', 'numberOfItems': _total},
+          'links': [
+            {'rel': 'self', 'href': _books, 'type': 'application/opds+json'},
+          ],
           'publications': [for (var i = 0; i < 8; i++) _pub(i)],
         },
       ],
@@ -154,6 +160,21 @@ void main() {
     expect(find.text('Book 0'), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys().where((k) => k.startsWith(kCollapsedSectionsPrefKey)), isNotEmpty);
+  });
+
+  testWidgets('See All sits after the section title and opens its feed', (tester) async {
+    await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+    final seeAll = find.text('See All ($_total)');
+    expect(seeAll, findsOneWidget);
+    // Right after the title, not pushed to the far edge.
+    final title = find.text('Latest');
+    final titleRight = tester.getTopLeft(title).dx + tester.renderObject<RenderParagraph>(title).getMaxIntrinsicWidth(double.infinity);
+    final buttonLeft = tester.getTopLeft(seeAll).dx;
+    expect(buttonLeft - titleRight, inInclusiveRange(0, UIConstants.s(kSeeAllGap) * 3));
+    await tester.tap(seeAll);
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2));
+    expect(find.text('Book 0'), findsOneWidget);
   });
 
   testWidgets('tapping a folder opens it in a new browser', (tester) async {
