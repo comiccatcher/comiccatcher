@@ -1,0 +1,549 @@
+// The reader's state and every decision it makes: which page, fit and
+// zoom, scroll position, pulls, page turns. Input adapters (touch/pointer
+// gestures, keyboard) call its commands and say which device the input came
+// from; the controller applies that device's ReaderBehavior. The viewport
+// only draws what the controller exposes.
+//
+// All maths lives in core/reader (viewport_math, smart_pan, fit_zoom); this
+// class adds state and animation.
+//
+// port: ui/base_reader.py (_apply_scroll_delta, _apply_overscroll,
+//       _finalize_scroll_gesture, mouse release, keyPressEvent, wheel
+//       events, _smart_scroll, _zoom, _set_fit_mode, _cycle_fit, _go_to)
+
+
+import 'package:flutter/animation.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+
+import '../../core/reader/fit_zoom.dart';
+import '../../core/reader/reader_behavior.dart';
+import '../../core/reader/smart_pan.dart';
+import '../../core/reader/spreads.dart';
+import '../../core/reader/viewport_math.dart';
+import '../../data/reader/page_source.dart';
+import '../style/ui_constants.dart';
+
+/// Within this factor of fit, a pinch settles back to fit.
+const double kSnapToFitFactor = 1.02;
+
+/// A trackpad gesture becomes a pinch once its scale leaves 1 by this much
+/// (Flutter reports every trackpad gesture with a scale, even a pure pan).
+const double kTrackpadPinchSlop = 0.02;
+
+const Duration kZoomAnimation = Duration(milliseconds: 220);
+const Duration kPanStepAnimation = Duration(milliseconds: 180);
+
+/// The pull-to-turn arrow to draw: on the left edge or the right, how far
+/// the pull has got, and the pull that turns the page.
+typedef PullIndicator = ({bool left, double pull, double threshold});
+
+class ReaderController extends ChangeNotifier {
+  ReaderController({
+    required PageSource source,
+    required int index,
+    required TickerProvider vsync,
+    ReaderBehaviors? behaviors,
+    this.rtl = false,
+  })  : _source = source,
+        _index = index,
+        _vsync = vsync,
+        behaviors = behaviors ?? ReaderBehaviors.standard {
+    _anim = AnimationController(vsync: vsync);
+    _loadAndRefit(index);
+  }
+
+  final TickerProvider _vsync;
+  PageSource _source;
+  ReaderBehaviors behaviors;
+  bool rtl;
+
+  // Callbacks to the reader screen; the viewport keeps them current.
+  ValueChanged<int>? onIndexChanged;
+  VoidCallback? onToggleChrome;
+
+  /// A turn was attempted past the first (false) or last (true) page.
+  ValueChanged<bool>? onBoundary;
+  VoidCallback? onExit;
+
+  int _index;
+  Size _vp = Size.zero;
+  FitMode _fit = FitMode.fitPage;
+  double _scale = 1;
+
+  /// Zoom as a multiple of fit page, kept across pages in custom zoom.
+  double _zoomOverFit = 1;
+
+  /// Logical scroll position; may lie past the range while pulling.
+  double _x = 0, _y = 0;
+
+  /// Scale pages are decoded for (changes only when a zoom settles).
+  double _decodeScale = 1;
+
+  // Gesture state.
+  InputDevice _device = InputDevice.touch;
+  bool _pinching = false;
+  double _startScale = 1;
+  double? _startX;
+  Offset _lastFocal = Offset.zero;
+
+  final EdgeBumper _bumper = EdgeBumper();
+  late final AnimationController _anim;
+  VoidCallback? _animTick;
+  Ticker? _fling;
+  bool _disposed = false;
+
+  // ---- Public state --------------------------------------------------------
+
+  int get index => _index;
+  PageSource get source => _source;
+  FitMode get fit => _fit;
+  bool get zoomed => _scale > _minScale * kSnapToFitFactor;
+
+  set source(PageSource s) {
+    if (identical(s, _source)) return;
+    _source = s;
+    _loadAndRefit(_index);
+  }
+
+  /// The behaviour of the device driving the current (or last) gesture.
+  ReaderBehavior get _b => behaviors.of(_device);
+
+  // ---- Geometry ------------------------------------------------------------
+
+  /// Natural size of page [i]; a placeholder shape until it has loaded.
+  Size pageSize(int i) {
+    final p = _source.peek(i);
+    if (p != null && p.width > 0 && p.height > 0) return Size(p.width.toDouble(), p.height.toDouble());
+    return const Size(1000, 1000 * kDefaultPageAspect);
+  }
+
+  double _fitPageFor(int i) {
+    final s = pageSize(i);
+    return fitPageScale(s.width, s.height, _vp.width, _vp.height);
+  }
+
+  double get _minScale => _fitPageFor(_index);
+  double get _maxScale => _minScale * kMaxZoomOverFit;
+
+  Size get _content => pageSize(_index) * _scale;
+  AxisRange get _rangeX => AxisRange.of(_content.width, _vp.width);
+  AxisRange get _rangeY => AxisRange.of(_content.height, _vp.height);
+
+  bool _hasPage(int i) => i >= 0 && i < _source.pageCount;
+
+  /// Where the current page is drawn, including the stretch of a pull.
+  Rect get pageRect {
+    final c = _content;
+    final rx = _rangeX, ry = _rangeY;
+    // A page that fits the width does not move sideways while pulled.
+    final left = centringInset(c.width, _vp.width) - rx.clamp(_x) + (rx.hasRange ? visualStretch(overscrollOf(_x, rx)) : 0);
+    final top = centringInset(c.height, _vp.height) - ry.clamp(_y) + visualStretch(overscrollOf(_y, ry));
+    return Rect.fromLTWH(left, top, c.width, c.height);
+  }
+
+  /// Logical width to decode the current page at.
+  double get decodeWidth => pageSize(_index).width * _decodeScale;
+
+  /// The pull-to-turn arrow, or null when there is no horizontal pull.
+  /// Pulling from the left (overscroll < 0) shows the left arrow.
+  PullIndicator? get pullIndicator {
+    final pull = overscrollOf(_x, _rangeX);
+    if (pull == 0 || _pinching) return null;
+    return (left: pull < 0, pull: pull.abs(), threshold: UIConstants.s(_b.pullThreshold));
+  }
+
+  // ---- Layout ----------------------------------------------------------------
+
+  /// The viewport's size; rotation or resize keeps the page and refits.
+  void setViewport(Size vp) {
+    if (vp == _vp) return;
+    final first = _vp == Size.zero;
+    _vp = vp;
+    _refit();
+    if (first) _decodeScale = _scale;
+  }
+
+  /// Scale for the current fit mode (custom keeps the zoom over fit).
+  double _scaleFor(int i) {
+    final s = pageSize(i);
+    if (_fit == FitMode.custom) return _fitPageFor(i) * _zoomOverFit;
+    return fitScale(_fit, s.width, s.height, _vp.width, _vp.height) ?? _fitPageFor(i);
+  }
+
+  void _refit({bool arrivedBack = false}) {
+    _scale = _scaleFor(_index);
+    final land = landingPosition(
+      arrivedBack: arrivedBack,
+      h: ScrollAxis(_x, _rangeX.min, _rangeX.max),
+      v: ScrollAxis(_y, _rangeY.min, _rangeY.max),
+      rtl: rtl,
+    );
+    _x = land.x;
+    _y = land.y;
+  }
+
+  void _loadAndRefit(int i) {
+    _source.prefetchAround(i);
+    if (_source.peek(i) != null) return;
+    _source.page(i).then((_) {
+      if (_disposed || i != _index) return;
+      _refit();
+      notifyListeners();
+    }, onError: (_) {});
+  }
+
+  // ---- Page changes ----------------------------------------------------------
+
+  void _show(int i, {required bool arrivedBack, bool report = true}) {
+    _stopMotion();
+    _bumper.reset();
+    _index = i;
+    _refit(arrivedBack: arrivedBack);
+    _decodeScale = _scale;
+    _loadAndRefit(i);
+    notifyListeners();
+    if (report) onIndexChanged?.call(i);
+  }
+
+  /// The parent shows page [i] (scrubber jump); not reported back.
+  void showFromParent(int i) {
+    if (i != _index) _show(i, arrivedBack: i < _index, report: false);
+  }
+
+  /// Turns one page, at once (Python _next / _prev).
+  void turn(bool forward) {
+    final target = forward ? _index + 1 : _index - 1;
+    if (!_hasPage(target)) {
+      onBoundary?.call(forward);
+      _snapBack();
+      return;
+    }
+    _show(target, arrivedBack: !forward);
+  }
+
+  void jumpTo(int i) {
+    if (i != _index && _hasPage(i)) _show(i, arrivedBack: false);
+  }
+
+  /// A forward/back step (tap zone, wheel notch, Space): typewriter pan
+  /// when the page is larger than the screen, else a page turn.
+  void step(bool forward) {
+    final fitsScreen = !_rangeX.hasRange && !_rangeY.hasRange;
+    final r = smartStep(
+      forward: forward,
+      fit: fitsScreen ? FitMode.fitPage : (_fit == FitMode.fitPage ? FitMode.custom : _fit),
+      layout: PageLayout.single,
+      h: ScrollAxis(_rangeX.clamp(_x), _rangeX.min, _rangeX.max),
+      v: ScrollAxis(_rangeY.clamp(_y), _rangeY.min, _rangeY.max),
+      viewportWidth: _vp.width,
+      viewportHeight: _vp.height,
+      rtl: rtl,
+    );
+    switch (r) {
+      case PanTo(:final x, :final y):
+        _animatePanTo(x, y);
+      case TurnPage(:final forward):
+        turn(forward);
+      case PassThrough():
+        break;
+    }
+  }
+
+  // ---- Animation helpers -------------------------------------------------------
+
+  void _stopMotion() {
+    _anim.stop();
+    if (_animTick != null) _anim.removeListener(_animTick!);
+    _animTick = null;
+    _fling?.stop();
+  }
+
+  void _animate(Duration d, void Function(double t) apply, {VoidCallback? then, Curve curve = Curves.easeOutQuad}) {
+    _stopMotion();
+    _anim.duration = d;
+    final tick = _animTick = () {
+      apply(curve.transform(_anim.value));
+      notifyListeners();
+    };
+    _anim.addListener(tick);
+    _anim.forward(from: 0).whenComplete(() {
+      if (_disposed) return;
+      _anim.removeListener(tick);
+      if (identical(_animTick, tick)) _animTick = null;
+      then?.call();
+    });
+  }
+
+  void _animatePanTo(double x, double y, {Duration d = kPanStepAnimation}) {
+    final fx = _x, fy = _y;
+    _animate(d, (t) {
+      _x = fx + (x - fx) * t;
+      _y = fy + (y - fy) * t;
+    });
+  }
+
+  /// Sets the scale to [s] keeping [focal] still, measured from the scale
+  /// and scroll position ([s0], [x0], [y0]) the zoom started from.
+  void _zoomFrom(double s0, double x0, double y0, double s, Offset focal) {
+    final size = pageSize(_index);
+    final inset0 = Offset(centringInset(size.width * s0, _vp.width), centringInset(size.height * s0, _vp.height));
+    final inset = Offset(centringInset(size.width * s, _vp.width), centringInset(size.height * s, _vp.height));
+    _scale = s;
+    _x = _rangeX.clamp(zoomScroll(
+        scroll: x0, oldScale: s0, newScale: s, focal: focal.dx, insetOld: inset0.dx, insetNew: inset.dx));
+    _y = _rangeY.clamp(zoomScroll(
+        scroll: y0, oldScale: s0, newScale: s, focal: focal.dy, insetOld: inset0.dy, insetNew: inset.dy));
+  }
+
+  /// A zoom has settled: remember it for the next pages and decode for it.
+  void _zoomSettled(FitMode fit) {
+    _fit = fit;
+    _zoomOverFit = _scale / _minScale;
+    _decodeScale = _scale;
+  }
+
+  /// Animates to [target] scale keeping [focal] still.
+  void _animateZoom(double target, Offset focal, {required FitMode fit}) {
+    final s0 = _scale, x0 = _x, y0 = _y;
+    _animate(kZoomAnimation, (t) => _zoomFrom(s0, x0, y0, s0 + (target - s0) * t, focal), then: () {
+      _zoomSettled(fit);
+      notifyListeners();
+    });
+  }
+
+  void _snapBack() {
+    final tx = _rangeX.clamp(_x), ty = _rangeY.clamp(_y);
+    if (tx == _x && ty == _y) return;
+    _animatePanTo(tx, ty, d: kSnapBack);
+  }
+
+  void _startFling(Offset velocity) {
+    // Scroll moves against the finger.
+    final fx = KineticFling(-velocity.dx), fy = KineticFling(-velocity.dy);
+    if (fx.done && fy.done) return _snapBack();
+    _stopMotion();
+    var last = Duration.zero;
+    _fling?.dispose();
+    _fling = _vsync.createTicker((elapsed) {
+      final dt = elapsed - last;
+      last = elapsed;
+      final rx = _rangeX, ry = _rangeY;
+      _x = rx.clamp(_x + fx.step(dt, overscrolled: false));
+      _y = ry.clamp(_y + fy.step(dt, overscrolled: false));
+      // Running into an edge ends that axis.
+      if (_x == rx.min || _x == rx.max) fx.velocity = 0;
+      if (_y == ry.min || _y == ry.max) fy.velocity = 0;
+      notifyListeners();
+      if (fx.done && fy.done) _fling?.stop();
+    })
+      ..start();
+  }
+
+  // ---- Commands: drags and pinches -----------------------------------------------
+
+  /// A drag or pinch begins. [pointerCount] as the gesture reports it
+  /// (Flutter counts any trackpad gesture as two pointers).
+  void gestureStart(InputDevice device, Offset focal, int pointerCount) {
+    _stopMotion();
+    _bumper.reset();
+    _device = device;
+    _pinching = device == InputDevice.touch && pointerCount >= 2;
+    _startScale = _scale;
+    _startX = _x;
+    _lastFocal = focal;
+  }
+
+  void gestureUpdate(Offset focal, double scale, int pointerCount) {
+    final delta = focal - _lastFocal;
+    _lastFocal = focal;
+    if (_device == InputDevice.trackpad ? (scale - 1).abs() > kTrackpadPinchSlop : pointerCount >= 2) {
+      _pinching = true;
+    }
+    if (_pinching) {
+      final size = pageSize(_index);
+      final s0 = _scale;
+      final s1 = rubberBandScale(_startScale * scale, _minScale, _maxScale);
+      final i0 = Offset(centringInset(size.width * s0, _vp.width), centringInset(size.height * s0, _vp.height));
+      final i1 = Offset(centringInset(size.width * s1, _vp.width), centringInset(size.height * s1, _vp.height));
+      _scale = s1;
+      _x = zoomScroll(scroll: _x, oldScale: s0, newScale: s1, focal: focal.dx, insetOld: i0.dx, insetNew: i1.dx) -
+          delta.dx;
+      _y = zoomScroll(scroll: _y, oldScale: s0, newScale: s1, focal: focal.dy, insetOld: i0.dy, insetNew: i1.dy) -
+          delta.dy;
+    } else {
+      // Horizontally the pull builds up even when the page fits the width
+      // (it drives the page turn); vertically only where there is a range.
+      final maxLogical = UIConstants.s(_b.maxStretch);
+      _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true, maxLogical: maxLogical);
+      _y = _rangeY.hasRange
+          ? dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true, maxLogical: maxLogical)
+          : _rangeY.min;
+    }
+    notifyListeners();
+  }
+
+  /// The gesture ends with [velocity] (px/s).
+  void gestureEnd(Offset velocity) {
+    if (_pinching) {
+      _pinching = false;
+      final target = _scale.clamp(_minScale, _maxScale).toDouble();
+      final toFit = target <= _minScale * kSnapToFitFactor;
+      _animateZoom(toFit ? _minScale : target, _lastFocal, fit: toFit ? FitMode.fitPage : FitMode.custom);
+      return;
+    }
+    // A long enough pull past the edge turns.
+    final b = _b;
+    final turnTo = pullTurn(
+      overscroll: overscrollOf(_x, _rangeX),
+      range: _rangeX,
+      startValue: b.panLock ? _startX : null,
+      threshold: UIConstants.s(b.pullThreshold),
+      edgeTolerance: UIConstants.s(b.edgeTolerance),
+    );
+    if (turnTo != PageTurn.none) {
+      // Pulling past the right edge (positive) reads as "next" for LTR.
+      turn((turnTo == PageTurn.next) != rtl);
+      return;
+    }
+    if (overscrollOf(_x, _rangeX) != 0 || overscrollOf(_y, _rangeY) != 0 || !b.momentum) {
+      _snapBack();
+    } else {
+      _startFling(velocity);
+    }
+  }
+
+  // ---- Commands: taps, wheel, zoom ------------------------------------------------
+
+  void tap(Offset at, InputDevice device) {
+    _device = device;
+    final zone = tapZoneAt(at.dx, _vp.width, rtl: rtl, sideFraction: _b.tapSideFraction);
+    if (zone == TapZone.menu) {
+      onToggleChrome?.call();
+      return;
+    }
+    step(zone == TapZone.next);
+  }
+
+  /// Zoom in on [at] by the device's double-tap level; when zoomed, back
+  /// to fit.
+  void doubleTap(Offset? at, InputDevice device) {
+    _device = device;
+    final focal = at ?? _vp.center(Offset.zero);
+    if (zoomed) {
+      _animateZoom(_minScale, focal, fit: FitMode.fitPage);
+    } else {
+      _animateZoom(_minScale * _b.doubleTapZoom, focal, fit: FitMode.custom);
+    }
+  }
+
+  /// One mouse wheel notch: a smart step (Python _smart_scroll).
+  void wheelStep(bool forward) {
+    _device = InputDevice.mouse;
+    _bumper.reset();
+    step(forward);
+  }
+
+  /// Python _zoom: one step about [at] (the screen centre if null), never
+  /// below fit page; zooming in from a fit mode switches to custom.
+  void zoomStep(bool zoomIn, Offset? at, InputDevice device) {
+    _stopMotion();
+    _device = device;
+    final b = _b;
+    final r = zoomBy(current: _scale, factor: zoomIn ? b.zoomStepIn : b.zoomStepOut, minScale: _minScale, fit: _fit);
+    _zoomFrom(_scale, _rangeX.clamp(_x), _rangeY.clamp(_y), r.scale, at ?? _vp.center(Offset.zero));
+    _zoomSettled(r.fit);
+    notifyListeners();
+  }
+
+  /// Python _set_fit_mode: applies [mode], scaling about the screen centre.
+  void setFit(FitMode mode) {
+    _stopMotion();
+    final size = pageSize(_index);
+    final target = fitScale(mode, size.width, size.height, _vp.width, _vp.height) ?? _minScale;
+    _zoomFrom(_scale, _rangeX.clamp(_x), _rangeY.clamp(_y), target, _vp.center(Offset.zero));
+    _zoomSettled(mode);
+    notifyListeners();
+  }
+
+  // ---- Commands: actions (keyboard, later buttons) -------------------------------
+
+  /// Performs [action]; [zoomAt] anchors zoom actions (the mouse position,
+  /// as Python's AnchorUnderMouse), else the screen centre.
+  void perform(ReaderAction action, {InputDevice device = InputDevice.keyboard, Offset? zoomAt}) {
+    _device = device;
+    final stepX = _vp.width * _b.panStepFraction, stepY = _vp.height * _b.panStepFraction;
+    switch (action) {
+      case ReaderAction.panRight:
+        return _keyPan(action, horizontal: true, delta: stepX, forward: !rtl);
+      case ReaderAction.panLeft:
+        return _keyPan(action, horizontal: true, delta: -stepX, forward: rtl);
+      case ReaderAction.panDown:
+        return _keyPan(action, horizontal: false, delta: stepY, forward: true);
+      case ReaderAction.panUp:
+        return _keyPan(action, horizontal: false, delta: -stepY, forward: false);
+      case ReaderAction.pageDown:
+        return _keyPan(action, horizontal: false, delta: _vp.height, forward: true);
+      case ReaderAction.pageUp:
+        return _keyPan(action, horizontal: false, delta: -_vp.height, forward: false);
+      default:
+        break;
+    }
+    // Any other action disarms the edge bumper.
+    _bumper.reset();
+    switch (action) {
+      case ReaderAction.stepForward:
+        step(true);
+      case ReaderAction.stepBack:
+        step(false);
+      case ReaderAction.zoomIn:
+        zoomStep(true, zoomAt, device);
+      case ReaderAction.zoomOut:
+        zoomStep(false, zoomAt, device);
+      case ReaderAction.fitPage:
+        setFit(FitMode.fitPage);
+      case ReaderAction.cycleFit:
+        setFit(_fit.nextInCycle);
+      case ReaderAction.toggleChrome:
+        onToggleChrome?.call();
+      case ReaderAction.exit:
+        onExit?.call();
+      case ReaderAction.firstPage:
+        jumpTo(0);
+      case ReaderAction.lastPage:
+        jumpTo(_source.pageCount - 1);
+      default:
+        break;
+    }
+  }
+
+  /// Pan by [delta] along one axis, or at the edge go through the edge
+  /// bumper (port: keyPressEvent arrow/page keys).
+  void _keyPan(ReaderAction action, {required bool horizontal, required double delta, required bool forward}) {
+    _stopMotion();
+    final range = horizontal ? _rangeX : _rangeY;
+    final value = range.clamp(horizontal ? _x : _y);
+    final canScroll = delta > 0 ? value < range.max : value > range.min;
+    switch (_bumper.press(action, canScroll: canScroll, hasRange: range.hasRange)) {
+      case BumperAction.scroll:
+        if (horizontal) {
+          _x = range.clamp(value + delta);
+        } else {
+          _y = range.clamp(value + delta);
+        }
+        notifyListeners();
+      case BumperAction.armed:
+        break;
+      case BumperAction.turn:
+        turn(forward);
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _anim.dispose();
+    _fling?.dispose();
+    super.dispose();
+  }
+}

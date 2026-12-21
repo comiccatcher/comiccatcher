@@ -1,0 +1,159 @@
+// How the reader responds, per input device. Desktop devices (mouse,
+// trackpad, keyboard) start from the Python reader's values; touch starts
+// as a copy and is tuned separately on phones, so changing one never moves
+// the other. The profile is chosen per gesture from the device that made
+// it, not from the platform: a mouse on a tablet behaves as a mouse, a
+// finger on a Linux touchscreen as touch.
+//
+// port: ui/base_reader.py (OverscrollConstants, KineticConstants, ZOOM_STEP_*,
+//       keyPressEvent step sizes, mouse vs trackpad pan lock)
+
+import 'fit_zoom.dart';
+import 'viewport_math.dart';
+
+/// The device an input came from.
+enum InputDevice { touch, mouse, trackpad, keyboard }
+
+/// Device-neutral reader actions; input adapters map keys (and, later,
+/// buttons or user bindings) to these.
+enum ReaderAction {
+  panRight,
+  panLeft,
+  panDown,
+  panUp,
+  pageDown,
+  pageUp,
+  stepForward,
+  stepBack,
+  zoomIn,
+  zoomOut,
+  fitPage,
+  cycleFit,
+  toggleChrome,
+  exit,
+  firstPage,
+  lastPage,
+}
+
+class ReaderBehavior {
+  /// Pull past the edge (logical px, before UI scaling) that turns the page
+  /// on release.
+  final double pullThreshold;
+
+  /// Furthest the pull can build up (logical px, before UI scaling).
+  final double maxStretch;
+
+  /// Pan lock: a pan that began further than [edgeTolerance] from the edge
+  /// it runs into does not turn the page.
+  final bool panLock;
+  final double edgeTolerance;
+
+  /// Releasing a drag with speed keeps scrolling (kinetic momentum).
+  final bool momentum;
+
+  /// Width of each side tap zone as a share of the screen.
+  final double tapSideFraction;
+
+  /// Double tap zooms to this multiple of fit page.
+  final double doubleTapZoom;
+
+  /// One zoom step in / out (keys, Ctrl+wheel).
+  final double zoomStepIn;
+  final double zoomStepOut;
+
+  /// One arrow-key pan as a share of the screen.
+  final double panStepFraction;
+
+  const ReaderBehavior({
+    required this.pullThreshold,
+    required this.maxStretch,
+    required this.panLock,
+    required this.edgeTolerance,
+    required this.momentum,
+    required this.tapSideFraction,
+    required this.doubleTapZoom,
+    required this.zoomStepIn,
+    required this.zoomStepOut,
+    required this.panStepFraction,
+  });
+
+  ReaderBehavior copyWith({
+    double? pullThreshold,
+    double? maxStretch,
+    bool? panLock,
+    double? edgeTolerance,
+    bool? momentum,
+    double? tapSideFraction,
+    double? doubleTapZoom,
+    double? zoomStepIn,
+    double? zoomStepOut,
+    double? panStepFraction,
+  }) =>
+      ReaderBehavior(
+        pullThreshold: pullThreshold ?? this.pullThreshold,
+        maxStretch: maxStretch ?? this.maxStretch,
+        panLock: panLock ?? this.panLock,
+        edgeTolerance: edgeTolerance ?? this.edgeTolerance,
+        momentum: momentum ?? this.momentum,
+        tapSideFraction: tapSideFraction ?? this.tapSideFraction,
+        doubleTapZoom: doubleTapZoom ?? this.doubleTapZoom,
+        zoomStepIn: zoomStepIn ?? this.zoomStepIn,
+        zoomStepOut: zoomStepOut ?? this.zoomStepOut,
+        panStepFraction: panStepFraction ?? this.panStepFraction,
+      );
+}
+
+/// Python keyPressEvent: arrows pan viewport // 10.
+const double kPythonPanStepFraction = 0.1;
+
+/// Double tap zoom: kZoomLevels[2] (not a constant expression).
+const double kDoubleTapZoomLevel = 2.5;
+
+/// The Python reader's values. Its trackpad path has the pan lock
+/// (_finalize_scroll_gesture); its mouse-drag path does not.
+const ReaderBehavior kPythonBehavior = ReaderBehavior(
+  pullThreshold: kPullThreshold,
+  maxStretch: kMaxLogicalStretch,
+  panLock: true,
+  edgeTolerance: kEdgeTolerance,
+  momentum: true,
+  tapSideFraction: kDefaultTapSideFraction,
+  doubleTapZoom: kDoubleTapZoomLevel,
+  zoomStepIn: kZoomStepIn,
+  zoomStepOut: kZoomStepOut,
+  panStepFraction: kPythonPanStepFraction,
+);
+
+/// One profile per device.
+class ReaderBehaviors {
+  final ReaderBehavior touch;
+  final ReaderBehavior mouse;
+  final ReaderBehavior trackpad;
+  final ReaderBehavior keyboard;
+
+  const ReaderBehaviors({required this.touch, required this.mouse, required this.trackpad, required this.keyboard});
+
+  ReaderBehavior of(InputDevice d) => switch (d) {
+        InputDevice.touch => touch,
+        InputDevice.mouse => mouse,
+        InputDevice.trackpad => trackpad,
+        InputDevice.keyboard => keyboard,
+      };
+
+  ReaderBehaviors copyWith({ReaderBehavior? touch, ReaderBehavior? mouse, ReaderBehavior? trackpad, ReaderBehavior? keyboard}) =>
+      ReaderBehaviors(
+        touch: touch ?? this.touch,
+        mouse: mouse ?? this.mouse,
+        trackpad: trackpad ?? this.trackpad,
+        keyboard: keyboard ?? this.keyboard,
+      );
+
+  /// Desktop devices as in Python; touch a copy of the trackpad profile
+  /// (with pan lock) until it is tuned on phones.
+  static final ReaderBehaviors standard = ReaderBehaviors(
+    touch: kPythonBehavior,
+    mouse: kPythonBehavior.copyWith(panLock: false),
+    trackpad: kPythonBehavior,
+    keyboard: kPythonBehavior,
+  );
+}

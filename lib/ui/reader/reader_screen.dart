@@ -136,6 +136,7 @@ class _ReaderScreenState extends State<ReaderScreen> {
                   onIndexChanged: _onIndexChanged,
                   onToggleChrome: _toggleChrome,
                   onBoundary: _onBoundary,
+                  onExit: () => Navigator.of(context).maybePop(),
                 ),
               ),
               _TopBar(visible: _chrome, title: s.title, counter: '${_index + 1} / ${s.pageCount}'),

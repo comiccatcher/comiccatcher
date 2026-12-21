@@ -1,0 +1,181 @@
+// Desktop input (keyboard, mouse wheel, trackpad) and per-device behaviour
+// profiles, through the real viewport and input adapters.
+
+import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
+import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
+import 'package:comiccatcher_flutter/ui/reader/input/pointer_input.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'reader_harness.dart';
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pumpAndSettle();
+}
+
+Future<void> _wheel(WidgetTester tester, double dy, {PointerDeviceKind kind = PointerDeviceKind.mouse}) async {
+  final p = TestPointer(1, kind);
+  await tester.sendEventToBinding(p.hover(const Offset(200, 400)));
+  await tester.sendEventToBinding(p.scroll(Offset(0, dy)));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  group('profiles', () {
+    test('desktop devices carry the Python values; only the mouse has no pan lock', () {
+      final b = ReaderBehaviors.standard;
+      expect(b.mouse.panLock, isFalse);
+      expect([b.touch, b.trackpad, b.keyboard].every((x) => x.panLock), isTrue);
+      expect(b.mouse.pullThreshold, 150);
+      expect(kDoubleTapZoomLevel, kZoomLevels[2]);
+      expect(inputDeviceOf(PointerDeviceKind.stylus), InputDevice.touch);
+    });
+
+    testWidgets('a touch profile change leaves the mouse alone', (tester) async {
+      final quick = ReaderBehaviors.standard.copyWith(
+        touch: ReaderBehaviors.standard.touch.copyWith(pullThreshold: 40),
+      );
+      final h = await pumpReader(tester, start: 1, behaviors: quick);
+
+      Future<void> drag(PointerDeviceKind kind) async {
+        final g = await tester.startGesture(const Offset(390, 400), kind: kind);
+        for (var i = 0; i < 15; i++) {
+          await g.moveBy(const Offset(-10, 0));
+        }
+        await g.up();
+        await tester.pumpAndSettle(kDoubleTapTimeout);
+      }
+
+      await drag(PointerDeviceKind.mouse);
+      expect(h.index, 1, reason: 'mouse: 150 px of drag is short of the Python threshold');
+      await drag(PointerDeviceKind.touch);
+      expect(h.index, 2, reason: 'touch: the tuned threshold turns');
+    });
+  });
+
+  group('keyboard', () {
+    testWidgets('arrows turn at once on a page that fits', (tester) async {
+      final h = await pumpReader(tester, start: 1);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(h.index, 2);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(h.index, 1);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(h.index, 2);
+    });
+
+    testWidgets('zoomed: arrows pan, then the edge bumper needs a second press', (tester) async {
+      final h = await pumpReader(tester, start: 0);
+      await doubleTap(tester, const Offset(10, 400)); // zoomed, at the left edge
+      expect(readerState(tester).zoomed, isTrue);
+      var presses = 0;
+      while (h.index == 0 && presses < 100) {
+        await _key(tester, LogicalKeyboardKey.arrowRight);
+        presses++;
+      }
+      expect(h.index, 1);
+      expect(presses, greaterThan(3), reason: 'panned in tenths of the screen first');
+
+    });
+
+    testWidgets('the edge bumper: at the edge one press arms, the next turns', (tester) async {
+      final h = await pumpReader(tester, start: 0);
+      // 2.5x on the right edge: x = 585 of a 0..600 range (page 1000 px wide
+      // at fit 0.4 in a 400 px screen).
+      await doubleTap(tester, const Offset(390, 400));
+      await _key(tester, LogicalKeyboardKey.arrowRight); // pans the last 15 px
+      expect(h.index, 0);
+      await _key(tester, LogicalKeyboardKey.arrowRight); // at the edge: arms
+      expect(h.index, 0);
+      await _key(tester, LogicalKeyboardKey.arrowRight); // turns
+      expect(h.index, 1);
+    });
+
+    testWidgets('Space steps, Home / End jump, Enter toggles chrome, Escape leaves', (tester) async {
+      final h = await pumpReader(tester, start: 2);
+      await _key(tester, LogicalKeyboardKey.space);
+      expect(h.index, 3);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await _key(tester, LogicalKeyboardKey.space);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      expect(h.index, 2);
+      await _key(tester, LogicalKeyboardKey.end);
+      expect(h.index, 4);
+      await _key(tester, LogicalKeyboardKey.home);
+      expect(h.index, 0);
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(h.chromeToggles, 1);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(h.exits, 1);
+    });
+
+    testWidgets('= zooms in a step, - back down to fit, 0 fits, C cycles the fit mode', (tester) async {
+      await pumpReader(tester);
+      final s = readerState(tester);
+      await _key(tester, LogicalKeyboardKey.equal);
+      expect(s.zoomed, isTrue);
+      expect(s.controller.fit, FitMode.custom);
+      await _key(tester, LogicalKeyboardKey.minus);
+      await _key(tester, LogicalKeyboardKey.minus);
+      expect(s.zoomed, isFalse, reason: 'never below fit page');
+      await _key(tester, LogicalKeyboardKey.keyC);
+      expect(s.controller.fit, FitMode.fitWidth);
+      await _key(tester, LogicalKeyboardKey.digit0);
+      expect(s.controller.fit, FitMode.fitPage);
+    });
+  });
+
+  group('mouse wheel', () {
+    testWidgets('a notch is a smart step; Ctrl+wheel zooms', (tester) async {
+      final h = await pumpReader(tester, start: 1);
+      await _wheel(tester, 120);
+      expect(h.index, 2);
+      await _wheel(tester, -120);
+      expect(h.index, 1);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await _wheel(tester, -120);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      expect(readerState(tester).zoomed, isTrue);
+      expect(h.index, 1);
+    });
+  });
+
+  group('trackpad', () {
+    testWidgets('a two-finger pan is a pull, not a pinch, and turns past the threshold', (tester) async {
+      final h = await pumpReader(tester, start: 1);
+      final g = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+      await g.panZoomStart(const Offset(200, 400));
+      var pan = Offset.zero;
+      for (var i = 0; i < 25; i++) {
+        pan += const Offset(-10, 0);
+        await g.panZoomUpdate(const Offset(200, 400), pan: pan);
+      }
+      await tester.pump();
+      expect(readerState(tester).zoomed, isFalse);
+      expect(find.byType(NavIndicator), findsOneWidget);
+      for (var i = 0; i < 25; i++) {
+        pan += const Offset(-10, 0);
+        await g.panZoomUpdate(const Offset(200, 400), pan: pan);
+      }
+      await g.panZoomEnd();
+      await tester.pumpAndSettle();
+      expect(h.index, 2);
+    });
+
+    testWidgets('a trackpad pinch zooms', (tester) async {
+      await pumpReader(tester);
+      final g = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+      await g.panZoomStart(const Offset(200, 400));
+      for (var s = 1.1; s <= 2.0; s += 0.1) {
+        await g.panZoomUpdate(const Offset(200, 400), scale: s);
+      }
+      await g.panZoomEnd();
+      await tester.pumpAndSettle();
+      expect(readerState(tester).zoomed, isTrue);
+    });
+  });
+}

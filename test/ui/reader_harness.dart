@@ -1,0 +1,84 @@
+// Shared set-up for reader viewport tests: fake pages and a phone-sized
+// viewport with a harness recording what the reader reports.
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
+import 'package:comiccatcher_flutter/data/reader/page_source.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// A 1x1 PNG; the viewport lays pages out from PageImage's width/height.
+final Uint8List kFakePng = base64Decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC');
+
+class FakePages implements PageSource {
+  final int count;
+  FakePages(this.count);
+  @override
+  String get title => 'Fake';
+  @override
+  int get pageCount => count;
+  @override
+  PageImage? peek(int index) => PageImage(kFakePng, 1000, 1500);
+  @override
+  Future<PageImage> page(int index, {bool prefetch = false}) async => peek(index)!;
+  @override
+  void prefetchAround(int index) {}
+  @override
+  Future<void> close() async {}
+}
+
+class Harness {
+  int index;
+  int chromeToggles = 0;
+  int exits = 0;
+  final List<bool> boundaries = [];
+  Harness(this.index);
+}
+
+const kPhone = Size(400, 800);
+
+Future<Harness> pumpReader(WidgetTester tester,
+    {int start = 0, int pages = 5, bool rtl = false, ReaderBehaviors? behaviors}) async {
+  tester.view.physicalSize = kPhone;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final h = Harness(start);
+  await tester.pumpWidget(MaterialApp(
+    home: StatefulBuilder(
+      builder: (context, setState) => ReaderViewport(
+        source: FakePages(pages),
+        index: h.index,
+        rtl: rtl,
+        onIndexChanged: (i) => setState(() => h.index = i),
+        onToggleChrome: () => h.chromeToggles++,
+        onBoundary: h.boundaries.add,
+        onExit: () => h.exits++,
+        behaviors: behaviors,
+      ),
+    ),
+  ));
+  await tester.pumpAndSettle();
+  return h;
+}
+
+ReaderViewportState readerState(WidgetTester t) => t.state<ReaderViewportState>(find.byType(ReaderViewport));
+
+/// A single tap, waiting out the double-tap window.
+Future<void> singleTap(WidgetTester tester, Offset at) async {
+  await tester.tapAt(at);
+  await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+  await tester.pumpAndSettle();
+}
+
+Future<void> doubleTap(WidgetTester tester, Offset at) async {
+  await tester.tapAt(at);
+  await tester.pump(const Duration(milliseconds: 80));
+  await tester.tapAt(at);
+  await tester.pumpAndSettle();
+}
+
