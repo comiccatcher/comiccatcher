@@ -15,10 +15,12 @@ import hashlib
 import io
 import os
 import shutil
+import struct
 import subprocess
 import tarfile
 import tempfile
 import zipfile
+import zlib
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parent.parent / "test" / "fixtures" / "archives"
@@ -49,6 +51,28 @@ def populate(root: Path) -> None:
         p.write_bytes(content(n))
 
 
+def png(w: int, h: int, rgb: tuple[int, int, int]) -> bytes:
+    """A solid-colour PNG of w x h."""
+    raw = b"".join(b"\x00" + bytes(rgb) * w for _ in range(h))
+
+    def chunk(t: bytes, d: bytes) -> bytes:
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xFFFFFFFF)
+
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
+            + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+
+
+def make_reader_book() -> None:
+    """A 6-page book of real images for the reader tests; page 4 (index 3)
+    is a double-page spread."""
+    path = OUT.parent / "reader_book.cbz"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
+        for i in range(6):
+            w, h = (400, 300) if i == 3 else (200, 300)
+            z.writestr(f"p{i:02}.png", png(w, h, (40 * i, 100, 200 - 30 * i)))
+    print(f"{path.name:20} {path.stat().st_size:7} bytes")
+
+
 def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
@@ -77,6 +101,7 @@ def main() -> None:
         run("7z", "a", "-bd", "-t7z", "-ms=on", "-mx=5", str(OUT / "solid.cb7"), *rel)
         run("7z", "a", "-bd", "-t7z", "-ms=off", "-mx=5", str(OUT / "nonsolid.cb7"), *rel)
 
+    make_reader_book()
     for f in sorted(OUT.iterdir()):
         print(f"{f.name:20} {f.stat().st_size:7} bytes")
 
