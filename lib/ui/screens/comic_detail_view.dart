@@ -11,13 +11,13 @@ import '../../data/models/opds.dart';
 import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
-import 'comic_reader_view.dart';
 import 'feed_reader_view.dart';
 import '../../data/local/comicbox.dart';
 import '../../data/api/progression_sync.dart';
 import 'feed_browser_view.dart';
 import '../components/card_ribbon.dart';
 import '../components/comic_card.dart';
+import '../reader/reader_screen.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
   final Comic? localComic;
@@ -671,7 +671,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute(
                       builder: (context) =>
-                          ComicReaderView(comic: activeLocalComic!),
+                          ReaderScreen(comic: activeLocalComic!),
                     ),
                   );
                 } else if (isStreamable &&
@@ -996,7 +996,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           onPressed: () {
             Navigator.of(context, rootNavigator: true).push(
               MaterialPageRoute(
-                builder: (context) => ComicReaderView(comic: activeLocalComic!),
+                builder: (context) => ReaderScreen(comic: activeLocalComic!),
               ),
             );
           },
