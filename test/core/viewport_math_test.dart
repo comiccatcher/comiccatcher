@@ -110,18 +110,23 @@ void main() {
     });
   });
 
-  group('swipe outcome', () {
-    test('far enough or flung turns; short and slow stays', () {
-      expect(swipeOutcome(dx: -100, velocity: 0, width: 400), PageTurn.next);
-      expect(swipeOutcome(dx: 100, velocity: 0, width: 400), PageTurn.previous);
-      expect(swipeOutcome(dx: -40, velocity: 0, width: 400), PageTurn.none);
-      expect(swipeOutcome(dx: -40, velocity: -900, width: 400), PageTurn.next);
-    });
-    test('a fling back against the drag cancels', () {
-      expect(swipeOutcome(dx: -60, velocity: 900, width: 400), PageTurn.none);
-    });
-    test('right-to-left mirrors', () {
-      expect(swipeOutcome(dx: 150, velocity: 0, width: 400, rtl: true), PageTurn.next);
+  group('pull on a page that fits the width', () {
+    test('builds up damped, is capped, and turns past the threshold', () {
+      const fits = AxisRange(0, 0);
+      var x = 0.0;
+      // 10 px finger steps to the left (content moves left, scroll grows).
+      var finger = 0.0;
+      while (pullTurn(overscroll: overscrollOf(x, fits), range: fits) == PageTurn.none) {
+        x = dragAxis(x, -10, fits, allowOverscroll: true);
+        finger += 10;
+      }
+      expect(pullTurn(overscroll: overscrollOf(x, fits), range: fits), PageTurn.next);
+      // First step undamped, the rest at kPullDamping: ~430 px of finger.
+      expect(finger, closeTo(10 + (kPullThreshold - 10) / kPullDamping, 10));
+      for (var i = 0; i < 200; i++) {
+        x = dragAxis(x, -10, fits, allowOverscroll: true);
+      }
+      expect(x, kMaxLogicalStretch);
     });
   });
 }

@@ -94,38 +94,69 @@ void main() {
     expect(h.index, 2);
   });
 
-  testWidgets('swipe: far enough turns, a short slow drag snaps back', (tester) async {
+  testWidgets('drag on a fitting page: Python pull-to-turn, the page changes at once', (tester) async {
     final h = await _pump(tester, start: 1);
-    await tester.timedDrag(find.byType(ReaderViewport), const Offset(-60, 0), const Duration(milliseconds: 600));
+    await tester.timedDrag(find.byType(ReaderViewport), const Offset(-200, 0), const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
-    expect(h.index, 1, reason: '60 px of 400 is short of a quarter and slow');
-    await tester.drag(find.byType(ReaderViewport), const Offset(-150, 0));
-    await tester.pumpAndSettle();
-    expect(h.index, 2);
-    await tester.fling(find.byType(ReaderViewport), const Offset(70, 0), 1500);
-    await tester.pumpAndSettle();
-    expect(h.index, 1, reason: 'a quick flick turns even when short');
+    expect(h.index, 1, reason: 'short of the pull threshold: snaps back');
+
+    final g = await tester.startGesture(const Offset(390, 400));
+    for (var i = 0; i < 30; i++) {
+      await g.moveBy(const Offset(-10, 0));
+    }
+    await tester.pump();
+    // The page itself does not move or reveal its neighbour...
+    expect(find.byKey(const ValueKey(2)), findsNothing);
+    // ...a round arrow slides in from the right instead, not yet active.
+    expect(tester.widget<NavIndicator>(find.byKey(const ValueKey('nav-right'))).active, isFalse);
+    for (var i = 0; i < 30; i++) {
+      await g.moveBy(const Offset(-10, 0));
+    }
+    await tester.pump();
+    expect(tester.widget<NavIndicator>(find.byKey(const ValueKey('nav-right'))).active, isTrue);
+    await g.up();
+    await tester.pump();
+    expect(h.index, 2, reason: 'turned on release, with no slide animation');
+    expect(find.byType(NavIndicator), findsNothing);
+    await tester.pumpAndSettle(kDoubleTapTimeout); // let the double-tap timer lapse
   });
 
-  testWidgets('the neighbour page peeks in during a swipe', (tester) async {
-    await _pump(tester, start: 1);
-    final g = await tester.startGesture(const Offset(300, 400));
-    await g.moveBy(const Offset(-40, 0));
-    await g.moveBy(const Offset(-60, 0));
+  testWidgets('pulling from the left shows the left arrow and turns back', (tester) async {
+    final h = await _pump(tester, start: 1);
+    final g = await tester.startGesture(const Offset(10, 400));
+    for (var i = 0; i < 60; i++) {
+      await g.moveBy(const Offset(10, 0));
+    }
     await tester.pump();
-    expect(find.byKey(const ValueKey(2)), findsOneWidget);
+    expect(find.byKey(const ValueKey('nav-left')), findsOneWidget);
     await g.up();
+    await tester.pump();
+    expect(h.index, 0);
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+  });
+
+  testWidgets('a quick short flick does not turn (distance only, as in Python)', (tester) async {
+    final h = await _pump(tester, start: 1);
+    await tester.fling(find.byType(ReaderViewport), const Offset(-150, 0), 3000);
     await tester.pumpAndSettle();
+    expect(h.index, 1);
   });
 
   testWidgets('past the last page: boundary reported, page kept', (tester) async {
     final h = await _pump(tester, start: 4, pages: 5);
-    // Resisted (no next page): 400 px of finger moves the page ~134 px.
-    await tester.drag(find.byType(ReaderViewport), const Offset(-400, 0));
+    await tester.drag(find.byType(ReaderViewport), const Offset(-700, 0));
     await tester.pumpAndSettle();
     expect(h.index, 4);
     await _tap(tester, const Offset(380, 400));
     expect(h.boundaries, [true, true]);
+  });
+
+  testWidgets('a forward tap changes the page at once', (tester) async {
+    final h = await _pump(tester, start: 1);
+    await tester.tapAt(const Offset(390, 400));
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 1));
+    expect(h.index, 2);
+    expect(tester.hasRunningAnimations, isFalse);
   });
 
   testWidgets('double tap zooms in on the point, again returns to fit', (tester) async {
@@ -163,6 +194,20 @@ void main() {
 
     // Now starting at the edge, a long pull turns.
     await tester.timedDrag(find.byType(ReaderViewport), const Offset(-700, 0), const Duration(milliseconds: 500));
+    await tester.pumpAndSettle();
+    expect(h.index, 1);
+  });
+
+  testWidgets('zoomed: a mouse drag from mid-page can turn (no pan lock in the mouse path)', (tester) async {
+    final h = await _pump(tester, start: 0);
+    await _doubleTap(tester, const Offset(200, 400));
+    expect(_state(tester).zoomed, isTrue);
+    final m = await tester.startGesture(const Offset(200, 400), kind: PointerDeviceKind.mouse);
+    for (var i = 0; i < 120; i++) {
+      await m.moveBy(const Offset(-20, 0));
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    await m.up();
     await tester.pumpAndSettle();
     expect(h.index, 1);
   });

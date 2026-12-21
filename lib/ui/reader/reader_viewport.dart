@@ -1,19 +1,26 @@
 // The reader's page viewport: one page at a time, with touch gestures.
 //
 // Spec §8 "Touch reinterpretation". Not InteractiveViewer: its gesture model
-// cannot express swipe-with-peek, typewriter steps or pull-to-turn. All
-// decisions come from core/reader (viewport_math, smart_pan, fit_zoom);
-// this widget only routes gestures and animates.
+// cannot express typewriter steps or pull-to-turn. All decisions come from
+// core/reader (viewport_math, smart_pan, fit_zoom); this widget only routes
+// gestures and animates.
 //
-// Gestures:
-//   page fits horizontally: drag sideways = the page follows the finger with
-//     its neighbour peeking in; release turns or snaps back (swipeOutcome)
-//   page wider than the screen: drag pans; past an edge the page stretches
-//     (damped) and a long enough pull turns the page (pullTurn, pan lock)
+// Page turning is the Python reader's, on every device: pages change
+// instantly (no sliding strip, no neighbour peeking in).
+//   drag: pans what is larger than the screen; past a horizontal edge (or
+//     at once, when the page fits the width) the pull builds up damped and
+//     a round arrow slides in from that side (NavIndicator), turning to the
+//     accent colour once a release would turn the page (pullTurn). Where the
+//     page is wider than the screen it also stretches. A touch pan that
+//     began away from the edge does not turn (pan lock); a mouse drag has
+//     no pan lock, as in Python's mouse path.
 //   pinch: zoom around the fingers, rubber-banding past the limits
 //   double tap: zoom in on that point; when zoomed, back to fit
 //   tap: side thirds = back / forward (typewriter steps when zoomed),
 //     middle = toggle the chrome
+//
+// port: ui/base_reader.py (_apply_scroll_delta, _apply_overscroll,
+//       _finalize_scroll_gesture, mouse release), components/nav_indicator.py
 
 import 'dart:math' as math;
 
@@ -26,6 +33,7 @@ import '../../core/reader/smart_pan.dart';
 import '../../core/reader/spreads.dart';
 import '../../core/reader/viewport_math.dart';
 import '../../data/reader/page_source.dart';
+import '../style/ui_constants.dart';
 
 /// Double tap zooms to this multiple of fit page (a level of kZoomLevels).
 final double kDoubleTapZoom = kZoomLevels[2];
@@ -33,7 +41,6 @@ final double kDoubleTapZoom = kZoomLevels[2];
 /// Within this factor of fit, a zoom settles back to fit.
 const double kSnapToFitFactor = 1.02;
 
-const Duration kPageSlide = Duration(milliseconds: 220);
 const Duration kZoomAnimation = Duration(milliseconds: 220);
 const Duration kPanStepAnimation = Duration(milliseconds: 180);
 
@@ -84,17 +91,16 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
   /// Logical scroll position; may lie past the range while overscrolled.
   double _x = 0, _y = 0;
 
-  /// Sideways offset of the page strip while swiping at fit (+ = right).
-  double _swipe = 0;
-
   /// Scale pages are decoded for (changes only when a zoom settles).
   double _decodeScale = 1;
 
   // Gesture state.
   bool _pinching = false;
-  bool _swiping = false;
   double _startScale = 1;
   double? _startX;
+
+  /// The drag is a mouse drag (no pan lock, as in Python's mouse path).
+  bool _mouseDrag = false;
   Offset _lastFocal = Offset.zero;
   Offset? _doubleTapAt;
 
@@ -150,10 +156,6 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
   /// The page a forward (or back) step leads to, in reading order.
   int _neighbour(bool forward) => forward ? _index + 1 : _index - 1;
 
-  /// Pages to the left and right of the current one on screen.
-  int get _leftPage => widget.rtl ? _index + 1 : _index - 1;
-  int get _rightPage => widget.rtl ? _index - 1 : _index + 1;
-
   /// Scale for the current fit mode (custom keeps the zoom over fit).
   double _scaleFor(int i) {
     final s = _pageSize(i);
@@ -184,7 +186,6 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
   void _show(int i, {required bool arrivedBack, bool report = true}) {
     _stopMotion();
     _index = i;
-    _swipe = 0;
     _refit(arrivedBack: arrivedBack);
     _decodeScale = _scale;
     _loadAndRefit(i);
@@ -192,21 +193,15 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
     if (report) widget.onIndexChanged(i);
   }
 
-  /// Turns one page, sliding when the page fits the width.
+  /// Turns one page, at once (Python _next / _prev).
   void turn(bool forward) {
     final target = _neighbour(forward);
     if (!_hasPage(target)) {
       widget.onBoundary?.call(forward);
-      _animateSwipeTo(0);
+      _snapBack();
       return;
     }
-    if (!_rangeX.hasRange) {
-      // Slide the strip one screen over, then switch.
-      final towardsLeft = forward != widget.rtl;
-      _animateSwipeTo(towardsLeft ? -_vp.width : _vp.width, then: () => _show(target, arrivedBack: !forward));
-    } else {
-      _show(target, arrivedBack: !forward);
-    }
+    _show(target, arrivedBack: !forward);
   }
 
   // ---- Animation helpers ------------------------------------------------------
@@ -228,11 +223,6 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
       if (identical(_animTick, tick)) _animTick = null;
       then?.call();
     });
-  }
-
-  void _animateSwipeTo(double target, {VoidCallback? then}) {
-    final from = _swipe;
-    _animate(kPageSlide, (t) => _swipe = from + (target - from) * t, then: then);
   }
 
   void _animatePanTo(double x, double y, {Duration d = kPanStepAnimation}) {
@@ -295,10 +285,14 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
 
   // ---- Gestures ---------------------------------------------------------------
 
+  // Python scales its pull distances with the UI scale.
+  double get _maxLogical => UIConstants.s(kMaxLogicalStretch);
+  double get _threshold => UIConstants.s(kPullThreshold);
+
   void _onScaleStart(ScaleStartDetails d) {
     _stopMotion();
     _pinching = d.pointerCount >= 2;
-    _swiping = false;
+    _mouseDrag = d.kind == PointerDeviceKind.mouse;
     _startScale = _scale;
     _startX = _x;
     _lastFocal = d.localFocalPoint;
@@ -322,21 +316,14 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
             delta.dx;
         _y = zoomScroll(scroll: _y, oldScale: s0, newScale: s1, focal: focal.dy, insetOld: i0.dy, insetNew: i1.dy) -
             delta.dy;
-        _swipe = 0;
         return;
       }
-      if (!_rangeX.hasRange || _swiping) {
-        // Page fits the width: the strip follows the finger, with resistance
-        // where there is no page to peek at.
-        _swiping = true;
-        // The page being revealed sits on the side the strip moves away from.
-        final revealing = _swipe + delta.dx > 0 ? _leftPage : _rightPage;
-        _swipe += delta.dx * (_hasPage(revealing) ? 1 : kPullDamping);
-        if (_rangeY.hasRange) _y = dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true);
-        return;
-      }
-      _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true);
-      _y = dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true);
+      // Horizontally the pull builds up even when the page fits the width
+      // (it drives the page turn); vertically only where there is a range.
+      _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true, maxLogical: _maxLogical);
+      _y = _rangeY.hasRange
+          ? dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true, maxLogical: _maxLogical)
+          : _rangeY.min;
     });
   }
 
@@ -348,20 +335,14 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
       _animateZoom(toFit ? _minScale : target, _lastFocal, fit: toFit ? FitMode.fitPage : FitMode.custom);
       return;
     }
-    if (_swiping) {
-      _swiping = false;
-      final outcome = swipeOutcome(
-          dx: _swipe, velocity: d.velocity.pixelsPerSecond.dx, width: _vp.width, rtl: widget.rtl);
-      if (outcome == PageTurn.none) {
-        _animateSwipeTo(0);
-        _snapBack();
-      } else {
-        turn(outcome == PageTurn.next);
-      }
-      return;
-    }
-    // Panning a page wider than the screen: a long pull past the edge turns.
-    final turnTo = pullTurn(overscroll: overscrollOf(_x, _rangeX), range: _rangeX, startValue: _startX);
+    // A long enough pull past the edge turns.
+    final turnTo = pullTurn(
+      overscroll: overscrollOf(_x, _rangeX),
+      range: _rangeX,
+      startValue: _mouseDrag ? null : _startX,
+      threshold: _threshold,
+      edgeTolerance: UIConstants.s(kEdgeTolerance),
+    );
     if (turnTo != PageTurn.none) {
       // Pulling past the right edge (positive) reads as "next" for LTR.
       final forward = (turnTo == PageTurn.next) != widget.rtl;
@@ -457,7 +438,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
         child: ClipRect(
           child: ColoredBox(
             color: widget.background,
-            child: Stack(children: _pages()),
+            child: Stack(children: [..._pages(), ..._indicators()]),
           ),
         ),
       );
@@ -470,38 +451,35 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
     final rx = _rangeX, ry = _rangeY;
     final left = centringInset(content.width, _vp.width) - rx.clamp(_x) + (rx.hasRange ? visualStretch(overscrollOf(_x, rx)) : 0);
     final top = centringInset(content.height, _vp.height) - ry.clamp(_y) + visualStretch(overscrollOf(_y, ry));
-    final current = Positioned(
-      left: left + _swipe,
-      top: top,
-      width: content.width,
-      height: content.height,
-      child: _PageImage(
-        key: ValueKey(_index),
-        source: widget.source,
-        index: _index,
-        decodeWidth: size.width * _decodeScale,
-      ),
-    );
-    if (_swipe == 0) return [current];
-
-    // Neighbours peeking in during a swipe, each at its own fit.
-    Widget neighbour(int i, double dx) {
-      final s = _pageSize(i);
-      final scale = _fitPageFor(i);
-      final c = s * scale;
-      return Positioned(
-        left: dx + centringInset(c.width, _vp.width),
-        top: centringInset(c.height, _vp.height),
-        width: c.width,
-        height: c.height,
-        child: _PageImage(key: ValueKey(i), source: widget.source, index: i, decodeWidth: s.width * scale),
-      );
-    }
-
     return [
-      if (_swipe > 0 && _hasPage(_leftPage)) neighbour(_leftPage, _swipe - _vp.width),
-      if (_swipe < 0 && _hasPage(_rightPage)) neighbour(_rightPage, _swipe + _vp.width),
-      current,
+      Positioned(
+        left: left,
+        top: top,
+        width: content.width,
+        height: content.height,
+        child: _PageImage(
+          key: ValueKey(_index),
+          source: widget.source,
+          index: _index,
+          decodeWidth: size.width * _decodeScale,
+        ),
+      ),
+    ];
+  }
+
+  /// The pull-to-turn arrows: pulling from the left (overscroll < 0) shows
+  /// the left one (Python _apply_overscroll nav indicators).
+  List<Widget> _indicators() {
+    final pull = overscrollOf(_x, _rangeX);
+    if (pull == 0 || _pinching) return const [];
+    return [
+      NavIndicator(
+        key: ValueKey(pull < 0 ? 'nav-left' : 'nav-right'),
+        left: pull < 0,
+        pull: pull.abs(),
+        threshold: _threshold,
+        viewport: _vp,
+      ),
     ];
   }
 }
@@ -555,6 +533,61 @@ class _PageImageState extends State<_PageImage> {
       fit: BoxFit.fill,
       filterQuality: FilterQuality.medium,
       gaplessPlayback: true,
+    );
+  }
+}
+
+/// Size of the pull-to-turn circle and its distance from the screen edge
+/// when fully in (Python NavIndicator _size, _margin).
+const double kNavIndicatorSize = 48;
+const double kNavIndicatorMargin = 20;
+const double kNavIndicatorIcon = 24;
+
+/// The round arrow that slides in from a screen edge while pulling to turn
+/// (Python components/nav_indicator.py). It is fully in, and switches to the
+/// accent colour, once the pull reaches the turn threshold.
+class NavIndicator extends StatelessWidget {
+  /// Shown on the left edge (pulling from the left).
+  final bool left;
+  final double pull;
+  final double threshold;
+  final Size viewport;
+
+  const NavIndicator({
+    super.key,
+    required this.left,
+    required this.pull,
+    required this.threshold,
+    required this.viewport,
+  });
+
+  bool get active => pull >= threshold;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = UIConstants.s(kNavIndicatorSize);
+    final margin = UIConstants.s(kNavIndicatorMargin);
+    final progress = math.min(pull / threshold, 1.0);
+    // Slides in from off-screen by up to its size plus the margin.
+    final shown = progress * (size + margin);
+    final scheme = Theme.of(context).colorScheme;
+    final base = active ? scheme.primary : scheme.surfaceContainerHighest;
+    return Positioned(
+      left: left ? shown - size : viewport.width - shown,
+      top: (viewport.height - size) / 2,
+      width: size,
+      height: size,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(shape: BoxShape.circle, color: base.withValues(alpha: progress * 0.9)),
+          child: Icon(
+            left ? Icons.chevron_left : Icons.chevron_right,
+            size: UIConstants.s(kNavIndicatorIcon),
+            // Python draws the icon unfaded, in text_primary / text_secondary.
+            color: active ? scheme.onSurface : scheme.onSurfaceVariant,
+          ),
+        ),
+      ),
     );
   }
 }

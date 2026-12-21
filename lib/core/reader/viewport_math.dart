@@ -33,12 +33,6 @@ const double kTapDeadzone = 5;
 
 // ---- Touch constants (v2) -------------------------------------------------
 
-/// A swipe turns the page once it has travelled this share of the width...
-const double kSwipeTurnFraction = 0.25;
-
-/// ...or is released this fast (px/s) in the direction it moved.
-const double kSwipeFlingVelocity = 600;
-
 /// Side tap zones' share of the width each (thirds by default).
 const double kDefaultTapSideFraction = 1 / 3;
 
@@ -185,15 +179,4 @@ TapZone tapZoneAt(double x, double width, {bool rtl = false, double sideFraction
   if (x < side) return left;
   if (x > width - side) return right;
   return TapZone.menu;
-}
-
-/// Whether a horizontal swipe at fit (the page follows the finger) turns
-/// the page on release. [dx] is the finger's travel (positive = right),
-/// [velocity] its speed at release (px/s, positive = right).
-PageTurn swipeOutcome({required double dx, required double velocity, required double width, bool rtl = false}) {
-  final far = dx.abs() >= width * kSwipeTurnFraction;
-  final flung = velocity.abs() >= kSwipeFlingVelocity && velocity.sign == dx.sign && dx != 0;
-  if (!far && !flung) return PageTurn.none;
-  final towardsNext = rtl ? dx > 0 : dx < 0;
-  return towardsNext ? PageTurn.next : PageTurn.previous;
 }
