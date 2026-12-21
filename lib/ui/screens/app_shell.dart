@@ -6,6 +6,7 @@ import 'package:window_manager/window_manager.dart';
 import 'package:path/path.dart' as p;
 import 'dart:io';
 
+import '../window_title.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../data/providers.dart';
@@ -23,6 +24,9 @@ class SwitchTabIntent extends Intent {
   const SwitchTabIntent(this.tabIndex);
 }
 class ScanIntent extends Intent { const ScanIntent(); }
+
+/// The tabs' names, in order: the navigation labels and the window title.
+const List<String> kNavSectionNames = ['Catalogs', 'Library', 'Downloads', 'Settings'];
 
 // Providers for navigation index tracking
 final navIndexProvider = StateProvider<int>((ref) {
@@ -57,6 +61,11 @@ class _AppShellState extends ConsumerState<AppShell> {
     ];
 
     double s(double val) => UIConstants.s(val);
+
+    // Desktop window title: "ComicCatcher - <tab>" (the reader overrides it).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(windowTitleProvider).setSection(kNavSectionNames[navIndex]);
+    });
 
     final activeCount = ref.watch(downloadTasksProvider).values.where((t) => t.status == kStatusDownloading || t.status == kStatusPending).length;
 
@@ -141,11 +150,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                   destinations: [
                     NavigationRailDestination(
                       icon: AppIcon('feeds'),
-                      label: const Text('Catalogs'),
+                      label: Text(kNavSectionNames[0]),
                     ),
                     NavigationRailDestination(
                       icon: AppIcon('library'),
-                      label: const Text('Library'),
+                      label: Text(kNavSectionNames[1]),
                     ),
                     NavigationRailDestination(
                       icon: Badge(
@@ -153,11 +162,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                         label: Text(activeCount.toString()),
                         child: AppIcon('download'),
                       ),
-                      label: const Text('Downloads'),
+                      label: Text(kNavSectionNames[2]),
                     ),
                     NavigationRailDestination(
                       icon: AppIcon('settings'),
-                      label: const Text('Settings'),
+                      label: Text(kNavSectionNames[3]),
                     ),
                   ],
                 ),
@@ -206,11 +215,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                   destinations: [
                     NavigationDestination(
                       icon: AppIcon('feeds', size: s(24.0)),
-                      label: 'Catalogs',
+                      label: kNavSectionNames[0],
                     ),
                     NavigationDestination(
                       icon: AppIcon('library', size: s(24.0)),
-                      label: 'Library',
+                      label: kNavSectionNames[1],
                     ),
                     NavigationDestination(
                       icon: Badge(
@@ -218,11 +227,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                         label: Text(activeCount.toString()),
                         child: AppIcon('download', size: s(24.0)),
                       ),
-                      label: 'Downloads',
+                      label: kNavSectionNames[2],
                     ),
                     NavigationDestination(
                       icon: AppIcon('settings', size: s(24.0)),
-                      label: 'Settings',
+                      label: kNavSectionNames[3],
                     ),
                   ],
                 ),

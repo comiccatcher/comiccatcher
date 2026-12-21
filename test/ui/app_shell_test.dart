@@ -4,7 +4,9 @@
 
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
+import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
+import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,4 +45,27 @@ void main() {
       await tester.pump(const Duration(seconds: 1)); // let pending timers run
     });
   }
+
+  testWidgets('the window title follows the tab', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final shown = <String>[];
+    tester.view.physicalSize = const Size(kDesktopBreakpoint + 200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        windowTitleProvider.overrideWithValue(WindowTitle(shown.add)),
+      ],
+      child: const ComicCatcherApp(),
+    ));
+    await tester.pump();
+    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[0]}');
+    await tester.tap(find.text(kNavSectionNames[3]));
+    await tester.pump(const Duration(seconds: 1));
+    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[3]}');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 }

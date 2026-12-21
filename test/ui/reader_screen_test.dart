@@ -8,6 +8,7 @@ import 'package:comiccatcher_flutter/ui/reader/page_scrubber.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
+import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
@@ -33,7 +34,7 @@ class _Reader {
 }
 
 /// Opens the 6-page fixture book at page 3 (index 2) on a phone-sized screen.
-Future<_Reader> _open(WidgetTester tester, {Map<String, Object> prefs = const {}}) async {
+Future<_Reader> _open(WidgetTester tester, {Map<String, Object> prefs = const {}, WindowTitle? windowTitle}) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -58,6 +59,7 @@ Future<_Reader> _open(WidgetTester tester, {Map<String, Object> prefs = const {}
     overrides: [
       databaseProvider.overrideWithValue(db),
       sharedPreferencesProvider.overrideWithValue(sp),
+      if (windowTitle != null) windowTitleProvider.overrideWithValue(windowTitle),
     ],
     child: MaterialApp(home: ReaderScreen(book: LocalReaderBook(comic!, db))),
   ));
@@ -78,6 +80,15 @@ Future<void> _close(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets("the window title is the book's while it is open", (tester) async {
+    final shown = <String>[];
+    final title = WindowTitle(shown.add)..setSection('Library');
+    await _open(tester, windowTitle: title);
+    expect(shown.last, 'ComicCatcher - Test Series #3');
+    await _close(tester);
+    expect(shown.last, 'ComicCatcher - Library');
+  });
+
   testWidgets('opens at the saved page with the overlays up; turns; saves progress', (tester) async {
     final r = await _open(tester);
     // Python: overlays visible on open; the counter sits in the footer.

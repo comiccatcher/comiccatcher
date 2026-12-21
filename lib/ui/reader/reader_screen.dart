@@ -23,6 +23,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../window_title.dart';
 import '../../core/reader/fit_zoom.dart';
 import '../../core/reader/reader_behavior.dart';
 import '../../data/providers.dart';
@@ -80,6 +81,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   bool _cursorHidden = false;
   Timer? _cursorTimer;
 
+  late final WindowTitle _windowTitle;
+
   bool get _mobile => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
   bool get _desktop => !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
   ReaderChromeMetrics get _metrics => _mobile ? ReaderChromeMetrics.touch : ReaderChromeMetrics.desktop;
@@ -89,6 +92,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void initState() {
     super.initState();
     _prefs = ref.read(sharedPreferencesProvider);
+    // Desktop window title: "ComicCatcher - <book>" while reading.
+    _windowTitle = ref.read(windowTitleProvider)..setBook(widget.book.title);
     _autoHide = _prefs.getBool(kSettingReaderAutoHide) ?? true;
     _applySystemUi();
     _bumpActivity();
@@ -125,6 +130,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _saveProgress();
     _source?.close();
     widget.book.close();
+    _windowTitle.setBook(null);
     if (_mobile) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
