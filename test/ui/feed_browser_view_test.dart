@@ -14,7 +14,9 @@ import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/components/see_all_button.dart';
+import 'package:comiccatcher_flutter/ui/feed/browse_trail.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:dio/dio.dart';
@@ -43,7 +45,7 @@ Map<String, dynamic> _pub(int i) => {
 String _respond(Uri uri) {
   if (uri.toString() == _root) {
     return jsonEncode({
-      'metadata': {'title': 'Home'},
+      'metadata': {'title': 'Home', 'subtitle': 'Everything'},
       'links': [
         {'rel': 'self', 'href': _root, 'type': 'application/opds+json'},
       ],
@@ -112,6 +114,16 @@ Feed _feed(String url, String name, {String pagingMode = 'scrolled'}) => Feed(
       pagingMode: pagingMode,
       skipDetailView: false,
     );
+
+/// The header's text (catalog name and page title).
+String _header(WidgetTester tester) =>
+    tester.widget<Text>(find.byKey(const Key('catalog-header')).last).textSpan!.toPlainText();
+
+/// The breadcrumb row's texts, in order.
+List<String> _crumbs(WidgetTester tester) => tester
+    .widgetList<Text>(find.descendant(of: find.byKey(const Key('breadcrumbs')).last, matching: find.byType(Text)))
+    .map((t) => t.data ?? '')
+    .toList();
 
 /// The database used by the last [_pump] (in memory, holding [feed]).
 late AppDatabase _db;
@@ -301,7 +313,8 @@ void main() {
     await tester.tap(find.byTooltip('Next page'));
     await tester.pumpAndSettle();
     expect(find.text('Page 2 of 10'), findsOneWidget);
-    expect(find.text('All Books (Page 2)'), findsOneWidget);
+    // As in Python the page number is in the breadcrumb, not the header.
+    expect(_header(tester), 'All Books');
     expect(find.text('Book 50'), findsOneWidget);
     await tester.tap(find.byTooltip('Last page'));
     await tester.pumpAndSettle();
@@ -311,6 +324,82 @@ void main() {
     final saved = await tester.runAsync(() => _db.select(_db.feeds).getSingle());
     expect(saved!.pagingMode, 'paged');
     expect(saved.url, '$_books?page=1', reason: 'only the mode is written');
+  });
+
+  group('header and breadcrumbs (Python update_header)', () {
+    testWidgets('the header: catalog name, then the page title and subtitle', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'My Server'));
+      expect(_header(tester), 'My Server : Home | Everything');
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      expect(_header(tester), 'My Server : All Books');
+    });
+
+    testWidgets('the header is just the name when the page title is the name', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+      expect(_header(tester), 'All Books');
+    });
+
+    testWidgets('crumbs grow as pages open; earlier ones jump back', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'My Server'));
+      expect(_crumbs(tester), ['Home']);
+
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      expect(_crumbs(tester), ['>', 'All Books']);
+
+      await tester.tap(find.byTooltip('Filter and sort'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Date (500)'));
+      await tester.pumpAndSettle();
+      expect(_crumbs(tester), ['>', 'All Books', '>', 'Sort:Date']);
+      expect(
+          find.descendant(
+              of: find.byKey(const Key('breadcrumbs')),
+              matching: find.byWidgetPredicate((w) => w is AppIcon && w.name == kCrumbIconFilter)),
+          findsOneWidget);
+
+      // A dim crumb pops back to its page, dropping the ones after it.
+      await tester.tap(find.descendant(of: find.byKey(const Key('breadcrumbs')), matching: find.text('All Books')));
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2));
+      expect(_crumbs(tester), ['>', 'All Books']);
+
+      await tester.tap(find.byTooltip('Jump back to Start'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget);
+      expect(_crumbs(tester), ['Home']);
+    });
+
+    testWidgets('tapping the header returns to the catalog home', (tester) async {
+      await _pump(tester, sizes['phone']!, _feed(_root, 'My Server'));
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Filter and sort'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Date (500)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(3));
+      await tester.tap(find.byKey(const Key('catalog-header')).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets('paged mode: the crumb has the page number', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'My Server', pagingMode: 'paged'));
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Next page'));
+      await tester.pumpAndSettle();
+      expect(_crumbs(tester), ['>', 'All Books (Page 2)']);
+      expect(_header(tester), 'My Server : All Books');
+    });
+
+    testWidgets('narrow layout: no breadcrumbs; refresh stays in the bar', (tester) async {
+      await _pump(tester, sizes['phone']!, _feed(_root, 'My Server'));
+      expect(find.byKey(const Key('breadcrumbs')), findsNothing);
+      expect(find.descendant(of: find.byType(AppBar), matching: find.byTooltip('Refresh')), findsOneWidget);
+    });
   });
 
   testWidgets('paged to scrolled keeps the place', (tester) async {

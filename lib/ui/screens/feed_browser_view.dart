@@ -24,6 +24,7 @@ import '../../data/opds/opds_providers.dart';
 import '../../data/providers.dart';
 import '../components/card_ribbon.dart';
 import '../components/see_all_button.dart';
+import '../feed/browse_trail.dart';
 import '../feed/feed_card.dart';
 import '../feed/feed_icon.dart';
 import '../feed/feed_scrollbar.dart';
@@ -34,11 +35,6 @@ import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import 'comic_detail_view.dart';
-
-/// Python app_layout.update_header: the catalog icon in the header, and
-/// the gap to its name.
-const double kHeaderFeedIconSize = 24;
-const double kHeaderFeedIconGap = 10;
 
 /// Python LoadingOverlay: the catalog icon while a feed loads.
 const double kLoadingFeedIconSize = 256;
@@ -51,10 +47,20 @@ const String kCollapsedSectionsPrefKey = 'v2.collapsed_sections.';
 const Duration kPositionLabelLinger = Duration(milliseconds: 900);
 
 class FeedBrowserView extends ConsumerStatefulWidget {
-  /// The feed profile; its `url` is the feed shown and its `name` the title.
+  /// The catalog: its `url` is the feed shown, its `name` the catalog's.
   final Feed feed;
 
-  const FeedBrowserView({super.key, required this.feed});
+  /// This page's breadcrumb: the title of the link that opened it (Python
+  /// navigate_requested title), and an optional icon. Without a title the
+  /// page's own title is used.
+  final String? title;
+  final String? crumbIcon;
+
+  /// The trail of the page that opened this one (none for a catalog's
+  /// first page).
+  final BrowseTrail? from;
+
+  const FeedBrowserView({super.key, required this.feed, this.title, this.crumbIcon, this.from});
 
   @override
   ConsumerState<FeedBrowserView> createState() => _FeedBrowserViewState();
@@ -159,14 +165,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   Future<void> _showFacets(BuildContext anchor, List<FacetGroup> groups) async {
     final picked = await showFacets(anchor, groups);
     if (picked == null || !mounted) return;
-    final (_, option) = picked;
+    final (group, option) = picked;
     if (option.active) return;
     // Like Python, each choice is a new step in the history: back undoes it.
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => FeedBrowserView(feed: _childFeed(option.url)),
-      ),
-    );
+    _push(option.url, facetCrumbTitle(group.title, option.title), icon: kCrumbIconFilter);
   }
 
   /// One card-size step bigger (+1) or smaller (-1), from a gesture. In a
@@ -215,24 +217,39 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     if (label != _positionLabel) setState(() => _positionLabel = label);
   }
 
-  /// Feed name (or page title), with " (Page N)" in paged mode (Python
-  /// _sync_history_title).
-  String _title(String? pageTitle) {
-    final base = widget.feed.name.isNotEmpty ? widget.feed.name : (pageTitle ?? '');
+  /// This page's crumb title: the link's title (else the page's, else the
+  /// catalog's), with " (Page N)" in paged mode (Python _sync_history_title).
+  String get _crumbTitle {
     final p = _session.page;
+    final base = widget.title ?? (p?.title.isNotEmpty == true ? p!.title : widget.feed.name);
     return _session.paged && p != null ? pagedTitle(base, p.currentPage) : base;
   }
 
-  /// The feed profile for a browser opened from here, in this mode.
-  Feed _childFeed(String url, {String? name}) =>
-      widget.feed.copyWith(url: url, name: name ?? widget.feed.name, pagingMode: _pagingMode);
+  /// The trail up to and including this page.
+  BrowseTrail get _trail {
+    final crumb = Crumb(title: _crumbTitle, icon: widget.crumbIcon, route: ModalRoute.of(context)!);
+    final p = _session.page;
+    final header = p == null ? (widget.from?.browserTitle ?? '') : browserTitleOf(p.title, p.subtitle);
+    return BrowseTrail(crumbs: [...?widget.from?.crumbs, crumb], browserTitle: header);
+  }
 
-  /// Python navigate_requested(self_url, title): a section's full feed.
-  void _openSection(FeedSection s) {
+  /// Opens [url] in a new browser page of this catalog, in this mode.
+  void _push(String url, String title, {String? icon}) {
+    final trail = _trail;
     Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => FeedBrowserView(feed: _childFeed(s.selfUrl!, name: s.title))),
+      MaterialPageRoute(
+        builder: (_) => FeedBrowserView(
+          feed: widget.feed.copyWith(url: url, pagingMode: _pagingMode),
+          title: title,
+          crumbIcon: icon,
+          from: trail,
+        ),
+      ),
     );
   }
+
+  /// Python navigate_requested(self_url, title): a section's full feed.
+  void _openSection(FeedSection s) => _push(s.selfUrl!, s.title);
 
   void _open(FeedItem item) {
     // Relative links resolve against the page on screen (Python
@@ -240,22 +257,17 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final base = _session.url;
     final target = folderTarget(item, base);
     if (target != null) {
-      Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) => FeedBrowserView(
-            feed: _childFeed(target, name: item.title),
-          ),
-        ),
-      );
+      _push(target, item.title);
       return;
     }
     final pub = item.rawPub;
     if (pub == null) return;
     final legacyPub = toLegacyPublication(pub, base);
     if (legacyPub == null) return;
+    final trail = _trail;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ComicDetailView(remotePublication: legacyPub, coverUrl: item.coverUrl, feed: widget.feed),
+        builder: (_) => ComicDetailView(remotePublication: legacyPub, coverUrl: item.coverUrl, feed: widget.feed, from: trail),
       ),
     );
   }
@@ -263,20 +275,19 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   @override
   Widget build(BuildContext context) {
     final colors = ref.watch(themeProvider).colors;
-    final title = _session.page?.title;
     final page = _session.page;
+    final trail = _trail;
+    final crumbs = showBreadcrumbs(context);
+    final refresh = IconButton(
+      tooltip: 'Refresh',
+      icon: const Icon(Icons.refresh),
+      onPressed: () => _session.load(refresh: true),
+    );
     final facets = page == null ? const <FacetGroup>[] : facetGroupsOf(page, _session.url);
     return Scaffold(
       backgroundColor: colors['bg_main'],
       appBar: AppBar(
-        // Python header: the catalog's icon (24 px) beside its name.
-        title: Row(
-          children: [
-            FeedIcon(feed: widget.feed, size: UIConstants.s(kHeaderFeedIconSize)),
-            SizedBox(width: UIConstants.s(kHeaderFeedIconGap)),
-            Flexible(child: Text(_title(title), overflow: TextOverflow.ellipsis)),
-          ],
-        ),
+        title: CatalogHeaderTitle(feed: widget.feed, browserTitle: trail.browserTitle, home: trail.crumbs.first.route),
         backgroundColor: colors['bg_sidebar'],
         foregroundColor: colors['content_primary'],
         elevation: 0,
@@ -302,14 +313,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               onPressed: () => _showViewOptions(anchor),
             ),
           ),
-          IconButton(
-            tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh),
-            onPressed: () => _session.load(refresh: true),
-          ),
+          // With breadcrumbs, refresh ends the crumb row as in Python.
+          if (!crumbs) refresh,
         ],
       ),
-      body: switch (_session.status) {
+      body: BrowseScope(trail: trail, child: Column(children: [
+        if (crumbs) BreadcrumbBar(crumbs: trail.crumbs, colors: colors, trailing: refresh),
+        Expanded(child: switch (_session.status) {
         // Python LoadingOverlay: the catalog's icon, large and faint.
         FeedSessionStatus.loading when _session.page == null => Center(
             child: Opacity(
@@ -323,7 +333,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           onRetry: () => _session.load(refresh: true),
         ),
         _ => _content(colors),
-      },
+      }),
+      ])),
       bottomNavigationBar: _session.paged && _session.hasPaging && _session.page != null
           ? _PagingBar(session: _session, colors: colors)
           : null,

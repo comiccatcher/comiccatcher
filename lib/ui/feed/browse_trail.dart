@@ -1,0 +1,271 @@
+// One visit to a catalog: the header text above its browser and detail
+// pages, and the breadcrumb trail of the pages opened on the way.
+//
+// The trail is the tab navigator's own page stack: each page is pushed with
+// its ancestors' crumbs and adds its own, so the crumbs and the back button
+// always agree. Jumping to a crumb pops back to that page, which keeps its
+// state (scroll position, page).
+//
+// port: ui/app_layout.py (update_header, on_jump_to_history,
+//       _on_server_pill_clicked) and the breadcrumb_* styles in
+//       ui/theme_manager.py
+
+import 'package:flutter/material.dart';
+
+import '../../data/local/database.dart';
+import '../components/app_icon.dart';
+import '../style/ui_constants.dart';
+import 'feed_icon.dart';
+
+/// Python FONT_SIZE_BREADCRUMB.
+const double kCrumbFontSize = 13;
+
+/// Python breadcrumb FlowLayout spacing (SECTION_HEADER_SPACING + 3).
+const double kCrumbSpacing = 8;
+
+/// Python: gap between a crumb's icon and its title.
+const double kCrumbIconGap = 5;
+
+/// Python: a crumb's icon, and the larger home icon.
+const double kCrumbIconSize = 16;
+const double kCrumbHomeIconSize = 18;
+
+/// Python LAYOUT_MARGIN_DEFAULT: the crumb row's side margins.
+const double kCrumbRowMargin = 10;
+
+/// Python: the crumb row's top and bottom margin.
+const double kCrumbRowMarginV = 4;
+
+/// Python header: the catalog icon in the header, and the gap to its name.
+const double kHeaderFeedIconSize = 24;
+const double kHeaderFeedIconGap = 10;
+
+/// Python: the page's title after the catalog name is drawn at 70% opacity.
+const double kHeaderDetailOpacity = 0.7;
+
+const String kCrumbSeparator = '>';
+const String kCrumbHomeLabel = 'Home';
+
+/// Python: a filter choice's crumb icon, and its title "Group:Option".
+const String kCrumbIconFilter = 'filter';
+String facetCrumbTitle(String group, String option) => '$group:$option';
+
+/// Breadcrumbs show only in the wide (desktop) layout for now.
+bool showBreadcrumbs(BuildContext context) => MediaQuery.sizeOf(context).width >= kDesktopBreakpoint;
+
+/// One step of the trail.
+class Crumb {
+  final String title;
+
+  /// An [AppIcon] name shown before the title (Python history "icon").
+  final String? icon;
+
+  /// The page's route, to jump back to.
+  final Route<dynamic> route;
+
+  const Crumb({required this.title, required this.route, this.icon});
+}
+
+/// What a page passes to the pages it opens.
+class BrowseTrail {
+  /// Every page up to and including the one passing it.
+  final List<Crumb> crumbs;
+
+  /// The last browser page's "Title | Subtitle" (Python browser_title):
+  /// a detail page keeps the header of the page it was opened from.
+  final String browserTitle;
+
+  const BrowseTrail({required this.crumbs, required this.browserTitle});
+
+  /// This trail followed by [crumb], keeping the header text.
+  BrowseTrail then(Crumb crumb) => BrowseTrail(crumbs: [...crumbs, crumb], browserTitle: browserTitle);
+}
+
+/// Makes a page's trail available to the widgets inside it that open
+/// further pages.
+class BrowseScope extends InheritedWidget {
+  final BrowseTrail trail;
+
+  const BrowseScope({super.key, required this.trail, required super.child});
+
+  static BrowseTrail? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<BrowseScope>()?.trail;
+
+  @override
+  bool updateShouldNotify(BrowseScope old) => !identical(old.trail, trail);
+}
+
+/// Python browser_title: the page title, with " | subtitle" when given.
+String browserTitleOf(String? title, String? subtitle) =>
+    (subtitle != null && subtitle.isNotEmpty) ? '${title ?? ''} | $subtitle' : (title ?? '');
+
+/// Python update_header: what follows "Catalog : ", or null when the page
+/// title adds nothing (empty, or the catalog's own name).
+String? headerDetail(String catalogName, String browserTitle) =>
+    browserTitle.isEmpty || browserTitle == catalogName ? null : browserTitle;
+
+/// Pops back to [route], dropping the pages after it (Python
+/// on_jump_to_history truncating forward history).
+void jumpToCrumb(BuildContext context, Route<dynamic> route) =>
+    Navigator.of(context).popUntil((r) => r == route);
+
+/// The header: catalog icon, its name, and the page's title after it in a
+/// lighter style. Tapping it returns to the catalog's first page.
+class CatalogHeaderTitle extends StatelessWidget {
+  final Feed feed;
+  final String browserTitle;
+  final Route<dynamic>? home;
+
+  const CatalogHeaderTitle({super.key, required this.feed, required this.browserTitle, this.home});
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = headerDetail(feed.name, browserTitle);
+    final base = DefaultTextStyle.of(context).style;
+    final title = Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FeedIcon(feed: feed, size: UIConstants.s(kHeaderFeedIconSize)),
+        SizedBox(width: UIConstants.s(kHeaderFeedIconGap)),
+        Flexible(
+          child: Text.rich(
+            key: const Key('catalog-header'),
+            TextSpan(children: [
+              TextSpan(text: feed.name),
+              if (detail != null)
+                TextSpan(
+                  text: ' : $detail',
+                  style: TextStyle(
+                    fontWeight: FontWeight.normal,
+                    color: (base.color ?? Theme.of(context).colorScheme.onSurface).withValues(alpha: kHeaderDetailOpacity),
+                  ),
+                ),
+            ]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      ],
+    );
+    final h = home;
+    if (h == null || h.isCurrent) return title;
+    return Tooltip(
+      message: 'Back to Server Home',
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: GestureDetector(onTap: () => jumpToCrumb(context, h), child: title),
+      ),
+    );
+  }
+}
+
+/// The breadcrumb row: home, then each page's title; earlier ones jump back.
+/// [trailing] sits at the row's end (Python: the refresh button).
+class BreadcrumbBar extends StatelessWidget {
+  final List<Crumb> crumbs;
+  final Map<String, Color> colors;
+  final Widget? trailing;
+
+  const BreadcrumbBar({super.key, required this.crumbs, required this.colors, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = UIConstants.s;
+    final active = TextStyle(fontSize: s(kCrumbFontSize), fontWeight: FontWeight.bold, color: colors['brand_primary']);
+    final sep = Text(kCrumbSeparator,
+        style: TextStyle(fontSize: s(kCrumbFontSize), fontWeight: FontWeight.bold, color: colors['content_secondary']));
+    final last = crumbs.length - 1;
+
+    final items = <Widget>[];
+    for (var i = 0; i < crumbs.length; i++) {
+      final c = crumbs[i];
+      final current = i == last;
+      if (i == 0) {
+        final icon = AppIcon('home', size: s(kCrumbHomeIconSize), color: current ? colors['brand_primary'] : colors['content_secondary']);
+        items.add(current
+            ? Row(mainAxisSize: MainAxisSize.min, children: [
+                icon,
+                SizedBox(width: s(kCrumbIconGap)),
+                Text(kCrumbHomeLabel, style: active),
+              ])
+            : _Jump(tooltip: 'Jump back to Start', onTap: () => jumpToCrumb(context, c.route), child: icon));
+      } else {
+        items.add(Row(mainAxisSize: MainAxisSize.min, children: [
+          if (c.icon != null) ...[
+            AppIcon(c.icon!, size: s(kCrumbIconSize), color: colors['content_secondary']),
+            SizedBox(width: s(kCrumbIconGap)),
+          ],
+          current
+              ? Text(c.title, style: active)
+              : _DimCrumb(title: c.title, colors: colors, onTap: () => jumpToCrumb(context, c.route)),
+        ]));
+      }
+      if (i < last) items.add(sep);
+    }
+
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: s(kCrumbRowMargin), vertical: s(kCrumbRowMarginV)),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Wrap(
+              key: const Key('breadcrumbs'),
+              spacing: s(kCrumbSpacing),
+              runSpacing: s(kCrumbIconGap),
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: items,
+            ),
+          ),
+          ?trailing,
+        ],
+      ),
+    );
+  }
+}
+
+class _Jump extends StatelessWidget {
+  final String tooltip;
+  final VoidCallback onTap;
+  final Widget child;
+  const _Jump({required this.tooltip, required this.onTap, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+        message: tooltip,
+        child: MouseRegion(cursor: SystemMouseCursors.click, child: GestureDetector(onTap: onTap, child: child)),
+      );
+}
+
+/// Python breadcrumb_dim: secondary colour; primary and underlined on hover.
+class _DimCrumb extends StatefulWidget {
+  final String title;
+  final Map<String, Color> colors;
+  final VoidCallback onTap;
+  const _DimCrumb({required this.title, required this.colors, required this.onTap});
+
+  @override
+  State<_DimCrumb> createState() => _DimCrumbState();
+}
+
+class _DimCrumbState extends State<_DimCrumb> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) => MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          onTap: widget.onTap,
+          child: Text(
+            widget.title,
+            style: TextStyle(
+              fontSize: UIConstants.s(kCrumbFontSize),
+              color: widget.colors[_hover ? 'content_primary' : 'content_secondary'],
+              decoration: _hover ? TextDecoration.underline : null,
+            ),
+          ),
+        ),
+      );
+}

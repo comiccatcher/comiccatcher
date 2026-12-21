@@ -20,6 +20,7 @@ import 'feed_browser_view.dart';
 import '../components/card_ribbon.dart';
 import '../components/comic_card.dart';
 import '../components/see_all_button.dart';
+import '../feed/browse_trail.dart';
 import '../reader/reader_screen.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
@@ -32,6 +33,10 @@ class ComicDetailView extends ConsumerStatefulWidget {
   final void Function(String url, String title)? onNavigateToUrl;
   final void Function(Publication pub, String? coverUrl)? onNavigateToPublication;
 
+  /// The catalog trail of the page this was opened from: the detail page
+  /// keeps that page's header and adds itself to the breadcrumbs.
+  final BrowseTrail? from;
+
   const ComicDetailView({
     super.key,
     this.localComic,
@@ -42,6 +47,7 @@ class ComicDetailView extends ConsumerStatefulWidget {
     this.onPopOverride,
     this.onNavigateToUrl,
     this.onNavigateToPublication,
+    this.from,
   });
 
   @override
@@ -185,17 +191,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                       if (widget.onNavigateToUrl != null) {
                         widget.onNavigateToUrl!(widget.url, widget.title);
                       } else {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => FeedBrowserView(
-                              feed: widget.feed.copyWith(
-                                url: widget.url,
-                                name: widget.title,
-                              ),
-                            ),
-                          ),
-                        );
+                        openCatalogPage(context, widget.feed, widget.url, widget.title, BrowseScope.maybeOf(context));
                       }
                     },
                   ),
@@ -219,10 +215,11 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => ComicDetailView(
+                          builder: (_) => ComicDetailView(
                             remotePublication: pub,
                             feed: widget.feed,
                             coverUrl: coverUrl,
+                            from: BrowseScope.maybeOf(context),
                             onNavigateToUrl: widget.onNavigateToUrl,
                             onNavigateToPublication: widget.onNavigateToPublication,
                           ),
@@ -240,7 +237,28 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
   }
 }
 
+/// A book's crumb when it has no title.
+const String kUnknownBookTitle = 'Unknown Book';
+
+/// Opens [url] of the catalog [feed] in a browser page titled [title],
+/// continuing the trail [from].
+void openCatalogPage(BuildContext context, Feed feed, String url, String title, BrowseTrail? from) {
+  Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => FeedBrowserView(feed: feed.copyWith(url: url), title: title, from: from)),
+  );
+}
+
 class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
+  /// The trail up to and including this page (Python history entry
+  /// "detail", titled with the book's title); none outside a catalog.
+  BrowseTrail? get _trail {
+    final from = widget.from;
+    if (from == null) return null;
+    final title = (_activeRemotePub ?? widget.remotePublication)?.metadata?.title;
+    return from.then(Crumb(title: title ?? kUnknownBookTitle, route: ModalRoute.of(context)!));
+  }
+
   bool _isSummaryExpanded = false;
   Publication? _activeRemotePub;
   double? _remoteProgressionPct;
@@ -504,6 +522,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final docsDirAsync = ref.watch(appDocumentsDirProvider);
     final comicsAsync = ref.watch(comicsStreamProvider);
     final downloadTasks = ref.watch(downloadTasksProvider);
+    final trail = _trail;
 
     double s(double val) => UIConstants.s(val);
 
@@ -1169,17 +1188,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                             if (widget.onNavigateToUrl != null) {
                               widget.onNavigateToUrl!(_urlJoin(widget.feed!.url, href!), c.name);
                             } else {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => FeedBrowserView(
-                                    feed: widget.feed!.copyWith(
-                                      url: _urlJoin(widget.feed!.url, href!),
-                                      name: c.name,
-                                    ),
-                                  ),
-                                ),
-                              );
+                              openCatalogPage(context, widget.feed!, _urlJoin(widget.feed!.url, href!), c.name, _trail);
                             }
                           }
                         : null,
@@ -1268,17 +1277,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                             if (widget.onNavigateToUrl != null) {
                               widget.onNavigateToUrl!(_urlJoin(widget.feed!.url, href!), p.name);
                             } else {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => FeedBrowserView(
-                                    feed: widget.feed!.copyWith(
-                                      url: _urlJoin(widget.feed!.url, href!),
-                                      name: p.name,
-                                    ),
-                                  ),
-                                ),
-                              );
+                              openCatalogPage(context, widget.feed!, _urlJoin(widget.feed!.url, href!), p.name, _trail);
                             }
                           }
                         : null,
@@ -1360,7 +1359,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             backgroundColor: colors['bg_main'],
             appBar: widget.showAppBar
                 ? AppBar(
-                    title: const Text('Book Details'),
+                    // In a catalog, the header of the page it came from (Python).
+                    title: trail != null && widget.feed != null
+                        ? CatalogHeaderTitle(feed: widget.feed!, browserTitle: trail.browserTitle, home: trail.crumbs.first.route)
+                        : const Text('Book Details'),
                     elevation: 0,
                     leading: IconButton(
                       icon: const Icon(Icons.arrow_back),
@@ -1374,7 +1376,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                     ),
                   )
                 : null,
-            body: Align(
+            body: _withTrail(trail, colors, Align(
               alignment: Alignment.topCenter,
               child: Container(
                 constraints: BoxConstraints(maxWidth: s(800.0)),
@@ -1500,10 +1502,23 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   },
                 ),
               ),
-            ),
+            )),
           ),
         ),
       ),
+    );
+  }
+
+  /// In a catalog: the breadcrumbs above [body] (wide layout), and the
+  /// trail for the pages opened from inside it.
+  Widget _withTrail(BrowseTrail? trail, Map<String, Color> colors, Widget body) {
+    if (trail == null) return body;
+    return BrowseScope(
+      trail: trail,
+      child: Column(children: [
+        if (showBreadcrumbs(context)) BreadcrumbBar(crumbs: trail.crumbs, colors: colors),
+        Expanded(child: body),
+      ]),
     );
   }
 
@@ -1910,17 +1925,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
               if (widget.onNavigateToUrl != null) {
                 widget.onNavigateToUrl!(_urlJoin(widget.feed!.url, href), name);
               } else {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => FeedBrowserView(
-                      feed: widget.feed!.copyWith(
-                        url: _urlJoin(widget.feed!.url, href),
-                        name: name,
-                      ),
-                    ),
-                  ),
-                );
+                openCatalogPage(context, widget.feed!, _urlJoin(widget.feed!.url, href), name, _trail);
               }
             }
           : null,
