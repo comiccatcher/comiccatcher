@@ -13,6 +13,7 @@ import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
+import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -142,6 +143,7 @@ void main() {
       expect(find.text('Latest'), findsOneWidget);
       expect(find.text('All Books'), findsOneWidget);
       expect(find.text('Book 0'), findsOneWidget);
+      expect(find.byType(CardRibbon), findsOneWidget, reason: 'the shared ribbon, as in the library');
     });
   }
 

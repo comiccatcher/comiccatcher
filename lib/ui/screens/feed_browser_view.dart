@@ -22,6 +22,7 @@ import '../../data/local/database.dart';
 import '../../data/opds/opds_http.dart';
 import '../../data/opds/opds_providers.dart';
 import '../../data/providers.dart';
+import '../components/card_ribbon.dart';
 import '../feed/feed_card.dart';
 import '../feed/feed_scrollbar.dart';
 import '../feed/facets_panel.dart';
@@ -326,7 +327,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       } else if (multi && s.layout == SectionLayout.ribbon) {
         slivers.add(
           SliverToBoxAdapter(
-            child: _Ribbon(items: s.items, metrics: metrics, builder: (item) => _card(item, metrics, colors)),
+            child: CardRibbon(
+              itemCount: s.items.length,
+              itemBuilder: (context, i) => _card(s.items[i], metrics, colors),
+              cardHeight: metrics.height,
+              itemExtent: metrics.width,
+              padding: _gridPadding,
+            ),
           ),
         );
       } else {
@@ -446,49 +453,6 @@ class _StaticGrid extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _Ribbon extends StatefulWidget {
-  final List<FeedItem> items;
-  final CardMetrics metrics;
-  final Widget Function(FeedItem? item) builder;
-  const _Ribbon({required this.items, required this.metrics, required this.builder});
-
-  @override
-  State<_Ribbon> createState() => _RibbonState();
-}
-
-class _RibbonState extends State<_Ribbon> {
-  final ScrollController _controller = ScrollController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final gutter = UIConstants.ribbonScrollbarGutter;
-    return SizedBox(
-      height: widget.metrics.height + gutter,
-      child: Scrollbar(
-        controller: _controller,
-        interactive: true,
-        child: Padding(
-          padding: EdgeInsets.only(bottom: gutter),
-          child: ListView.builder(
-            controller: _controller,
-            scrollDirection: Axis.horizontal,
-            padding: _gridPadding,
-            itemExtent: widget.metrics.width,
-            itemCount: widget.items.length,
-            itemBuilder: (context, i) => widget.builder(widget.items[i]),
-          ),
-        ),
-      ),
     );
   }
 }
