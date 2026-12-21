@@ -242,10 +242,12 @@ const String kUnknownBookTitle = 'Unknown Book';
 
 /// Opens [url] of the catalog [feed] in a browser page titled [title],
 /// continuing the trail [from].
-void openCatalogPage(BuildContext context, Feed feed, String url, String title, BrowseTrail? from) {
+void openCatalogPage(BuildContext context, Feed feed, String url, String title, BrowseTrail? from,
+    {bool refresh = false}) {
   Navigator.push(
     context,
-    MaterialPageRoute(builder: (_) => FeedBrowserView(feed: feed.copyWith(url: url), title: title, from: from)),
+    MaterialPageRoute(
+        builder: (_) => FeedBrowserView(feed: feed.copyWith(url: url), title: title, from: from, refresh: refresh)),
   );
 }
 
@@ -1361,7 +1363,15 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                 ? AppBar(
                     // In a catalog, the header of the page it came from (Python).
                     title: trail != null && widget.feed != null
-                        ? CatalogHeaderTitle(feed: widget.feed!, browserTitle: trail.browserTitle, home: trail.crumbs.first.route)
+                        ? CatalogHeaderTitle(
+                            feed: widget.feed!,
+                            browserTitle: trail.browserTitle,
+                            onTap: () => goCatalogHome(
+                              context,
+                              trail,
+                              (start) => openCatalogPage(context, widget.feed!, start, kStartCrumbTitle, trail, refresh: true),
+                            ),
+                          )
                         : const Text('Book Details'),
                     elevation: 0,
                     leading: IconButton(

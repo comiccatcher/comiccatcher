@@ -12,6 +12,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../core/feed/feed_navigation.dart';
 import '../../data/local/database.dart';
 import '../components/app_icon.dart';
 import '../style/ui_constants.dart';
@@ -46,6 +47,9 @@ const double kHeaderDetailOpacity = 0.7;
 const String kCrumbSeparator = '>';
 const String kCrumbHomeLabel = 'Home';
 
+/// Python: the title of the start link's page when the header opens it.
+const String kStartCrumbTitle = 'Home';
+
 /// Python: a filter choice's crumb icon, and its title "Group:Option".
 const String kCrumbIconFilter = 'filter';
 String facetCrumbTitle(String group, String option) => '$group:$option';
@@ -63,7 +67,11 @@ class Crumb {
   /// The page's route, to jump back to.
   final Route<dynamic> route;
 
-  const Crumb({required this.title, required this.route, this.icon});
+  /// A browser page's feed URL, and how to reload it from the server.
+  final String? url;
+  final VoidCallback? reload;
+
+  const Crumb({required this.title, required this.route, this.icon, this.url, this.reload});
 }
 
 /// What a page passes to the pages it opens.
@@ -75,10 +83,14 @@ class BrowseTrail {
   /// a detail page keeps the header of the page it was opened from.
   final String browserTitle;
 
-  const BrowseTrail({required this.crumbs, required this.browserTitle});
+  /// The last browser page's "start" link (Python _last_raw_feed's).
+  final String? startUrl;
 
-  /// This trail followed by [crumb], keeping the header text.
-  BrowseTrail then(Crumb crumb) => BrowseTrail(crumbs: [...crumbs, crumb], browserTitle: browserTitle);
+  const BrowseTrail({required this.crumbs, required this.browserTitle, this.startUrl});
+
+  /// This trail followed by [crumb], keeping the last browser page's data.
+  BrowseTrail then(Crumb crumb) =>
+      BrowseTrail(crumbs: [...crumbs, crumb], browserTitle: browserTitle, startUrl: startUrl);
 }
 
 /// Makes a page's trail available to the widgets inside it that open
@@ -109,14 +121,30 @@ String? headerDetail(String catalogName, String browserTitle) =>
 void jumpToCrumb(BuildContext context, Route<dynamic> route) =>
     Navigator.of(context).popUntil((r) => r == route);
 
+/// Python _on_server_pill_clicked: the feed's "start" link when it is not
+/// the catalog's first page (opened with [openStart]); otherwise back to
+/// the first page, reloaded from the server. The reload matters: it is how
+/// a server that keeps state between requests (Codex's remembered search
+/// terms) is reset.
+void goCatalogHome(BuildContext context, BrowseTrail trail, void Function(String url) openStart) {
+  final home = trail.crumbs.first;
+  final start = trail.startUrl;
+  if (start != null && !sameFeedUrl(start, home.url)) {
+    openStart(start);
+    return;
+  }
+  jumpToCrumb(context, home.route);
+  home.reload?.call();
+}
+
 /// The header: catalog icon, its name, and the page's title after it in a
-/// lighter style. Tapping it returns to the catalog's first page.
+/// lighter style. [onTap]: Python's server pill click ([goCatalogHome]).
 class CatalogHeaderTitle extends StatelessWidget {
   final Feed feed;
   final String browserTitle;
-  final Route<dynamic>? home;
+  final VoidCallback? onTap;
 
-  const CatalogHeaderTitle({super.key, required this.feed, required this.browserTitle, this.home});
+  const CatalogHeaderTitle({super.key, required this.feed, required this.browserTitle, this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -147,13 +175,13 @@ class CatalogHeaderTitle extends StatelessWidget {
         ),
       ],
     );
-    final h = home;
-    if (h == null || h.isCurrent) return title;
+    final tap = onTap;
+    if (tap == null) return title;
     return Tooltip(
       message: 'Back to Server Home',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(onTap: () => jumpToCrumb(context, h), child: title),
+        child: GestureDetector(onTap: tap, child: title),
       ),
     );
   }

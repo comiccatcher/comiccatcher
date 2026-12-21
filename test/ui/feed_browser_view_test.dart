@@ -70,6 +70,7 @@ String _respond(Uri uri) {
     'metadata': {'title': 'All Books', 'numberOfItems': _total, 'itemsPerPage': _ipp, 'currentPage': n},
     'links': [
       {'rel': 'self', 'href': '$_books?page=$n', 'type': 'application/opds+json'},
+      {'rel': 'start', 'href': _root, 'type': 'application/opds+json'},
       if (start + _ipp < _total) {'rel': 'next', 'href': '$_books?page=${n + 1}', 'type': 'application/opds+json'},
       if (n > 1) {'rel': 'first', 'href': '$_books?page=1', 'type': 'application/opds+json'},
       if (n > 1) {'rel': 'previous', 'href': '$_books?page=${n - 1}', 'type': 'application/opds+json'},
@@ -371,8 +372,8 @@ void main() {
       expect(_crumbs(tester), ['Home']);
     });
 
-    testWidgets('tapping the header returns to the catalog home', (tester) async {
-      await _pump(tester, sizes['phone']!, _feed(_root, 'My Server'));
+    testWidgets('tapping the header returns to the catalog home and reloads it', (tester) async {
+      final server = await _pump(tester, sizes['phone']!, _feed(_root, 'My Server'));
       await tester.tap(find.text('All Books'));
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Filter and sort'));
@@ -380,9 +381,22 @@ void main() {
       await tester.tap(find.text('Date (500)'));
       await tester.pumpAndSettle();
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(3));
+      final before = server.requested.where((u) => u == _root).length;
       await tester.tap(find.byKey(const Key('catalog-header')).last);
       await tester.pumpAndSettle();
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget);
+      // Reloaded from the server, not the cache: resets server-side state
+      // such as Codex's remembered search terms.
+      expect(server.requested.where((u) => u == _root).length, before + 1);
+    });
+
+    testWidgets("the header opens the feed's start link when it is not the first page", (tester) async {
+      final server = await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'My Server'));
+      await tester.tap(find.byKey(const Key('catalog-header')).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2));
+      expect(server.requested.last, _root);
+      expect(_crumbs(tester), ['>', kStartCrumbTitle]);
     });
 
     testWidgets('paged mode: the crumb has the page number', (tester) async {

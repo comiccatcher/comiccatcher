@@ -27,4 +27,19 @@ void main() {
   test('books are not folders', () {
     expect(folderTarget(FeedItem(type: ItemType.book, title: 'B', identifier: 'b'), base), isNull);
   });
+
+  OPDSFeed feedWith(List<Map<String, dynamic>> links) =>
+      OPDSFeed.fromJson({'metadata': {'title': 'T'}, 'links': links});
+
+  test("the feed's start link: string or list rel, resolved", () {
+    expect(startLinkUrl(feedWith([{'rel': 'start', 'href': '/opds/'}]), base), 'http://s/opds/');
+    expect(startLinkUrl(feedWith([{'rel': ['self', 'start'], 'href': 'home'}]), base), 'http://s/opds/home');
+    expect(startLinkUrl(feedWith([{'rel': 'self', 'href': 'x'}]), base), isNull);
+  });
+
+  test('feed URLs compare without a trailing slash (Python normalize)', () {
+    expect(sameFeedUrl('http://s/opds/', 'http://s/opds'), isTrue);
+    expect(sameFeedUrl('http://s/opds', 'http://s/opds/v2'), isFalse);
+    expect(sameFeedUrl(null, 'http://s/opds'), isFalse);
+  });
 }

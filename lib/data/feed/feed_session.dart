@@ -11,6 +11,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../core/feed/feed_navigation.dart';
 import '../../core/feed/feed_page.dart';
 import '../../core/feed/feed_reconciler.dart';
 import '../../core/feed/scroll_mode.dart';
@@ -105,6 +106,12 @@ class FeedSession extends ChangeNotifier {
 
   /// Pages currently being fetched (for a busy indicator).
   int get fetchingPages => _inFlight.length;
+
+  /// The loaded feed's "start" link, if it has one.
+  String? get startUrl {
+    final feed = _feed;
+    return feed == null ? null : startLinkUrl(feed, url);
+  }
 
   Future<void> load({bool refresh = false, int? expectedPage}) async {
     final gen = ++_generation;

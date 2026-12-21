@@ -60,7 +60,10 @@ class FeedBrowserView extends ConsumerStatefulWidget {
   /// first page).
   final BrowseTrail? from;
 
-  const FeedBrowserView({super.key, required this.feed, this.title, this.crumbIcon, this.from});
+  /// Load from the server, bypassing the feed cache (Python force_refresh).
+  final bool refresh;
+
+  const FeedBrowserView({super.key, required this.feed, this.title, this.crumbIcon, this.from, this.refresh = false});
 
   @override
   ConsumerState<FeedBrowserView> createState() => _FeedBrowserViewState();
@@ -90,7 +93,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     )..addListener(_onSession);
     _covers = ref.read(coverCacheProvider(_auth));
     _collapsed = (ref.read(sharedPreferencesProvider).getStringList(_prefKey) ?? const []).toSet();
-    _session.load();
+    _session.load(refresh: widget.refresh);
   }
 
   @override
@@ -227,14 +230,24 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
   /// The trail up to and including this page.
   BrowseTrail get _trail {
-    final crumb = Crumb(title: _crumbTitle, icon: widget.crumbIcon, route: ModalRoute.of(context)!);
+    final crumb = Crumb(
+      title: _crumbTitle,
+      icon: widget.crumbIcon,
+      route: ModalRoute.of(context)!,
+      url: widget.feed.url,
+      reload: () => _session.load(refresh: true),
+    );
     final p = _session.page;
     final header = p == null ? (widget.from?.browserTitle ?? '') : browserTitleOf(p.title, p.subtitle);
-    return BrowseTrail(crumbs: [...?widget.from?.crumbs, crumb], browserTitle: header);
+    return BrowseTrail(
+      crumbs: [...?widget.from?.crumbs, crumb],
+      browserTitle: header,
+      startUrl: _session.startUrl ?? widget.from?.startUrl,
+    );
   }
 
   /// Opens [url] in a new browser page of this catalog, in this mode.
-  void _push(String url, String title, {String? icon}) {
+  void _push(String url, String title, {String? icon, bool refresh = false}) {
     final trail = _trail;
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -243,6 +256,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           title: title,
           crumbIcon: icon,
           from: trail,
+          refresh: refresh,
         ),
       ),
     );
@@ -287,7 +301,11 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     return Scaffold(
       backgroundColor: colors['bg_main'],
       appBar: AppBar(
-        title: CatalogHeaderTitle(feed: widget.feed, browserTitle: trail.browserTitle, home: trail.crumbs.first.route),
+        title: CatalogHeaderTitle(
+          feed: widget.feed,
+          browserTitle: trail.browserTitle,
+          onTap: () => goCatalogHome(context, trail, (start) => _push(start, kStartCrumbTitle, refresh: true)),
+        ),
         backgroundColor: colors['bg_sidebar'],
         foregroundColor: colors['content_primary'],
         elevation: 0,

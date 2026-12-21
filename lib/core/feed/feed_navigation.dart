@@ -31,3 +31,19 @@ String? publicationSelfUrl(Publication pub, String baseUrl) {
   }
   return null;
 }
+
+/// The feed's own "start" link (its catalog root), resolved against
+/// [baseUrl], or null (Python _on_server_pill_clicked).
+String? startLinkUrl(OPDSFeed feed, String baseUrl) {
+  for (final l in feed.links) {
+    if (l.hasRel(kStartRel)) return urljoin(baseUrl, l.href);
+  }
+  return null;
+}
+
+/// Python normalize(): two feed URLs are the same page ignoring a
+/// trailing slash.
+bool sameFeedUrl(String? a, String? b) {
+  String? n(String? u) => u?.replaceFirst(RegExp(r'/+$'), '');
+  return n(a) == n(b);
+}
