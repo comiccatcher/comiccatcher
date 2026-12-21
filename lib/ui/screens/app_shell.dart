@@ -37,6 +37,12 @@ class AppShell extends ConsumerStatefulWidget {
 }
 
 class _AppShellState extends ConsumerState<AppShell> {
+  /// The tab pages keep this identity in both layouts, so when the window
+  /// (or a rotated phone) crosses the breakpoint they move to the new
+  /// layout instead of being rebuilt, and pages opened inside a tab (its
+  /// own navigator), such as book details, stay open.
+  final GlobalKey _pagesKey = GlobalKey(debugLabel: 'tab pages');
+
   @override
   Widget build(BuildContext context) {
     final navIndex = ref.watch(navIndexProvider);
@@ -162,6 +168,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 ),
                 Expanded(
                   child: IndexedStack(
+                    key: _pagesKey,
                     index: navIndex,
                     children: pages,
                   ),
@@ -171,6 +178,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           } else {
             // Mobile Layout: Bottom navigation bar
             return IndexedStack(
+              key: _pagesKey,
               index: navIndex,
               children: pages,
             );
