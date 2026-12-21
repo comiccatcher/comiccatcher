@@ -32,6 +32,9 @@ class PageScrubber extends StatefulWidget {
   final bool rtl;
   final Color activeColor;
 
+  /// Theme colours (reader_scrubber_track, reader_overlay_text_dim).
+  final Map<String, Color> colors;
+
   /// While dragging: the page under the pointer (the counter follows).
   final ValueChanged<int> onScrub;
 
@@ -53,6 +56,7 @@ class PageScrubber extends StatefulWidget {
     required this.onPreview,
     required this.onDragging,
     required this.activeColor,
+    required this.colors,
     this.rtl = false,
   });
 
@@ -116,6 +120,8 @@ class _PageScrubberState extends State<PageScrubber> {
               rtl: widget.rtl,
               inset: _inset,
               active: widget.activeColor,
+              track: widget.colors['reader_scrubber_track']!,
+              read: widget.colors['reader_overlay_text_dim']!,
             ),
           ),
         ),
@@ -140,6 +146,8 @@ class _ScrubberPainter extends CustomPainter {
   final bool rtl;
   final double inset;
   final Color active;
+  final Color track;
+  final Color read;
 
   _ScrubberPainter({
     required this.pageCount,
@@ -147,6 +155,8 @@ class _ScrubberPainter extends CustomPainter {
     required this.rtl,
     required this.inset,
     required this.active,
+    required this.track,
+    required this.read,
   });
 
   @override
@@ -158,18 +168,18 @@ class _ScrubberPainter extends CustomPainter {
     final startX = rtl ? inset + w : inset;
     final h = UIConstants.s(kScrubberTrackHeight);
 
-    final track = RRect.fromLTRBR(inset, y - h / 2, inset + w, y + h / 2, Radius.circular(h / 2));
-    canvas.drawRRect(track, Paint()..color = Colors.white.withValues(alpha: 0.3));
+    final trackRect = RRect.fromLTRBR(inset, y - h / 2, inset + w, y + h / 2, Radius.circular(h / 2));
+    canvas.drawRRect(trackRect, Paint()..color = track);
     final done = Rect.fromLTRB(startX < thumbX ? startX : thumbX, y - h / 2, startX < thumbX ? thumbX : startX, y + h / 2);
     canvas.drawRRect(RRect.fromRectAndRadius(done, Radius.circular(h / 2)), Paint()..color = active);
 
     // A mark per page (the segments), when they are not too crowded.
     if (pageCount > 1 && w / (pageCount - 1) >= UIConstants.s(kScrubberMinMarkSpacing)) {
       final r = UIConstants.s(kScrubberMarkRadius);
-      final read = Paint()..color = Colors.white.withValues(alpha: 0.7);
+      final readPaint = Paint()..color = read;
       final unread = Paint()..color = active.withValues(alpha: 0.7);
       for (var i = 0; i < pageCount; i++) {
-        canvas.drawCircle(Offset(xOf(i), y), r, i <= index ? read : unread);
+        canvas.drawCircle(Offset(xOf(i), y), r, i <= index ? readPaint : unread);
       }
     }
     canvas.drawCircle(Offset(thumbX, y), UIConstants.s(kScrubberThumbRadius), Paint()..color = active);
@@ -177,5 +187,5 @@ class _ScrubberPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_ScrubberPainter old) =>
-      old.pageCount != pageCount || old.index != index || old.rtl != rtl || old.inset != inset || old.active != active;
+      old.pageCount != pageCount || old.index != index || old.rtl != rtl || old.inset != inset || old.active != active || old.track != track || old.read != read;
 }

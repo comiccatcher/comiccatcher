@@ -2,6 +2,7 @@
 // subtitle on a second line, when there is one.
 
 import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
+import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,6 +12,7 @@ Future<Size> _header(WidgetTester tester, String? subtitle) async {
       alignment: Alignment.topCenter,
       child: ReaderHeader(
         metrics: ReaderChromeMetrics.desktop,
+        colors: AppTheme.fromName('dark').colors,
         title: 'A Title',
         subtitle: subtitle,
         onBack: () {},

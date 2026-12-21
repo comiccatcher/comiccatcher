@@ -16,12 +16,6 @@ import '../style/ui_constants.dart';
 import 'page_scrubber.dart';
 import 'reader_viewport.dart' show pageImageProvider;
 
-/// Python overlay_qss: rgba(0, 0, 0, 160), always dark in the reader.
-const Color kReaderOverlayColor = Color.fromARGB(160, 0, 0, 0);
-
-/// Python title subtitle colour (#bbb).
-const Color kReaderSubtitleColor = Color(0xFFBBBBBB);
-
 /// Python _FIT_LABELS and the menu's fit icons.
 const Map<FitMode, String> kFitLabels = {
   FitMode.fitPage: 'Fit to Window',
@@ -74,6 +68,7 @@ const double _kCounterWidth = 95;
 
 class ReaderHeader extends StatelessWidget {
   final ReaderChromeMetrics metrics;
+  final Map<String, Color> colors;
   final String title;
   final String? subtitle;
   final VoidCallback onBack;
@@ -84,6 +79,7 @@ class ReaderHeader extends StatelessWidget {
   const ReaderHeader({
     super.key,
     required this.metrics,
+    required this.colors,
     required this.title,
     required this.subtitle,
     required this.onBack,
@@ -95,7 +91,7 @@ class ReaderHeader extends StatelessWidget {
     final s = UIConstants.s;
     final sub = subtitle?.trim();
     return Material(
-      color: kReaderOverlayColor,
+      color: colors['reader_overlay_bg'],
       child: SafeArea(
         bottom: false,
         // At least the bar height; taller when a subtitle takes a second
@@ -106,7 +102,7 @@ class ReaderHeader extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: s(10)),
             child: Row(
               children: [
-                ReaderBarButton(metrics: metrics, icon: 'back', tooltip: 'Exit Reader', onPressed: onBack),
+                ReaderBarButton(metrics: metrics, colors: colors, icon: 'back', tooltip: 'Exit Reader', onPressed: onBack),
                 SizedBox(width: s(15)),
                 Expanded(
                   child: Padding(
@@ -120,7 +116,7 @@ class ReaderHeader extends StatelessWidget {
                           textAlign: TextAlign.center,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: Colors.white, fontSize: s(_kTitleFont), fontWeight: FontWeight.bold),
+                          style: TextStyle(color: colors['reader_overlay_text'], fontSize: s(_kTitleFont), fontWeight: FontWeight.bold),
                         ),
                         if (sub != null && sub.isNotEmpty)
                           Text(
@@ -130,7 +126,7 @@ class ReaderHeader extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: kReaderSubtitleColor,
+                              color: colors['reader_overlay_subtitle'],
                               fontSize: s(_kSubtitleFont),
                               fontStyle: FontStyle.italic,
                             ),
@@ -153,6 +149,7 @@ class ReaderHeader extends StatelessWidget {
 /// A white icon button on the dark bars (Python "reader_button").
 class ReaderBarButton extends StatelessWidget {
   final ReaderChromeMetrics metrics;
+  final Map<String, Color> colors;
   final String icon;
   final String tooltip;
   final VoidCallback onPressed;
@@ -160,6 +157,7 @@ class ReaderBarButton extends StatelessWidget {
   const ReaderBarButton({
     super.key,
     required this.metrics,
+    required this.colors,
     required this.icon,
     required this.tooltip,
     required this.onPressed,
@@ -175,7 +173,7 @@ class ReaderBarButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         tooltip: tooltip,
         onPressed: onPressed,
-        icon: AppIcon(icon, size: UIConstants.s(metrics.iconSize), color: Colors.white),
+        icon: AppIcon(icon, size: UIConstants.s(metrics.iconSize), color: colors['reader_overlay_text']),
       ),
     );
   }
@@ -183,16 +181,17 @@ class ReaderBarButton extends StatelessWidget {
 
 class ReaderFooter extends StatelessWidget {
   final ReaderChromeMetrics metrics;
+  final Map<String, Color> colors;
   final String counter;
   final PageScrubber scrubber;
 
-  const ReaderFooter({super.key, required this.metrics, required this.counter, required this.scrubber});
+  const ReaderFooter({super.key, required this.metrics, required this.colors, required this.counter, required this.scrubber});
 
   @override
   Widget build(BuildContext context) {
     final s = UIConstants.s;
     return Material(
-      color: kReaderOverlayColor,
+      color: colors['reader_overlay_bg'],
       child: SafeArea(
         top: false,
         child: SizedBox(
@@ -206,7 +205,7 @@ class ReaderFooter extends StatelessWidget {
                   child: Text(
                     counter,
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, fontSize: s(_kCounterFont), fontWeight: FontWeight.bold),
+                    style: TextStyle(color: colors['reader_overlay_text'], fontSize: s(_kCounterFont), fontWeight: FontWeight.bold),
                   ),
                 ),
                 SizedBox(width: s(10)),
@@ -231,6 +230,7 @@ const double _kPreviewImageHeight = 136;
 /// the page has loaded, then its image.
 class ScrubPreview extends StatelessWidget {
   final PageSource source;
+  final Map<String, Color> colors;
   final int page;
 
   /// The pointer's x and the scrubber's top, in the reader's coordinates.
@@ -240,6 +240,7 @@ class ScrubPreview extends StatelessWidget {
   const ScrubPreview({
     super.key,
     required this.source,
+    required this.colors,
     required this.page,
     required this.anchor,
     required this.readerWidth,
@@ -260,8 +261,8 @@ class ScrubPreview extends StatelessWidget {
       child: IgnorePointer(
         child: Container(
           decoration: BoxDecoration(
-            color: const Color.fromARGB(230, 0, 0, 0),
-            border: Border.all(color: const Color(0xFF555555), width: s(1).clamp(1, double.infinity).toDouble()),
+            color: colors['reader_popup_bg'],
+            border: Border.all(color: colors['reader_popup_border']!, width: s(1).clamp(1, double.infinity).toDouble()),
             borderRadius: BorderRadius.circular(s(4)),
           ),
           alignment: Alignment.center,
@@ -275,7 +276,7 @@ class ScrubPreview extends StatelessWidget {
                 return Text(
                   'Page\n${page + 1}',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white, fontSize: s(11)),
+                  style: TextStyle(color: colors['reader_overlay_text'], fontSize: s(11)),
                 );
               }
               return SizedBox(
@@ -399,7 +400,7 @@ class _ReaderHelpState extends State<ReaderHelp> {
               color: colors['bg_header'],
               border: Border.all(color: brand, width: s(2).clamp(1, double.infinity).toDouble()),
               borderRadius: BorderRadius.circular(s(15)),
-              boxShadow: [BoxShadow(color: const Color.fromARGB(150, 0, 0, 0), blurRadius: s(30))],
+              boxShadow: [BoxShadow(color: colors['reader_help_shadow']!, blurRadius: s(30))],
             ),
             child: SingleChildScrollView(
               padding: EdgeInsets.all(s(25)),
@@ -423,7 +424,7 @@ class _ReaderHelpState extends State<ReaderHelp> {
                               Container(
                                 padding: EdgeInsets.symmetric(horizontal: s(4)),
                                 decoration: BoxDecoration(
-                                  color: const Color.fromARGB(40, 128, 128, 128),
+                                  color: colors['reader_help_key_bg'],
                                   borderRadius: BorderRadius.circular(s(3)),
                                 ),
                                 child: Text(keys,

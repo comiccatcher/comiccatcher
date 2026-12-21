@@ -7,9 +7,13 @@ import 'dart:typed_data';
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/data/reader/page_source.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
+import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// The theme colours reader tests use.
+final Map<String, Color> kTestColors = AppTheme.fromName('dark').colors;
 
 /// A 1x1 PNG; the viewport lays pages out from PageImage's width/height.
 final Uint8List kFakePng = base64Decode(
@@ -63,6 +67,7 @@ Future<Harness> pumpReader(WidgetTester tester,
         onBoundary: h.boundaries.add,
         onExit: () => h.exits++,
         behaviors: behaviors,
+        colors: kTestColors,
       ),
     ),
   ));

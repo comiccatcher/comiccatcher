@@ -180,6 +180,7 @@ void main() {
           index: i,
           onIndexChanged: (v) => page.value = v,
           onToggleChrome: () {},
+          colors: kTestColors,
         ),
       ),
     ));

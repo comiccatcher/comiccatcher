@@ -266,22 +266,23 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   @override
   Widget build(BuildContext context) {
     final source = _source;
+    final colors = ref.watch(themeProvider).colors;
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: colors['reader_page_bg'],
       body: switch ((source, _error)) {
         (_, final Object e) => _Message(
+            color: colors['reader_overlay_text_dim']!,
             icon: Icons.error_outline,
             text: e.toString(),
             action: TextButton(onPressed: _exit, child: const Text('Back')),
           ),
-        (null, _) => const _Message(icon: null, text: 'Opening…'),
-        (final PageSource s, _) => _reader(s),
+        (null, _) => _Message(color: colors['reader_overlay_text_dim']!, icon: null, text: 'Opening…'),
+        (final PageSource s, _) => _reader(s, colors),
       },
     );
   }
 
-  Widget _reader(PageSource s) {
-    final colors = ref.watch(themeProvider).colors;
+  Widget _reader(PageSource s, Map<String, Color> colors) {
     final shown = _scrubPage ?? _index;
     final reader = Stack(
       key: _stackKey,
@@ -297,6 +298,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             onBoundary: _onBoundary,
             onExit: _exit,
             onScreenAction: _onScreenAction,
+            colors: colors,
           ),
         ),
         if (_overlays) ...[
@@ -306,12 +308,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             top: 0,
             child: ReaderHeader(
               metrics: _metrics,
+              colors: colors,
               title: widget.book.title,
               subtitle: widget.book.subtitle,
               onBack: _exit,
               menuButton: ReaderBarButton(
                 key: _menuButtonKey,
                 metrics: _metrics,
+                colors: colors,
                 icon: 'menu',
                 tooltip: 'Reader Settings',
                 onPressed: () {
@@ -327,12 +331,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             bottom: 0,
             child: ReaderFooter(
               metrics: _metrics,
+              colors: colors,
               counter: '${shown + 1} / ${s.pageCount}',
               scrubber: PageScrubber(
                 pageCount: s.pageCount,
                 index: shown,
                 rtl: widget.rtl,
                 activeColor: colors['brand_primary']!,
+                colors: colors,
                 onScrub: (i) {
                   if (i != _scrubPage) HapticFeedback.selectionClick();
                   setState(() => _scrubPage = i);
@@ -357,6 +363,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           if (_preview != null)
             ScrubPreview(
               source: s,
+              colors: colors,
               page: _preview!.page,
               anchor: _preview!.anchor,
               readerWidth: MediaQuery.sizeOf(context).width,
@@ -429,10 +436,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 }
 
 class _Message extends StatelessWidget {
+  final Color color;
   final IconData? icon;
   final String text;
   final Widget? action;
-  const _Message({required this.icon, required this.text, this.action});
+  const _Message({required this.color, required this.icon, required this.text, this.action});
 
   @override
   Widget build(BuildContext context) {
@@ -446,9 +454,9 @@ class _Message extends StatelessWidget {
               if (icon == null)
                 const CircularProgressIndicator()
               else
-                Icon(icon, color: Colors.white70, size: UIConstants.s(48)),
+                Icon(icon, color: color, size: UIConstants.s(48)),
               SizedBox(height: UIConstants.s(16)),
-              Text(text, textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
+              Text(text, textAlign: TextAlign.center, style: TextStyle(color: color)),
               if (action != null) ...[SizedBox(height: UIConstants.s(8)), action!],
             ],
           ),

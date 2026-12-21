@@ -34,6 +34,9 @@ import 'reader_controller.dart';
 
 /// Re-decoded page widths are rounded up to this, so small zoom changes do
 /// not re-decode.
+/// The icon shown for a page that could not be decoded.
+const double kBrokenPageIconSize = 48;
+
 const int kDecodeWidthStep = 256;
 
 /// The image for page [p] decoded for [logicalWidth] on screen. The page
@@ -64,7 +67,8 @@ class ReaderViewport extends StatefulWidget {
   /// Actions the screen owns (help, menu, full screen).
   final ValueChanged<ReaderAction>? onScreenAction;
   final bool rtl;
-  final Color background;
+  /// Theme colours (reader_page_bg, reader_overlay_text_dim).
+  final Map<String, Color> colors;
 
   /// Per-device behaviour; defaults to [ReaderBehaviors.standard].
   final ReaderBehaviors? behaviors;
@@ -79,7 +83,7 @@ class ReaderViewport extends StatefulWidget {
     this.onExit,
     this.onScreenAction,
     this.rtl = false,
-    this.background = Colors.black,
+    required this.colors,
     this.behaviors,
   });
 
@@ -180,7 +184,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
           onPressed: _focus.requestFocus,
           child: ClipRect(
             child: ColoredBox(
-              color: widget.background,
+              color: widget.colors['reader_page_bg']!,
               child: Stack(children: [_page(), ..._indicator(box.biggest)]),
             ),
           ),
@@ -193,7 +197,13 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
     final i = controller.index;
     return Positioned.fromRect(
       rect: controller.pageRect,
-      child: _PageImage(key: ValueKey(i), source: widget.source, index: i, decodeWidth: controller.decodeWidth),
+      child: _PageImage(
+        key: ValueKey(i),
+        source: widget.source,
+        index: i,
+        decodeWidth: controller.decodeWidth,
+        errorColor: widget.colors['reader_overlay_text_dim']!,
+      ),
     );
   }
 
@@ -221,7 +231,16 @@ class _PageImage extends StatefulWidget {
   /// Logical width the page is decoded for.
   final double decodeWidth;
 
-  const _PageImage({super.key, required this.source, required this.index, required this.decodeWidth});
+  /// The broken-page icon's colour.
+  final Color errorColor;
+
+  const _PageImage({
+    super.key,
+    required this.source,
+    required this.index,
+    required this.decodeWidth,
+    required this.errorColor,
+  });
 
   @override
   State<_PageImage> createState() => _PageImageState();
@@ -253,7 +272,7 @@ class _PageImageState extends State<_PageImage> {
   Widget build(BuildContext context) {
     final p = _page;
     if (_error != null) {
-      return Center(child: Icon(Icons.broken_image_outlined, color: Colors.white.withValues(alpha: 0.5), size: 48));
+      return Center(child: Icon(Icons.broken_image_outlined, color: widget.errorColor, size: UIConstants.s(kBrokenPageIconSize)));
     }
     if (p == null) {
       return const Center(child: SizedBox(width: 32, height: 32, child: CircularProgressIndicator(strokeWidth: 2)));

@@ -52,4 +52,18 @@ void main() {
       expect(data.scaffoldBackgroundColor, equals(const Color(0xff1e1e1e)));
     });
   });
+
+  test('every theme has the reader colours, with Python base_reader values by default', () {
+    for (final name in kThemeColorHexes.keys) {
+      final c = AppTheme.fromName(name).colors;
+      for (final key in kReaderColorHexes.keys) {
+        expect(c[key], isNotNull, reason: '$name lacks $key');
+      }
+      expect(c['reader_overlay_bg'], const Color.fromARGB(160, 0, 0, 0), reason: name);
+      expect(c['reader_popup_bg'], const Color.fromARGB(230, 0, 0, 0), reason: name);
+      expect(c['reader_popup_border'], const Color(0xFF555555), reason: name);
+      expect(c['reader_overlay_subtitle'], const Color(0xFFBBBBBB), reason: name);
+      expect(c['reader_page_bg'], const Color(0xFF000000), reason: name);
+    }
+  });
 }

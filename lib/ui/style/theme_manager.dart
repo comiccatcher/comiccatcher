@@ -2,6 +2,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
 
+/// The reader's colours, the same in every theme: the overlays sit over
+/// the page, so they stay dark whatever the app theme. Python hard-codes
+/// these in base_reader.py; here they are theme keys, so a theme can
+/// override one by listing it after the spread.
+const Map<String, String> kReaderColorHexes = {
+  // Python overlay_qss and the reader background default.
+  'reader_page_bg': '#000000',
+  'reader_overlay_bg': 'rgba(0, 0, 0, 160)',
+  'reader_overlay_text': '#ffffff',
+  'reader_overlay_text_dim': 'rgba(255, 255, 255, 179)',
+  'reader_overlay_subtitle': '#bbbbbb',
+  'reader_scrubber_track': 'rgba(255, 255, 255, 77)',
+  // Python ThumbnailSlider popup.
+  'reader_popup_bg': 'rgba(0, 0, 0, 230)',
+  'reader_popup_border': '#555555',
+  // Python HelpPopover.
+  'reader_help_shadow': 'rgba(0, 0, 0, 150)',
+  'reader_help_key_bg': 'rgba(128, 128, 128, 40)',
+};
+
 // Theme color definitions matching theme_manager.py exactly
 const Map<String, Map<String, String>> kThemeColorHexes = {
   'light': {
@@ -24,6 +44,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'status_favorite': '#facc15',
     'bg_reader': '#ffffff',
     'text_reader': '#1a1d21',
+    ...kReaderColorHexes,
   },
   'dark': {
     'bg_main': '#1e1e1e',
@@ -45,6 +66,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'status_favorite': '#ffca28',
     'bg_reader': '#2d2d2d',
     'text_reader': '#e1e1e1',
+    ...kReaderColorHexes,
   },
   'oled': {
     'bg_main': '#000000',
@@ -66,6 +88,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'status_favorite': '#ffca28',
     'bg_reader': '#000000',
     'text_reader': '#ffffff',
+    ...kReaderColorHexes,
   },
   'blue': {
     'bg_main': '#0f172a',
@@ -87,6 +110,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'status_favorite': '#f59e0b',
     'bg_reader': '#1e293b',
     'text_reader': '#f1f5f9',
+    ...kReaderColorHexes,
   },
   'light_blue': {
     'bg_main': '#f0f7ff',
@@ -108,6 +132,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'status_favorite': '#ca8a04',
     'bg_reader': '#ffffff',
     'text_reader': '#1e3a8a',
+    ...kReaderColorHexes,
   },
 };
 
