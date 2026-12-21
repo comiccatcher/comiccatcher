@@ -1,0 +1,23 @@
+{
+ "file": "rar5_solid.cbr",
+ "pages": [
+  "a.jxl",
+  "cover.png",
+  "page1.JPG",
+  "Page10.jpg",
+  "page2.jpg",
+  "sub/inner.webp",
+  "Zed.gif",
+  "émile.jpg"
+ ],
+ "sha256": {
+  "a.jxl": "b227bbd186c2a4f5c996d6e736b20f15d97e8ddb1a82b5ddaf0ddf40910c6a8b",
+  "cover.png": "cf16e7f7f87b7840f6b5d7f62a50b9da181f1a976cb9033b940034056b6451b0",
+  "page1.JPG": "c62b79bf57a93ff4c7e44099684a9493d77f79bc6bf3cf4a6610e0f753339824",
+  "Page10.jpg": "e9f69ab76bfe385185fb409157063bb455d0433559aca89c40f7cf1ce00becda",
+  "page2.jpg": "b1f2e22e6575c8afe01a816b72ab3d2e91f651a2a1bf8ceb02a7a3ac70e78a80",
+  "sub/inner.webp": "8caa23db64b70f0fbef75d359ec5d966bb2da093d1bedaab5b49b48e85b74159",
+  "Zed.gif": "29a5b6ad4b826e6f59ff7ef4a26697199ee1419987cecbf03a94f0ea33acc2d0",
+  "émile.jpg": "6c8c753b627febae14dc2cf7cce2a6ecfba056da6203ec634694dc5ced3cb7aa"
+ }
+}

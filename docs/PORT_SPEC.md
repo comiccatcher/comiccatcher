@@ -324,7 +324,7 @@ A standalone spike, done before the reader's desktop work in step 3 and ideally 
 
 ## 10. Open questions
 
-1. ~~**CBR / CB7**~~ **Decided:** supported up front, alongside CBZ and PDF, if a workable native route exists (libarchive via FFI, or a maintained plugin) on Android, iOS and desktop. Evaluate this before the reader milestone (step 3).
+1. ~~**CBR / CB7**~~ **Decided (2026-12-20):** CBZ, CBR (RAR4 and RAR5), CB7 and CBT are all read in pure Dart by [`koni_archive`](https://pub.dev/packages/koni_archive) (MIT), behind our own `ComicArchive` interface so a native backend can replace it per platform later. Evaluation on 29 local archives: every page byte-identical to `unrar`/`7z`/`tar`. Speed on an i7-8559U (AOT): stored CBZ/CBR/CBT 1–20 ms a page; compressed RAR 20–90 ms a page (native unrar ~4–5× faster); a solid 50 MB CB7 is decoded whole before its first page (~2.8 s; native 7z 0.7 s), then every page is instant. Consequences: archive work runs off the UI isolate; the reader decodes ahead; CB7 shows progress on first open. Page order and filtering follow comicbox (case-insensitive sort, no natural sort; dot-files and `__MACOSX` skipped; jxl/jpeg/jpg/webp/png/gif). PDF needs a separate renderer and is a later item.
 2. ~~**Background modes**~~ **Decided:** a smaller set for now (Black, White, Custom, Edge median, Vibe gradient); see §8.
 3. **Manga metadata**: should `manga: yes` (or the OPDS presentation hints) set right-to-left by default? This would be new behaviour, not in Python.
 4. ~~**OPDS 1.2**~~ **Decided:** in from the start. The Atom parser (`opds12_parser.py`) is ported into `core/opds/` with parity tests, before the feed browser depends on feeds being OPDS 2 only.

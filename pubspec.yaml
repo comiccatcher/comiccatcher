@@ -38,6 +38,7 @@ dependencies:
   dio: ^5.4.3
   xml: ^6.5.0
   archive: ^3.6.1
+  koni_archive: ^0.9.0
   pdfx: ^2.6.0
   shared_preferences: ^2.2.3
 
