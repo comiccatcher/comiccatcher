@@ -22,8 +22,11 @@ class FakePages implements PageSource {
   String get title => 'Fake';
   @override
   int get pageCount => count;
+  // Each page has its own bytes (a copy), so pages are distinct images to
+  // the image cache, as real pages are.
+  final Map<int, PageImage> _pages = {};
   @override
-  PageImage? peek(int index) => PageImage(kFakePng, 1000, 1500);
+  PageImage? peek(int index) => _pages.putIfAbsent(index, () => PageImage(Uint8List.fromList(kFakePng), 1000, 1500));
   @override
   Future<PageImage> page(int index, {bool prefetch = false}) async => peek(index)!;
   @override
@@ -48,10 +51,11 @@ Future<Harness> pumpReader(WidgetTester tester,
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final h = Harness(start);
+  final source = FakePages(pages); // one source for the reader's life, as in the app
   await tester.pumpWidget(MaterialApp(
     home: StatefulBuilder(
       builder: (context, setState) => ReaderViewport(
-        source: FakePages(pages),
+        source: source,
         index: h.index,
         rtl: rtl,
         onIndexChanged: (i) => setState(() => h.index = i),

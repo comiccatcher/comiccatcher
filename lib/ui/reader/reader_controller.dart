@@ -145,6 +145,10 @@ class ReaderController extends ChangeNotifier {
   /// Logical width to decode the current page at.
   double get decodeWidth => pageSize(_index).width * _decodeScale;
 
+  /// Logical width page [i] will be decoded at when turned to (its scale
+  /// in the current fit mode or zoom).
+  double landingDecodeWidth(int i) => pageSize(i).width * _scaleFor(i);
+
   /// The pull-to-turn arrow, or null when there is no horizontal pull.
   /// Pulling from the left (overscroll < 0) shows the left arrow.
   PullIndicator? get pullIndicator {
@@ -318,24 +322,38 @@ class ReaderController extends ChangeNotifier {
     _animatePanTo(tx, ty, d: kSnapBack);
   }
 
+  /// Python _on_kinetic_tick: momentum moves the logical position, which
+  /// may run past the edges (up to the stretch limit, where that axis
+  /// stops); past an edge it slows with the overscroll friction instead of
+  /// the normal decay. Once slow, anything past an edge springs back.
   void _startFling(Offset velocity) {
     // Scroll moves against the finger.
     final fx = KineticFling(-velocity.dx), fy = KineticFling(-velocity.dy);
     if (fx.done && fy.done) return _snapBack();
     _stopMotion();
+    final maxLogical = UIConstants.s(_b.maxStretch);
     var last = Duration.zero;
     _fling?.dispose();
     _fling = _vsync.createTicker((elapsed) {
       final dt = elapsed - last;
       last = elapsed;
       final rx = _rangeX, ry = _rangeY;
-      _x = rx.clamp(_x + fx.step(dt, overscrolled: false));
-      _y = ry.clamp(_y + fy.step(dt, overscrolled: false));
-      // Running into an edge ends that axis.
-      if (_x == rx.min || _x == rx.max) fx.velocity = 0;
-      if (_y == ry.min || _y == ry.max) fy.velocity = 0;
+      _x += fx.step(dt, overscrolled: overscrollOf(_x, rx).abs() > 1);
+      // As with dragging, there is no vertical stretch without a range.
+      _y = ry.hasRange ? _y + fy.step(dt, overscrolled: overscrollOf(_y, ry).abs() > 1) : ry.min;
+      if (_x < rx.min - maxLogical || _x > rx.max + maxLogical) {
+        _x = _x.clamp(rx.min - maxLogical, rx.max + maxLogical).toDouble();
+        fx.velocity = 0;
+      }
+      if (_y < ry.min - maxLogical || _y > ry.max + maxLogical) {
+        _y = _y.clamp(ry.min - maxLogical, ry.max + maxLogical).toDouble();
+        fy.velocity = 0;
+      }
       notifyListeners();
-      if (fx.done && fy.done) _fling?.stop();
+      if (fx.done && fy.done) {
+        _fling?.stop();
+        _snapBack();
+      }
     })
       ..start();
   }
@@ -406,10 +424,12 @@ class ReaderController extends ChangeNotifier {
       turn((turnTo == PageTurn.next) != rtl);
       return;
     }
-    if (overscrollOf(_x, _rangeX) != 0 || overscrollOf(_y, _rangeY) != 0 || !b.momentum) {
-      _snapBack();
-    } else {
+    // Python mouse release: momentum when moving fast enough (even while
+    // pulled past an edge), else spring back.
+    if (b.momentum) {
       _startFling(velocity);
+    } else {
+      _snapBack();
     }
   }
 

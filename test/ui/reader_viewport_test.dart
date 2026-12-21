@@ -1,5 +1,6 @@
 // Touch behaviour of the reader viewport, on a phone-sized screen.
 
+import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -187,5 +188,33 @@ void main() {
     await tester.pumpAndSettle();
     expect(readerState(tester).index, 3);
     expect(find.byKey(const ValueKey(3)), findsOneWidget);
+  });
+
+  testWidgets('momentum on a page taller than the screen, despite a little sideways drift', (tester) async {
+    await pumpReader(tester, start: 1);
+    tester.view.physicalSize = const Size(800, 600); // landscape
+    await tester.pumpAndSettle();
+    final c = readerState(tester).controller;
+    c.setFit(FitMode.fitWidth); // 1000x1500 page at 800 wide: 1200 tall in a 600 high screen
+    await tester.pumpAndSettle();
+    expect(c.pageRect.width, 800);
+    final before = c.pageRect.top;
+    // 150 px up with 10 px of sideways drift, released at speed.
+    await tester.flingFrom(const Offset(400, 500), const Offset(-10, -150), 1500);
+    await tester.pumpAndSettle();
+    expect(c.pageRect.top, lessThan(before - 150 - 50), reason: 'kept moving after release');
+    expect(c.pullIndicator, isNull, reason: 'the sideways pull springs back');
+  });
+
+  testWidgets('turning shows the next page in the first frame (pre-decoded)', (tester) async {
+    final h = await pumpReader(tester, start: 1);
+    // Let the neighbour pre-decode run (real image decoding).
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await tester.pump();
+    await tester.tapAt(const Offset(390, 400));
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 1));
+    expect(h.index, 2);
+    final raw = tester.widget<RawImage>(find.descendant(of: find.byKey(const ValueKey(2)), matching: find.byType(RawImage)));
+    expect(raw.image, isNotNull, reason: 'no empty frame while the new page decodes');
   });
 }

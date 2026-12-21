@@ -36,6 +36,15 @@ import 'reader_controller.dart';
 /// not re-decode.
 const int kDecodeWidthStep = 256;
 
+/// The image for page [p] decoded for [logicalWidth] on screen. The page
+/// widget and the neighbour pre-decode both use this, so a turn finds the
+/// decoded image already in the image cache (same provider key).
+ImageProvider pageImageProvider(PageImage p, double logicalWidth, double dpr) {
+  final wanted = (logicalWidth * dpr / kDecodeWidthStep).ceil() * kDecodeWidthStep;
+  final decode = math.min(p.width, math.max(kDecodeWidthStep, wanted));
+  return ResizeImage(MemoryImage(p.bytes), width: decode, policy: ResizeImagePolicy.fit);
+}
+
 class ReaderViewport extends StatefulWidget {
   final PageSource source;
 
@@ -87,6 +96,9 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
   /// The mouse position over the page: zoom keys anchor here.
   Offset? _hover;
 
+  /// Page and screen size the neighbours were last pre-decoded for.
+  (int, Size)? _predecodedFor;
+
   bool get zoomed => controller.zoomed;
   int get index => controller.index;
 
@@ -111,6 +123,22 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
 
   void _changed() => setState(() {});
 
+  /// Decodes the pages either side ahead of time, at the size they will be
+  /// shown, so turning to them never shows an empty frame while decoding.
+  void _predecodeNeighbours(Size vp) {
+    final i = controller.index;
+    if (_predecodedFor == (i, vp)) return;
+    _predecodedFor = (i, vp);
+    for (final n in [i + 1, i - 1]) {
+      if (n < 0 || n >= widget.source.pageCount) continue;
+      widget.source.page(n, prefetch: true).then((p) {
+        if (!mounted || controller.index != i) return;
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        precacheImage(pageImageProvider(p, controller.landingDecodeWidth(n), dpr), context);
+      }, onError: (_) {});
+    }
+  }
+
   @override
   void didUpdateWidget(ReaderViewport old) {
     super.didUpdateWidget(old);
@@ -130,6 +158,10 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, box) {
       controller.setViewport(box.biggest);
+      final vp = box.biggest;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _predecodeNeighbours(vp);
+      });
       return ReaderKeyboardInput(
         controller: controller,
         focusNode: _focus,
@@ -218,11 +250,8 @@ class _PageImageState extends State<_PageImage> {
     if (p == null) {
       return const Center(child: SizedBox(width: 32, height: 32, child: CircularProgressIndicator(strokeWidth: 2)));
     }
-    final dpr = MediaQuery.devicePixelRatioOf(context);
-    final wanted = (widget.decodeWidth * dpr / kDecodeWidthStep).ceil() * kDecodeWidthStep;
-    final decode = math.min(p.width, math.max(kDecodeWidthStep, wanted));
     return Image(
-      image: ResizeImage(MemoryImage(p.bytes), width: decode, policy: ResizeImagePolicy.fit),
+      image: pageImageProvider(p, widget.decodeWidth, MediaQuery.devicePixelRatioOf(context)),
       fit: BoxFit.fill,
       filterQuality: FilterQuality.medium,
       gaplessPlayback: true,
