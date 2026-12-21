@@ -18,12 +18,16 @@ const double _kPadV = 2;
 /// Gap between a title and its See All button.
 const double kSeeAllGap = 8;
 
-/// Python's label: "See All", with the total when one is known and (where
-/// [shown] is given) larger than what is shown.
+/// The button's word. Python says "See All"; shortened here to sit
+/// beside the title.
+const String kSeeAllText = 'More';
+
+/// Python's label rule: the word, with the total when one is known and
+/// (where [shown] is given) larger than what is shown.
 String seeAllLabel(int? total, {int? shown}) {
-  if (total == null || total <= 0) return 'See All';
-  if (shown != null && total <= shown) return 'See All';
-  return 'See All ($total)';
+  if (total == null || total <= 0) return kSeeAllText;
+  if (shown != null && total <= shown) return kSeeAllText;
+  return '$kSeeAllText ($total)';
 }
 
 class SeeAllButton extends StatelessWidget {

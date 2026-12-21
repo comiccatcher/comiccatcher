@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'see_all_button.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../data/providers.dart';
@@ -139,7 +140,7 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
                     ),
                     onPressed: widget.onSeeAll,
                     child: Text(
-                      'See All',
+                      kSeeAllText,
                       style: TextStyle(
                         fontSize: s(12.0),
                         fontWeight: FontWeight.bold,

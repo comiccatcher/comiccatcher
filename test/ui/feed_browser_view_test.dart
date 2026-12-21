@@ -162,9 +162,9 @@ void main() {
     expect(prefs.getKeys().where((k) => k.startsWith(kCollapsedSectionsPrefKey)), isNotEmpty);
   });
 
-  testWidgets('See All sits after the section title and opens its feed', (tester) async {
+  testWidgets('More sits after the section title and opens its feed', (tester) async {
     await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
-    final seeAll = find.text('See All ($_total)');
+    final seeAll = find.text('More ($_total)');
     expect(seeAll, findsOneWidget);
     // Right after the title, not pushed to the far edge.
     final title = find.text('Latest');
