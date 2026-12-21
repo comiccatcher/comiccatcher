@@ -19,6 +19,7 @@ import 'package:comiccatcher_flutter/ui/components/see_all_button.dart';
 import 'package:comiccatcher_flutter/ui/feed/browse_trail.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
+import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
@@ -129,7 +130,7 @@ List<String> _crumbs(WidgetTester tester) => tester
 /// The database used by the last [_pump] (in memory, holding [feed]).
 late AppDatabase _db;
 
-Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed) async {
+Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle}) async {
   SharedPreferences.setMockInitialValues({});
   _db = AppDatabase(NativeDatabase.memory());
   addTearDown(_db.close);
@@ -145,6 +146,7 @@ Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed) async {
       databaseProvider.overrideWithValue(_db),
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
+      if (windowTitle != null) windowTitleProvider.overrideWithValue(windowTitle),
     ],
     child: MaterialApp(home: FeedBrowserView(feed: feed)),
   ));
@@ -407,6 +409,21 @@ void main() {
       await tester.pumpAndSettle();
       expect(_crumbs(tester), ['>', 'All Books (Page 2)']);
       expect(_header(tester), 'My Server : All Books');
+    });
+
+    testWidgets("the window title names the open catalog until it closes", (tester) async {
+      final title = WindowTitle((_) {})..setSection(kNavSectionNames[kCatalogsSection]);
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'My Server'), windowTitle: title);
+      expect(title.text, 'ComicCatcher - Catalogs - My Server');
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      expect(title.text, 'ComicCatcher - Catalogs - My Server');
+      // Back from a deeper page: the catalog is still open.
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(title.text, 'ComicCatcher - Catalogs - My Server');
+      await tester.pumpWidget(const SizedBox());
+      expect(title.text, 'ComicCatcher - Catalogs');
     });
 
     testWidgets('narrow layout: no breadcrumbs; refresh stays in the bar', (tester) async {

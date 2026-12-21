@@ -34,6 +34,7 @@ import '../feed/legacy_bridge.dart';
 import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
+import '../window_title.dart';
 import 'comic_detail_view.dart';
 
 /// Python LoadingOverlay: the catalog icon while a feed loads.
@@ -81,6 +82,9 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   String? _shownUrl;
   Timer? _labelTimer;
 
+  /// Set on a catalog's first page: the window title names the catalog.
+  WindowTitle? _windowTitle;
+
   String get _prefKey => '$kCollapsedSectionsPrefKey${FeedReconciler.normalizeUrl(widget.feed.url)}';
 
   @override
@@ -94,10 +98,16 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     _covers = ref.read(coverCacheProvider(_auth));
     _collapsed = (ref.read(sharedPreferencesProvider).getStringList(_prefKey) ?? const []).toSet();
     _session.load(refresh: widget.refresh);
+    if (widget.from == null) {
+      final title = ref.read(windowTitleProvider);
+      _windowTitle = title;
+      title.setSectionDetail(kNavSectionNames[kCatalogsSection], widget.feed.name);
+    }
   }
 
   @override
   void dispose() {
+    _windowTitle?.clearSectionDetail(kNavSectionNames[kCatalogsSection], widget.feed.name);
     _labelTimer?.cancel();
     _session
       ..removeListener(_onSession)

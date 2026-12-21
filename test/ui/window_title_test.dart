@@ -20,4 +20,28 @@ void main() {
     expect(shown, ['ComicCatcher - Catalogs', 'ComicCatcher - Saga #1', 'ComicCatcher - Library']);
     expect(t.text, 'ComicCatcher - Library');
   });
+
+  test("a section's detail (the open catalog) follows its name, only on that tab", () {
+    expect(composeWindowTitle(section: 'Catalogs', sectionDetail: 'My Server'), 'ComicCatcher - Catalogs - My Server');
+    expect(composeWindowTitle(section: 'Catalogs', sectionDetail: 'My Server', book: 'Saga #1'), 'ComicCatcher - Saga #1');
+    final t = WindowTitle((_) {})
+      ..setSection('Catalogs')
+      ..setSectionDetail('Catalogs', 'My Server');
+    expect(t.text, 'ComicCatcher - Catalogs - My Server');
+    t.setSection('Library');
+    expect(t.text, 'ComicCatcher - Library');
+    t.setSection('Catalogs');
+    expect(t.text, 'ComicCatcher - Catalogs - My Server');
+  });
+
+  test('a closing page does not clear a newer catalog name', () {
+    final t = WindowTitle((_) {})
+      ..setSection('Catalogs')
+      ..setSectionDetail('Catalogs', 'Old')
+      ..setSectionDetail('Catalogs', 'New')
+      ..clearSectionDetail('Catalogs', 'Old');
+    expect(t.text, 'ComicCatcher - Catalogs - New');
+    t.clearSectionDetail('Catalogs', 'New');
+    expect(t.text, 'ComicCatcher - Catalogs');
+  });
 }

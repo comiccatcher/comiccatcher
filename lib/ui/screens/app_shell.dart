@@ -25,9 +25,6 @@ class SwitchTabIntent extends Intent {
 }
 class ScanIntent extends Intent { const ScanIntent(); }
 
-/// The tabs' names, in order: the navigation labels and the window title.
-const List<String> kNavSectionNames = ['Catalogs', 'Library', 'Downloads', 'Settings'];
-
 // Providers for navigation index tracking
 final navIndexProvider = StateProvider<int>((ref) {
   return ref.read(settingsProvider).lastNavIndex;

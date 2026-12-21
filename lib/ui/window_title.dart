@@ -1,4 +1,5 @@
-// The desktop window's title: "ComicCatcher - <section>" while browsing,
+// The desktop window's title: "ComicCatcher - <section>" while browsing
+// (with what is open in it, e.g. "Catalogs - My Server"), and
 // "ComicCatcher - <book>" while a book is open in the reader.
 //
 // New in v2 (Python's window is always titled "ComicCatcher").
@@ -12,26 +13,50 @@ import 'package:window_manager/window_manager.dart';
 const String kAppName = 'ComicCatcher';
 const String kWindowTitleSeparator = ' - ';
 
-/// The title for [section] (the tab shown) or, when a book is open, [book].
-String composeWindowTitle({String? section, String? book}) {
-  final detail = (book != null && book.trim().isNotEmpty) ? book : section;
-  return detail == null || detail.isEmpty ? kAppName : '$kAppName$kWindowTitleSeparator$detail';
+/// The tabs' names, in order: the navigation labels and the window title.
+const List<String> kNavSectionNames = ['Catalogs', 'Library', 'Downloads', 'Settings'];
+const int kCatalogsSection = 0;
+
+bool _blank(String? s) => s == null || s.trim().isEmpty;
+
+/// The title for [section] (the tab shown, followed by [sectionDetail],
+/// what is open in it) or, when a book is open, [book].
+String composeWindowTitle({String? section, String? sectionDetail, String? book}) {
+  final where = _blank(sectionDetail) || _blank(section) ? section : '$section$kWindowTitleSeparator$sectionDetail';
+  final detail = _blank(book) ? where : book;
+  return _blank(detail) ? kAppName : '$kAppName$kWindowTitleSeparator$detail';
 }
 
 /// Keeps the window's title in step with what is shown. The shell reports
-/// the section, the reader the book it opens and closes.
+/// the section, a section's pages what is open in it (a catalog's name),
+/// and the reader the book it opens and closes.
 class WindowTitle {
   final void Function(String title) _apply;
   String? _section;
+  final Map<String, String> _sectionDetails = {};
   String? _book;
   String? _shown;
 
   WindowTitle(this._apply);
 
-  String get text => composeWindowTitle(section: _section, book: _book);
+  String get text => composeWindowTitle(section: _section, sectionDetail: _sectionDetails[_section], book: _book);
 
   void setSection(String section) {
     _section = section;
+    _update();
+  }
+
+  /// What is open in [section] ([detail]); shown while that tab is.
+  void setSectionDetail(String section, String detail) {
+    _sectionDetails[section] = detail;
+    _update();
+  }
+
+  /// Removes [section]'s detail if it is still [detail]: a page closing
+  /// after the next one opened does not clear the newer name.
+  void clearSectionDetail(String section, String detail) {
+    if (_sectionDetails[section] != detail) return;
+    _sectionDetails.remove(section);
     _update();
   }
 
