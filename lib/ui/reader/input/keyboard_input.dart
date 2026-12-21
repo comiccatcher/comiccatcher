@@ -10,9 +10,8 @@ import 'package:flutter/widgets.dart';
 import '../../../core/reader/reader_behavior.dart';
 import '../reader_controller.dart';
 
-/// Python keyPressEvent bindings (the reader-local ones; F/F11 fullscreen,
-/// help, metadata, menu, reading flow, layout and adjacent-book keys come
-/// with those features).
+/// Python keyPressEvent bindings (metadata, reading flow, layout and
+/// adjacent-book keys come with those features).
 final Map<ShortcutActivator, ReaderAction> kReaderKeyBindings = {
   const SingleActivator(LogicalKeyboardKey.arrowRight): ReaderAction.panRight,
   const SingleActivator(LogicalKeyboardKey.arrowLeft): ReaderAction.panLeft,
@@ -37,6 +36,10 @@ final Map<ShortcutActivator, ReaderAction> kReaderKeyBindings = {
   const SingleActivator(LogicalKeyboardKey.escape): ReaderAction.exit,
   const SingleActivator(LogicalKeyboardKey.home): ReaderAction.firstPage,
   const SingleActivator(LogicalKeyboardKey.end): ReaderAction.lastPage,
+  const SingleActivator(LogicalKeyboardKey.keyH): ReaderAction.showHelp,
+  const SingleActivator(LogicalKeyboardKey.keyM): ReaderAction.showMenu,
+  const SingleActivator(LogicalKeyboardKey.keyF): ReaderAction.toggleFullScreen,
+  const SingleActivator(LogicalKeyboardKey.f11): ReaderAction.toggleFullScreen,
 };
 
 class ReaderKeyboardInput extends StatelessWidget {

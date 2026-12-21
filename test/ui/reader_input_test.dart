@@ -178,4 +178,54 @@ void main() {
       expect(readerState(tester).zoomed, isTrue);
     });
   });
+
+  group('mouse clicks (Python click handling)', () {
+    Future<void> click(WidgetTester tester, Offset at) =>
+        tester.tapAt(at, kind: PointerDeviceKind.mouse);
+
+    testWidgets('side zones are 20 %; a click acts after the 150 ms guard', (tester) async {
+      final h = await pumpReader(tester, start: 1);
+      await click(tester, const Offset(390, 400));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(h.index, 1, reason: 'still inside the click guard');
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(h.index, 2, reason: 'after 150 ms, well before the 300 ms touch double-tap wait');
+
+      // x = 300 is in the right third but not the right 20 %: the middle.
+      await click(tester, const Offset(300, 400));
+      await tester.pump(kPythonClickGuard);
+      expect(h.chromeToggles, 1);
+      expect(h.index, 2);
+    });
+
+    testWidgets('touch keeps thirds', (tester) async {
+      final h = await pumpReader(tester, start: 1);
+      await singleTap(tester, const Offset(300, 400));
+      expect(h.index, 2);
+    });
+
+    testWidgets('double click in the middle cycles the zoom levels; on the sides it does nothing', (tester) async {
+      final h = await pumpReader(tester, start: 1);
+      final s = readerState(tester);
+      Future<void> dbl(Offset at) async {
+        await click(tester, at);
+        await tester.pump(const Duration(milliseconds: 50));
+        await click(tester, at);
+        await tester.pumpAndSettle();
+      }
+
+      final fit = s.controller.pageRect.width;
+      for (final level in kZoomLevels.skip(1)) {
+        await dbl(const Offset(200, 400));
+        expect(s.controller.pageRect.width, closeTo(fit * level, 0.01));
+      }
+      await dbl(const Offset(200, 400));
+      expect(s.zoomed, isFalse, reason: 'back to fit after the last level');
+
+      await dbl(const Offset(390, 400));
+      await tester.pump(kPythonClickGuard);
+      expect(h.index, 1, reason: 'a double click on a side zone cancels the click');
+      expect(s.zoomed, isFalse);
+    });
+  });
 }

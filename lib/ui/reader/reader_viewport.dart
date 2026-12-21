@@ -60,6 +60,9 @@ class ReaderViewport extends StatefulWidget {
 
   /// Escape: leave the reader.
   final VoidCallback? onExit;
+
+  /// Actions the screen owns (help, menu, full screen).
+  final ValueChanged<ReaderAction>? onScreenAction;
   final bool rtl;
   final Color background;
 
@@ -74,6 +77,7 @@ class ReaderViewport extends StatefulWidget {
     required this.onToggleChrome,
     this.onBoundary,
     this.onExit,
+    this.onScreenAction,
     this.rtl = false,
     this.background = Colors.black,
     this.behaviors,
@@ -102,6 +106,9 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
   bool get zoomed => controller.zoomed;
   int get index => controller.index;
 
+  /// Gives the reader the keyboard again (after a popup or menu).
+  void requestFocus() => _focus.requestFocus();
+
   @override
   void initState() {
     super.initState();
@@ -116,6 +123,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
       ..onToggleChrome = widget.onToggleChrome
       ..onBoundary = widget.onBoundary
       ..onExit = widget.onExit
+      ..onScreenAction = widget.onScreenAction
       ..rtl = widget.rtl
       ..source = widget.source;
     if (widget.behaviors != null) controller.behaviors = widget.behaviors!;

@@ -33,6 +33,9 @@ enum ReaderAction {
   exit,
   firstPage,
   lastPage,
+  showHelp,
+  showMenu,
+  toggleFullScreen,
 }
 
 class ReaderBehavior {
@@ -54,8 +57,17 @@ class ReaderBehavior {
   /// Width of each side tap zone as a share of the screen.
   final double tapSideFraction;
 
-  /// Double tap zooms to this multiple of fit page.
+  /// Double tap zooms to this multiple of fit page (and back to fit).
   final double doubleTapZoom;
+
+  /// Double click instead steps through kZoomLevels in the middle zone and
+  /// does nothing in the side zones (Python _cycle_zoom, double-click
+  /// handling).
+  final bool doubleTapCyclesZoom;
+
+  /// Single and double clicks are told apart by this wait (Python
+  /// CLICK_GUARD_MS); null uses the platform's double-tap timeout.
+  final Duration? clickGuard;
 
   /// One zoom step in / out (keys, Ctrl+wheel).
   final double zoomStepIn;
@@ -72,6 +84,8 @@ class ReaderBehavior {
     required this.momentum,
     required this.tapSideFraction,
     required this.doubleTapZoom,
+    this.doubleTapCyclesZoom = false,
+    this.clickGuard,
     required this.zoomStepIn,
     required this.zoomStepOut,
     required this.panStepFraction,
@@ -85,6 +99,8 @@ class ReaderBehavior {
     bool? momentum,
     double? tapSideFraction,
     double? doubleTapZoom,
+    bool? doubleTapCyclesZoom,
+    Duration? clickGuard,
     double? zoomStepIn,
     double? zoomStepOut,
     double? panStepFraction,
@@ -97,6 +113,8 @@ class ReaderBehavior {
         momentum: momentum ?? this.momentum,
         tapSideFraction: tapSideFraction ?? this.tapSideFraction,
         doubleTapZoom: doubleTapZoom ?? this.doubleTapZoom,
+        doubleTapCyclesZoom: doubleTapCyclesZoom ?? this.doubleTapCyclesZoom,
+        clickGuard: clickGuard ?? this.clickGuard,
         zoomStepIn: zoomStepIn ?? this.zoomStepIn,
         zoomStepOut: zoomStepOut ?? this.zoomStepOut,
         panStepFraction: panStepFraction ?? this.panStepFraction,
@@ -108,6 +126,12 @@ const double kPythonPanStepFraction = 0.1;
 
 /// Double tap zoom: kZoomLevels[2] (not a constant expression).
 const double kDoubleTapZoomLevel = 2.5;
+
+/// Python CLICK_ZONE_PCT: each side click zone's share of the width.
+const double kPythonClickZone = 0.20;
+
+/// Python CLICK_GUARD_MS: the wait that tells a single click from a double.
+const Duration kPythonClickGuard = Duration(milliseconds: 150);
 
 /// The Python reader's values. Its trackpad path has the pan lock
 /// (_finalize_scroll_gesture); its mouse-drag path does not.
@@ -152,7 +176,14 @@ class ReaderBehaviors {
   /// (with pan lock) until it is tuned on phones.
   static final ReaderBehaviors standard = ReaderBehaviors(
     touch: kPythonBehavior,
-    mouse: kPythonBehavior.copyWith(panLock: false),
+    // Python's mouse path: no pan lock, 20 % click zones, a 150 ms click
+    // guard and double-click zoom cycling.
+    mouse: kPythonBehavior.copyWith(
+      panLock: false,
+      tapSideFraction: kPythonClickZone,
+      clickGuard: kPythonClickGuard,
+      doubleTapCyclesZoom: true,
+    ),
     trackpad: kPythonBehavior,
     keyboard: kPythonBehavior,
   );

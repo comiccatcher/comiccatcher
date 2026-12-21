@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../core/metadata/comic_labels.dart';
 import '../../core/util/url.dart';
 import '../api/progression_sync.dart';
 import '../archive/comic_archive.dart';
@@ -37,6 +38,9 @@ class ReaderBookException implements Exception {
 abstract interface class ReaderBook {
   String get title;
 
+  /// Shown after the title in the reader's header, if any.
+  String? get subtitle;
+
   /// Finds the pages and the starting page. Throws [ReaderBookException]
   /// (or a network/archive error) if the book cannot be read.
   Future<OpenedBook> open();
@@ -55,17 +59,40 @@ List<Link> _links(Object? list) =>
 
 String _fileName(String path) => path.split(RegExp(r'[/\\]')).last;
 
+/// Python `Path.stem`: the file name without its last extension.
+String _stem(String path) {
+  final name = _fileName(path);
+  final dot = name.lastIndexOf('.');
+  return dot > 0 ? name.substring(0, dot) : name;
+}
+
 /// A comic in the local library.
 class LocalReaderBook implements ReaderBook {
   final Comic comic;
   final AppDatabase db;
-  LocalReaderBook(this.comic, this.db);
+
+  /// The library's label focus (which of series or title leads).
+  final LabelFocus labelFocus;
+
+  LocalReaderBook(this.comic, this.db, {this.labelFocus = LabelFocus.series});
+
+  // port: local_reader.py _fetch_and_load: the detail view's labels when
+  // the comic has a series or title, else the file name without extension.
+  bool get _hasMeta => (comic.series?.trim().isNotEmpty ?? false) || (comic.title?.trim().isNotEmpty ?? false);
+
+  ({String primary, String secondary}) get _labels => generateComicLabels({
+        'series': comic.series,
+        'issue': comic.issue,
+        'volume': comic.volume,
+        'year': comic.year,
+        'title': comic.title,
+      }, labelFocus);
 
   @override
-  String get title {
-    final t = comic.title;
-    return t != null && t.isNotEmpty ? t : _fileName(comic.filePath);
-  }
+  String get title => _hasMeta ? _labels.primary : _stem(comic.filePath);
+
+  @override
+  String? get subtitle => _hasMeta && _labels.secondary.isNotEmpty ? _labels.secondary : null;
 
   @override
   Future<OpenedBook> open() async {
@@ -127,6 +154,9 @@ class StreamReaderBook implements ReaderBook {
 
   @override
   String get title => publication.metadata?.title ?? 'Unknown Book';
+
+  @override
+  String? get subtitle => publication.metadata?.subtitle;
 
   // port: feed_reader.py _discover_progression_url
   (String, String)? _findProgression(List<Link>? links) {

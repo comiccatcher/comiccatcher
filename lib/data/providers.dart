@@ -23,6 +23,10 @@ const String kSettingOpdsPagingMode = 'opds_paging_mode';
 const String kSettingLastNavIndex = 'last_nav_index';
 const String kSettingLastFeedId = 'last_feed_id';
 
+/// Reader overlays hide by themselves after a while (Python config
+/// reader_auto_hide_controls).
+const String kSettingReaderAutoHide = 'reader_auto_hide_controls';
+
 const String kDefaultTheme = 'dark';
 const String kDefaultCardSize = 'medium';
 const String kDefaultGroupBy = 'series';

@@ -12,6 +12,7 @@ import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../data/opds/opds_http.dart';
+import '../../core/metadata/comic_labels.dart';
 import '../../data/reader/reader_book.dart';
 import '../../data/local/comicbox.dart';
 import '../../data/api/progression_sync.dart';
@@ -681,7 +682,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute(
                       builder: (context) =>
-                          ReaderScreen(book: LocalReaderBook(activeLocalComic!, ref.read(databaseProvider))),
+                          ReaderScreen(book: LocalReaderBook(activeLocalComic!, ref.read(databaseProvider),
+                labelFocus: LabelFocus.parse(ref.read(settingsProvider).labelFocus))),
                     ),
                   );
                 } else if (isStreamable &&
@@ -1004,7 +1006,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           onPressed: () {
             Navigator.of(context, rootNavigator: true).push(
               MaterialPageRoute(
-                builder: (context) => ReaderScreen(book: LocalReaderBook(activeLocalComic!, ref.read(databaseProvider))),
+                builder: (context) => ReaderScreen(book: LocalReaderBook(activeLocalComic!, ref.read(databaseProvider),
+                labelFocus: LabelFocus.parse(ref.read(settingsProvider).labelFocus))),
               ),
             );
           },

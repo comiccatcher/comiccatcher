@@ -5,6 +5,8 @@
 // port: ui/base_reader.py (eventFilter: mouse press/move/release, wheel,
 //       native gestures)
 
+import 'dart:async';
+
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -42,6 +44,33 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
   Offset? _doubleTapAt;
   InputDevice _doubleTapDevice = InputDevice.touch;
 
+  /// A click waiting out the device's click guard (Python _click_timer).
+  Timer? _clickTimer;
+
+  @override
+  void dispose() {
+    _clickTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Devices with their own click guard (the mouse) tell single from
+  /// double clicks here; the others use the platform double-tap recognizer.
+  bool _ownsClicks(InputDevice d) => _c.behaviors.of(d).clickGuard != null;
+
+  void _onTapUp(TapUpDetails d) {
+    final device = inputDeviceOf(d.kind);
+    final guard = _c.behaviors.of(device).clickGuard;
+    if (guard == null) return _c.tap(d.localPosition, device);
+    // port: _handle_click / MouseButtonDblClick
+    if (_clickTimer?.isActive ?? false) {
+      _clickTimer!.cancel();
+      _c.doubleTap(d.localPosition, device);
+      return;
+    }
+    final at = d.localPosition;
+    _clickTimer = Timer(guard, () => _c.tap(at, device));
+  }
+
   void _onPointerSignal(PointerSignalEvent e) {
     if (e is! PointerScrollEvent) return;
     GestureBinding.instance.pointerSignalResolver.register(e, (ev) => _onWheel(ev as PointerScrollEvent));
@@ -78,7 +107,12 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
                 ..onEnd = ((d) => _c.gestureEnd(d.velocity.pixelsPerSecond)),
             ),
             DoubleTapGestureRecognizer: GestureRecognizerFactoryWithHandlers<DoubleTapGestureRecognizer>(
-              () => DoubleTapGestureRecognizer(),
+              () => DoubleTapGestureRecognizer(
+                supportedDevices: {
+                  for (final k in PointerDeviceKind.values)
+                    if (!_ownsClicks(inputDeviceOf(k))) k,
+                },
+              ),
               (r) => r
                 ..onDoubleTapDown = ((d) {
                   _doubleTapAt = d.localPosition;
@@ -88,7 +122,7 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
             ),
             TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
               () => TapGestureRecognizer(),
-              (r) => r.onTapUp = ((d) => _c.tap(d.localPosition, inputDeviceOf(d.kind))),
+              (r) => r.onTapUp = _onTapUp,
             ),
           },
           child: widget.child,

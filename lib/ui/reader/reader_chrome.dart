@@ -1,0 +1,442 @@
+// The reader's overlays: top bar (back, title, menu), bottom bar (page
+// counter and scrubber), the scrubber's page preview and the help popup.
+// Sizes and colours are the Python reader's on desktop; on phones the bars
+// are touch-sized (ReaderChromeMetrics), everything else is shared.
+//
+// port: ui/base_reader.py (header / footer overlays, reapply_theme overlay
+//       styles, ThumbnailSlider popup, HelpPopover)
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../core/reader/fit_zoom.dart';
+import '../../data/reader/page_source.dart';
+import '../components/app_icon.dart';
+import '../style/ui_constants.dart';
+import 'page_scrubber.dart';
+import 'reader_viewport.dart' show pageImageProvider;
+
+/// Python overlay_qss: rgba(0, 0, 0, 160), always dark in the reader.
+const Color kReaderOverlayColor = Color.fromARGB(160, 0, 0, 0);
+
+/// Python title subtitle colour (#bbb).
+const Color kReaderSubtitleColor = Color(0xFFBBBBBB);
+
+/// Python _FIT_LABELS and the menu's fit icons.
+const Map<FitMode, String> kFitLabels = {
+  FitMode.fitPage: 'Fit to Window',
+  FitMode.fitWidth: 'Full Width',
+  FitMode.fitHeight: 'Full Height',
+  FitMode.original: 'Original Size',
+  FitMode.custom: 'Custom Zoom',
+};
+const Map<FitMode, String> kFitIcons = {
+  FitMode.fitPage: 'fit_page',
+  FitMode.fitWidth: 'fit_width',
+  FitMode.fitHeight: 'fit_height',
+  FitMode.original: 'fit_original',
+  FitMode.custom: 'settings',
+};
+
+/// Bar sizes (logical px, before UI scaling).
+class ReaderChromeMetrics {
+  final double headerHeight;
+  final double footerHeight;
+  final double buttonSize;
+  final double iconSize;
+  final double scrubberHeight;
+
+  const ReaderChromeMetrics({
+    required this.headerHeight,
+    required this.footerHeight,
+    required this.buttonSize,
+    required this.iconSize,
+    required this.scrubberHeight,
+  });
+
+  /// Python _layout_overlays and READER_BTN_SIZE / READER_ICON_SIZE.
+  static const desktop =
+      ReaderChromeMetrics(headerHeight: 38, footerHeight: 50, buttonSize: 36, iconSize: 20, scrubberHeight: 30);
+
+  /// Touch-sized targets (Material's 48 px minimum).
+  static const touch =
+      ReaderChromeMetrics(headerHeight: 52, footerHeight: 60, buttonSize: 48, iconSize: 24, scrubberHeight: 44);
+}
+
+// Python text sizes (before UI scaling).
+const double _kTitleFont = 19;
+const double _kSubtitleFont = 15;
+const double _kCounterFont = 16;
+const double _kCounterWidth = 95;
+
+class ReaderHeader extends StatelessWidget {
+  final ReaderChromeMetrics metrics;
+  final String title;
+  final String? subtitle;
+  final VoidCallback onBack;
+
+  /// Builds the menu button (it anchors the menu).
+  final Widget menuButton;
+
+  const ReaderHeader({
+    super.key,
+    required this.metrics,
+    required this.title,
+    required this.subtitle,
+    required this.onBack,
+    required this.menuButton,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = UIConstants.s;
+    final sub = subtitle?.trim();
+    return Material(
+      color: kReaderOverlayColor,
+      child: SafeArea(
+        bottom: false,
+        child: SizedBox(
+          height: s(metrics.headerHeight),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: s(10)),
+            child: Row(
+              children: [
+                ReaderBarButton(metrics: metrics, icon: 'back', tooltip: 'Exit Reader', onPressed: onBack),
+                SizedBox(width: s(15)),
+                Expanded(
+                  // One line: the Python label's subtitle line does not fit
+                  // the 38 px bar, so it follows the title here.
+                  child: Text.rich(
+                    TextSpan(children: [
+                      TextSpan(
+                        text: title,
+                        style: TextStyle(fontSize: s(_kTitleFont), fontWeight: FontWeight.bold),
+                      ),
+                      if (sub != null && sub.isNotEmpty)
+                        TextSpan(
+                          text: '   $sub',
+                          style: TextStyle(
+                            fontSize: s(_kSubtitleFont),
+                            fontStyle: FontStyle.italic,
+                            color: kReaderSubtitleColor,
+                          ),
+                        ),
+                    ]),
+                    textAlign: TextAlign.center,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white),
+                  ),
+                ),
+                SizedBox(width: s(15)),
+                menuButton,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A white icon button on the dark bars (Python "reader_button").
+class ReaderBarButton extends StatelessWidget {
+  final ReaderChromeMetrics metrics;
+  final String icon;
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  const ReaderBarButton({
+    super.key,
+    required this.metrics,
+    required this.icon,
+    required this.tooltip,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final size = UIConstants.s(metrics.buttonSize);
+    return SizedBox(
+      width: size,
+      height: size,
+      child: IconButton(
+        padding: EdgeInsets.zero,
+        tooltip: tooltip,
+        onPressed: onPressed,
+        icon: AppIcon(icon, size: UIConstants.s(metrics.iconSize), color: Colors.white),
+      ),
+    );
+  }
+}
+
+class ReaderFooter extends StatelessWidget {
+  final ReaderChromeMetrics metrics;
+  final String counter;
+  final PageScrubber scrubber;
+
+  const ReaderFooter({super.key, required this.metrics, required this.counter, required this.scrubber});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = UIConstants.s;
+    return Material(
+      color: kReaderOverlayColor,
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: s(metrics.footerHeight),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(s(10), s(6), s(10), s(8)),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: s(_kCounterWidth),
+                  child: Text(
+                    counter,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Colors.white, fontSize: s(_kCounterFont), fontWeight: FontWeight.bold),
+                  ),
+                ),
+                SizedBox(width: s(10)),
+                Expanded(child: SizedBox(height: s(metrics.scrubberHeight), child: scrubber)),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Python ThumbnailSlider popup.
+const double _kPreviewWidth = 100;
+const double _kPreviewHeight = 150;
+const double _kPreviewGap = 10;
+const double _kPreviewImageWidth = 96;
+const double _kPreviewImageHeight = 136;
+
+/// The page under the scrubber pointer, floating above it: "Page N" until
+/// the page has loaded, then its image.
+class ScrubPreview extends StatelessWidget {
+  final PageSource source;
+  final int page;
+
+  /// The pointer's x and the scrubber's top, in the reader's coordinates.
+  final Offset anchor;
+  final double readerWidth;
+
+  const ScrubPreview({
+    super.key,
+    required this.source,
+    required this.page,
+    required this.anchor,
+    required this.readerWidth,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = UIConstants.s;
+    final w = s(_kPreviewWidth), h = s(_kPreviewHeight);
+    final left = (anchor.dx - w / 2).clamp(0.0, (readerWidth - w).clamp(0.0, double.infinity)).toDouble();
+    final top = (anchor.dy - h - s(_kPreviewGap)).clamp(0.0, double.infinity).toDouble();
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    return Positioned(
+      left: left,
+      top: top,
+      width: w,
+      height: h,
+      child: IgnorePointer(
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color.fromARGB(230, 0, 0, 0),
+            border: Border.all(color: const Color(0xFF555555), width: s(1).clamp(1, double.infinity).toDouble()),
+            borderRadius: BorderRadius.circular(s(4)),
+          ),
+          alignment: Alignment.center,
+          child: FutureBuilder<PageImage>(
+            key: ValueKey(page),
+            future: source.page(page),
+            initialData: source.peek(page),
+            builder: (context, snap) {
+              final p = snap.data;
+              if (p == null) {
+                return Text(
+                  'Page\n${page + 1}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white, fontSize: s(11)),
+                );
+              }
+              return SizedBox(
+                width: s(_kPreviewImageWidth),
+                height: s(_kPreviewImageHeight),
+                child: Image(
+                  image: pageImageProvider(p, s(_kPreviewImageWidth), dpr),
+                  fit: BoxFit.contain,
+                  filterQuality: FilterQuality.medium,
+                  gaplessPlayback: true,
+                ),
+              );
+            },
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One help row: the keys and what they do.
+typedef HelpRow = (String keys, String action);
+
+/// Python HelpPopover, limited to controls that exist so far.
+List<(String, List<HelpRow>)> readerHelpSections({required bool fullScreen}) => [
+      (
+        'NAVIGATION',
+        [
+          ('Left / Right', 'Pan or Turn Page (LtR/RtL)'),
+          ('Up / Down', 'Pan or Next / Prev Page'),
+          ('PgUp / PgDn', 'Step Pan or Next / Prev Page'),
+          ('Enter / Return', 'Toggle UI Overlays'),
+          ('M', 'Show Reader Settings Menu'),
+          ('Home / End', 'First / Last Page'),
+          ('Swipe / Drag', 'Page-turn (2-finger or mouse drag)'),
+          if (fullScreen) ('F / F11', 'Toggle Fullscreen'),
+          ('Esc', 'Exit Reader'),
+        ],
+      ),
+      (
+        'ZOOM & PAN',
+        [
+          ('Ctrl + Wheel', 'Dynamic Zoom'),
+          ('Pinch', 'Trackpad dynamic zoom'),
+          ('+ / -', 'Step Zoom'),
+          ('0', 'Reset Zoom (Fit Page)'),
+          ('Double Click', 'Cycle Zoom Levels'),
+          ('Drag', 'Pan when Zoomed In (mouse/2-finger)'),
+        ],
+      ),
+      (
+        'FLOW & LAYOUT',
+        [
+          ('C', 'Cycle Fit Mode (Fit > Width > Height > 1:1)'),
+        ],
+      ),
+      (
+        'SMART SCROLL',
+        [
+          ('Space / Wheel Dn', 'Pan in flow direction, then page turn'),
+          ('Shift+Space / Up', 'Pan opposite flow, then page turn'),
+          ('Page Edge', 'Navigation bumper requires second press'),
+        ],
+      ),
+    ];
+
+/// The help popup, centred; any click or key closes it. It takes the
+/// keyboard while open (the reader has it otherwise, so autofocus would not).
+class ReaderHelp extends StatefulWidget {
+  final Map<String, Color> colors;
+  final bool fullScreen;
+  final VoidCallback onClose;
+
+  const ReaderHelp({super.key, required this.colors, required this.fullScreen, required this.onClose});
+
+  @override
+  State<ReaderHelp> createState() => _ReaderHelpState();
+}
+
+class _ReaderHelpState extends State<ReaderHelp> {
+  final FocusNode _focus = FocusNode(debugLabel: 'reader help');
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors;
+    final onClose = widget.onClose;
+    final s = UIConstants.s;
+    final brand = colors['brand_primary']!;
+    final text = colors['content_primary']!;
+    final base = TextStyle(color: text, fontSize: s(13));
+    final section = TextStyle(color: brand, fontSize: s(14), fontWeight: FontWeight.bold);
+    return Focus(
+      focusNode: _focus,
+      onKeyEvent: (_, e) {
+        if (e is KeyDownEvent) onClose();
+        return KeyEventResult.handled;
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onClose,
+        child: Center(
+          child: Container(
+            width: s(450),
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height - s(20)),
+            margin: EdgeInsets.all(s(10)),
+            decoration: BoxDecoration(
+              color: colors['bg_header'],
+              border: Border.all(color: brand, width: s(2).clamp(1, double.infinity).toDouble()),
+              borderRadius: BorderRadius.circular(s(15)),
+              boxShadow: [BoxShadow(color: const Color.fromARGB(150, 0, 0, 0), blurRadius: s(30))],
+            ),
+            child: SingleChildScrollView(
+              padding: EdgeInsets.all(s(25)),
+              child: DefaultTextStyle(
+                style: base,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Reader Controls',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: brand, fontSize: s(18), fontWeight: FontWeight.bold)),
+                    SizedBox(height: s(10)),
+                    for (final (title, rows) in readerHelpSections(fullScreen: widget.fullScreen)) ...[
+                      Padding(padding: EdgeInsets.only(top: s(10), bottom: s(8)), child: Text(title, style: section)),
+                      for (final (keys, action) in rows)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: s(8)),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: EdgeInsets.symmetric(horizontal: s(4)),
+                                decoration: BoxDecoration(
+                                  color: const Color.fromARGB(40, 128, 128, 128),
+                                  borderRadius: BorderRadius.circular(s(3)),
+                                ),
+                                child: Text(keys,
+                                    style: base.copyWith(fontFamily: 'monospace', fontWeight: FontWeight.bold)),
+                              ),
+                              SizedBox(width: s(6)),
+                              Expanded(child: Text(action)),
+                            ],
+                          ),
+                        ),
+                    ],
+                    SizedBox(height: s(10)),
+                    Text(
+                      'Click anywhere or press any key to close',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: colors['content_secondary'], fontSize: s(11), fontStyle: FontStyle.italic),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

@@ -66,6 +66,9 @@ class ReaderController extends ChangeNotifier {
   ValueChanged<bool>? onBoundary;
   VoidCallback? onExit;
 
+  /// Actions the screen owns (help, menu, full screen).
+  ValueChanged<ReaderAction>? onScreenAction;
+
   int _index;
   Size _vp = Size.zero;
   FitMode _fit = FitMode.fitPage;
@@ -73,6 +76,9 @@ class ReaderController extends ChangeNotifier {
 
   /// Zoom as a multiple of fit page, kept across pages in custom zoom.
   double _zoomOverFit = 1;
+
+  /// Position in kZoomLevels for double-click zoom cycling (0 = fit page).
+  int _zoomCycle = 0;
 
   /// Logical scroll position; may lie past the range while pulling.
   double _x = 0, _y = 0;
@@ -303,6 +309,7 @@ class ReaderController extends ChangeNotifier {
   /// A zoom has settled: remember it for the next pages and decode for it.
   void _zoomSettled(FitMode fit) {
     _fit = fit;
+    if (fit != FitMode.custom) _zoomCycle = 0;
     _zoomOverFit = _scale / _minScale;
     _decodeScale = _scale;
   }
@@ -446,10 +453,21 @@ class ReaderController extends ChangeNotifier {
   }
 
   /// Zoom in on [at] by the device's double-tap level; when zoomed, back
-  /// to fit.
+  /// to fit. Devices with doubleTapCyclesZoom (the mouse) instead step
+  /// through kZoomLevels in the middle zone and ignore the side zones.
   void doubleTap(Offset? at, InputDevice device) {
     _device = device;
     final focal = at ?? _vp.center(Offset.zero);
+    final b = _b;
+    if (b.doubleTapCyclesZoom) {
+      final zone = tapZoneAt(focal.dx, _vp.width, rtl: rtl, sideFraction: b.tapSideFraction);
+      if (zone != TapZone.menu) return;
+      // port: _cycle_zoom
+      final next = cycleZoom(_zoomCycle, _minScale);
+      _animateZoom(next.scale, focal, fit: next.fit);
+      _zoomCycle = next.levelIndex;
+      return;
+    }
     if (zoomed) {
       _animateZoom(_minScale, focal, fit: FitMode.fitPage);
     } else {
@@ -532,6 +550,8 @@ class ReaderController extends ChangeNotifier {
         jumpTo(0);
       case ReaderAction.lastPage:
         jumpTo(_source.pageCount - 1);
+      case ReaderAction.showHelp || ReaderAction.showMenu || ReaderAction.toggleFullScreen:
+        onScreenAction?.call(action);
       default:
         break;
     }

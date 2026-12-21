@@ -1,16 +1,21 @@
-// The reader screen on a real (tiny) archive: open, counter, turn, save.
+// The reader screen on a real (tiny) archive: open, overlays, counter,
+// scrubber, help, menu, progress.
 
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
+import 'package:comiccatcher_flutter/ui/reader/page_scrubber.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Lets real time pass (the archive isolate) between frames. pumpAndSettle
 /// cannot be used while a page spinner is animating.
@@ -21,56 +26,134 @@ Future<void> _realTime(WidgetTester tester, {int rounds = 20}) async {
   }
 }
 
+class _Reader {
+  final AppDatabase db;
+  final SharedPreferences prefs;
+  _Reader(this.db, this.prefs);
+}
+
+/// Opens the 6-page fixture book at page 3 (index 2) on a phone-sized screen.
+Future<_Reader> _open(WidgetTester tester, {Map<String, Object> prefs = const {}}) async {
+  tester.view.physicalSize = const Size(400, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  SharedPreferences.setMockInitialValues(prefs);
+  final sp = (await tester.runAsync(SharedPreferences.getInstance))!;
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  final comic = await tester.runAsync(() async {
+    final id = await db.into(db.comics).insert(ComicsCompanion.insert(
+          filePath: 'test/fixtures/reader_book.cbz',
+          fileMtime: 0,
+          series: const Value('Test Series'),
+          issue: const Value('3'),
+          title: const Value('Test Book'),
+          currentPage: const Value(2),
+        ));
+    return (db.select(db.comics)..where((c) => c.id.equals(id))).getSingle();
+  });
+
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      sharedPreferencesProvider.overrideWithValue(sp),
+    ],
+    child: MaterialApp(home: ReaderScreen(book: LocalReaderBook(comic!, db))),
+  ));
+  // Opening runs in an isolate: let real time pass.
+  for (var i = 0; i < 50 && find.byType(ReaderViewport).evaluate().isEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+  expect(find.byType(ReaderViewport), findsOneWidget);
+  await _realTime(tester);
+  return _Reader(db, sp);
+}
+
+/// Leaves the reader so its timers stop and the archive closes.
+Future<void> _close(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+}
+
 void main() {
-  testWidgets('opens at the saved page, turns, and saves progress', (tester) async {
-    tester.view.physicalSize = const Size(400, 800);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+  testWidgets('opens at the saved page with the overlays up; turns; saves progress', (tester) async {
+    final r = await _open(tester);
+    // Python: overlays visible on open; the counter sits in the footer.
+    expect(find.byType(ReaderHeader), findsOneWidget);
+    expect(find.text('3 / 6'), findsOneWidget);
+    // Labels as in the detail view: series info leads, the title follows.
+    expect(find.textContaining('Test Series #3', findRichText: true), findsOneWidget);
+    expect(find.textContaining('Test Book', findRichText: true), findsOneWidget);
 
-    final db = AppDatabase(NativeDatabase.memory());
-    addTearDown(db.close);
-    final comic = await tester.runAsync(() async {
-      final id = await db.into(db.comics).insert(ComicsCompanion.insert(
-            filePath: 'test/fixtures/reader_book.cbz',
-            fileMtime: 0,
-            title: const Value('Test Book'),
-            currentPage: const Value(2),
-          ));
-      return (db.select(db.comics)..where((c) => c.id.equals(id))).getSingle();
-    });
-
-    await tester.pumpWidget(ProviderScope(
-      overrides: [databaseProvider.overrideWithValue(db)],
-      child: MaterialApp(home: ReaderScreen(book: LocalReaderBook(comic!, db))),
-    ));
-    // Opening runs in an isolate: let real time pass.
-    for (var i = 0; i < 50 && find.byType(ReaderViewport).evaluate().isEmpty; i++) {
-      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
-      await tester.pump();
-    }
-    expect(find.byType(ReaderViewport), findsOneWidget);
-
-    // Chrome is hidden at first; the middle tap shows it.
-    await _realTime(tester);
-    await tester.tapAt(const Offset(200, 400));
-    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
-    await _realTime(tester);
-    expect(find.text('Test Book'), findsOneWidget);
-    expect(find.text('3 / 6'), findsWidgets); // resumed at the saved page
-
-    // Forward tap; wait for the page to load and the slide to finish.
+    // Forward tap; wait for the page to load.
     await tester.tapAt(const Offset(390, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     await _realTime(tester);
-    expect(find.text('4 / 6'), findsWidgets);
+    expect(find.text('4 / 6'), findsOneWidget);
 
-    // Progress is written a second later.
     await tester.pump(kProgressSaveDelay + const Duration(milliseconds: 100));
-    final saved = await tester.runAsync(() => db.select(db.comics).getSingle());
+    final saved = await tester.runAsync(() => r.db.select(r.db.comics).getSingle());
     expect(saved!.currentPage, 3);
     expect(saved.lastRead, isNotNull);
+    await _close(tester);
+  });
 
-    await tester.pumpWidget(const SizedBox());
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+  testWidgets('overlays: the middle tap toggles them; they hide after 8 s unless turned off', (tester) async {
+    await _open(tester);
+    await tester.tapAt(const Offset(200, 400));
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+    expect(find.byType(ReaderHeader), findsNothing);
+    await tester.tapAt(const Offset(200, 400));
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+    expect(find.byType(ReaderHeader), findsOneWidget);
+    await tester.pump(kOverlayHide);
+    expect(find.byType(ReaderHeader), findsNothing, reason: 'auto-hide');
+    await _close(tester);
+  });
+
+  testWidgets('with Auto-Hide Controls off the overlays stay', (tester) async {
+    await _open(tester, prefs: {kSettingReaderAutoHide: false});
+    await tester.pump(kOverlayHide * 2);
+    expect(find.byType(ReaderHeader), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('scrubber: dragging moves only the counter; release goes to the page', (tester) async {
+    await _open(tester);
+    final scrubber = tester.getRect(find.byType(PageScrubber));
+    final g = await tester.startGesture(Offset(scrubber.left + 20, scrubber.center.dy));
+    await g.moveBy(const Offset(20, 0));
+    await g.moveTo(Offset(scrubber.right - 5, scrubber.center.dy));
+    await tester.pump();
+    expect(find.text('6 / 6'), findsOneWidget, reason: 'the counter follows the drag');
+    expect(find.byType(ScrubPreview), findsOneWidget);
+    expect(tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index, 2, reason: 'no page load yet');
+    await tester.pump(kOverlayHide + const Duration(seconds: 1));
+    expect(find.byType(ReaderHeader), findsOneWidget, reason: 'overlays stay up while scrubbing');
+    await g.up();
+    await _realTime(tester);
+    expect(tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index, 5);
+    expect(find.byType(ScrubPreview), findsNothing);
+    await _close(tester);
+  });
+
+  testWidgets('H shows help, any key closes it; M opens the menu', (tester) async {
+    await _open(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
+    await tester.pump();
+    expect(find.text('Reader Controls'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+    await tester.pump();
+    expect(find.text('Reader Controls'), findsNothing);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    await tester.pump();
+    expect(find.text('Page Scaling'), findsOneWidget);
+    expect(find.text('Auto-Hide Controls'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await _close(tester);
   });
 }
