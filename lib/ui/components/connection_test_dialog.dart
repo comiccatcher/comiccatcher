@@ -1,0 +1,102 @@
+// The result of "Test Connection": the catalog's icon (or the generic
+// one), SUCCESS or CONNECTION FAILED, the details, and "Got it".
+//
+// port: ui/views/feed_management.py (ConnectionTestResultDialog)
+
+import 'package:flutter/material.dart';
+
+import '../../data/feed/connection_test.dart';
+import '../style/ui_constants.dart';
+import 'app_icon.dart';
+
+// Python sizes (before UI scaling).
+const double _kWidth = 400;
+const double _kMargin = 25;
+const double _kSpacing = 20;
+const double _kIconSize = 80;
+const double _kTitleFont = 20;
+const double _kMessageFont = 13;
+const double _kMessageLineHeight = 1.4;
+const double _kButtonWidth = 120;
+
+Future<void> showConnectionTestResult(BuildContext context, ConnectionTestResult result, Map<String, Color> colors) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => ConnectionTestDialog(result: result, colors: colors),
+    );
+
+class ConnectionTestDialog extends StatelessWidget {
+  final ConnectionTestResult result;
+  final Map<String, Color> colors;
+
+  const ConnectionTestDialog({super.key, required this.result, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = UIConstants.s;
+    final icon = result.icon;
+    final iconSize = s(_kIconSize);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final generic = AppIcon('feeds', size: iconSize, color: colors['content_primary']);
+    return Dialog(
+      backgroundColor: colors['bg_header'],
+      child: SizedBox(
+        width: s(_kWidth),
+        child: Padding(
+          padding: EdgeInsets.all(s(_kMargin)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox.square(
+                dimension: iconSize,
+                child: icon == null
+                    ? generic
+                    : Image(
+                        image: ResizeImage(
+                          MemoryImage(icon.bytes),
+                          width: (iconSize * 2 * dpr).round(),
+                          height: (iconSize * 2 * dpr).round(),
+                          policy: ResizeImagePolicy.fit,
+                        ),
+                        fit: BoxFit.contain,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder: (context, error, stack) => generic,
+                      ),
+              ),
+              SizedBox(height: s(_kSpacing)),
+              Text(
+                result.success ? 'SUCCESS' : 'CONNECTION FAILED',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: s(_kTitleFont),
+                  fontWeight: FontWeight.bold,
+                  color: result.success ? colors['status_success'] : colors['status_danger'],
+                ),
+              ),
+              SizedBox(height: s(_kSpacing)),
+              Text(
+                result.message,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: s(_kMessageFont),
+                  height: _kMessageLineHeight,
+                  color: colors['content_primary'],
+                ),
+              ),
+              SizedBox(height: s(_kSpacing)),
+              Divider(height: 1, color: colors['layout_divider']),
+              SizedBox(height: s(_kSpacing)),
+              SizedBox(
+                width: s(_kButtonWidth),
+                child: OutlinedButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: Text('Got it', style: TextStyle(fontWeight: FontWeight.bold, color: colors['brand_primary'])),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

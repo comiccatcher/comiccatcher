@@ -1,0 +1,50 @@
+// "Test Connection" (Python _run_connection_test) against fake sites.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:comiccatcher_flutter/data/feed/connection_test.dart';
+import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'fake_icon_site.dart';
+
+Future<FakeIconSite> _site() async => FakeIconSite.start(
+    jsonDecode(File('test/fixtures/icon_sites/opds2_login_manifest.json').readAsStringSync()) as Map<String, dynamic>);
+
+void main() {
+  test('connected: Python\'s message, and the icon', () async {
+    final site = await _site();
+    addTearDown(site.close);
+    final dio = createOpdsDio(site.auth);
+    addTearDown(dio.close);
+    final url = '${site.origin}/codex/opds/v2.0/';
+
+    final r = await testFeedConnection(dio, url);
+    expect(r.success, isTrue);
+    expect(r.message, 'Connected successfully to $url.\nStatus Code: 200');
+    expect(r.icon?.url, '${site.origin}/codex/static/icon-512.png');
+  });
+
+  test('wrong password: the status, no icon search', () async {
+    final site = await _site();
+    addTearDown(site.close);
+    final dio = createOpdsDio(const FeedAuth(authType: kAuthBasic, username: 'reader', password: 'wrong'));
+    addTearDown(dio.close);
+
+    final r = await testFeedConnection(dio, '${site.origin}/codex/opds/v2.0/');
+    expect(r.success, isFalse);
+    expect(r.message, 'Server returned status 401');
+    expect(r.icon, isNull);
+    expect(site.hits.keys, ['/codex/opds/v2.0/'], reason: 'nothing else is requested');
+  });
+
+  test('no server: the error', () async {
+    final dio = createOpdsDio(const FeedAuth());
+    addTearDown(dio.close);
+    final r = await testFeedConnection(dio, 'http://127.0.0.1:9/opds');
+    expect(r.success, isFalse);
+    expect(r.message, startsWith('Error: '));
+    expect(r.message.length, greaterThan('Error: '.length));
+  });
+}

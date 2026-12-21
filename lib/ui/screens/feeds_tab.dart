@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
+import '../../data/feed/connection_test.dart';
 import '../../data/feed/feed_icon_discovery.dart';
 import '../../data/images/image_providers.dart';
 import '../../data/opds/opds_http.dart';
+import '../components/connection_test_dialog.dart';
 import '../feed/feed_icon.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
@@ -232,7 +234,6 @@ class FeedsListScreen extends ConsumerWidget {
     final passwordController = TextEditingController(text: existingFeed?.password ?? '');
     final tokenController = TextEditingController(text: existingFeed?.bearerToken ?? '');
     final apiKeyController = TextEditingController(text: existingFeed?.apiKey ?? '');
-    final iconUrlController = TextEditingController(text: existingFeed?.iconUrl ?? '');
 
     String authType = existingFeed?.authType ?? 'none';
     bool verifySsl = existingFeed?.verifySsl ?? true;
@@ -248,8 +249,36 @@ class FeedsListScreen extends ConsumerWidget {
       barrierDismissible: false,
       builder: (context) {
         bool isSaving = false;
+        bool isTesting = false;
         return StatefulBuilder(
           builder: (context, setState) {
+            String? field(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
+            // The settings as entered (Python builds a temporary profile).
+            FeedAuth enteredAuth() => FeedAuth(
+                  authType: authType,
+                  username: field(usernameController),
+                  password: field(passwordController),
+                  bearerToken: field(tokenController),
+                  apiKey: field(apiKeyController),
+                  verifySsl: verifySsl,
+                );
+            // Python test_connection / _run_connection_test.
+            Future<void> testConnection() async {
+              if (!formKey.currentState!.validate()) return;
+              setState(() => isTesting = true);
+              final auth = enteredAuth();
+              final dio = createOpdsDio(auth);
+              try {
+                final result = await testFeedConnection(dio, urlController.text.trim());
+                final icon = result.icon;
+                if (icon != null) await ref.read(coverCacheProvider(auth)).store(icon.url, icon.bytes);
+                if (context.mounted) await showConnectionTestResult(context, result, colors);
+              } finally {
+                dio.close();
+                if (context.mounted) setState(() => isTesting = false);
+              }
+            }
+
             return AlertDialog(
               backgroundColor: colors['bg_header'],
               shape: RoundedRectangleBorder(
@@ -292,13 +321,6 @@ class FeedsListScreen extends ConsumerWidget {
                             if (uri == null || !uri.hasScheme) return 'Please enter a valid URL';
                             return null;
                           },
-                          enabled: !isSaving,
-                        ),
-                        SizedBox(height: s(12.0)),
-                        TextFormField(
-                          controller: iconUrlController,
-                          style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-                          decoration: _inputDecoration('Custom Icon URL (Optional)', colors, s),
                           enabled: !isSaving,
                         ),
                         SizedBox(height: s(16.0)),
@@ -428,7 +450,19 @@ class FeedsListScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              // Python: Test Connection on the left, Cancel and Save on the right.
+              actionsAlignment: MainAxisAlignment.spaceBetween,
               actions: [
+                TextButton.icon(
+                  key: const ValueKey('test-connection'),
+                  onPressed: isSaving || isTesting ? null : testConnection,
+                  icon: AppIcon('refresh', size: s(18.0), color: colors['brand_primary']),
+                  label: Text(
+                    isTesting ? 'Testing...' : 'Test Connection',
+                    style: TextStyle(color: colors['brand_primary'], fontSize: s(14.0)),
+                  ),
+                ),
+                Row(mainAxisSize: MainAxisSize.min, children: [
                 TextButton(
                   onPressed: isSaving ? null : () => Navigator.pop(context),
                   child: Text(
@@ -436,6 +470,7 @@ class FeedsListScreen extends ConsumerWidget {
                     style: TextStyle(color: colors['content_secondary'], fontSize: s(14.0)),
                   ),
                 ),
+                SizedBox(width: s(8.0)),
                 ElevatedButton(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colors['brand_primary'],
@@ -449,11 +484,6 @@ class FeedsListScreen extends ConsumerWidget {
                       setState(() {
                         isSaving = true;
                       });
-
-                      // An icon URL typed in is used as is; with none, the
-                      // icon is looked for in the background once the
-                      // catalog is saved (Python _discover_and_save_icon).
-                      final iconUrl = iconUrlController.text.trim();
 
                       final db = ref.read(databaseProvider);
                       final id = existingFeed?.id ??
@@ -476,25 +506,26 @@ class FeedsListScreen extends ConsumerWidget {
                         apiKey: drift.Value(apiKeyController.text.isEmpty
                             ? null
                             : apiKeyController.text.trim()),
-                        iconUrl: drift.Value(iconUrl.isEmpty ? null : iconUrl),
+                        // Kept until the search below finds another.
+                        iconUrl: drift.Value(existingFeed?.iconUrl),
                         verifySsl: drift.Value(verifySsl),
                         pagingMode: drift.Value(pagingMode),
                         skipDetailView: drift.Value(skipDetailView),
                       );
 
                       await db.upsertFeed(companion);
-                      if (iconUrl.isEmpty) {
-                        final saved = await db.getFeedById(id);
-                        if (saved != null) {
-                          final auth = FeedAuth.fromFeed(saved);
-                          final dio = createOpdsDio(auth);
-                          unawaited(discoverAndSaveFeedIcon(
-                            feed: saved,
-                            dio: dio,
-                            db: db,
-                            cache: ref.read(coverCacheProvider(auth)),
-                          ).whenComplete(dio.close));
-                        }
+                      // Python _discover_and_save_icon: look for the icon
+                      // again on every save, in the background.
+                      final saved = await db.getFeedById(id);
+                      if (saved != null) {
+                        final auth = FeedAuth.fromFeed(saved);
+                        final dio = createOpdsDio(auth);
+                        unawaited(discoverAndSaveFeedIcon(
+                          feed: saved,
+                          dio: dio,
+                          db: db,
+                          cache: ref.read(coverCacheProvider(auth)),
+                        ).whenComplete(dio.close));
                       }
                       if (context.mounted) {
                         Navigator.pop(context);
@@ -512,6 +543,7 @@ class FeedsListScreen extends ConsumerWidget {
                           style: TextStyle(fontSize: s(14.0), fontWeight: FontWeight.bold),
                         ),
                 ),
+                ]),
               ],
             );
           },
