@@ -1,0 +1,12 @@
+{
+ "description": "OPDS 1 feed whose icon is an embedded base64 image, accepted without a download.",
+ "catalog": "/feed.xml",
+ "credentials": null,
+ "routes": {
+  "/feed.xml": {
+   "status": 200,
+   "type": "application/atom+xml",
+   "body": "<feed xmlns=\"http://www.w3.org/2005/Atom\"><icon>image/png;base64,iVBORw0KGgpmYWtlLWljb24=</icon></feed>"
+  }
+ }
+}

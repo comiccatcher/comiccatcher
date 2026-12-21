@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
-import '../../data/api/icon_discovery.dart';
+import '../../data/feed/feed_icon_discovery.dart';
+import '../../data/images/image_providers.dart';
+import '../../data/opds/opds_http.dart';
+import '../feed/feed_icon.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import 'feed_browser_view.dart';
@@ -168,32 +173,8 @@ class FeedsListScreen extends ConsumerWidget {
       ),
       child: ListTile(
         contentPadding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(8.0)),
-        leading: Container(
-          width: s(48.0),
-          height: s(48.0),
-          decoration: BoxDecoration(
-            color: colors['bg_item_hover'],
-            borderRadius: BorderRadius.circular(s(6.0)),
-          ),
-          child: feed.iconUrl != null && feed.iconUrl!.isNotEmpty
-              ? ClipRRect(
-                  borderRadius: BorderRadius.circular(s(6.0)),
-                  child: Image.network(
-                    feed.iconUrl!,
-                    fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Icon(
-                      getIconData('feeds'),
-                      color: colors['brand_primary'],
-                      size: s(24.0),
-                    ),
-                  ),
-                )
-              : Icon(
-                  getIconData('feeds'),
-                  color: colors['brand_primary'],
-                  size: s(24.0),
-                ),
-        ),
+        // Python feed_list.py: the catalog's icon at FEED_ICON_SIZE_LARGE.
+        leading: FeedIcon(feed: feed, size: UIConstants.feedIconSizeLarge),
         title: Text(
           feed.name,
           style: TextStyle(
@@ -469,17 +450,10 @@ class FeedsListScreen extends ConsumerWidget {
                         isSaving = true;
                       });
 
-                      String? iconUrl = iconUrlController.text.trim();
-                      if (iconUrl.isEmpty) {
-                        try {
-                          final discovered = await IconDiscovery.discoverFeedIcon(urlController.text.trim());
-                          if (discovered != null) {
-                            iconUrl = discovered;
-                          }
-                        } catch (e) {
-                          // Ignore
-                        }
-                      }
+                      // An icon URL typed in is used as is; with none, the
+                      // icon is looked for in the background once the
+                      // catalog is saved (Python _discover_and_save_icon).
+                      final iconUrl = iconUrlController.text.trim();
 
                       final db = ref.read(databaseProvider);
                       final id = existingFeed?.id ??
@@ -502,15 +476,26 @@ class FeedsListScreen extends ConsumerWidget {
                         apiKey: drift.Value(apiKeyController.text.isEmpty
                             ? null
                             : apiKeyController.text.trim()),
-                        iconUrl: drift.Value((iconUrl?.isEmpty ?? true)
-                            ? null
-                            : iconUrl),
+                        iconUrl: drift.Value(iconUrl.isEmpty ? null : iconUrl),
                         verifySsl: drift.Value(verifySsl),
                         pagingMode: drift.Value(pagingMode),
                         skipDetailView: drift.Value(skipDetailView),
                       );
 
                       await db.upsertFeed(companion);
+                      if (iconUrl.isEmpty) {
+                        final saved = await db.getFeedById(id);
+                        if (saved != null) {
+                          final auth = FeedAuth.fromFeed(saved);
+                          final dio = createOpdsDio(auth);
+                          unawaited(discoverAndSaveFeedIcon(
+                            feed: saved,
+                            dio: dio,
+                            db: db,
+                            cache: ref.read(coverCacheProvider(auth)),
+                          ).whenComplete(dio.close));
+                        }
+                      }
                       if (context.mounted) {
                         Navigator.pop(context);
                       }

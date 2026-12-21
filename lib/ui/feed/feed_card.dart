@@ -8,9 +8,11 @@ import 'package:flutter/material.dart';
 import '../../core/feed/feed_page.dart';
 import '../../data/images/cover_cache.dart';
 import '../../data/providers.dart';
+import '../components/app_icon.dart';
 import '../style/ui_constants.dart';
 import 'cover_image.dart';
 import 'elided_label.dart';
+import 'feed_icon.dart';
 
 /// Lines of title text under a card, and in the internal label strip.
 const int kCardLabelLines = 2;
@@ -23,6 +25,13 @@ const double kInternalLabelElideFactor = 1.7;
 
 /// Internal label strip background alpha (Python: bg_main, alpha 180).
 const int kInternalLabelAlpha = 180;
+
+// Python draw_folder_stack, state B (a folder with no thumbnail).
+const double kFolderArtOpacity = 0.8;
+const double kFolderBrandingFraction = 1 / 3;
+const double kFolderBrandingDrop = 0.05;
+const double kFolderLabelsOffMargin = 15;
+const double kFolderLabelsOffLift = 12;
 
 /// Card geometry for a size setting ("small", "medium", "large").
 class CardMetrics {
@@ -56,6 +65,10 @@ class FeedCard extends StatelessWidget {
   final Map<String, Color> colors;
   final VoidCallback? onTap;
 
+  /// The catalog's icon, drawn inside folders that have no thumbnail
+  /// (Python's branding logo); the generic catalog icon when null.
+  final String? brandingUrl;
+
   const FeedCard({
     super.key,
     required this.item,
@@ -63,6 +76,7 @@ class FeedCard extends StatelessWidget {
     required this.covers,
     required this.colors,
     this.onTap,
+    this.brandingUrl,
   });
 
   @override
@@ -77,15 +91,23 @@ class FeedCard extends StatelessWidget {
       decoration: BoxDecoration(color: colors['bg_item_hover'], borderRadius: radius),
     );
 
+    // Python draw_folder_stack: a folder with a thumbnail shows it with a
+    // corner badge; one without shows the folder art and no badge.
+    final hasCover = it?.coverUrl?.isNotEmpty ?? false;
+    final folderArt = isFolder
+        ? _FolderArt(colors: colors, covers: covers, brandingUrl: brandingUrl, labelsOff: !metrics.showLabels)
+        : null;
     Widget cover = loading
         ? skeleton
-        : CoverImage(
-            url: it.coverUrl,
-            cache: covers,
-            displayWidth: metrics.width - p * 2,
-            placeholder: _Fallback(item: it, colors: colors),
-          );
-    if (isFolder) cover = _FolderFrame(colors: colors, child: cover);
+        : isFolder && !hasCover
+            ? folderArt!
+            : CoverImage(
+                url: it.coverUrl,
+                cache: covers,
+                displayWidth: metrics.width - p * 2,
+                placeholder: folderArt ?? _Fallback(item: it, colors: colors),
+              );
+    if (isFolder && hasCover) cover = _FolderFrame(colors: colors, child: cover);
     // Labels off: folders always carry their title inside the card; books
     // only when they have no cover (Python paint_card / draw_folder_stack).
     if (!loading && !metrics.showLabels) {
@@ -169,6 +191,49 @@ class _Fallback extends StatelessWidget {
             size: UIConstants.s(40), color: colors['content_secondary']!.withValues(alpha: 0.6)),
       ),
     );
+  }
+}
+
+/// A folder with no thumbnail: a large folder with the catalog's icon in
+/// its middle. When labels are off the folder is smaller and higher, to
+/// leave room for the title strip.
+/// port: base_card_delegate.py draw_folder_stack (state B)
+class _FolderArt extends StatelessWidget {
+  final Map<String, Color> colors;
+  final CoverCache covers;
+  final String? brandingUrl;
+  final bool labelsOff;
+  const _FolderArt({required this.colors, required this.covers, required this.brandingUrl, required this.labelsOff});
+
+  @override
+  Widget build(BuildContext context) {
+    final s = UIConstants.s;
+    final color = colors['content_secondary']!;
+    return LayoutBuilder(builder: (context, box) {
+      final margin = UIConstants.folderIconMargin + (labelsOff ? s(kFolderLabelsOffMargin) : 0);
+      final folder = (box.maxWidth < box.maxHeight ? box.maxWidth : box.maxHeight) - margin;
+      if (folder <= 0) return const SizedBox.shrink();
+      final x = (box.maxWidth - folder) / 2;
+      final y = (box.maxHeight - folder) / 2 - (labelsOff ? s(kFolderLabelsOffLift) : 0);
+      final brand = (folder * kFolderBrandingFraction).floorToDouble();
+      return Stack(
+        children: [
+          Positioned(
+            left: x,
+            top: y,
+            child: Opacity(
+              opacity: kFolderArtOpacity,
+              child: AppIcon('folder', size: folder, color: color),
+            ),
+          ),
+          Positioned(
+            left: x + (folder - brand) / 2,
+            top: y + (folder - brand) / 2 + folder * kFolderBrandingDrop,
+            child: FeedIconImage(url: brandingUrl, cache: covers, size: brand, fallbackColor: color),
+          ),
+        ],
+      );
+    });
   }
 }
 

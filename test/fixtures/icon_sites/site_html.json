@@ -1,0 +1,37 @@
+{
+ "description": "OPDS 1 feed with no icon. The site page's apple-touch-icon is served as HTML from a path with no image extension (rejected), the favicon link scores too low; the og:image wins.",
+ "catalog": "/opds/",
+ "credentials": null,
+ "routes": {
+  "/opds/": {
+   "status": 200,
+   "type": "application/atom+xml",
+   "body": "<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>x</title></feed>"
+  },
+  "/": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "body": "<html><head><link rel=\"icon\" sizes=\"32x32\" href=\"/favicon-32x32.png\"><link rel=\"apple-touch-icon\" sizes=\"180x180\" href=\"/apple-touch-icon\"><meta property=\"og:image\" content=\"/static/og.png\"></head></html>"
+  },
+  "/favicon-32x32.png": {
+   "status": 200,
+   "type": "image/png",
+   "body_b64": "iVBORw0KGgpmYWtlLWljb24="
+  },
+  "/static/og.png": {
+   "status": 200,
+   "type": "image/png",
+   "body_b64": "iVBORw0KGgpmYWtlLWljb24="
+  },
+  "/favicon.ico": {
+   "status": 200,
+   "type": "image/x-icon",
+   "body_b64": "iVBORw0KGgpmYWtlLWljb24="
+  },
+  "/apple-touch-icon": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "body": "<html>not an image</html>"
+  }
+ }
+}

@@ -1,0 +1,12 @@
+{
+ "description": "Nothing usable: the feed has no icon and every probe is missing.",
+ "catalog": "/opds/v2/",
+ "credentials": null,
+ "routes": {
+  "/opds/v2/": {
+   "status": 200,
+   "type": "application/opds+json",
+   "body": "{\"metadata\": {\"title\": \"x\"}, \"links\": []}"
+  }
+ }
+}

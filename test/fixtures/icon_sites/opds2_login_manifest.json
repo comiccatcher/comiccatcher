@@ -1,0 +1,38 @@
+{
+ "description": "OPDS 2 catalog behind a login. The feed links an icon, a web page links a manifest whose small icon is missing; the manifest's large icon wins (score 120).",
+ "catalog": "/codex/opds/v2.0/",
+ "credentials": {
+  "username": "reader",
+  "password": "secret"
+ },
+ "routes": {
+  "/codex/opds/v2.0/": {
+   "status": 200,
+   "type": "application/opds+json",
+   "auth": true,
+   "body": "{\"metadata\": {\"title\": \"Codex\"}, \"links\": [{\"rel\": \"self\", \"href\": \"/codex/opds/v2.0/\"}, {\"rel\": \"icon\", \"href\": \"/codex/static/icon.png\"}], \"navigation\": [{\"title\": \"All\", \"href\": \"/codex/opds/v2.0/all\", \"rel\": \"subsection\"}]}"
+  },
+  "/codex/static/icon.png": {
+   "status": 200,
+   "type": "image/png",
+   "body_b64": "iVBORw0KGgpmYWtlLWljb24=",
+   "auth": true
+  },
+  "/codex/": {
+   "status": 200,
+   "type": "text/html; charset=utf-8",
+   "body": "<html><head><link rel=\"manifest\" href=\"/codex/static/site.webmanifest\"></head></html>"
+  },
+  "/codex/static/site.webmanifest": {
+   "status": 200,
+   "type": "application/manifest+json",
+   "body": "{\"icons\": [{\"src\": \"icon-96.png\", \"sizes\": \"96x96\"}, {\"src\": \"icon-512.png\", \"sizes\": \"512x512\"}]}"
+  },
+  "/codex/static/icon-512.png": {
+   "status": 200,
+   "type": "image/png",
+   "body_b64": "iVBORw0KGgpmYWtlLWljb24=",
+   "auth": true
+  }
+ }
+}

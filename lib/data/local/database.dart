@@ -112,6 +112,12 @@ class AppDatabase extends _$AppDatabase {
     return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(pagingMode: Value(mode)));
   }
 
+  /// Saves only the icon URL of feed [id] (found in the background after
+  /// the catalog is saved).
+  Future<void> setFeedIconUrl(String id, String? url) {
+    return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(iconUrl: Value(url)));
+  }
+
   Future<int> deleteFeed(String id) {
     return (delete(feeds)..where((t) => t.id.equals(id))).go();
   }

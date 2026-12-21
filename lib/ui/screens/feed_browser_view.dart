@@ -24,6 +24,7 @@ import '../../data/opds/opds_providers.dart';
 import '../../data/providers.dart';
 import '../components/card_ribbon.dart';
 import '../feed/feed_card.dart';
+import '../feed/feed_icon.dart';
 import '../feed/feed_scrollbar.dart';
 import '../feed/facets_panel.dart';
 import '../feed/card_size_gestures.dart';
@@ -32,6 +33,15 @@ import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import 'comic_detail_view.dart';
+
+/// Python app_layout.update_header: the catalog icon in the header, and
+/// the gap to its name.
+const double kHeaderFeedIconSize = 24;
+const double kHeaderFeedIconGap = 10;
+
+/// Python LoadingOverlay: the catalog icon while a feed loads.
+const double kLoadingFeedIconSize = 256;
+const double kLoadingFeedIconOpacity = 0.15;
 
 /// Preference key prefix for collapsed sections, per feed.
 const String kCollapsedSectionsPrefKey = 'v2.collapsed_sections.';
@@ -251,7 +261,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     return Scaffold(
       backgroundColor: colors['bg_main'],
       appBar: AppBar(
-        title: Text(_title(title)),
+        // Python header: the catalog's icon (24 px) beside its name.
+        title: Row(
+          children: [
+            FeedIcon(feed: widget.feed, size: UIConstants.s(kHeaderFeedIconSize)),
+            SizedBox(width: UIConstants.s(kHeaderFeedIconGap)),
+            Flexible(child: Text(_title(title), overflow: TextOverflow.ellipsis)),
+          ],
+        ),
         backgroundColor: colors['bg_sidebar'],
         foregroundColor: colors['content_primary'],
         elevation: 0,
@@ -285,7 +302,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         ],
       ),
       body: switch (_session.status) {
-        FeedSessionStatus.loading when _session.page == null => const SizedBox.shrink(),
+        // Python LoadingOverlay: the catalog's icon, large and faint.
+        FeedSessionStatus.loading when _session.page == null => Center(
+            child: Opacity(
+              opacity: kLoadingFeedIconOpacity,
+              child: FeedIcon(feed: widget.feed, size: UIConstants.s(kLoadingFeedIconSize)),
+            ),
+          ),
         FeedSessionStatus.error => _ErrorView(
           message: _session.errorMessage ?? 'Failed to load feed',
           colors: colors,
@@ -383,6 +406,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     covers: _covers,
     colors: colors,
     onTap: item == null ? null : () => _open(item),
+    brandingUrl: widget.feed.iconUrl,
   );
 }
 

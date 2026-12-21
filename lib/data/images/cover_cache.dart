@@ -181,6 +181,13 @@ class CoverCache {
     }
   }
 
+  /// Keeps [bytes] already fetched for [url] (memory and disk), so a later
+  /// request does not download them again.
+  Future<void> store(String url, Uint8List bytes) async {
+    _remember(url, bytes);
+    if (diskDir != null && !url.startsWith(_dataScheme)) await _writeAtomically(diskFileFor(diskDir!, url), bytes);
+  }
+
   /// Number of requests currently downloading (for tests and diagnostics).
   int get running => _running;
 
