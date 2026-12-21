@@ -15,7 +15,8 @@ class _Reply {
   final String body;
   final String contentType;
   final Completer<void>? gate;
-  _Reply(this.body, {this.status = 200, this.contentType = 'application/opds+json', this.gate});
+  final Map<String, String> headers;
+  _Reply(this.body, {this.status = 200, this.contentType = 'application/opds+json', this.gate, this.headers = const {}});
 }
 
 /// Serves canned replies by URL and records every request.
@@ -34,6 +35,7 @@ class FakeAdapter implements HttpClientAdapter {
     }
     return ResponseBody.fromString(r.body, r.status, headers: {
       Headers.contentTypeHeader: [r.contentType],
+      for (final h in r.headers.entries) h.key: [h.value],
     });
   }
 
@@ -191,6 +193,26 @@ void main() {
             .having((e) => e.statusCode, 'status', 401)
             .having((e) => e.message, 'message', 'HTTP Error 401: Bad token')),
       );
+    });
+
+    test("Cloudflare's browser check is named in the error", () async {
+      final a = FakeAdapter({
+        'http://s/feed': _Reply('<html>Just a moment...</html>',
+            status: 403, contentType: 'text/html', headers: {'cf-mitigated': 'challenge', 'server': 'cloudflare'}),
+      });
+      await expectLater(
+        _loader(a).getFeed('http://s/feed'),
+        throwsA(isA<OpdsClientError>()
+            .having((e) => e.message, 'message', 'HTTP Error 403: $kCloudflareChallengeMessage')),
+      );
+    });
+
+    test('a plain 403 from Cloudflare is not called a browser check', () async {
+      final a = FakeAdapter({
+        'http://s/feed': _Reply('denied', status: 403, contentType: 'text/plain', headers: {'server': 'cloudflare'}),
+      });
+      await expectLater(_loader(a).getFeed('http://s/feed'),
+          throwsA(isA<OpdsClientError>().having((e) => e.message, 'message', 'HTTP Error 403')));
     });
 
     test('garbage bodies report an invalid feed', () async {

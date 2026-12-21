@@ -17,6 +17,7 @@ import 'package:dio/dio.dart';
 import '../../core/opds/models.dart';
 import '../../core/opds/opds12_parser.dart';
 import '../../core/opds/opensearch.dart';
+import 'opds_http.dart';
 
 /// Python `OPDS_ACCEPT_HEADER`: prefer OPDS 2, accept 1.2.
 const String kOpdsAccept = 'application/opds+json, application/atom+xml;q=0.9, */*;q=0.1';
@@ -193,6 +194,7 @@ class FeedLoader {
     }
     var msg = status != null ? 'HTTP Error $status' : (e.message ?? e.type.name);
     if (serverMessage != null) msg = '$msg: $serverMessage';
+    if (isCloudflareChallenge(e.response?.headers)) msg = '$msg: $kCloudflareChallengeMessage';
     return OpdsClientError(msg, statusCode: status, serverMessage: serverMessage);
   }
 }

@@ -109,6 +109,16 @@ Map<String, String> defaultHeaders({String? localeName, String? operatingSystem}
   return h;
 }
 
+/// Shown when Cloudflare answers with its browser check instead of the
+/// catalog (no OPDS client can pass it).
+const String kCloudflareChallengeMessage =
+    "This server is protected by a Cloudflare browser check that OPDS apps can't pass.";
+
+/// Whether [headers] are Cloudflare's browser check ("Just a moment..."):
+/// Cloudflare marks the response with `cf-mitigated: challenge`.
+bool isCloudflareChallenge(Headers? headers) =>
+    headers?.value('cf-mitigated')?.toLowerCase() == 'challenge';
+
 /// A Dio client for one feed's server.
 Dio createOpdsDio(FeedAuth auth) {
   final dio = Dio(BaseOptions(

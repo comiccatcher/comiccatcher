@@ -2,9 +2,11 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:comiccatcher_flutter/data/feed/connection_test.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'fake_icon_site.dart';
@@ -47,4 +49,26 @@ void main() {
     expect(r.message, startsWith('Error: '));
     expect(r.message.length, greaterThan('Error: '.length));
   });
+
+  test("Cloudflare's browser check: the status and why", () async {
+    final dio = Dio()..httpClientAdapter = _CloudflareChallenge();
+    addTearDown(dio.close);
+    final r = await testFeedConnection(dio, 'https://demo.example/api/opds/key');
+    expect(r.success, isFalse);
+    expect(r.message, 'Server returned status 403\n\n$kCloudflareChallengeMessage');
+  });
+}
+
+/// Answers every request as Cloudflare's "Just a moment..." page does.
+class _CloudflareChallenge implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async =>
+      ResponseBody.fromString('<html><title>Just a moment...</title></html>', 403, headers: {
+        Headers.contentTypeHeader: ['text/html; charset=UTF-8'],
+        'cf-mitigated': ['challenge'],
+        'server': ['cloudflare'],
+      });
+
+  @override
+  void close({bool force = false}) {}
 }

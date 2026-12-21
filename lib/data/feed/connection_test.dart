@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
+import '../opds/opds_http.dart';
 import 'feed_icon_discovery.dart';
 
 /// Python: any status below 400 counts as connected.
@@ -46,7 +47,8 @@ Future<ConnectionTestResult> testFeedConnection(Dio dio, String url) async {
   }
   final status = response.statusCode ?? 0;
   if (status >= kHttpErrorStatus) {
-    return ConnectionTestResult(success: false, message: 'Server returned status $status');
+    final cloudflare = isCloudflareChallenge(response.headers) ? '\n\n$kCloudflareChallengeMessage' : '';
+    return ConnectionTestResult(success: false, message: 'Server returned status $status$cloudflare');
   }
   final icon = await discoverFeedIcon(dio, url);
   var message = 'Connected successfully to $url.\nStatus Code: $status';
