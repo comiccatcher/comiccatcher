@@ -2,6 +2,7 @@
 
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -40,7 +41,7 @@ void main() {
 
     await tester.pumpWidget(ProviderScope(
       overrides: [databaseProvider.overrideWithValue(db)],
-      child: MaterialApp(home: ReaderScreen(comic: comic!)),
+      child: MaterialApp(home: ReaderScreen(book: LocalReaderBook(comic!, db))),
     ));
     // Opening runs in an isolate: let real time pass.
     for (var i = 0; i < 50 && find.byType(ReaderViewport).evaluate().isEmpty; i++) {

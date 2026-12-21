@@ -11,7 +11,8 @@ import '../../data/models/opds.dart';
 import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
-import 'feed_reader_view.dart';
+import '../../data/opds/opds_http.dart';
+import '../../data/reader/reader_book.dart';
 import '../../data/local/comicbox.dart';
 import '../../data/api/progression_sync.dart';
 import 'feed_browser_view.dart';
@@ -474,6 +475,15 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     Navigator.pop(context);
   }
 
+  /// The same reader as local comics, streaming this publication's pages.
+  StreamReaderBook _streamBook(Publication pub, String? manifestUrl) => StreamReaderBook(
+        publication: pub,
+        manifestUrl: manifestUrl,
+        feedUrl: widget.feed!.url,
+        auth: FeedAuth.fromFeed(widget.feed!),
+        deviceId: ref.read(settingsProvider).deviceId,
+      );
+
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
@@ -671,7 +681,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute(
                       builder: (context) =>
-                          ReaderScreen(comic: activeLocalComic!),
+                          ReaderScreen(book: LocalReaderBook(activeLocalComic!, ref.read(databaseProvider))),
                     ),
                   );
                 } else if (isStreamable &&
@@ -679,10 +689,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                     manifestUrl != null) {
                   Navigator.of(context, rootNavigator: true).push(
                     MaterialPageRoute(
-                      builder: (context) => FeedReaderView(
-                        publication: _activeRemotePub!,
-                        feed: widget.feed!,
-                        manifestUrl: manifestUrl!,
+                      builder: (context) => ReaderScreen(
+                        book: _streamBook(_activeRemotePub!, manifestUrl!),
                       ),
                     ),
                   );
@@ -996,7 +1004,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           onPressed: () {
             Navigator.of(context, rootNavigator: true).push(
               MaterialPageRoute(
-                builder: (context) => ReaderScreen(comic: activeLocalComic!),
+                builder: (context) => ReaderScreen(book: LocalReaderBook(activeLocalComic!, ref.read(databaseProvider))),
               ),
             );
           },
@@ -1048,10 +1056,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             onPressed: () {
               Navigator.of(context, rootNavigator: true).push(
                 MaterialPageRoute(
-                  builder: (context) => FeedReaderView(
-                    publication: pub,
-                    feed: widget.feed!,
-                    manifestUrl: manifestUrl ?? pub.id,
+                  builder: (context) => ReaderScreen(
+                    book: _streamBook(pub, manifestUrl ?? pub.id),
                   ),
                 ),
               );

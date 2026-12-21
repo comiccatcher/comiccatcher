@@ -1,0 +1,137 @@
+// Streamed books open through the same ReaderBook interface as local ones.
+// A small local HTTP server stands in for an OPDS server. Plain tests, not
+// widget tests: the widget-test binding answers every HTTP request with 400.
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:comiccatcher_flutter/data/models/opds.dart';
+import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
+import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
+import 'package:comiccatcher_flutter/data/reader/stream_page_source.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// 1×1 PNG.
+final List<int> kPng = base64.decode(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
+
+const String kProgRel = 'http://www.cantook.com/api/progression';
+
+class FakeServer {
+  late HttpServer server;
+  final requests = <String>[];
+  final puts = <Map<String, dynamic>>[];
+  Map<String, dynamic>? progression;
+  int pages = 3;
+
+  String get base => 'http://127.0.0.1:${server.port}';
+
+  Future<void> start() async {
+    server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((req) async {
+      requests.add('${req.method} ${req.uri.path}');
+      final res = req.response;
+      switch (req.uri.path) {
+        case '/opds/manifest.json':
+          res.headers.contentType = ContentType('application', 'divina+json');
+          res.write(jsonEncode({
+            'metadata': {'title': 'Streamed'},
+            'links': [
+              {'rel': kProgRel, 'href': '/opds/progress'},
+            ],
+            'readingOrder': [
+              for (var i = 0; i < pages; i++) {'href': '/opds/page/$i', 'type': 'image/png'},
+            ],
+          }));
+        case '/opds/progress' when req.method == 'GET':
+          if (progression == null) {
+            res.statusCode = 404;
+          } else {
+            res.headers.contentType = ContentType.json;
+            res.write(jsonEncode(progression));
+          }
+        case '/opds/progress' when req.method == 'PUT':
+          puts.add(jsonDecode(await utf8.decodeStream(req)) as Map<String, dynamic>);
+          res.statusCode = 204;
+        default:
+          if (req.uri.path.startsWith('/opds/page/')) {
+            res.headers.contentType = ContentType('image', 'png');
+            res.add(kPng);
+          } else {
+            res.statusCode = 404;
+          }
+      }
+      await res.close();
+    });
+  }
+
+  Future<void> stop() => server.close(force: true);
+}
+
+void main() {
+  late FakeServer s;
+  setUp(() async {
+    s = FakeServer();
+    await s.start();
+  });
+  tearDown(() => s.stop());
+
+  StreamReaderBook book({Publication? pub, String? manifest}) => StreamReaderBook(
+        publication: pub ?? Publication(metadata: Metadata(title: 'Streamed')),
+        manifestUrl: manifest ?? '${s.base}/opds/manifest.json',
+        feedUrl: '${s.base}/opds/catalog/',
+        auth: const FeedAuth(),
+        deviceId: '0123456789abcdef',
+      );
+
+  test('opens from the manifest, resumes at the server position, streams pages', () async {
+    s.progression = {
+      'locator': {
+        'locations': {'position': 2, 'progression': 0.5},
+      },
+    };
+    final b = book();
+    final opened = await b.open();
+    expect(opened.source, isA<StreamPageSource>());
+    expect(opened.source.pageCount, 3);
+    expect(opened.startIndex, 1, reason: 'position 2 is page index 1');
+    expect(b.title, 'Streamed');
+
+    final p = await opened.source.page(2);
+    expect((p.width, p.height), (1, 1));
+    expect(s.requests, contains('GET /opds/page/2'));
+
+    // Progress goes back to the server (after the sync debounce).
+    b.savePosition(2, 3);
+    await Future<void>.delayed(const Duration(milliseconds: 1300));
+    expect(s.puts, hasLength(1));
+    final loc = s.puts.single['locator']['locations'] as Map<String, dynamic>;
+    expect(loc['position'], 3);
+    expect(loc['progression'], 1.0);
+  });
+
+  test('falls back to the progression fraction without a position', () async {
+    s.pages = 10;
+    s.progression = {'progression': 0.55};
+    final opened = await book().open();
+    expect(opened.startIndex, 5); // int(0.55 * 10)
+  });
+
+  test('a reading order in the publication (OPDS 1.2 / PSE) is used as is', () async {
+    final pub = Publication(
+      metadata: Metadata(title: 'PSE'),
+      readingOrder: [
+        for (var i = 0; i < 4; i++) Link(href: '${s.base}/opds/page/$i', type: 'image/png'),
+      ],
+    );
+    final opened = await book(pub: pub).open();
+    expect(opened.source.pageCount, 4);
+    expect(opened.startIndex, 0);
+    expect(s.requests.where((r) => r.contains('manifest')), isEmpty);
+  });
+
+  test('no pages is a readable error', () async {
+    s.pages = 0;
+    await expectLater(book().open(), throwsA(isA<ReaderBookException>()));
+  });
+}

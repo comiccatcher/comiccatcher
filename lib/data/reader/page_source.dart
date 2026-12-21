@@ -1,5 +1,5 @@
-// Where the reader gets its pages: a local archive now, a streamed OPDS
-// book later, behind one interface. Adds a byte-bounded page cache, page
+// Where the reader gets its pages: a local archive or a streamed OPDS
+// book, behind one interface. Adds a byte-bounded page cache, page
 // dimensions (read from the image header, without decoding) and read-ahead.
 //
 // port: ui/base_reader.py (page cache, prefetch of nearby pages)
@@ -56,20 +56,27 @@ Future<(int, int)> imageSize(Uint8List bytes) async {
   }
 }
 
-class ArchivePageSource implements PageSource {
-  final ComicArchive archive;
+/// The shared part of every page source: a byte-bounded LRU of loaded
+/// pages, one load per page at a time, and read-ahead around the reader.
+/// Subclasses only say how to fetch a page's bytes.
+abstract class CachedPageSource implements PageSource {
   @override
   final String title;
   final int cacheBytes;
 
-  ArchivePageSource(this.archive, {required this.title, this.cacheBytes = kPageCacheBytes});
+  CachedPageSource({required this.title, this.cacheBytes = kPageCacheBytes});
 
   final LinkedHashMap<int, PageImage> _cache = LinkedHashMap();
   final Map<int, Future<PageImage>> _loading = {};
   int _bytes = 0;
 
-  @override
-  int get pageCount => archive.pages.length;
+  /// Fetches the encoded bytes of page [index]. [prefetch] loads may be
+  /// queued behind pages the reader is waiting for.
+  Future<Uint8List> fetchBytes(int index, {required bool prefetch});
+
+  /// Called when the reader now waits for a page that is still loading as a
+  /// prefetch, so the source can move it ahead of other work.
+  void promote(int index) {}
 
   @override
   PageImage? peek(int index) {
@@ -84,7 +91,7 @@ class ArchivePageSource implements PageSource {
     if (hit != null) return Future.value(hit);
     final pending = _loading[index];
     if (pending != null) {
-      if (!prefetch) archive.page(index); // promote it in the archive queue
+      if (!prefetch) promote(index);
       return pending;
     }
     final f = _load(index, prefetch);
@@ -94,7 +101,7 @@ class ArchivePageSource implements PageSource {
 
   Future<PageImage> _load(int index, bool prefetch) async {
     try {
-      final bytes = await archive.page(index, prefetch: prefetch);
+      final bytes = await fetchBytes(index, prefetch: prefetch);
       final (w, h) = await imageSize(bytes);
       final img = PageImage(bytes, w, h);
       _put(index, img);
@@ -127,6 +134,23 @@ class ArchivePageSource implements PageSource {
     if (i < 0 || i >= pageCount || _cache.containsKey(i) || _loading.containsKey(i)) return;
     page(i, prefetch: true).ignore();
   }
+}
+
+/// Pages from a local comic archive.
+class ArchivePageSource extends CachedPageSource {
+  final ComicArchive archive;
+
+  ArchivePageSource(this.archive, {required super.title, super.cacheBytes});
+
+  @override
+  int get pageCount => archive.pages.length;
+
+  @override
+  Future<Uint8List> fetchBytes(int index, {required bool prefetch}) => archive.page(index, prefetch: prefetch);
+
+  // Asking the archive again without prefetch moves it to the front.
+  @override
+  void promote(int index) => archive.page(index).ignore();
 
   @override
   Future<void> close() => archive.close();

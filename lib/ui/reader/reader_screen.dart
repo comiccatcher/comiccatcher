@@ -1,6 +1,7 @@
-// The v2 reader screen for local comics: viewport, chrome, scrubber and
-// progress. Prototype of spec step 3; spreads, continuous mode, background
-// modes, the adjacent-book card and progression sync come next.
+// The one reader screen, for local comics and streamed OPDS books alike
+// (see ReaderBook): viewport, chrome, scrubber and progress. Prototype of
+// spec step 3; spreads, continuous mode, background modes and the
+// adjacent-book card come next.
 //
 // port: ui/base_reader.py (chrome, counter, thumbnail slider, progress)
 
@@ -10,12 +11,9 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/archive/comic_archive.dart';
-import '../../data/local/database.dart';
-import '../../data/providers.dart';
 import '../../data/reader/page_source.dart';
+import '../../data/reader/reader_book.dart';
 import '../style/ui_constants.dart';
 import 'reader_viewport.dart';
 
@@ -27,16 +25,16 @@ const double kScrubPreviewWidth = 110;
 
 const Duration kChromeFade = Duration(milliseconds: 180);
 
-class ReaderScreen extends ConsumerStatefulWidget {
-  final Comic comic;
+class ReaderScreen extends StatefulWidget {
+  final ReaderBook book;
   final bool rtl;
-  const ReaderScreen({super.key, required this.comic, this.rtl = false});
+  const ReaderScreen({super.key, required this.book, this.rtl = false});
 
   @override
-  ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
+  State<ReaderScreen> createState() => _ReaderScreenState();
 }
 
-class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+class _ReaderScreenState extends State<ReaderScreen> {
   PageSource? _source;
   Object? _error;
   int _index = 0;
@@ -46,41 +44,25 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Page under the scrubber thumb while dragging.
   int? _scrubbing;
 
-  /// Read once: progress is also saved from dispose, where ref is gone.
-  late final AppDatabase _db;
-
   bool get _mobile => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
-
-  String get _title {
-    final c = widget.comic;
-    if (c.title != null && c.title!.isNotEmpty) return c.title!;
-    return c.filePath.split(RegExp(r'[/\\]')).last;
-  }
 
   @override
   void initState() {
     super.initState();
-    _db = ref.read(databaseProvider);
     _applySystemUi();
     _open();
   }
 
   Future<void> _open() async {
     try {
-      final archive = await openComicArchive(widget.comic.filePath);
+      final opened = await widget.book.open();
       if (!mounted) {
-        await archive.close();
+        await opened.source.close();
         return;
       }
-      if (archive.pages.isEmpty) {
-        await archive.close();
-        setState(() => _error = 'This archive has no pages.');
-        return;
-      }
-      final source = ArchivePageSource(archive, title: _title);
       setState(() {
-        _source = source;
-        _index = widget.comic.currentPage.clamp(0, source.pageCount - 1);
+        _source = opened.source;
+        _index = opened.startIndex;
       });
     } catch (e) {
       if (mounted) setState(() => _error = e);
@@ -92,6 +74,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _saveTimer?.cancel();
     _saveProgress();
     _source?.close();
+    widget.book.close();
     if (_mobile) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
@@ -113,9 +96,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   void _saveProgress() {
-    if (_source == null) return;
-    _db.updateComicProgress(
-        widget.comic.id, _index, DateTime.now().millisecondsSinceEpoch.toDouble());
+    final source = _source;
+    if (source == null) return;
+    widget.book.savePosition(_index, source.pageCount);
   }
 
   void _onBoundary(bool atEnd) {
@@ -141,7 +124,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ),
         (null, _) => const _Message(
             icon: null,
-            text: 'Opening…\nLarge compressed archives (CB7) can take a few seconds.',
+            text: 'Opening…',
           ),
         (final PageSource s, _) => Stack(
             children: [

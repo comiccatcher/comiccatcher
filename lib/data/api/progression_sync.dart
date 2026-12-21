@@ -86,8 +86,10 @@ class ProgressionSync {
                 'id': 'urn:uuid:$_deviceId',
                 'name': deviceName,
               },
-              'locator': {
-                'locations': {
+              // Typed maps: the position, title, href and type added below are
+              // not doubles, and inferred map types would reject them.
+              'locator': <String, dynamic>{
+                'locations': <String, dynamic>{
                   'progression': fraction,
                   'totalProgression': fraction,
                   'total_progression': fraction,
