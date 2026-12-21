@@ -84,8 +84,8 @@ void main() {
     expect(find.byType(ReaderHeader), findsOneWidget);
     expect(find.text('3 / 6'), findsOneWidget);
     // Labels as in the detail view: series info leads, the title follows.
-    expect(find.textContaining('Test Series #3', findRichText: true), findsOneWidget);
-    expect(find.textContaining('Test Book', findRichText: true), findsOneWidget);
+    expect(find.text('Test Series #3'), findsOneWidget);
+    expect(find.text('Test Book'), findsOneWidget);
 
     // Forward tap; wait for the page to load.
     await tester.tapAt(const Offset(390, 400));

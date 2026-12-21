@@ -1,0 +1,40 @@
+// The reader's top bar: Python's 38 px for a title alone; taller, with the
+// subtitle on a second line, when there is one.
+
+import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Future<Size> _header(WidgetTester tester, String? subtitle) async {
+  await tester.pumpWidget(MaterialApp(
+    home: Align(
+      alignment: Alignment.topCenter,
+      child: ReaderHeader(
+        metrics: ReaderChromeMetrics.desktop,
+        title: 'A Title',
+        subtitle: subtitle,
+        onBack: () {},
+        menuButton: const SizedBox(width: 36, height: 36),
+      ),
+    ),
+  ));
+  return tester.getSize(find.byType(ReaderHeader));
+}
+
+void main() {
+  testWidgets('title alone: Python bar height', (tester) async {
+    final size = await _header(tester, null);
+    expect(size.height, ReaderChromeMetrics.desktop.headerHeight);
+    expect(find.byKey(const ValueKey('reader-subtitle')), findsNothing);
+  });
+
+  testWidgets('with a subtitle: a second line under the title, and a taller bar', (tester) async {
+    final size = await _header(tester, 'The Subtitle');
+    expect(size.height, greaterThan(ReaderChromeMetrics.desktop.headerHeight));
+    final title = tester.getRect(find.byKey(const ValueKey('reader-title')));
+    final sub = tester.getRect(find.byKey(const ValueKey('reader-subtitle')));
+    expect(sub.top, greaterThanOrEqualTo(title.bottom));
+    expect(sub.bottom, lessThanOrEqualTo(size.height));
+    expect(tester.takeException(), isNull, reason: 'no overflow');
+  });
+}

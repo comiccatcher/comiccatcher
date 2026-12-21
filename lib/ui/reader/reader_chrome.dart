@@ -66,6 +66,9 @@ class ReaderChromeMetrics {
 // Python text sizes (before UI scaling).
 const double _kTitleFont = 19;
 const double _kSubtitleFont = 15;
+
+/// Python header margins (10, 5, 10, 5): the title's top and bottom room.
+const double _kTitleVerticalMargin = 5;
 const double _kCounterFont = 16;
 const double _kCounterWidth = 95;
 
@@ -95,8 +98,10 @@ class ReaderHeader extends StatelessWidget {
       color: kReaderOverlayColor,
       child: SafeArea(
         bottom: false,
-        child: SizedBox(
-          height: s(metrics.headerHeight),
+        // At least the bar height; taller when a subtitle takes a second
+        // line (Python's title label is two lines in its 38 px bar).
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: s(metrics.headerHeight)),
           child: Padding(
             padding: EdgeInsets.symmetric(horizontal: s(10)),
             child: Row(
@@ -104,28 +109,34 @@ class ReaderHeader extends StatelessWidget {
                 ReaderBarButton(metrics: metrics, icon: 'back', tooltip: 'Exit Reader', onPressed: onBack),
                 SizedBox(width: s(15)),
                 Expanded(
-                  // One line: the Python label's subtitle line does not fit
-                  // the 38 px bar, so it follows the title here.
-                  child: Text.rich(
-                    TextSpan(children: [
-                      TextSpan(
-                        text: title,
-                        style: TextStyle(fontSize: s(_kTitleFont), fontWeight: FontWeight.bold),
-                      ),
-                      if (sub != null && sub.isNotEmpty)
-                        TextSpan(
-                          text: '   $sub',
-                          style: TextStyle(
-                            fontSize: s(_kSubtitleFont),
-                            fontStyle: FontStyle.italic,
-                            color: kReaderSubtitleColor,
-                          ),
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(vertical: s(_kTitleVerticalMargin)),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          title,
+                          key: const ValueKey('reader-title'),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: Colors.white, fontSize: s(_kTitleFont), fontWeight: FontWeight.bold),
                         ),
-                    ]),
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white),
+                        if (sub != null && sub.isNotEmpty)
+                          Text(
+                            sub,
+                            key: const ValueKey('reader-subtitle'),
+                            textAlign: TextAlign.center,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: kReaderSubtitleColor,
+                              fontSize: s(_kSubtitleFont),
+                              fontStyle: FontStyle.italic,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 SizedBox(width: s(15)),
