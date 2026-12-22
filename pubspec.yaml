@@ -62,8 +62,10 @@ flutter_launcher_icons:
   android: true
   ios: true
   image_path: "assets/icon.png"
-  adaptive_icon_background: "assets/icon.png"
-  adaptive_icon_foreground: "assets/icon.png"
+  # Android adaptive icon: the artwork alone, inside the part every mask
+  # shows, over the icon's teal (made by tool/make_adaptive_icon.py).
+  adaptive_icon_background: "#096780"
+  adaptive_icon_foreground: "assets/icon_foreground.png"
 
   # The "flutter_lints" package below contains a set of recommended lints to
   # encourage good coding practices. The lint set provided by the package is
