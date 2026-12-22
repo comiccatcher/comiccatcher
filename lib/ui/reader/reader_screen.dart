@@ -622,13 +622,26 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       ],
     );
 
-    final menu = MenuAnchor(
-      controller: _menu,
-      onClose: () => _viewport?.requestFocus(),
-      style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
-      menuChildren: _menuEntries(colors),
-      child: reader,
-    );
+    // The menu hangs off an empty anchor in the top-left corner, opened at
+    // a position from there (the reader's own origin). Anchored on the
+    // whole reader, every click would count as inside the menu and none
+    // would close it. As a Qt popup, the click that closes it does nothing
+    // else (no page turn).
+    final menu = Stack(children: [
+      Positioned.fill(child: reader),
+      Positioned(
+        left: 0,
+        top: 0,
+        child: MenuAnchor(
+          controller: _menu,
+          consumeOutsideTap: true,
+          onClose: () => _viewport?.requestFocus(),
+          style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+          menuChildren: _menuEntries(colors),
+          child: const SizedBox.shrink(),
+        ),
+      ),
+    ]);
 
     if (!_desktop) return menu;
     return Listener(

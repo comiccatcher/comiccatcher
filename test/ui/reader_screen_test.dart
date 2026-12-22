@@ -419,6 +419,20 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('a click outside the menu closes it and does not turn the page', (tester) async {
+    await _open(tester);
+    await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
+    await tester.pump();
+    expect(find.text('Page Scaling'), findsOneWidget);
+    // On the forward tap zone, away from the menu.
+    await tester.tapAt(const Offset(390, 700));
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+    await _realTime(tester, rounds: 5);
+    expect(find.text('Page Scaling'), findsNothing);
+    expect(find.text('3 / 6'), findsOneWidget);
+    await _close(tester);
+  });
+
   group('two-page layout', () {
     List<(int, Rect)> shown(WidgetTester t) => t.state<ReaderViewportState>(find.byType(ReaderViewport)).controller.pageRects;
 
