@@ -15,7 +15,8 @@ import 'reader_harness.dart';
 double _left(WidgetTester t, int i) => t.getTopLeft(find.byKey(ValueKey(i))).dx;
 
 void main() {
-  testWidgets('dragging reveals the next page beneath, following the finger; past a quarter it turns', (tester) async {
+  testWidgets('the page follows the finger with nothing beneath; past a quarter it slides off, revealing the next',
+      (tester) async {
     final h = await pumpReader(tester, start: 1);
     final start = _left(tester, 1);
     final g = await tester.startGesture(const Offset(300, 400));
@@ -23,17 +24,20 @@ void main() {
       await g.moveBy(const Offset(-10, 0));
       await tester.pump(const Duration(milliseconds: 100)); // slowly: no flick
     }
-    // Moved 1:1 (past the touch slop), the next page beneath, no arrow.
+    // Moved 1:1 (past the touch slop); nothing beneath yet, no arrow.
     expect(_left(tester, 1), lessThan(start - 30));
-    expect(find.byKey(const ValueKey(2)), findsOneWidget);
+    expect(find.byKey(const ValueKey(2)), findsNothing);
     expect(find.byType(NavIndicator), findsNothing);
     for (var i = 0; i < 8; i++) {
       await g.moveBy(const Offset(-10, 0));
       await tester.pump(const Duration(milliseconds: 100));
     }
+    expect(find.byKey(const ValueKey(2)), findsNothing, reason: 'still held: not yet turning');
     await g.up();
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
     expect(h.index, 1, reason: 'slides off first');
+    expect(find.byKey(const ValueKey(2)), findsOneWidget, reason: 'turning: the next page shows');
     await tester.pumpAndSettle();
     expect(h.index, 2);
     expect(find.byKey(const ValueKey(1)), findsNothing);

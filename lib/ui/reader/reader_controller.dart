@@ -440,11 +440,15 @@ class ReaderController extends ChangeNotifier {
     return over;
   }
 
-  /// The page(s) revealed beneath a slide, where they will land.
+  /// The page(s) revealed beneath a slide turn, where they will land.
+  ///
+  /// Only once the turn is under way (released past the threshold, or a
+  /// tap): while the finger still holds the page nothing shows beneath it,
+  /// so a drag that springs back never flashes the next page.
   List<(int, Rect)> get underlayRects {
     final over = slideOffset;
-    if (over == null) return const [];
-    final target = _slideTarget(over > 0)!;
+    final target = _slidingTo;
+    if (over == null || target == null) return const [];
     final forward = (over > 0) != rtl;
     final scale = _scaleFor(target);
     final c = contentSize(target) * scale;
