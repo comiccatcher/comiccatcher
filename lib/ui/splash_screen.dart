@@ -1,7 +1,7 @@
 // The launch animation: the comic reeled up out of the water (made by
 // tool/make_splash_gif.py), played once over the icon's teal before the
-// app fades in, and again on a tap of the About icon. A tap or a key
-// skips it. At launch, Touch mode only (phones and tablets): a desktop
+// app fades in (a tap or a key skips it); and on a tap of the About icon,
+// staying until a tap or key clears it. At launch, Touch mode only (phones and tablets): a desktop
 // app starts straight away.
 //
 // A trial: the animation is a GIF for now.
@@ -32,17 +32,21 @@ const double kSplashScreenShare = 0.8;
 const double kSplashMaxSize = 512;
 
 /// The animation on the icon's teal, full screen, played from its start;
-/// [onDone] when it ends or a tap or key cuts it short.
+/// [onDone] when it ends (unless [untilDismissed]) or on a tap or key.
 class SplashAnimation extends ConsumerStatefulWidget {
   final VoidCallback onDone;
-  const SplashAnimation({super.key, required this.onDone});
+
+  /// Stay on the last frame until a tap or key.
+  final bool untilDismissed;
+
+  const SplashAnimation({super.key, required this.onDone, this.untilDismissed = false});
 
   @override
   ConsumerState<SplashAnimation> createState() => _SplashAnimationState();
 }
 
 class _SplashAnimationState extends ConsumerState<SplashAnimation> {
-  late final Timer _timer;
+  Timer? _timer;
   final FocusNode _focus = FocusNode(debugLabel: 'splash');
   bool _finished = false;
 
@@ -52,18 +56,18 @@ class _SplashAnimationState extends ConsumerState<SplashAnimation> {
     // The GIF plays once; the image cache would keep the last showing's
     // codec (at its last frame), so start a fresh one.
     const AssetImage(kSplashAsset).evict();
-    _timer = Timer(kSplashLength, _finish);
+    if (!widget.untilDismissed) _timer = Timer(kSplashLength, _finish);
   }
 
   @override
   void dispose() {
-    _timer.cancel();
+    _timer?.cancel();
     _focus.dispose();
     super.dispose();
   }
 
   void _finish() {
-    _timer.cancel();
+    _timer?.cancel();
     if (_finished) return;
     _finished = true;
     widget.onDone();
@@ -96,13 +100,13 @@ class _SplashAnimationState extends ConsumerState<SplashAnimation> {
 }
 
 /// Plays the animation over the current screen (the About icon), fading
-/// in and out.
+/// in, and out when a tap or key clears it.
 Future<void> showSplashAnimation(BuildContext context) {
   return Navigator.of(context).push(PageRouteBuilder<void>(
     opaque: false,
     transitionDuration: kSplashFade,
     reverseTransitionDuration: kSplashFade,
-    pageBuilder: (context, _, __) => SplashAnimation(onDone: () => Navigator.of(context).pop()),
+    pageBuilder: (context, _, __) => SplashAnimation(untilDismissed: true, onDone: () => Navigator.of(context).pop()),
     transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
   ));
 }
