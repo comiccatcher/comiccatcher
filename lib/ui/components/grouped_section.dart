@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'section_header.dart';
-import 'see_all_button.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../data/providers.dart';
@@ -15,7 +14,6 @@ class GroupedSection extends ConsumerStatefulWidget {
   final bool initialCollapsed;
   final bool initialGridView;
   final String? displayCount;
-  final VoidCallback? onSeeAll;
   final void Function(Offset)? onContextMenu;
   final ValueChanged<bool>? onToggleCollapsed;
   final List<Widget>? contextMenuItems;
@@ -28,7 +26,6 @@ class GroupedSection extends ConsumerStatefulWidget {
     this.initialCollapsed = false,
     this.initialGridView = false,
     this.displayCount,
-    this.onSeeAll,
     this.onContextMenu,
     this.onToggleCollapsed,
     this.contextMenuItems,
@@ -105,9 +102,6 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
         colors: colors,
         onToggle: _toggleCollapsed,
         trailingText: widget.displayCount,
-        afterTitle: widget.onSeeAll == null
-            ? null
-            : SeeAllButton(label: kSeeAllText, onPressed: widget.onSeeAll!, colors: colors),
       ),
     );
 
