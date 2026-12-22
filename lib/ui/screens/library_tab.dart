@@ -17,6 +17,7 @@ import 'comic_detail_view.dart';
 import '../../data/local/comicbox.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
+import '../components/header_overflow_menu.dart';
 
 class LibraryTab extends ConsumerStatefulWidget {
   const LibraryTab({super.key});
@@ -268,16 +269,28 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 ),
               ],
             ),
+          ] else if (foldHeaderActions(context)) ...[
+            HeaderOverflowMenu(
+              items: (_) => [
+                MenuItemButton(
+                  leadingIcon: Icon(Icons.check_box_outline_blank, size: s(18.0)),
+                  onPressed: _enterSelectionMode,
+                  child: Text('Select Mode', style: TextStyle(fontSize: s(14.0))),
+                ),
+                MenuItemButton(
+                  leadingIcon: AppIcon('refresh', size: s(18.0)),
+                  onPressed: scanState.isScanning ? null : _scan,
+                  child: Text('Scan Library', style: TextStyle(fontSize: s(14.0))),
+                ),
+                const Divider(),
+                ..._viewPreferenceItems(settings, colors),
+              ],
+            ),
           ] else ...[
             IconButton(
               icon: Icon(Icons.check_box_outline_blank, size: s(24.0)),
               tooltip: 'Select Mode',
-              onPressed: () {
-                setState(() {
-                  _isSelectionMode = true;
-                });
-                _focusNode.requestFocus();
-              },
+              onPressed: _enterSelectionMode,
             ),
 
             MenuAnchor(
@@ -289,156 +302,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   else controller.open();
                 },
               ),
-                            menuChildren: [                MenuItemButton(
-                  leadingIcon: settings.showLabels ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                  onPressed: () => ref.read(settingsProvider.notifier).setShowLabels(!settings.showLabels),
-                  child: Text('Show Labels', style: TextStyle(fontSize: s(14.0))),
-                ),
-                MenuItemButton(
-                  leadingIcon: settings.showMiscGroup ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                  onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setShowMiscGroup(!settings.showMiscGroup) : null,
-                  child: Text('Misc Grouping', style: TextStyle(fontSize: s(14.0))),
-                ),
-                SubmenuButton(
-                  menuChildren: [
-                    MenuItemButton(
-                      leadingIcon: settings.viewMode == kViewModeFile ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: () => ref.read(settingsProvider.notifier).setViewMode(kViewModeFile),
-                      child: Text('File Mode', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: settings.viewMode == kViewModeGrid ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: () => ref.read(settingsProvider.notifier).setViewMode(kViewModeGrid),
-                      child: Text('Grid Mode', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: settings.viewMode == kViewModeGroup ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: () => ref.read(settingsProvider.notifier).setViewMode(kViewModeGroup),
-                      child: Text('Group Mode', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                  ],
-                  child: Text('View Mode', style: TextStyle(fontSize: s(14.0))),
-                ),
-                SubmenuButton(
-                  menuChildren: [
-                    MenuItemButton(
-                      leadingIcon: settings.cardSize == kCardSizeSmall ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: () => ref.read(settingsProvider.notifier).setCardSize(kCardSizeSmall),
-                      child: Text('Small', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: settings.cardSize == kCardSizeMedium ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: () => ref.read(settingsProvider.notifier).setCardSize(kCardSizeMedium),
-                      child: Text('Medium', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: settings.cardSize == kCardSizeLarge ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: () => ref.read(settingsProvider.notifier).setCardSize(kCardSizeLarge),
-                      child: Text('Large', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                  ],
-                  child: Text('Card Size', style: TextStyle(fontSize: s(14.0))),
-                ),
-                SubmenuButton(
-                  menuChildren: [
-                    MenuItemButton(
-                      leadingIcon: settings.groupBy == kGroupBySeries ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupBySeries) : null,
-                      child: Text('Series', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: settings.groupBy == kGroupByPublisher ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupByPublisher) : null,
-                      child: Text('Publisher', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: settings.groupBy == kGroupByWriter ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupByWriter) : null,
-                      child: Text('Writer', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: settings.groupBy == kGroupByArtist ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupByArtist) : null,
-                      child: Text('Artist', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                  ],
-                  child: Text('Group By', style: TextStyle(fontSize: s(14.0))),
-                ),
-                SubmenuButton(
-                  menuChildren: [
-                    MenuItemButton(
-                      leadingIcon: settings.labelFocus == 'series' ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: () => ref.read(settingsProvider.notifier).setLabelFocus('series'),
-                      child: Text('Series', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: settings.labelFocus == 'title' ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-                      onPressed: () => ref.read(settingsProvider.notifier).setLabelFocus('title'),
-                      child: Text('Title', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                  ],
-                  child: Text('Label Focus', style: TextStyle(fontSize: s(14.0))),
-                ),
-
-                SubmenuButton(
-                  menuChildren: [
-                    MenuItemButton(
-                      leadingIcon: SizedBox(
-                        width: s(24.0),
-                        child: _sortBy == 'title' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
-                      ),
-                      onPressed: () => setState(() => _sortBy = 'title'),
-                      child: Text('Title', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: SizedBox(
-                        width: s(24.0),
-                        child: _sortBy == 'added_date' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
-                      ),
-                      onPressed: () => setState(() => _sortBy = 'added_date'),
-                      child: Text('Date Added', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: SizedBox(
-                        width: s(24.0),
-                        child: _sortBy == 'pub_date' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
-                      ),
-                      onPressed: () => setState(() => _sortBy = 'pub_date'),
-                      child: Text('Publication Date', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                  ],
-                  child: Text('Sort By', style: TextStyle(fontSize: s(14.0))),
-                ),
-                SubmenuButton(
-                  menuChildren: [
-                    MenuItemButton(
-                      leadingIcon: SizedBox(
-                        width: s(24.0),
-                        child: _sortAscending ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
-                      ),
-                      onPressed: () => setState(() => _sortAscending = true),
-                      child: Text('Ascending', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                    MenuItemButton(
-                      leadingIcon: SizedBox(
-                        width: s(24.0),
-                        child: !_sortAscending ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
-                      ),
-                      onPressed: () => setState(() => _sortAscending = false),
-                      child: Text('Descending', style: TextStyle(fontSize: s(14.0))),
-                    ),
-                  ],
-                  child: Text('Sort Direction', style: TextStyle(fontSize: s(14.0))),
-                ),
-              ],
+              menuChildren: _viewPreferenceItems(settings, colors),
             ),
             IconButton(
               icon: AppIcon('refresh', size: headerIconSize(context, 24.0), color: colors['brand_primary']),
-              onPressed: scanState.isScanning
-                  ? null
-                  : () {
-                      ref.read(scanStateProvider.notifier).scan();
-                    },
+              onPressed: scanState.isScanning ? null : _scan,
               tooltip: 'Scan Library',
             ),
           ],
@@ -1222,6 +1090,161 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     });
     return sorted;
   }
+
+  /// The view preferences (the tune menu; on a phone, in the "more" menu).
+  List<Widget> _viewPreferenceItems(SettingsState settings, Map<String, Color> colors) {
+    double s(double val) => UIConstants.s(val);
+    return [
+      MenuItemButton(
+        leadingIcon: settings.showLabels ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+        onPressed: () => ref.read(settingsProvider.notifier).setShowLabels(!settings.showLabels),
+        child: Text('Show Labels', style: TextStyle(fontSize: s(14.0))),
+      ),
+      MenuItemButton(
+        leadingIcon: settings.showMiscGroup ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+        onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setShowMiscGroup(!settings.showMiscGroup) : null,
+        child: Text('Misc Grouping', style: TextStyle(fontSize: s(14.0))),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            leadingIcon: settings.viewMode == kViewModeFile ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: () => ref.read(settingsProvider.notifier).setViewMode(kViewModeFile),
+            child: Text('File Mode', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: settings.viewMode == kViewModeGrid ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: () => ref.read(settingsProvider.notifier).setViewMode(kViewModeGrid),
+            child: Text('Grid Mode', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: settings.viewMode == kViewModeGroup ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: () => ref.read(settingsProvider.notifier).setViewMode(kViewModeGroup),
+            child: Text('Group Mode', style: TextStyle(fontSize: s(14.0))),
+          ),
+        ],
+        child: Text('View Mode', style: TextStyle(fontSize: s(14.0))),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            leadingIcon: settings.cardSize == kCardSizeSmall ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: () => ref.read(settingsProvider.notifier).setCardSize(kCardSizeSmall),
+            child: Text('Small', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: settings.cardSize == kCardSizeMedium ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: () => ref.read(settingsProvider.notifier).setCardSize(kCardSizeMedium),
+            child: Text('Medium', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: settings.cardSize == kCardSizeLarge ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: () => ref.read(settingsProvider.notifier).setCardSize(kCardSizeLarge),
+            child: Text('Large', style: TextStyle(fontSize: s(14.0))),
+          ),
+        ],
+        child: Text('Card Size', style: TextStyle(fontSize: s(14.0))),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            leadingIcon: settings.groupBy == kGroupBySeries ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupBySeries) : null,
+            child: Text('Series', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: settings.groupBy == kGroupByPublisher ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupByPublisher) : null,
+            child: Text('Publisher', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: settings.groupBy == kGroupByWriter ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupByWriter) : null,
+            child: Text('Writer', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: settings.groupBy == kGroupByArtist ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupByArtist) : null,
+            child: Text('Artist', style: TextStyle(fontSize: s(14.0))),
+          ),
+        ],
+        child: Text('Group By', style: TextStyle(fontSize: s(14.0))),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            leadingIcon: settings.labelFocus == 'series' ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: () => ref.read(settingsProvider.notifier).setLabelFocus('series'),
+            child: Text('Series', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: settings.labelFocus == 'title' ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
+            onPressed: () => ref.read(settingsProvider.notifier).setLabelFocus('title'),
+            child: Text('Title', style: TextStyle(fontSize: s(14.0))),
+          ),
+        ],
+        child: Text('Label Focus', style: TextStyle(fontSize: s(14.0))),
+      ),
+
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            leadingIcon: SizedBox(
+              width: s(24.0),
+              child: _sortBy == 'title' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+            ),
+            onPressed: () => setState(() => _sortBy = 'title'),
+            child: Text('Title', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: SizedBox(
+              width: s(24.0),
+              child: _sortBy == 'added_date' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+            ),
+            onPressed: () => setState(() => _sortBy = 'added_date'),
+            child: Text('Date Added', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: SizedBox(
+              width: s(24.0),
+              child: _sortBy == 'pub_date' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+            ),
+            onPressed: () => setState(() => _sortBy = 'pub_date'),
+            child: Text('Publication Date', style: TextStyle(fontSize: s(14.0))),
+          ),
+        ],
+        child: Text('Sort By', style: TextStyle(fontSize: s(14.0))),
+      ),
+      SubmenuButton(
+        menuChildren: [
+          MenuItemButton(
+            leadingIcon: SizedBox(
+              width: s(24.0),
+              child: _sortAscending ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+            ),
+            onPressed: () => setState(() => _sortAscending = true),
+            child: Text('Ascending', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: SizedBox(
+              width: s(24.0),
+              child: !_sortAscending ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+            ),
+            onPressed: () => setState(() => _sortAscending = false),
+            child: Text('Descending', style: TextStyle(fontSize: s(14.0))),
+          ),
+        ],
+        child: Text('Sort Direction', style: TextStyle(fontSize: s(14.0))),
+      ),
+    ];
+  }
+
+  void _enterSelectionMode() {
+    setState(() => _isSelectionMode = true);
+    _focusNode.requestFocus();
+  }
+
+  void _scan() => ref.read(scanStateProvider.notifier).scan();
 
   Future<void> _bulkMarkRead(bool read) async {
     final db = ref.read(databaseProvider);

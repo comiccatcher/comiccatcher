@@ -37,6 +37,7 @@ import '../style/ui_constants.dart';
 import '../window_title.dart';
 import 'comic_detail_view.dart';
 import '../keys/view_help.dart';
+import '../components/header_overflow_menu.dart';
 
 /// Python LoadingOverlay: the catalog icon while a feed loads.
 const double kLoadingFeedIconSize = 256;
@@ -336,7 +337,30 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                 child: LinearProgressIndicator(minHeight: 2, color: colors['brand_primary']),
               )
             : null,
-        actions: [
+        actions: foldHeaderActions(context)
+            ? [
+                HeaderOverflowMenu(
+                  items: (anchor) => [
+                    if (facets.isNotEmpty)
+                      MenuItemButton(
+                        leadingIcon: const Icon(Icons.filter_list),
+                        onPressed: () => _showFacets(anchor(), facets),
+                        child: const Text('Filter and sort'),
+                      ),
+                    MenuItemButton(
+                      leadingIcon: const Icon(Icons.tune),
+                      onPressed: () => _showViewOptions(anchor()),
+                      child: const Text('View options'),
+                    ),
+                    MenuItemButton(
+                      leadingIcon: const Icon(Icons.refresh),
+                      onPressed: () => _session.load(refresh: true),
+                      child: const Text('Refresh'),
+                    ),
+                  ],
+                ),
+              ]
+            : [
           if (facets.isNotEmpty)
             Builder(
               builder: (anchor) => IconButton(
@@ -354,7 +378,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           ),
           // With breadcrumbs, refresh ends the crumb row as in Python.
           if (!crumbs) refresh,
-        ],
+              ],
       ),
       body: BrowseScope(trail: trail, child: Column(children: [
         if (crumbs) BreadcrumbBar(crumbs: trail.crumbs, colors: colors, trailing: refresh),

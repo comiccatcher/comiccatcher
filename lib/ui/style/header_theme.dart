@@ -14,7 +14,7 @@ const double kHeaderTitleSize = 20;
 /// width; the gap either side of the title; the bar's icons.
 const double kCompactHeaderTitleSize = 16;
 const double kCompactHeaderHeight = 48;
-const double kCompactHeaderLeadingWidth = 44;
+const double kCompactHeaderLeadingWidth = 48; // a full touch target
 const double kCompactHeaderTitleSpacing = 4;
 const double kCompactHeaderIconSize = 20;
 

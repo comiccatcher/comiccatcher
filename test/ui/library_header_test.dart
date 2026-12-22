@@ -1,0 +1,66 @@
+// Library's top bar: separate buttons on wide screens; on a phone, one
+// More menu with the same actions and view preferences.
+
+import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/components/header_overflow_menu.dart';
+import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const List<String> _wideButtons = ['Select Mode', 'View Preferences', 'Scan Library'];
+
+Future<ProviderContainer> _pump(WidgetTester tester, Size size) async {
+  SharedPreferences.setMockInitialValues({kSettingLibraryDir: '/books', kSettingShowLabels: false});
+  final prefs = await SharedPreferences.getInstance();
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final container = ProviderContainer(overrides: [
+    sharedPreferencesProvider.overrideWithValue(prefs),
+    databaseProvider.overrideWithValue(db),
+  ]);
+  addTearDown(container.dispose);
+  await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const MaterialApp(home: LibraryTab())));
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  return container;
+}
+
+Future<void> _end(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+void main() {
+  testWidgets('wide: separate buttons, no More menu', (tester) async {
+    await _pump(tester, const Size(1200, 900));
+    for (final label in _wideButtons) {
+      expect(find.byTooltip(label), findsOneWidget, reason: label);
+    }
+    expect(find.byTooltip(kHeaderMoreTooltip), findsNothing);
+    await _end(tester);
+  });
+
+  testWidgets('phone: one More menu with the actions and view preferences', (tester) async {
+    final container = await _pump(tester, const Size(390, 844));
+    for (final label in _wideButtons) {
+      expect(find.byTooltip(label), findsNothing, reason: label);
+    }
+    await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+    await tester.pumpAndSettle();
+    for (final label in ['Select Mode', 'Scan Library', 'Show Labels', 'Card Size', 'Sort By']) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    await tester.tap(find.text('Show Labels'));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).showLabels, isTrue);
+    await _end(tester);
+  });
+}
