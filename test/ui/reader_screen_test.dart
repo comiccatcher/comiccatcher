@@ -274,6 +274,26 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('on a phone the book info is centred, with its cover above the details', (tester) async {
+    await _open(tester); // 400 x 800: compact
+    await _key(tester, LogicalKeyboardKey.keyI);
+    final info = find.byType(ReaderBookInfo);
+    expect(tester.widget<ReaderBookInfo>(info).stacked, isTrue);
+    expect(find.descendant(of: info, matching: find.byType(BookCoverView)), findsOneWidget);
+    expect(tester.getCenter(info).dx, closeTo(200, 1));
+    expect(tester.getCenter(info).dy, closeTo(400, 1));
+    // The cover is centred across the popup (beside the details it would
+    // sit at the left), with the details below it.
+    final r = tester.getRect(info);
+    final cover = tester.getRect(find.descendant(of: info, matching: find.byType(BookCoverView)));
+    expect(cover.center.dx, closeTo(r.center.dx, 1));
+    expect(cover.bottom, lessThan(r.center.dy));
+    // It fits on the screen.
+    expect(r.top, greaterThanOrEqualTo(0));
+    expect(r.bottom, lessThanOrEqualTo(800));
+    await _close(tester);
+  });
+
   testWidgets('a tap on the title shows the book info; a tap elsewhere closes it', (tester) async {
     await _openShelf(tester);
     await tester.tap(find.byKey(const ValueKey('reader-title-tap')));

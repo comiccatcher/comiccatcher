@@ -38,6 +38,12 @@ const double kAdjacentSideInset = 40;
 const double kInfoWidthWithCover = 460;
 const double _kInfoCoverWidth = 140;
 
+/// Space kept around the info popup when centred on a compact screen.
+const double kInfoScreenMargin = 16;
+
+/// BubblePainter draws no arrow for a side it does not know.
+const String kNoArrow = 'none';
+
 const String kNextComicText = 'Next Comic';
 const String kPreviousComicText = 'Previous Comic';
 const String _kNoCoverText = 'No Cover';
@@ -163,13 +169,18 @@ class ReaderBookInfo extends StatelessWidget {
   final BookInfo info;
   final double maxWidth;
   final Map<String, Color> colors;
-  const ReaderBookInfo({super.key, required this.info, required this.maxWidth, required this.colors});
+
+  /// The cover above the details and no arrow: centred on a compact
+  /// (phone) screen rather than hanging from the header.
+  final bool stacked;
+
+  const ReaderBookInfo({super.key, required this.info, required this.maxWidth, required this.colors, this.stacked = false});
 
   @override
   Widget build(BuildContext context) {
     final s = UIConstants.s;
-    final withCover = maxWidth >= s(kInfoWidthWithCover);
-    // Narrower than even the coverless popup: shrink it to fit.
+    final withCover = stacked || maxWidth >= s(kInfoWidthWithCover);
+    // Larger than the space: shrink it to fit.
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: miniDetailFromData(
@@ -177,7 +188,8 @@ class ReaderBookInfo extends StatelessWidget {
         colors: colors,
         showCover: withCover,
         cover: withCover ? BookCoverView(cover: info.cover, width: s(_kInfoCoverWidth), colors: colors) : null,
-        arrowSide: 'top',
+        arrowSide: stacked ? kNoArrow : 'top',
+        stacked: stacked,
       ),
     );
   }

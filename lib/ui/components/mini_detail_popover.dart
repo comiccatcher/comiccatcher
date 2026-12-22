@@ -37,6 +37,9 @@ class MiniDetailPopover extends StatefulWidget {
   final String arrowSide;
   final double arrowPos;
 
+  /// The cover above the details instead of beside them (narrow screens).
+  final bool stacked;
+
   const MiniDetailPopover({
     super.key,
     this.showCover = true,
@@ -55,6 +58,7 @@ class MiniDetailPopover extends StatefulWidget {
     required this.colors,
     this.arrowSide = 'left',
     this.arrowPos = 0.5,
+    this.stacked = false,
   });
 
   String _formatBytes(int bytes) {
@@ -101,32 +105,39 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
         ),
         child: Container(
           width: totalWidth,
-          height: 340 * s + (endArrow ? arrowW : 0),
+          // Stacked, the cover and its gap come on top of the details.
+          height: 340 * s + (widget.stacked && widget.showCover ? (210 + 20) * s : 0) + (endArrow ? arrowW : 0),
           padding: EdgeInsets.only(
             left: 12 * s + (widget.arrowSide == 'left' ? arrowW : 0),
             right: 12 * s + (widget.arrowSide == 'right' ? arrowW : 0),
             top: 12 * s + (widget.arrowSide == 'top' ? arrowW : 0),
             bottom: 12 * s + (widget.arrowSide == 'bottom' ? arrowW : 0),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Flex(
+            direction: widget.stacked ? Axis.vertical : Axis.horizontal,
+            crossAxisAlignment: widget.stacked ? CrossAxisAlignment.stretch : CrossAxisAlignment.start,
             children: [
-            // Cover
+            // Cover (centred when stacked)
             if (widget.showCover) ...[
-              SizedBox(
-                width: 140 * s,
-                height: 210 * s,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(8 * s),
-                  child: widget.coverWidget ?? Container(
-                    color: colors['bg_item_hover'],
-                    child: Center(
-                      child: Icon(Icons.book, size: 40 * s, color: colors['content_secondary']),
+              Align(
+                alignment: widget.stacked ? Alignment.center : Alignment.topLeft,
+                widthFactor: 1,
+                heightFactor: 1,
+                child: SizedBox(
+                  width: 140 * s,
+                  height: 210 * s,
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(8 * s),
+                    child: widget.coverWidget ?? Container(
+                      color: colors['bg_item_hover'],
+                      child: Center(
+                        child: Icon(Icons.book, size: 40 * s, color: colors['content_secondary']),
+                      ),
                     ),
                   ),
                 ),
               ),
-              SizedBox(width: 20 * s),
+              SizedBox(width: 20 * s, height: 20 * s),
             ],
             // Info
             Expanded(
@@ -435,6 +446,7 @@ MiniDetailPopover miniDetailFromData(
   String? subtitle,
   String arrowSide = 'left',
   double arrowPos = 0.5,
+  bool stacked = false,
 }) {
   String? text(String k) {
     final v = data[k];
@@ -467,5 +479,6 @@ MiniDetailPopover miniDetailFromData(
     webUrl: web,
     arrowSide: arrowSide,
     arrowPos: arrowPos,
+    stacked: stacked,
   );
 }
