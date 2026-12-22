@@ -10,6 +10,8 @@ import '../window_title.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../data/providers.dart';
+import '../../data/opds/opds_providers.dart';
+import '../../data/images/image_providers.dart';
 import '../../data/api/download_manager.dart';
 import 'feeds_tab.dart';
 import 'downloads_tab.dart';
@@ -364,6 +366,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   side: BorderSide(color: colors['card_border']!),
                 ),
                 onPressed: () async {
+                  await clearCoverCaches(ref.read(liveCoverCachesProvider), ref.read(coverDiskDirProvider));
                   final docsDir = await ref.read(appDocumentsDirProvider.future);
                   final coverCacheDir = Directory(p.join(docsDir, 'comiccatcher', 'covers'));
                   if (await coverCacheDir.exists()) {
@@ -383,7 +386,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   side: BorderSide(color: colors['card_border']!),
                 ),
                 onPressed: () {
-                  ref.read(opdsClientProvider).clearCache();
+                  clearFeedCaches(ref.read(liveFeedLoadersProvider));
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(content: Text('Data cache cleared!')),
                   );

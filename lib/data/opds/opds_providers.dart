@@ -11,9 +11,24 @@ import 'opds_http.dart';
 /// for the app's lifetime, like the PyQt app's per-profile client.
 final feedLoaderProvider = Provider.family<FeedLoader, FeedAuth>((ref, auth) {
   final loader = FeedLoader(createOpdsDio(auth));
-  ref.onDispose(loader.cancelAll);
+  final live = ref.read(liveFeedLoadersProvider)..add(loader);
+  ref.onDispose(() {
+    live.remove(loader);
+    loader.cancelAll();
+  });
   return loader;
 });
+
+/// Every feed loader in use, so Settings can empty them all.
+final liveFeedLoadersProvider = Provider<Set<FeedLoader>>((ref) => <FeedLoader>{});
+
+/// Python _on_clear_metadata_clicked (opds_client.clear_cache): every cached
+/// feed and manifest; pages are fetched again when next opened.
+void clearFeedCaches(Iterable<FeedLoader> loaders) {
+  for (final l in loaders) {
+    l.clearCache();
+  }
+}
 
 /// Reading progression for a catalog's books, through a client with the
 /// catalog's credentials and TLS policy.
