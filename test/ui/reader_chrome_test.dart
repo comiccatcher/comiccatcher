@@ -39,4 +39,18 @@ void main() {
     expect(sub.bottom, lessThanOrEqualTo(size.height));
     expect(tester.takeException(), isNull, reason: 'no overflow');
   });
+
+  testWidgets('phone width: a smaller title and subtitle', (tester) async {
+    double font(String key) => tester.widget<Text>(find.byKey(ValueKey(key))).style!.fontSize!;
+    await _header(tester, 'The Subtitle');
+    final wide = (font('reader-title'), font('reader-subtitle'));
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _header(tester, 'The Subtitle');
+    expect(font('reader-title'), kCompactReaderTitleFont);
+    expect(font('reader-subtitle'), kCompactReaderSubtitleFont);
+    expect(font('reader-title'), lessThan(wide.$1));
+    expect(font('reader-subtitle'), lessThan(wide.$2));
+  });
 }

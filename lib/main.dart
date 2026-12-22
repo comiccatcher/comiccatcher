@@ -34,6 +34,7 @@ void main(List<String> args) async {
   if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
     print('MAIN: Initializing windowManager...');
     await windowManager.ensureInitialized();
+    await windowManager.setMinimumSize(kMinWindowSize);
   }
   
   String debugSpec = '';
@@ -62,6 +63,11 @@ void main(List<String> args) async {
   );
   print('MAIN: runApp() called.');
 }
+
+/// The smallest desktop window: a phone's width (the compact layout is
+/// made for it) and room for the reader and dialogs. Logical pixels, not
+/// scaled by the UI scale.
+const Size kMinWindowSize = Size(360, 480);
 
 /// The app's navigator (the app-wide keys act only while the shell is on
 /// top).

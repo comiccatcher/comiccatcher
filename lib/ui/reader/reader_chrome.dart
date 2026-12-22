@@ -18,6 +18,7 @@ import '../components/help_popover.dart';
 import '../style/ui_constants.dart';
 import 'page_scrubber.dart';
 import 'reader_viewport.dart' show pageImageProvider;
+import '../style/window_size.dart';
 
 /// Python bg_icons: the Background Color menu's icons.
 const Map<BackgroundMode, String> kBackgroundIcons = {
@@ -92,6 +93,11 @@ class ReaderChromeMetrics {
 const double _kTitleFont = 19;
 const double _kSubtitleFont = 15;
 
+/// The compact (phone) layout's title and subtitle: smaller, as the
+/// app's top bars are there (style/header_theme.dart).
+const double kCompactReaderTitleFont = 15;
+const double kCompactReaderSubtitleFont = 12;
+
 /// Python header margins (10, 5, 10, 5): the title's top and bottom room.
 const double _kTitleVerticalMargin = 5;
 const double _kCounterFont = 16;
@@ -126,6 +132,9 @@ class ReaderHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = UIConstants.s;
     final sub = subtitle?.trim();
+    final compact = WindowSizeClass.of(context).isCompact;
+    final titleFont = s(compact ? kCompactReaderTitleFont : _kTitleFont);
+    final subtitleFont = s(compact ? kCompactReaderSubtitleFont : _kSubtitleFont);
     return Material(
       color: colors['reader_overlay_bg'],
       child: SafeArea(
@@ -158,7 +167,7 @@ class ReaderHeader extends StatelessWidget {
                               textAlign: TextAlign.center,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: colors['reader_overlay_text'], fontSize: s(_kTitleFont), fontWeight: FontWeight.bold),
+                              style: TextStyle(color: colors['reader_overlay_text'], fontSize: titleFont, fontWeight: FontWeight.bold),
                             ),
                             if (sub != null && sub.isNotEmpty)
                               Text(
@@ -169,7 +178,7 @@ class ReaderHeader extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: colors['reader_overlay_subtitle'],
-                                  fontSize: s(_kSubtitleFont),
+                                  fontSize: subtitleFont,
                                   fontStyle: FontStyle.italic,
                                 ),
                               ),
