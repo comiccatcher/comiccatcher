@@ -115,6 +115,7 @@ Future<_Server> _pump(
   Comic? local,
   List<FeedItem>? catalogShelf,
   List<Comic>? localShelf,
+  double width = 1200,
 }) async {
   _serverProgress = 0.5;
   SharedPreferences.setMockInitialValues({});
@@ -122,7 +123,7 @@ Future<_Server> _pump(
   final db = database ?? AppDatabase(NativeDatabase.memory());
   if (database == null) addTearDown(db.close);
   final server = _Server();
-  tester.view.physicalSize = const Size(1200, 2400);
+  tester.view.physicalSize = Size(width, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
@@ -175,6 +176,18 @@ void main() {
     expect(find.text('Resume'), findsOneWidget);
     await _leave(tester);
   });
+
+  for (final width in [1200.0, 400.0]) {
+    testWidgets('the progress bar runs under the cover, as wide as it (page $width wide)', (tester) async {
+      await _pump(tester, core.Publication.fromJson(_feedCopy())!, width: width);
+      final cover = tester.getRect(find.byKey(const ValueKey('detail-cover')));
+      final bar = tester.getRect(find.byType(LinearProgressIndicator));
+      expect(bar.width, closeTo(kDetailCoverWidth, 0.01));
+      expect(bar.left, closeTo(cover.left, 0.01));
+      expect(bar.bottom, closeTo(cover.bottom, 0.01));
+      await _leave(tester);
+    });
+  }
 
   testWidgets('a publication with a reading order is not fetched again', (tester) async {
     final server = await _pump(tester, core.Publication.fromJson(_feedCopy(withReadingOrder: true))!);

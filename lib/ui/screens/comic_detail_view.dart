@@ -1107,7 +1107,6 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             },
           ),
         );
-        actionButtons.add(SizedBox(width: s(12.0)));
       }
 
       if (acqLink != null) {
@@ -1306,7 +1305,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           ),
         ],
         SizedBox(height: s(16.0)),
-        Row(children: actionButtons),
+        // Wraps onto a second line on a narrow page rather than overflowing.
+        Wrap(spacing: s(12.0), runSpacing: s(8.0), children: actionButtons),
         if (infoProgressText is Padding) ...[
           SizedBox(height: s(16.0)),
           infoProgressText,
@@ -1471,6 +1471,17 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                       }
                     }
 
+                    // The progress bar runs under the cover, as wide as it,
+                    // whether the cover is beside the details or above them.
+                    final coverWithProgress = Column(
+                      key: const ValueKey('detail-cover'),
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        coverBlock,
+                        SizedBox(width: s(kDetailCoverWidth), child: coverProgress),
+                      ],
+                    );
+
                     return SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1483,15 +1494,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                 return Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Column(
-                                      children: [
-                                        coverBlock,
-                                        SizedBox(
-                                          width: s(200.0),
-                                          child: coverProgress,
-                                        ),
-                                      ],
-                                    ),
+                                    coverWithProgress,
                                     SizedBox(width: s(24.0)),
                                     Expanded(child: mainInfoColumn),
                                   ],
@@ -1500,8 +1503,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                 return Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Center(child: coverBlock),
-                                    coverProgress,
+                                    Center(child: coverWithProgress),
                                     SizedBox(height: s(20.0)),
                                     mainInfoColumn,
                                   ],
