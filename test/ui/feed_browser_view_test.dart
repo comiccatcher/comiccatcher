@@ -18,6 +18,7 @@ import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/components/see_all_button.dart';
 import 'package:comiccatcher_flutter/ui/feed/browse_trail.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
+import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:dio/dio.dart';
@@ -424,6 +425,21 @@ void main() {
       expect(title.text, 'ComicCatcher - Catalogs - My Server');
       await tester.pumpWidget(const SizedBox());
       expect(title.text, 'ComicCatcher - Catalogs');
+    });
+
+    testWidgets("a book's detail page keeps the header; its title is the last crumb", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'My Server'));
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book 0'));
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(ComicDetailView), findsOneWidget);
+      expect(_header(tester), 'My Server : All Books');
+      expect(_crumbs(tester), ['>', 'All Books', '>', 'Book 0']);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('narrow layout: no breadcrumbs; refresh stays in the bar', (tester) async {

@@ -1,0 +1,178 @@
+// The catalog side of the detail page on the v2 data layer (Python
+// feed_detail.py): the full manifest, the server's progress, carousels.
+
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:comiccatcher_flutter/core/opds/models.dart' as core;
+import 'package:comiccatcher_flutter/data/api/progression_sync.dart';
+import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
+import 'package:comiccatcher_flutter/data/images/image_providers.dart';
+import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
+import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
+import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _feedPage = 'http://s/opds/books';
+const _manifest = 'http://s/opds/pubs/1';
+
+/// Relative to the manifest; against the feed page it would be
+/// http://s/opds/series/9.
+const _series = 'http://s/opds/pubs/series/9';
+const _seriesSize = 20;
+const _divina = 'application/divina+json';
+
+Map<String, dynamic> _feedCopy({bool withReadingOrder = false}) => {
+      'metadata': {'title': 'Book 1', 'description': 'From the feed'},
+      'links': [
+        {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/1.cbz', 'type': 'application/vnd.comicbook+zip'},
+        {'href': 'pubs/1', 'type': _divina},
+      ],
+      if (withReadingOrder) 'readingOrder': [{'href': '/p/1.jpg', 'type': 'image/jpeg'}],
+    };
+
+String _respond(Uri uri) => switch (uri.toString()) {
+      _manifest => jsonEncode({
+          'metadata': {
+            'title': 'Book 1 Full',
+            'belongsTo': {
+              'series': [
+                {'name': 'Saga', 'links': [{'href': 'series/9', 'type': 'application/opds+json'}]},
+              ],
+            },
+          },
+          'links': [
+            {'rel': 'self', 'href': _manifest, 'type': _divina},
+            {'rel': 'http://readium.org/rel/progression', 'href': 'prog'},
+          ],
+          'readingOrder': [
+            for (var i = 0; i < 4; i++) {'href': '/p/$i.jpg', 'type': 'image/jpeg'},
+          ],
+        }),
+      'http://s/opds/pubs/prog' => jsonEncode({'progression': 0.5}),
+      _series => jsonEncode({
+          'metadata': {'title': 'Saga'},
+          'publications': [
+            for (var i = 0; i < _seriesSize; i++)
+              {
+                'metadata': {'title': 'Saga $i', 'identifier': 'saga-$i'},
+                'links': [
+                  {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/s$i.cbz', 'type': 'application/vnd.comicbook+zip'},
+                ],
+              },
+          ],
+        }),
+      _ => '',
+    };
+
+class _Server implements HttpClientAdapter {
+  final List<String> requested = [];
+
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
+    requested.add(o.uri.toString());
+    final text = _respond(o.uri);
+    if (text.isEmpty) return ResponseBody.fromString('', 404);
+    return ResponseBody.fromString(text, 200, headers: {
+      Headers.contentTypeHeader: ['application/opds+json'],
+    });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+final _feed = Feed(
+  id: 'f1',
+  name: 'My Server',
+  url: _feedPage,
+  authType: 'none',
+  verifySsl: true,
+  pagingMode: 'scrolled',
+  skipDetailView: false,
+);
+
+Future<_Server> _pump(WidgetTester tester, core.Publication pub) async {
+  SharedPreferences.setMockInitialValues({});
+  final prefs = await SharedPreferences.getInstance();
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  final server = _Server();
+  tester.view.physicalSize = const Size(1200, 2400);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      databaseProvider.overrideWithValue(db),
+      feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
+      coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
+      progressionSyncForProvider.overrideWith((ref, auth) => ProgressionSync(Dio()..httpClientAdapter = server, 'test')),
+    ],
+    child: MaterialApp(
+      home: ComicDetailView(catalogPublication: pub, baseUrl: _feedPage, feed: _feed),
+    ),
+  ));
+  for (var i = 0; i < 20; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+  return server;
+}
+
+/// Leaves the page so its timers and requests end.
+Future<void> _leave(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+void main() {
+  testWidgets("loads the full manifest, keeping the feed's description", (tester) async {
+    final server = await _pump(tester, core.Publication.fromJson(_feedCopy())!);
+    expect(server.requested, contains(_manifest));
+    expect(find.text('Book 1 Full'), findsOneWidget);
+    expect(find.textContaining('From the feed'), findsOneWidget);
+    await _leave(tester);
+  });
+
+  testWidgets("the manifest's links resolve against the manifest", (tester) async {
+    final server = await _pump(tester, core.Publication.fromJson(_feedCopy())!);
+    expect(server.requested, contains(_series));
+    expect(server.requested, isNot(contains('http://s/opds/series/9')));
+    await _leave(tester);
+  });
+
+  testWidgets("the server's progress shows as Resume", (tester) async {
+    final server = await _pump(tester, core.Publication.fromJson(_feedCopy())!);
+    expect(server.requested, contains('http://s/opds/pubs/prog'));
+    expect(find.text('Resume'), findsOneWidget);
+    await _leave(tester);
+  });
+
+  testWidgets('a publication with a reading order is not fetched again', (tester) async {
+    final server = await _pump(tester, core.Publication.fromJson(_feedCopy(withReadingOrder: true))!);
+    expect(server.requested, isNot(contains(_manifest)));
+    expect(find.text('Book 1'), findsWidgets);
+    await _leave(tester);
+  });
+
+  testWidgets("a carousel shows the series' first 15 books; one opens its page", (tester) async {
+    await _pump(tester, core.Publication.fromJson(_feedCopy())!);
+    expect(find.text('Saga 0', skipOffstage: false), findsOneWidget);
+    // Cards are built as they scroll into view: count the ribbon's items.
+    expect(tester.widget<CardRibbon>(find.byType(CardRibbon)).itemCount, kDetailRibbonMaxItems);
+    await tester.tap(find.text('Saga 0'));
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byType(ComicDetailView, skipOffstage: false), findsNWidgets(2));
+    await _leave(tester);
+  });
+}

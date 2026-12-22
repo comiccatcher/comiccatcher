@@ -15,17 +15,29 @@ import '../../data/opds/opds_http.dart';
 import '../../core/metadata/comic_labels.dart';
 import '../../data/reader/reader_book.dart';
 import '../../data/local/comicbox.dart';
-import '../../data/api/progression_sync.dart';
+import '../../core/feed/feed_navigation.dart';
+import '../../core/feed/feed_page.dart';
+import '../../core/feed/feed_reconciler.dart';
+import '../../core/opds/models.dart' as core;
+import '../../data/feed/publication_loader.dart';
+import '../../data/images/image_providers.dart';
+import '../../data/opds/opds_providers.dart';
+import '../feed/cover_image.dart';
+import '../feed/feed_card.dart';
+import '../feed/legacy_bridge.dart';
 import 'feed_browser_view.dart';
 import '../components/card_ribbon.dart';
-import '../components/comic_card.dart';
 import '../components/see_all_button.dart';
 import '../feed/browse_trail.dart';
 import '../reader/reader_screen.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
   final Comic? localComic;
-  final Publication? remotePublication;
+
+  /// A catalog's publication as its feed gave it, and the URL its links are
+  /// relative to (the feed page it came from).
+  final core.Publication? catalogPublication;
+  final String? baseUrl;
   final String? coverUrl;
   final Feed? feed;
   final bool showAppBar;
@@ -40,7 +52,8 @@ class ComicDetailView extends ConsumerStatefulWidget {
   const ComicDetailView({
     super.key,
     this.localComic,
-    this.remotePublication,
+    this.catalogPublication,
+    this.baseUrl,
     this.coverUrl,
     this.feed,
     this.showAppBar = true,
@@ -54,6 +67,11 @@ class ComicDetailView extends ConsumerStatefulWidget {
   ConsumerState<ComicDetailView> createState() => _ComicDetailViewState();
 }
 
+/// Python _add_ribbon: at most this many cards in a detail carousel.
+const int kDetailRibbonMaxItems = 15;
+
+/// A series, collection or related feed under a book: its first books on
+/// the browser's cards (Python FeedCardRibbon: small cards with labels).
 class _ComicDetailRibbon extends ConsumerStatefulWidget {
   final String title;
   final String url;
@@ -63,7 +81,6 @@ class _ComicDetailRibbon extends ConsumerStatefulWidget {
   /// _add_ribbon number_of_items).
   final int? numberOfItems;
   final void Function(String url, String title)? onNavigateToUrl;
-  final void Function(Publication pub, String? coverUrl)? onNavigateToPublication;
 
   const _ComicDetailRibbon({
     required this.title,
@@ -71,8 +88,6 @@ class _ComicDetailRibbon extends ConsumerStatefulWidget {
     required this.feed,
     this.numberOfItems,
     this.onNavigateToUrl,
-    this.onNavigateToPublication,
-    super.key,
   });
 
   @override
@@ -80,85 +95,65 @@ class _ComicDetailRibbon extends ConsumerStatefulWidget {
 }
 
 class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
-  Future<OPDSFeed>? _feedFuture;
+  late final FeedAuth _auth = FeedAuth.fromFeed(widget.feed);
+  late final Future<List<FeedItem>> _items = _load();
 
-  String _urlJoin(String base, String relative) {
-    try {
-      var resolved = Uri.parse(base).resolve(relative).toString();
-      resolved = resolved.replaceAll('%7B', '{').replaceAll('%7D', '}');
-      return resolved;
-    } catch (_) {
-      return relative;
+  // port: feed_detail.py _load_carousel_data. The items' links are relative
+  // to the carousel's own feed (Python resolves them against the detail
+  // page's URL when opening one).
+  Future<List<FeedItem>> _load() async {
+    final feed = await ref.read(feedLoaderProvider(_auth)).getFeed(widget.url);
+    final page = FeedReconciler.reconcile(feed, widget.url);
+    return [
+      for (final s in page.sections)
+        if (s.sourceElement == kSourceRootPublications) ...s.items,
+    ].take(kDetailRibbonMaxItems).toList();
+  }
+
+  void _openAll() {
+    final onNavigate = widget.onNavigateToUrl;
+    if (onNavigate != null) {
+      onNavigate(widget.url, widget.title);
+    } else {
+      openCatalogPage(context, widget.feed, widget.url, widget.title, BrowseScope.maybeOf(context));
     }
   }
 
-  String? _getCoverUrl(Publication pub, String baseUrl) {
-    if (pub.images != null && pub.images!.isNotEmpty) {
-      final href = pub.images!.first.href;
-      if (href != null) return _urlJoin(baseUrl, href);
+  void _open(FeedItem item) {
+    final trail = BrowseScope.maybeOf(context);
+    final folder = folderTarget(item, widget.url);
+    if (folder != null) {
+      openCatalogPage(context, widget.feed, folder, item.title, trail);
+      return;
     }
-    if (pub.links != null) {
-      for (final link in pub.links!) {
-        final rel = link.rel;
-        if (rel is String &&
-            (rel.contains('image') || rel.contains('thumbnail'))) {
-          if (link.href != null) return _urlJoin(baseUrl, link.href!);
-        } else if (rel is List &&
-            rel.any(
-              (r) =>
-                  r.toString().contains('image') ||
-                  r.toString().contains('thumbnail'),
-            )) {
-          if (link.href != null) return _urlJoin(baseUrl, link.href!);
-        }
-      }
-    }
-    return null;
-  }
-
-  Map<String, String>? _getHeaders() {
-    final Map<String, String> headers = {};
-    if (widget.feed.authType == 'bearer' && widget.feed.bearerToken != null) {
-      headers['Authorization'] = 'Bearer ${widget.feed.bearerToken}';
-    } else if (widget.feed.authType == 'basic' &&
-        widget.feed.username != null &&
-        widget.feed.password != null) {
-      final String credentials =
-          '${widget.feed.username}:${widget.feed.password}';
-      final String encoded = base64.encode(utf8.encode(credentials));
-      headers['Authorization'] = 'Basic $encoded';
-    }
-    return headers;
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _fetch();
-  }
-
-  void _fetch() {
-    final client = ref.read(opdsClientProvider);
-    _feedFuture = client.getFeed(widget.url, feed: widget.feed);
+    final pub = item.rawPub;
+    if (pub == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ComicDetailView(
+          catalogPublication: pub,
+          baseUrl: widget.url,
+          coverUrl: item.coverUrl,
+          feed: widget.feed,
+          from: trail,
+        ),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<OPDSFeed>(
-      future: _feedFuture,
+    return FutureBuilder<List<FeedItem>>(
+      future: _items,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SizedBox.shrink();
-        }
-        if (snapshot.hasError || !snapshot.hasData) {
-          return const SizedBox.shrink();
-        }
-        final allItems = snapshot.data!.publications ?? [];
-        if (allItems.isEmpty) return const SizedBox.shrink();
-        final items = allItems.length > 15 ? allItems.sublist(0, 15) : allItems;
+        final items = snapshot.data;
+        // Python: the carousel stays hidden until it has items.
+        if (items == null || items.isEmpty) return const SizedBox.shrink();
 
-        final theme = ref.watch(themeProvider);
-        final colors = theme.colors;
+        final colors = ref.watch(themeProvider).colors;
+        final metrics = CardMetrics.of(kCardSizeSmall, showLabels: true);
+        final covers = ref.read(coverCacheProvider(_auth));
         double s(double val) => UIConstants.s(val);
 
         return Column(
@@ -187,48 +182,23 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                   SeeAllButton(
                     label: seeAllLabel(widget.numberOfItems),
                     colors: colors,
-                    onPressed: () {
-                      if (widget.onNavigateToUrl != null) {
-                        widget.onNavigateToUrl!(widget.url, widget.title);
-                      } else {
-                        openCatalogPage(context, widget.feed, widget.url, widget.title, BrowseScope.maybeOf(context));
-                      }
-                    },
+                    onPressed: _openAll,
                   ),
                 ],
               ),
             ),
             CardRibbon(
               itemCount: items.length,
-              itemBuilder: (context, index) {
-                final pub = items[index];
-                final coverUrl = _getCoverUrl(pub, widget.url);
-
-                return ComicCard(
-                  title: pub.metadata?.title ?? 'Unknown',
-                  imageUrl: coverUrl,
-                  headers: _getHeaders(),
-                  onTap: () {
-                    if (widget.onNavigateToPublication != null) {
-                      widget.onNavigateToPublication!(pub, coverUrl);
-                    } else {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => ComicDetailView(
-                            remotePublication: pub,
-                            feed: widget.feed,
-                            coverUrl: coverUrl,
-                            from: BrowseScope.maybeOf(context),
-                            onNavigateToUrl: widget.onNavigateToUrl,
-                            onNavigateToPublication: widget.onNavigateToPublication,
-                          ),
-                        ),
-                      );
-                    }
-                  },
-                );
-              },
+              cardHeight: metrics.height,
+              itemExtent: metrics.width,
+              itemBuilder: (context, index) => FeedCard(
+                item: items[index],
+                metrics: metrics,
+                covers: covers,
+                colors: colors,
+                onTap: () => _open(items[index]),
+                brandingUrl: widget.feed.iconUrl,
+              ),
             ),
           ],
         );
@@ -236,6 +206,10 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
     );
   }
 }
+
+/// The detail page's cover box.
+const double kDetailCoverWidth = 200;
+const double kDetailCoverHeight = 300;
 
 /// A book's crumb when it has no title.
 const String kUnknownBookTitle = 'Unknown Book';
@@ -257,12 +231,21 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   BrowseTrail? get _trail {
     final from = widget.from;
     if (from == null) return null;
-    final title = (_activeRemotePub ?? widget.remotePublication)?.metadata?.title;
+    final title = (_activeRemotePub ?? _feedPub)?.metadata?.title;
     return from.then(Crumb(title: title ?? kUnknownBookTitle, route: ModalRoute.of(context)!));
   }
 
   bool _isSummaryExpanded = false;
+
+  /// The feed's copy of a catalog book (v1 model, for display).
+  Publication? _feedPub;
+
+  /// The book shown: the feed's copy, then its full manifest (v1 model).
   Publication? _activeRemotePub;
+
+  /// What [_activeRemotePub]'s links are relative to: the feed page, then
+  /// the manifest's URL once it is loaded (Python _current_base_url).
+  String _baseUrl = '';
   double? _remoteProgressionPct;
   int? _remoteProgressionPage;
   int? _remoteTotalPages;
@@ -272,141 +255,60 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   @override
   void initState() {
     super.initState();
-    _activeRemotePub = widget.remotePublication;
+    final pub = widget.catalogPublication;
+    _baseUrl = widget.baseUrl ?? widget.feed?.url ?? '';
+    if (pub != null) _feedPub = _activeRemotePub = toLegacyPublication(pub, _baseUrl);
     _initRemoteData();
   }
 
+  // port: feed_detail.py load_publication: the full manifest, then the
+  // server's reading progress.
   Future<void> _initRemoteData() async {
-    if (widget.remotePublication == null || widget.feed == null) return;
-    Publication pub = widget.remotePublication!;
-    final feed = widget.feed!;
+    final pub = widget.catalogPublication;
+    final feed = widget.feed;
+    if (pub == null || feed == null) return;
+    final auth = FeedAuth.fromFeed(feed);
+    setState(() => _isFetchingProgression = true);
 
+    final detail = await loadDetailPublication(ref.read(feedLoaderProvider(auth)), pub, _baseUrl);
+    if (!mounted) return;
+    final full = toLegacyPublication(detail.pub, detail.baseUrl);
     setState(() {
-      _isFetchingProgression = true;
+      if (full != null && (full.metadata?.title?.isNotEmpty ?? false)) {
+        _activeRemotePub = full;
+        _baseUrl = detail.baseUrl;
+      }
+      final shown = _activeRemotePub;
+      if (shown?.readingOrder?.isNotEmpty ?? false) {
+        _remoteTotalPages = shown!.readingOrder!.length;
+      } else if (shown?.metadata?.numberOfPages != null) {
+        _remoteTotalPages = shown!.metadata!.numberOfPages;
+      }
+      _isEnrichingMetadata = false;
     });
 
-    try {
-      Link? selfLink;
-      if (pub.links != null) {
-        for (final link in pub.links!) {
-          final type = link.type?.toLowerCase() ?? '';
-          if (type.contains('application/webpub+json') ||
-              type.contains('application/divina+json') ||
-              type.contains('application/opds-publication+json') ||
-              type.contains('application/opds+json')) {
-            selfLink = link;
-            break;
-          }
-        }
+    final progress = await loadDetailProgression(ref.read(progressionSyncForProvider(auth)), detail.pub, detail.baseUrl);
+    if (!mounted) return;
+    setState(() {
+      _isFetchingProgression = false;
+      if (progress == null) return;
+      final pct = progress.fraction ?? 0.0;
+      _remoteProgressionPct = pct;
+      final total = _remoteTotalPages;
+      if (progress.position != null && progress.position! > 0) {
+        _remoteProgressionPage = progress.position;
+      } else if (total != null && total > 0) {
+        _remoteProgressionPage = ((pct * total).toInt() + 1).clamp(1, total);
       }
+    });
+  }
 
-      if (selfLink != null && selfLink.href != null) {
-        try {
-          final fullUrl = _urlJoin(feed.url, selfLink.href!);
-          final opdsClient = ref.read(opdsClientProvider);
-          final fullPub = await opdsClient.getPublication(fullUrl, feed: feed);
-          if (mounted) {
-            setState(() {
-              if (fullPub.metadata?.title != null && fullPub.metadata!.title!.isNotEmpty) {
-                _activeRemotePub = fullPub;
-                pub = fullPub;
-              } else {
-                debugPrint('WARNING: ComicDetailView rejected enriched publication due to missing title!');
-              }
-            });
-          }
-        } catch (e) {
-          debugPrint('Error upgrading metadata: $e');
-        }
-      }
-
-      if (pub.readingOrder != null && pub.readingOrder!.isNotEmpty) {
-        _remoteTotalPages = pub.readingOrder!.length;
-      } else if (pub.metadata?.numberOfPages != null) {
-        _remoteTotalPages = pub.metadata!.numberOfPages;
-      }
-
-      if (mounted) {
-        setState(() {
-          _isEnrichingMetadata = false;
-        });
-      }
-
-
-      final syncService = ref.read(progressionSyncProvider);
-      String? progUrl;
-      if (pub.links != null) {
-        const progRels = {
-          'http://opds-spec.org/rel/progression',
-          'http://opds-spec.org/progression',
-          'http://readium.org/rel/progression',
-          'http://readium.org/progression',
-          'http://librarysimplified.org/terms/rel/state',
-          'http://www.cantook.com/api/progression',
-        };
-        for (final link in pub.links!) {
-          final rel = link.rel;
-          if (rel is String && progRels.contains(rel)) {
-            progUrl = link.href; break;
-          } else if (rel is List) {
-            for (final r in rel) {
-              if (progRels.contains(r.toString())) {
-                progUrl = link.href; break;
-              }
-            }
-            if (progUrl != null) break;
-          }
-        }
-      }
-      
-      if (progUrl != null) {
-        final Map<String, String> headers = {};
-        if (feed.authType == 'bearer' && feed.bearerToken != null) {
-          headers['Authorization'] = 'Bearer ${feed.bearerToken}';
-        } else if (feed.authType == 'basic' && feed.username != null && feed.password != null) {
-          final String credentials = '${feed.username}:${feed.password}';
-          final String encoded = base64.encode(utf8.encode(credentials));
-          headers['Authorization'] = 'Basic $encoded';
-        }
-        
-        final progData = await syncService.getProgression(_urlJoin(feed.url, progUrl), headers);
-        if (mounted) {
-          setState(() {
-            if (progData != null) {
-              double pct = 0.0;
-              if (progData.containsKey('progression')) {
-                pct = (progData['progression'] as num).toDouble();
-              } else if (progData.containsKey('locator') && progData['locator'] is Map && (progData['locator'] as Map).containsKey('locations')) {
-                final locs = (progData['locator'] as Map)['locations'];
-                if (locs is Map && locs.containsKey('progression')) {
-                  pct = (locs['progression'] as num).toDouble();
-                }
-              }
-              _remoteProgressionPct = pct;
-              if (_remoteTotalPages != null && _remoteTotalPages! > 0) {
-                _remoteProgressionPage = (pct * _remoteTotalPages!).toInt() + 1;
-                if (_remoteProgressionPage! > _remoteTotalPages!) {
-                  _remoteProgressionPage = _remoteTotalPages!;
-                }
-              }
-            }
-            _isFetchingProgression = false;
-          });
-        }
-      } else {
-        if (mounted) {
-          setState(() {
-            _isFetchingProgression = false;
-          });
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isFetchingProgression = false;
-        });
-      }
-    }
+  /// A catalog book's cover: the card's, else the book's first image.
+  String? get _remoteCoverUrl {
+    final card = widget.coverUrl;
+    if (card != null && card.isNotEmpty) return card;
+    final href = _activeRemotePub?.images?.firstOrNull?.href;
+    return href == null || href.isEmpty ? null : _urlJoin(_baseUrl, href);
   }
 
   String _getCoverPath(String docsDir, String filePath) {
@@ -469,8 +371,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     String libraryDir,
   ) async {
     final manager = ref.read(downloadManagerProvider);
-    final baseUrl = widget.feed?.url ?? '';
-    final downloadUrl = _urlJoin(baseUrl, acqLink.href ?? '');
+    final downloadUrl = _urlJoin(_baseUrl, acqLink.href ?? '');
     manager.startDownload(
       pub.identifier ?? pub.metadata?.title ?? 'unknown',
       pub.metadata?.title ?? 'Unknown Book',
@@ -491,7 +392,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   StreamReaderBook _streamBook(Publication pub, String? manifestUrl) => StreamReaderBook(
         publication: pub,
         manifestUrl: manifestUrl,
-        feedUrl: widget.feed!.url,
+        feedUrl: _baseUrl,
         auth: FeedAuth.fromFeed(widget.feed!),
         deviceId: ref.read(settingsProvider).deviceId,
       );
@@ -512,10 +413,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     Comic? activeLocalComic = widget.localComic;
 
     if (activeLocalComic == null &&
-        widget.remotePublication != null &&
+        _feedPub != null &&
         comicsAsync.value != null) {
       final remoteTitleNorm =
-          (widget.remotePublication?.metadata?.title ?? 'Unknown Book')
+          (_feedPub?.metadata?.title ?? 'Unknown Book')
               .toLowerCase()
               .trim();
       for (final local in comicsAsync.value!) {
@@ -528,18 +429,18 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     final String series =
         activeLocalComic?.series ??
-        widget.remotePublication?.metadata?.belongsTo?.series?.first.name ??
+        _feedPub?.metadata?.belongsTo?.series?.first.name ??
         '';
     final String issue =
         activeLocalComic?.issue ??
-        widget.remotePublication?.metadata?.belongsTo?.series?.first.position
+        _feedPub?.metadata?.belongsTo?.series?.first.position
             ?.toString() ??
         '';
     final String volume = activeLocalComic?.volume ?? '';
     final String year =
         activeLocalComic?.year ??
-        (widget.remotePublication?.metadata?.published != null
-            ? widget.remotePublication!.metadata!.published!.split('-').first
+        (_feedPub?.metadata?.published != null
+            ? _feedPub!.metadata!.published!.split('-').first
             : '');
     String activeTitle = 'Unknown Book';
     String subtitle = '';
@@ -608,7 +509,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             link.type == 'application/divina+json' ||
             link.type == 'application/opds-publication+json') {
           if (link.href != null) {
-            manifestUrl = _urlJoin(widget.feed!.url, link.href!);
+            manifestUrl = _urlJoin(_baseUrl, link.href!);
           }
           break;
         }
@@ -636,27 +537,13 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     if (coverFile != null) {
       coverWidget = Image.file(coverFile, fit: BoxFit.cover);
-    } else if (widget.coverUrl != null && widget.coverUrl!.isNotEmpty) {
-      coverWidget = Image.network(
-        widget.coverUrl!,
-        headers: _getHeaders(),
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Center(
-          child: AppIcon(
-            'book',
-            color: colors['content_secondary'],
-            size: s(48.0),
-          ),
-        ),
-      );
-    } else if (_activeRemotePub?.images != null &&
-        _activeRemotePub!.images!.isNotEmpty) {
-      final firstImage = _activeRemotePub!.images!.first.href;
-      coverWidget = Image.network(
-        firstImage ?? '',
-        headers: _getHeaders(),
-        fit: BoxFit.cover,
-        errorBuilder: (context, error, stackTrace) => Center(
+    } else if (_remoteCoverUrl case final url? when widget.feed != null) {
+      // Through the catalog's cover cache: its credentials and TLS policy.
+      coverWidget = CoverImage(
+        url: url,
+        cache: ref.read(coverCacheProvider(FeedAuth.fromFeed(widget.feed!))),
+        displayWidth: s(kDetailCoverWidth),
+        placeholder: Center(
           child: AppIcon(
             'book',
             color: colors['content_secondary'],
@@ -679,8 +566,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         activeLocalComic != null ||
         (isStreamable && widget.feed != null && manifestUrl != null);
     Widget coverBlock = Container(
-      width: s(200.0),
-      height: s(300.0),
+      width: s(kDetailCoverWidth),
+      height: s(kDetailCoverHeight),
       decoration: BoxDecoration(
         color: colors['bg_item_hover'],
         borderRadius: BorderRadius.circular(s(6.0)),
@@ -932,7 +819,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     final String summary =
         activeLocalComic?.summary ??
-        widget.remotePublication?.metadata?.description ??
+        _feedPub?.metadata?.description ??
         '';
 
     // Description Truncation like Python (TRUNC_LIMIT = 400)
@@ -1145,9 +1032,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                     onTap: href != null && widget.feed != null
                         ? () {
                             if (widget.onNavigateToUrl != null) {
-                              widget.onNavigateToUrl!(_urlJoin(widget.feed!.url, href!), c.name);
+                              widget.onNavigateToUrl!(_urlJoin(_baseUrl, href!), c.name);
                             } else {
-                              openCatalogPage(context, widget.feed!, _urlJoin(widget.feed!.url, href!), c.name, _trail);
+                              openCatalogPage(context, widget.feed!, _urlJoin(_baseUrl, href!), c.name, _trail);
                             }
                           }
                         : null,
@@ -1234,9 +1121,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                     onTap: href != null && widget.feed != null
                         ? () {
                             if (widget.onNavigateToUrl != null) {
-                              widget.onNavigateToUrl!(_urlJoin(widget.feed!.url, href!), p.name);
+                              widget.onNavigateToUrl!(_urlJoin(_baseUrl, href!), p.name);
                             } else {
-                              openCatalogPage(context, widget.feed!, _urlJoin(widget.feed!.url, href!), p.name, _trail);
+                              openCatalogPage(context, widget.feed!, _urlJoin(_baseUrl, href!), p.name, _trail);
                             }
                           }
                         : null,
@@ -1362,11 +1249,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                 ribbons.add(
                                   _ComicDetailRibbon(
                                     title: s.name ?? 'Series',
-                                    url: _urlJoin(widget.feed!.url, l.href!),
+                                    url: _urlJoin(_baseUrl, l.href!),
                                     feed: widget.feed!,
                                     numberOfItems: s.numberOfItems,
                                     onNavigateToUrl: widget.onNavigateToUrl,
-                                    onNavigateToPublication: widget.onNavigateToPublication,
                                   ),
                                 );
                               }
@@ -1381,11 +1267,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                 ribbons.add(
                                   _ComicDetailRibbon(
                                     title: c.name ?? 'Collection',
-                                    url: _urlJoin(widget.feed!.url, l.href!),
+                                    url: _urlJoin(_baseUrl, l.href!),
                                     feed: widget.feed!,
                                     numberOfItems: c.numberOfItems,
                                     onNavigateToUrl: widget.onNavigateToUrl,
-                                    onNavigateToPublication: widget.onNavigateToPublication,
                                   ),
                                 );
                               }
@@ -1412,10 +1297,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                             ribbons.add(
                               _ComicDetailRibbon(
                                 title: link.title ?? 'Related',
-                                url: _urlJoin(widget.feed!.url, link.href!),
+                                url: _urlJoin(_baseUrl, link.href!),
                                 feed: widget.feed!,
                                 onNavigateToUrl: widget.onNavigateToUrl,
-                                onNavigateToPublication: widget.onNavigateToPublication,
                               ),
                             );
                           }
@@ -1696,7 +1580,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         results.add({'title': label, 'url': url});
       }
     }
-    final remoteLinks = widget.remotePublication?.links;
+    final remoteLinks = _feedPub?.links;
     if (remoteLinks != null) {
       for (final link in remoteLinks) {
         if (link.href != null && link.type == 'text/html') {
@@ -1890,9 +1774,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       onTap: href != null && widget.feed != null
           ? () {
               if (widget.onNavigateToUrl != null) {
-                widget.onNavigateToUrl!(_urlJoin(widget.feed!.url, href), name);
+                widget.onNavigateToUrl!(_urlJoin(_baseUrl, href), name);
               } else {
-                openCatalogPage(context, widget.feed!, _urlJoin(widget.feed!.url, href), name, _trail);
+                openCatalogPage(context, widget.feed!, _urlJoin(_baseUrl, href), name, _trail);
               }
             }
           : null,

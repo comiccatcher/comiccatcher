@@ -30,7 +30,6 @@ import '../feed/feed_icon.dart';
 import '../feed/feed_scrollbar.dart';
 import '../feed/facets_panel.dart';
 import '../feed/card_size_gestures.dart';
-import '../feed/legacy_bridge.dart';
 import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
@@ -286,12 +285,16 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     }
     final pub = item.rawPub;
     if (pub == null) return;
-    final legacyPub = toLegacyPublication(pub, base);
-    if (legacyPub == null) return;
     final trail = _trail;
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ComicDetailView(remotePublication: legacyPub, coverUrl: item.coverUrl, feed: widget.feed, from: trail),
+        builder: (_) => ComicDetailView(
+          catalogPublication: pub,
+          baseUrl: base,
+          coverUrl: item.coverUrl,
+          feed: widget.feed,
+          from: trail,
+        ),
       ),
     );
   }

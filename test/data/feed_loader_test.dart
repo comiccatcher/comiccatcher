@@ -195,6 +195,30 @@ void main() {
       );
     });
 
+    test('getPublication: one fetch for concurrent callers, then cached', () async {
+      final a = FakeAdapter({'http://s/pub': _Reply(jsonEncode({'metadata': {'title': 'Full'}}))});
+      final l = _loader(a);
+      final both = await Future.wait([l.getPublication('http://s/pub'), l.getPublication('http://s/pub')])
+          .timeout(const Duration(seconds: 5));
+      expect(both.map((p) => p.metadata?.title), ['Full', 'Full']);
+      await l.getPublication('http://s/pub');
+      expect(a.requests, hasLength(1));
+      await l.getPublication('http://s/pub', forceRefresh: true);
+      expect(a.requests, hasLength(2));
+    });
+
+    test('getPublication: errors carry the status; non-manifests are refused', () async {
+      final a = FakeAdapter({
+        'http://s/denied': _Reply(jsonEncode({'message': 'Bad token'}), status: 401),
+        'http://s/list': _Reply('[1, 2]'),
+      });
+      final l = _loader(a);
+      await expectLater(l.getPublication('http://s/denied'),
+          throwsA(isA<OpdsClientError>().having((e) => e.message, 'message', 'HTTP Error 401: Bad token')));
+      await expectLater(l.getPublication('http://s/list'),
+          throwsA(isA<OpdsClientError>().having((e) => e.message, 'message', 'Invalid publication manifest')));
+    });
+
     test("Cloudflare's browser check is named in the error", () async {
       final a = FakeAdapter({
         'http://s/feed': _Reply('<html>Just a moment...</html>',

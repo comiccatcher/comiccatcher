@@ -57,6 +57,8 @@ class FeedLoader {
   final int cacheCapacity;
   final LinkedHashMap<String, OPDSFeed> _cache = LinkedHashMap();
   final Map<String, _InFlight> _inFlight = {};
+  final LinkedHashMap<String, Publication> _pubCache = LinkedHashMap();
+  final Map<String, Future<Publication>> _pubInFlight = {};
 
   FeedLoader(this._dio, {this.cacheCapacity = kFeedCacheCapacity});
 
@@ -82,6 +84,55 @@ class FeedLoader {
     return future;
   }
 
+  /// The publication manifest at [url] (Python get_publication), cached and
+  /// shared between concurrent requests like feeds.
+  Future<Publication> getPublication(String url, {bool forceRefresh = false}) {
+    if (!forceRefresh) {
+      final cached = _pubCache.remove(url);
+      if (cached != null) {
+        _pubCache[url] = cached; // most recently used
+        return Future.value(cached);
+      }
+    }
+    final pending = _pubInFlight[url];
+    if (pending != null) return pending;
+    final future = _fetchPublication(url).then((pub) {
+      _rememberIn(_pubCache, url, pub);
+      return pub;
+      // A block, not `=> remove(url)`: remove returns this future, and
+      // whenComplete would wait for it, i.e. for itself.
+    }).whenComplete(() {
+      _pubInFlight.remove(url);
+    });
+    _pubInFlight[url] = future;
+    return future;
+  }
+
+  // port: api/opds_v2.py _fetch_publication
+  Future<Publication> _fetchPublication(String url) async {
+    final Response<String> resp;
+    try {
+      resp = await _get(url, CancelToken(), accept: kOpdsAccept);
+    } on DioException catch (e) {
+      throw _httpError(e);
+    }
+    Object? data;
+    try {
+      data = jsonDecode(resp.data ?? '');
+    } on FormatException {
+      data = null;
+    }
+    final pub = Publication.fromJson(data);
+    if (pub == null) {
+      final serverMessage = data is Map && data['message'] is String ? data['message'] as String : null;
+      throw OpdsClientError(
+        serverMessage == null ? 'Invalid publication manifest' : 'Server Error: $serverMessage',
+        serverMessage: serverMessage,
+      );
+    }
+    return pub;
+  }
+
   /// Whether [url] is cached (no request needed).
   bool isCached(String url) => _cache.containsKey(url);
 
@@ -97,13 +148,20 @@ class FeedLoader {
 
   void evict(String url) => _cache.remove(url);
 
-  void clearCache() => _cache.clear();
+  void clearCache() {
+    _cache.clear();
+    _pubCache.clear();
+  }
 
-  void _remember(String url, OPDSFeed feed) {
-    _cache.remove(url);
-    _cache[url] = feed;
-    while (_cache.length > cacheCapacity) {
-      _cache.remove(_cache.keys.first);
+  void _remember(String url, OPDSFeed feed) => _rememberIn(_cache, url, feed);
+
+  /// Stores [value] as the most recent entry, dropping the oldest past
+  /// [cacheCapacity].
+  void _rememberIn<T>(LinkedHashMap<String, T> cache, String url, T value) {
+    cache.remove(url);
+    cache[url] = value;
+    while (cache.length > cacheCapacity) {
+      cache.remove(cache.keys.first);
     }
   }
 
