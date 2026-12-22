@@ -106,5 +106,6 @@ Not parity items: things to settle once the pieces are in place.
 
 - Launch animation (Touch mode; `lib/ui/splash_screen.dart`, made by `tool/make_splash_gif.py`): shave a bit off its timing (now 4.2 s), and add a setting to skip it.
 - Launch animation, maybe: draw it in Flutter rather than as a GIF (sharp at any size), possibly starting from the Android launch screen's icon and flowing on from there.
+- A teal theme to match the icon and launch animation (`#0a667f`).
 - Reader info popover: its text size in Touch mode.
 - Detail page: the cover-on-top layout question.
