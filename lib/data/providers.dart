@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../core/platform/app_mode.dart';
+import '../core/platform/ui_scale.dart';
 import 'local/database.dart';
 import 'local/local_covers.dart';
 import 'local/library_scanner.dart';
@@ -28,6 +29,9 @@ const String kSettingLastFeedId = 'last_feed_id';
 
 /// Interface mode: kAppModeAuto or an AppMode value.
 const String kSettingAppMode = 'app_mode';
+
+/// The UI scale (Python ui_scale; core/platform/ui_scale.dart).
+const String kSettingUiScale = 'ui_scale';
 
 /// Reader overlays hide by themselves after a while (Python config
 /// reader_auto_hide_controls).
@@ -115,6 +119,9 @@ class SettingsState {
   /// kAppModeAuto or an AppMode value; appModeProvider resolves it.
   final String appMode;
 
+  /// The UI scale (Ctrl + / - / 0, Settings).
+  final double uiScale;
+
   SettingsState({
     required this.libraryDir,
     required this.theme,
@@ -129,6 +136,7 @@ class SettingsState {
     required this.lastNavIndex,
     required this.lastFeedId,
     this.appMode = kAppModeAuto,
+    this.uiScale = kUiScaleDefault,
   });
 
   SettingsState copyWith({
@@ -145,6 +153,7 @@ class SettingsState {
     int? lastNavIndex,
     String? lastFeedId,
     String? appMode,
+    double? uiScale,
   }) {
     return SettingsState(
       libraryDir: libraryDir ?? this.libraryDir,
@@ -160,6 +169,7 @@ class SettingsState {
       lastNavIndex: lastNavIndex ?? this.lastNavIndex,
       lastFeedId: lastFeedId ?? this.lastFeedId,
       appMode: appMode ?? this.appMode,
+      uiScale: uiScale ?? this.uiScale,
     );
   }
 }
@@ -182,6 +192,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           lastNavIndex: _prefs.getInt(kSettingLastNavIndex) ?? 0,
           lastFeedId: _prefs.getString(kSettingLastFeedId) ?? '',
           appMode: _prefs.getString(kSettingAppMode) ?? kAppModeAuto,
+          uiScale: clampUiScale(_prefs.getDouble(kSettingUiScale)),
         )) {
     if (state.libraryDir.isEmpty) {
       _initDefaultLibraryDir();
@@ -289,6 +300,13 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     final value = mode?.value ?? kAppModeAuto;
     state = state.copyWith(appMode: value);
     await _prefs.setString(kSettingAppMode, value);
+  }
+
+  /// Python _change_scale / _reset_scale: saved at once.
+  Future<void> setUiScale(double scale) async {
+    final value = clampUiScale(scale);
+    state = state.copyWith(uiScale: value);
+    await _prefs.setDouble(kSettingUiScale, value);
   }
 }
 

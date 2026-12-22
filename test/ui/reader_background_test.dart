@@ -2,7 +2,6 @@
 // from real (PNG) pages, the temporal fade and de-yellow's effect on what
 // is sampled.
 
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:comiccatcher_flutter/core/reader/page_background.dart';

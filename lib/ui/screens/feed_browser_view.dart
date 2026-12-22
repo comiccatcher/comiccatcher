@@ -36,6 +36,7 @@ import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import '../window_title.dart';
 import 'comic_detail_view.dart';
+import '../keys/view_help.dart';
 
 /// Python LoadingOverlay: the catalog icon while a feed loads.
 const double kLoadingFeedIconSize = 256;
@@ -303,8 +304,11 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     );
   }
 
+  /// Python BaseBrowserView get_help_popover_*: its keys come later.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ViewHelp(title: 'Browser Controls', child: _buildView(context));
+
+  Widget _buildView(BuildContext context) {
     final colors = ref.watch(themeProvider).colors;
     final page = _session.page;
     final trail = _trail;

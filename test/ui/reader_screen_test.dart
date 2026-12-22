@@ -448,6 +448,23 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('H and Ctrl+H show the reader help; a key or a click closes it', (tester) async {
+    await _open(tester);
+    await _key(tester, LogicalKeyboardKey.keyH);
+    expect(find.text('Reader Controls'), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.keyX);
+    expect(find.text('Reader Controls'), findsNothing);
+    expect(find.text('1 / 6'), findsNothing, reason: 'the closing key did nothing else');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    await _key(tester, LogicalKeyboardKey.keyH);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    expect(find.text('Reader Controls'), findsOneWidget);
+    await tester.tapAt(const Offset(200, 400));
+    await tester.pump();
+    expect(find.text('Reader Controls'), findsNothing);
+    await _close(tester);
+  });
+
   testWidgets('Page Quality: Fast draws pages nearest-pixel, and is saved', (tester) async {
     final r = await _open(tester);
     FilterQuality quality() => tester.widget<Image>(find.descendant(of: find.byType(ReaderViewport), matching: find.byType(Image))).filterQuality;

@@ -1,0 +1,206 @@
+// App-wide keys: H / Ctrl+H help for the view on screen, Ctrl + / - / 0
+// UI scaling (saved, applied everywhere at once), and letter keys standing
+// aside while the user types.
+
+import 'package:comiccatcher_flutter/core/platform/ui_scale.dart';
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/main.dart';
+import 'package:comiccatcher_flutter/ui/components/help_popover.dart';
+import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
+import 'package:comiccatcher_flutter/ui/keys/typing.dart';
+import 'package:comiccatcher_flutter/ui/keys/ui_scale_keys.dart';
+import 'package:comiccatcher_flutter/ui/keys/view_help.dart';
+import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
+import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
+import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
+import 'package:comiccatcher_flutter/ui/style/window_size.dart';
+import 'package:comiccatcher_flutter/ui/window_title.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<SharedPreferences> _app(WidgetTester tester, {Map<String, Object> prefs = const {}}) async {
+  SharedPreferences.setMockInitialValues(prefs);
+  final sp = await SharedPreferences.getInstance();
+  tester.view.physicalSize = const Size(WindowSizeClass.mediumMinWidth + 400, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  addTearDown(() => UIConstants.setScaleFactor(kUiScaleDefault));
+  await tester.pumpWidget(ProviderScope(
+    overrides: [sharedPreferencesProvider.overrideWithValue(sp)],
+    child: const ComicCatcherApp(),
+  ));
+  await tester.pump();
+  return sp;
+}
+
+Future<void> _end(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key, {bool control = false}) async {
+  if (control) await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  await tester.sendKeyEvent(key);
+  if (control) await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 400));
+}
+
+String? _helpTitle(WidgetTester tester) {
+  final f = find.byType(HelpPopover);
+  return f.evaluate().isEmpty ? null : tester.widget<HelpPopover>(f).title;
+}
+
+void main() {
+  testWidgets("H shows the help of the view on screen, then the common keys; a key closes it", (tester) async {
+    await _app(tester);
+    await _key(tester, LogicalKeyboardKey.keyH);
+    expect(_helpTitle(tester), 'Feed Selection Controls');
+    expect(find.text('GLOBAL NAVIGATION'), findsOneWidget);
+    expect(find.text('Ctrl + +/-'), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.keyX);
+    expect(_helpTitle(tester), isNull);
+
+    await _key(tester, LogicalKeyboardKey.keyL, control: true); // the library
+    await _key(tester, LogicalKeyboardKey.keyH, control: true);
+    expect(_helpTitle(tester), 'Library Controls');
+    expect(find.text('VIEW CONTROLS'), findsOneWidget, reason: 'its own keys first');
+    await tester.tapAt(const Offset(5, 5));
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(_helpTitle(tester), isNull);
+
+    await tester.tap(find.text(kNavSectionNames[3]));
+    await tester.pump(const Duration(seconds: 1));
+    await _key(tester, LogicalKeyboardKey.keyH);
+    expect(_helpTitle(tester), 'Settings');
+    await _key(tester, LogicalKeyboardKey.escape);
+    // In a text field H is a letter; Ctrl+H still shows the help (Python).
+    await tester.showKeyboard(find.byType(TextField).first);
+    await _key(tester, LogicalKeyboardKey.keyH);
+    expect(_helpTitle(tester), isNull);
+    await _key(tester, LogicalKeyboardKey.keyH, control: true);
+    expect(_helpTitle(tester), 'Settings');
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _end(tester);
+  });
+
+  testWidgets('the keys work wherever the focus is, but not under a page over the app', (tester) async {
+    await _app(tester);
+    // Focus fallen back to the app's top (as after a tab switch).
+    FocusManager.instance.primaryFocus?.unfocus(disposition: UnfocusDisposition.scope);
+    FocusManager.instance.rootScope.requestFocus();
+    await tester.pump();
+    await _key(tester, LogicalKeyboardKey.keyL, control: true);
+    expect(find.text('Library Controls'), findsNothing);
+    await _key(tester, LogicalKeyboardKey.keyH);
+    expect(_helpTitle(tester), 'Library Controls');
+    await _key(tester, LogicalKeyboardKey.escape);
+    // Under a page over the whole app (as the reader), the shell's keys rest.
+    Navigator.of(tester.element(find.byType(AppShell)), rootNavigator: true)
+        .push(MaterialPageRoute<void>(builder: (_) => const Focus(autofocus: true, child: Scaffold(body: Text('over')))));
+    await tester.pump(const Duration(seconds: 1));
+    await _key(tester, LogicalKeyboardKey.keyH);
+    expect(_helpTitle(tester), isNull);
+    await _end(tester);
+  });
+
+  testWidgets('a page opened over a view hides that view\'s help', (tester) async {
+    await _app(tester);
+    final tabNavigator =
+        tester.state<NavigatorState>(find.descendant(of: find.byType(FeedsTab), matching: find.byType(Navigator)).first);
+    tabNavigator.push(MaterialPageRoute<void>(
+        builder: (_) => const ViewHelp(title: 'Pushed', child: Scaffold(body: Text('page')))));
+    await tester.pump(const Duration(seconds: 1));
+    expect(ViewHelp.current()?.title, 'Pushed');
+    tabNavigator.pop();
+    await tester.pump(const Duration(seconds: 1));
+    expect(ViewHelp.current()?.title, 'Feed Selection Controls');
+    // Over the whole app (as the reader is), no view's help is on screen.
+    Navigator.of(tester.element(find.byType(AppShell)), rootNavigator: true)
+        .push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('over all'))));
+    await tester.pump(const Duration(seconds: 1));
+    expect(ViewHelp.current(), isNull);
+    await _end(tester);
+  });
+
+  testWidgets('Ctrl + / - / 0 scale the UI, saved; from a page over the app too', (tester) async {
+    final prefs = await _app(tester);
+    await _key(tester, LogicalKeyboardKey.equal, control: true);
+    expect(prefs.getDouble(kSettingUiScale), 1.1);
+    expect(UIConstants.s(10), closeTo(11, 1e-9));
+    await _key(tester, LogicalKeyboardKey.minus, control: true);
+    await _key(tester, LogicalKeyboardKey.minus, control: true);
+    expect(prefs.getDouble(kSettingUiScale), 0.9);
+    // A page on the root navigator (as the reader is) still gets them.
+    Navigator.of(tester.element(find.byType(AppShell)), rootNavigator: true).push(MaterialPageRoute<void>(
+        builder: (_) => const Focus(autofocus: true, child: Scaffold(body: Text('over all')))));
+    await tester.pump(const Duration(seconds: 1));
+    await _key(tester, LogicalKeyboardKey.digit0, control: true);
+    expect(prefs.getDouble(kSettingUiScale), kUiScaleDefault);
+    await _end(tester);
+  });
+
+  testWidgets('a saved scale applies at start; Settings has the same controls', (tester) async {
+    final prefs = await _app(tester, prefs: {kSettingUiScale: 1.5, kSettingLastNavIndex: 3});
+    expect(UIConstants.s(10), closeTo(15, 1e-9));
+    expect(find.text('150 %'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ui-scale-up')));
+    await tester.pump();
+    expect(prefs.getDouble(kSettingUiScale), 1.6);
+    expect(find.text('160 %'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('ui-scale-reset')));
+    await tester.pump();
+    expect(prefs.getDouble(kSettingUiScale), kUiScaleDefault);
+    await _end(tester);
+  });
+
+  testWidgets('a scale change rebuilds widgets that do not watch the setting', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final sp = await SharedPreferences.getInstance();
+    addTearDown(() => UIConstants.setScaleFactor(kUiScaleDefault));
+    final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(sp)]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: Directionality(
+        textDirection: TextDirection.ltr,
+        child: UiScaleKeys(
+            child: Center(child: Builder(builder: (_) => SizedBox(key: const ValueKey('box'), width: UIConstants.s(100))))),
+      ),
+    ));
+    expect(tester.getSize(find.byKey(const ValueKey('box'))).width, 100);
+    UIConstants.setScaleFactor(2);
+    container.read(settingsProvider.notifier).setUiScale(2);
+    await tester.pump();
+    expect(tester.getSize(find.byKey(const ValueKey('box'))).width, 200);
+  });
+
+  testWidgets('letter shortcuts stand aside while typing in a text field', (tester) async {
+    var shown = 0;
+    final field = FocusNode(), other = FocusNode();
+    addTearDown(field.dispose);
+    addTearDown(other.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: Shortcuts(
+        shortcuts: const {SingleActivator(LogicalKeyboardKey.keyH): ShowHelpIntent()},
+        child: Actions(
+          actions: {ShowHelpIntent: NotWhileTypingAction<ShowHelpIntent>(onInvoke: (_) => shown++)},
+          child: Material(
+              child: Column(children: [TextField(focusNode: field), Focus(focusNode: other, child: const Text('x'))])),
+        ),
+      ),
+    ));
+    await tester.showKeyboard(find.byType(TextField));
+    expect(typingInTextField, isTrue);
+    expect(await tester.sendKeyEvent(LogicalKeyboardKey.keyH), isFalse, reason: 'left for the field');
+    expect(shown, 0);
+    other.requestFocus();
+    await tester.pump();
+    expect(typingInTextField, isFalse);
+    expect(await tester.sendKeyEvent(LogicalKeyboardKey.keyH), isTrue);
+    expect(shown, 1);
+  });
+}

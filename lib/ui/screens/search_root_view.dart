@@ -7,6 +7,7 @@ import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import '../components/app_icon.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../keys/view_help.dart';
 
 class SearchItemWidget extends StatelessWidget {
   final String text;
@@ -159,8 +160,11 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
     _savePrefs();
   }
 
+  /// Python SearchRootView get_help_popover_*: its keys come later.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ViewHelp(title: 'Search Dashboard', child: _buildView(context));
+
+  Widget _buildView(BuildContext context) {
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;
     double s(double val) => UIConstants.s(val);

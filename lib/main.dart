@@ -5,6 +5,9 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/style/theme_manager.dart';
 import 'ui/screens/app_shell.dart';
+import 'ui/keys/app_keys.dart';
+import 'ui/keys/ui_scale_keys.dart';
+import 'ui/style/ui_constants.dart';
 import 'data/images/image_providers.dart';
 import 'data/providers.dart';
 import 'utils/logger.dart';
@@ -58,17 +61,26 @@ void main(List<String> args) async {
   print('MAIN: runApp() called.');
 }
 
+/// The app's navigator (the app-wide keys act only while the shell is on
+/// top).
+final GlobalKey<NavigatorState> _navigatorKey = GlobalKey(debugLabel: 'app navigator');
+
 class ComicCatcherApp extends ConsumerWidget {
   const ComicCatcherApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final appTheme = ref.watch(themeProvider);
+    // Widgets read the scale as they build (UIConstants.s); UiScaleKeys
+    // rebuilds them all when it changes.
+    UIConstants.setScaleFactor(ref.watch(settingsProvider.select((s) => s.uiScale)));
 
     return MaterialApp(
       title: 'ComicCatcher',
       debugShowCheckedModeBanner: false,
       theme: appTheme.toThemeData(),
+      navigatorKey: _navigatorKey,
+      builder: (context, navigator) => UiScaleKeys(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!)),
       home: const AppShell(),
     );
   }

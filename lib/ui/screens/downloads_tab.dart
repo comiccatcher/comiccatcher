@@ -5,12 +5,16 @@ import '../../data/providers.dart';
 import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
+import '../keys/view_help.dart';
 
 class DownloadsTab extends ConsumerWidget {
   const DownloadsTab({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ViewHelp(title: kDefaultHelpTitle, child: _buildView(context, ref));
+
+  Widget _buildView(BuildContext context, WidgetRef ref) {
     final downloadTasks = ref.watch(downloadTasksProvider);
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;

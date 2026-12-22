@@ -18,8 +18,8 @@ Audited 2026-12-22 at commit e5bd70b.
 | Ctrl+F feeds, Ctrl+L library, Ctrl+Q quit, F / F11 full screen | ✓ |
 | F5 refreshes the current view | ◐ always rescans the library |
 | Esc goes back | ◐ library and detail page only |
-| H / Ctrl+H: help listing the current view's keys | ✗ reader only |
-| Ctrl + / - / 0: UI scaling, saved | ✗ the scale setting exists but nothing ever changes it |
+| H / Ctrl+H: help listing the current view's keys | ✓ each view's title and the keys it handles so far (views add theirs as their keys land), then the common keys |
+| Ctrl + / - / 0: UI scaling, saved | ✓ everywhere, the reader included; plus a Settings control for touch screens. F5 here rescans the library (Python: refresh the current view) |
 | Window title follows the content | ✓ |
 
 ## Feed browser
@@ -96,6 +96,6 @@ Audited 2026-12-22 at commit e5bd70b.
 ## Planned order
 
 1. ~~Reader: right-click menu, R / L keys with spreads and continuous mode, then backgrounds, de-yellow and page quality.~~ Done.
-2. App-wide help (H) and UI scaling.
+2. ~~App-wide help (H) and UI scaling.~~ Done.
 3. Browser and library: keyboard control and right-click quick details, then bulk select and download in the browser.
 4. The rest, then packaging.

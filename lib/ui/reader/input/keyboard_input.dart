@@ -36,6 +36,7 @@ final Map<ShortcutActivator, ReaderAction> kReaderKeyBindings = {
   const SingleActivator(LogicalKeyboardKey.home): ReaderAction.firstPage,
   const SingleActivator(LogicalKeyboardKey.end): ReaderAction.lastPage,
   const SingleActivator(LogicalKeyboardKey.keyH): ReaderAction.showHelp,
+  const SingleActivator(LogicalKeyboardKey.keyH, control: true): ReaderAction.showHelp,
   const SingleActivator(LogicalKeyboardKey.keyM): ReaderAction.showMenu,
   const SingleActivator(LogicalKeyboardKey.keyF): ReaderAction.toggleFullScreen,
   const SingleActivator(LogicalKeyboardKey.f11): ReaderAction.toggleFullScreen,

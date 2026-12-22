@@ -35,6 +35,7 @@ import '../components/see_all_button.dart';
 import '../feed/browse_trail.dart';
 import '../reader/reader_screen.dart';
 import '../style/window_size.dart';
+import '../keys/view_help.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
   final Comic? localComic;
@@ -572,8 +573,18 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
   Future<void> _readStream(Publication pub, String? manifestUrl) => _read(_streamBook(pub, manifestUrl));
 
+  /// Python FeedDetailView / LocalDetailView get_help_popover_*: the
+  /// keys handled so far.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ViewHelp(
+        title: _openedLocal != null ? 'Library Details Controls' : 'Comic Details Controls',
+        sections: const [
+          ('DETAIL CONTROLS', [('Esc', 'Go back')]),
+        ],
+        child: _buildView(context),
+      );
+
+  Widget _buildView(BuildContext context) {
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;
     final settings = ref.watch(settingsProvider);

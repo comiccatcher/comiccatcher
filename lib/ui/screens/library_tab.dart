@@ -15,6 +15,7 @@ import '../components/grouped_section.dart';
 import '../components/mini_detail_popover.dart';
 import 'comic_detail_view.dart';
 import '../../data/local/comicbox.dart';
+import '../keys/view_help.dart';
 
 class LibraryTab extends ConsumerStatefulWidget {
   const LibraryTab({super.key});
@@ -147,8 +148,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     });
   }
 
+  /// Python LocalLibraryView get_help_popover_*: the keys handled so far.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ViewHelp(
+        title: 'Library Controls',
+        sections: const [
+          ('VIEW CONTROLS', [('Esc', 'Leave selection, or go up a folder')]),
+        ],
+        child: _buildView(context),
+      );
+
+  Widget _buildView(BuildContext context) {
     final comicsAsync = ref.watch(comicsStreamProvider);
     final scanState = ref.watch(scanStateProvider);
     final docsDirAsync = ref.watch(appDocumentsDirProvider);

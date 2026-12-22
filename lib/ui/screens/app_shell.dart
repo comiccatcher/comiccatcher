@@ -2,11 +2,12 @@ import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:window_manager/window_manager.dart';
 import 'package:path/path.dart' as p;
 import 'dart:io';
 
 import '../window_title.dart';
+import '../keys/view_help.dart';
+import '../../core/platform/ui_scale.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
 import '../style/theme_manager.dart';
@@ -21,13 +22,6 @@ import 'library_tab.dart';
 
 import 'feed_browser_view.dart';
 
-class FullscreenIntent extends Intent { const FullscreenIntent(); }
-class QuitIntent extends Intent { const QuitIntent(); }
-class SwitchTabIntent extends Intent { 
-  final int tabIndex;
-  const SwitchTabIntent(this.tabIndex);
-}
-class ScanIntent extends Intent { const ScanIntent(); }
 
 // Providers for navigation index tracking
 final navIndexProvider = StateProvider<int>((ref) {
@@ -58,7 +52,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       const FeedsTab(),
       const LibraryTab(),
       const DownloadsTab(),
-      _buildSettingsView(context, ref),
+      // Python SettingsView: only the common keys.
+      ViewHelp(title: 'Settings', child: _buildSettingsView(context, ref)),
     ];
 
     double s(double val) => UIConstants.s(val);
@@ -70,50 +65,9 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     final activeCount = ref.watch(downloadTasksProvider).values.where((t) => t.status == kStatusDownloading || t.status == kStatusPending).length;
 
-    return Shortcuts(
-      shortcuts: <ShortcutActivator, Intent>{
-        const SingleActivator(LogicalKeyboardKey.f11): const FullscreenIntent(),
-        const SingleActivator(LogicalKeyboardKey.keyF): const FullscreenIntent(),
-        const SingleActivator(LogicalKeyboardKey.keyQ, control: true): const QuitIntent(),
-        const SingleActivator(LogicalKeyboardKey.keyL, control: true): const SwitchTabIntent(1),
-        const SingleActivator(LogicalKeyboardKey.keyF, control: true): const SwitchTabIntent(0),
-        const SingleActivator(LogicalKeyboardKey.f5): const ScanIntent(),
-      },
-      child: Actions(
-        actions: <Type, Action<Intent>>{
-          FullscreenIntent: CallbackAction<FullscreenIntent>(
-            onInvoke: (intent) async {
-              if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
-                bool isFullscreen = await windowManager.isFullScreen();
-                await windowManager.setFullScreen(!isFullscreen);
-              }
-              return null;
-            },
-          ),
-          QuitIntent: CallbackAction<QuitIntent>(
-            onInvoke: (intent) {
-              exit(0);
-              return null;
-            },
-          ),
-          SwitchTabIntent: CallbackAction<SwitchTabIntent>(
-            onInvoke: (intent) {
-              ref.read(navIndexProvider.notifier).state = intent.tabIndex;
-              ref.read(settingsProvider.notifier).setLastNavIndex(intent.tabIndex);
-              return null;
-            },
-          ),
-          ScanIntent: CallbackAction<ScanIntent>(
-            onInvoke: (intent) {
-              final scanState = ref.read(scanStateProvider);
-              if (!scanState.isScanning) {
-                ref.read(scanStateProvider.notifier).scan();
-              }
-              return null;
-            },
-          ),
-        },
-        child: Focus(
+    // The app-wide keys (Ctrl+F / L, F, H, F5...) are in keys/app_keys.dart,
+    // above every page, so they work wherever the keyboard focus is.
+    return Focus(
           autofocus: true,
           child: Scaffold(
             backgroundColor: colors['bg_main'],
@@ -242,7 +196,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           return const SizedBox.shrink();
         },
       ),
-    ))));
+    ));
   }
 
   Widget _buildSettingsView(BuildContext context, WidgetRef ref) {
@@ -300,6 +254,45 @@ class _AppShellState extends ConsumerState<AppShell> {
                 ref.read(settingsProvider.notifier).setTheme(val);
               }
             },
+          ),
+          SizedBox(height: s(20.0)),
+          Text(
+            'UI SCALE',
+            style: TextStyle(
+              fontSize: s(12.0),
+              fontWeight: FontWeight.bold,
+              color: colors['content_secondary'],
+            ),
+          ),
+          SizedBox(height: s(10.0)),
+          // Ctrl + / - / 0 on a keyboard; here for touch screens too.
+          Row(
+            children: [
+              IconButton(
+                key: const ValueKey('ui-scale-down'),
+                tooltip: 'Smaller (Ctrl + -)',
+                icon: Icon(Icons.remove, color: colors['content_primary']),
+                onPressed: settings.uiScale <= kUiScaleMin
+                    ? null
+                    : () => ref.read(settingsProvider.notifier).setUiScale(stepUiScale(settings.uiScale, -1)),
+              ),
+              Text(uiScaleLabel(settings.uiScale), style: TextStyle(color: colors['content_primary'])),
+              IconButton(
+                key: const ValueKey('ui-scale-up'),
+                tooltip: 'Larger (Ctrl + +)',
+                icon: Icon(Icons.add, color: colors['content_primary']),
+                onPressed: settings.uiScale >= kUiScaleMax
+                    ? null
+                    : () => ref.read(settingsProvider.notifier).setUiScale(stepUiScale(settings.uiScale, 1)),
+              ),
+              TextButton(
+                key: const ValueKey('ui-scale-reset'),
+                onPressed: settings.uiScale == kUiScaleDefault
+                    ? null
+                    : () => ref.read(settingsProvider.notifier).setUiScale(kUiScaleDefault),
+                child: const Text('Reset (Ctrl + 0)'),
+              ),
+            ],
           ),
           SizedBox(height: s(20.0)),
           Text(

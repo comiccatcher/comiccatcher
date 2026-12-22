@@ -16,6 +16,7 @@ import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import 'feed_browser_view.dart';
 import '../../utils/logger.dart';
+import '../keys/view_help.dart';
 
 final _logger = getLogger('nav');
 
@@ -73,8 +74,12 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
 class FeedsListScreen extends ConsumerWidget {
   const FeedsListScreen({super.key});
 
+  /// Python FeedListView get_help_popover_*: no keys of its own yet.
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) =>
+      ViewHelp(title: 'Feed Selection Controls', child: _buildView(context, ref));
+
+  Widget _buildView(BuildContext context, WidgetRef ref) {
     final feedsAsync = ref.watch(feedsStreamProvider);
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;
