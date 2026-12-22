@@ -10,13 +10,14 @@ class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The SVGs are drawn in white: without a colour, take the surrounding
+    // icon colour (the button's, the bar's, the theme's), as an Icon does.
+    final tint = color ?? IconTheme.of(context).color;
     return SvgPicture.asset(
       'assets/icons/$name.svg',
       width: size ?? 24.0,
       height: size ?? 24.0,
-      colorFilter: color != null 
-          ? ColorFilter.mode(color!, BlendMode.srcIn)
-          : null,
+      colorFilter: tint != null ? ColorFilter.mode(tint, BlendMode.srcIn) : null,
     );
   }
 }

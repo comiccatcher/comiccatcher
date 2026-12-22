@@ -5,6 +5,7 @@ import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
 import 'package:comiccatcher_flutter/ui/components/grouped_section.dart';
+import 'package:comiccatcher_flutter/ui/components/section_header.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
@@ -56,6 +57,8 @@ void main() {
     }
     // Alpha, Lone, Zeta: one carousel each.
     expect(_section('Lone'), findsOneWidget);
+    // The same header as the browser's sections.
+    expect(find.descendant(of: _section('Lone'), matching: find.byType(SectionHeaderRow)), findsOneWidget);
 
     await tester.runAsync(() => container.read(settingsProvider.notifier).setShowMiscGroup(true));
     for (var i = 0; i < 10; i++) {

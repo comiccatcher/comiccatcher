@@ -23,6 +23,7 @@ import '../../data/opds/opds_http.dart';
 import '../../data/opds/opds_providers.dart';
 import '../../data/providers.dart';
 import '../components/card_ribbon.dart';
+import '../components/section_header.dart';
 import '../components/see_all_button.dart';
 import '../feed/browse_trail.dart';
 import '../feed/feed_card.dart';
@@ -553,46 +554,17 @@ class _SectionHeader extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final brand = colors['brand_primary'];
-    return Semantics(
-      button: true,
-      expanded: !collapsed,
-      child: InkWell(
-        onTap: onToggle,
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            UIConstants.gridGutter,
-            UIConstants.s(8),
-            UIConstants.gridGutter,
-            UIConstants.s(4),
-          ),
-          child: Row(
-            children: [
-              Icon(collapsed ? Icons.chevron_right : Icons.expand_more, color: brand, size: UIConstants.s(22)),
-              SizedBox(width: UIConstants.s(6)),
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: brand,
-                    fontSize: UIConstants.fontSizeSectionHeader,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              if (onSeeAll != null) ...[
-                SizedBox(width: UIConstants.s(kSeeAllGap)),
-                SeeAllButton(label: seeAllLabel!, onPressed: onSeeAll!, colors: colors),
-              ],
-            ],
-          ),
+  Widget build(BuildContext context) => Padding(
+        // Lined up with the cards below.
+        padding: EdgeInsets.symmetric(horizontal: UIConstants.gridGutter),
+        child: SectionHeaderRow(
+          title: title,
+          collapsed: collapsed,
+          colors: colors,
+          onToggle: onToggle,
+          afterTitle: onSeeAll == null ? null : SeeAllButton(label: seeAllLabel!, onPressed: onSeeAll!, colors: colors),
         ),
-      ),
-    );
-  }
+      );
 }
 
 class _Footer extends StatelessWidget {

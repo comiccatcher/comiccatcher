@@ -193,6 +193,9 @@ class AppTheme {
         surface: bgHeader,
         onSurface: contentPrimary,
       ),
+      // Icons without their own colour (and AppIcon's white SVGs) use the
+      // theme's text colour.
+      iconTheme: IconThemeData(color: contentPrimary),
       appBarTheme: AppBarTheme(
         backgroundColor: bgHeader,
         foregroundColor: contentPrimary,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'section_header.dart';
 import 'see_all_button.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
@@ -98,62 +99,17 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
           widget.onContextMenu!(details.globalPosition);
         }
       },
-      child: InkWell(
-        onTap: _toggleCollapsed,
-        child: Container(
-            padding: EdgeInsets.symmetric(vertical: s(8.0)),
-            child: Row(
-              children: [
-                Icon(
-                  _isCollapsed
-                      ? getIconData('chevron_right')
-                      : getIconData('chevron_down'),
-                  color: colors['content_primary'],
-                  size: s(18.0),
-                ),
-                SizedBox(width: s(8.0)),
-                Expanded(
-                  child: Text(
-                    widget.title,
-                    style: TextStyle(
-                      fontSize: UIConstants.fontSizeSectionHeader,
-                      fontWeight: FontWeight.bold,
-                      color: colors['content_primary'],
-                    ),
-                  ),
-                ),
-                if (widget.displayCount != null)
-                  Text(
-                    widget.displayCount!,
-                    style: TextStyle(
-                      fontSize: s(12.0),
-                      color: colors['content_secondary'],
-                    ),
-                  ),
-                if (widget.onSeeAll != null) ...[
-                  SizedBox(width: s(12.0)),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      padding: EdgeInsets.symmetric(horizontal: s(8.0)),
-                      minimumSize: Size.zero,
-                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    ),
-                    onPressed: widget.onSeeAll,
-                    child: Text(
-                      kSeeAllText,
-                      style: TextStyle(
-                        fontSize: s(12.0),
-                        fontWeight: FontWeight.bold,
-                        color: colors['brand_primary'],
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ),
-      );
+      child: SectionHeaderRow(
+        title: widget.title,
+        collapsed: _isCollapsed,
+        colors: colors,
+        onToggle: _toggleCollapsed,
+        trailingText: widget.displayCount,
+        afterTitle: widget.onSeeAll == null
+            ? null
+            : SeeAllButton(label: kSeeAllText, onPressed: widget.onSeeAll!, colors: colors),
+      ),
+    );
 
     if (widget.contextMenuItems != null && widget.contextMenuItems!.isNotEmpty) {
       header = MenuAnchor(

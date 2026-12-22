@@ -15,7 +15,9 @@ import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
+import 'package:comiccatcher_flutter/ui/components/section_header.dart';
 import 'package:comiccatcher_flutter/ui/components/see_all_button.dart';
+import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:comiccatcher_flutter/ui/feed/browse_trail.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
@@ -168,6 +170,14 @@ void main() {
       expect(find.byType(CardRibbon), findsOneWidget, reason: 'the shared ribbon, as in the library');
     });
   }
+
+  testWidgets("section headers are the library's: shared header, chevron in the text colour", (tester) async {
+    await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+    final header = find.ancestor(of: find.text('Latest'), matching: find.byType(SectionHeaderRow));
+    expect(header, findsOneWidget);
+    final chevron = tester.widget<Icon>(find.descendant(of: header, matching: find.byType(Icon)).first);
+    expect(chevron.color, AppTheme.fromName(kDefaultTheme).colors['content_primary']);
+  });
 
   testWidgets('collapsing a section hides its cards and is remembered', (tester) async {
     await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
