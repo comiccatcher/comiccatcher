@@ -297,10 +297,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           feed: widget.feed,
           from: trail,
           // Python gather_context_pubs: the section's books (not folders).
-          catalogShelf: [
-            for (final it in shelf())
-              if (it.rawPub != null && folderTarget(it, base) == null) it,
-          ],
+          catalogShelf: bookShelf(shelf(), base),
         ),
       ),
     );

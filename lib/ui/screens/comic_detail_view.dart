@@ -132,7 +132,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
     }
   }
 
-  void _open(FeedItem item) {
+  void _open(FeedItem item, List<FeedItem> items) {
     final trail = BrowseScope.maybeOf(context);
     final folder = folderTarget(item, widget.url);
     if (folder != null) {
@@ -150,6 +150,8 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
           coverUrl: item.coverUrl,
           feed: widget.feed,
           from: trail,
+          // New in v2: next / previous book within this carousel's books.
+          catalogShelf: bookShelf(items, widget.url),
         ),
       ),
     );
@@ -209,7 +211,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                 metrics: metrics,
                 covers: covers,
                 colors: colors,
-                onTap: () => _open(items[index]),
+                onTap: () => _open(items[index], items),
                 brandingUrl: widget.feed.iconUrl,
               ),
             ),

@@ -24,6 +24,13 @@ String? folderTarget(FeedItem item, String baseUrl) {
   return null;
 }
 
+/// The books among [items] (not folders): the shelf a book opened from
+/// them reads on through (Python gather_context_pubs).
+List<FeedItem> bookShelf(Iterable<FeedItem> items, String baseUrl) => [
+      for (final it in items)
+        if (it.rawPub != null && folderTarget(it, baseUrl) == null) it,
+    ];
+
 /// The publication's own (self) URL, resolved against [baseUrl], or null.
 String? publicationSelfUrl(Publication pub, String baseUrl) {
   for (final l in pub.links ?? const <Link>[]) {

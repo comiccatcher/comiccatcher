@@ -193,6 +193,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.byType(ComicDetailView, skipOffstage: false), findsNWidgets(2));
+    // The carousel's books are its shelf: the reader reads on through them.
+    final opened = tester.widget<ComicDetailView>(find.byType(ComicDetailView, skipOffstage: false).last);
+    expect(opened.catalogShelf!.map((it) => it.title), [for (var i = 0; i < kDetailRibbonMaxItems; i++) 'Saga $i']);
     await _leave(tester);
   });
 
