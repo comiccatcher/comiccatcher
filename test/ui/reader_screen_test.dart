@@ -448,6 +448,27 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('the menu has Exit Reader and Show Help in Desktop mode only', (tester) async {
+    await _open(tester, prefs: {kSettingAppMode: 'desktop'});
+    await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
+    await tester.pump();
+    expect(find.text('Exit Reader (Esc)'), findsOneWidget);
+    expect(find.text('Show Help (H)'), findsOneWidget);
+    await tester.tap(find.text('Show Help (H)'));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Reader Controls'), findsOneWidget);
+    await _close(tester);
+
+    await _open(tester, prefs: {kSettingAppMode: 'touch'});
+    await tester.tap(find.byTooltip('Reader Settings'));
+    await tester.pump();
+    expect(find.text('Page Scaling'), findsOneWidget, reason: 'the menu is open');
+    expect(find.text('Exit Reader (Esc)'), findsNothing);
+    expect(find.text('Show Help (H)'), findsNothing);
+    await _close(tester);
+  });
+
   testWidgets('H and Ctrl+H show the reader help; a key or a click closes it', (tester) async {
     await _open(tester);
     await _key(tester, LogicalKeyboardKey.keyH);

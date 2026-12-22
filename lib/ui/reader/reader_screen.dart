@@ -832,8 +832,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           onPressed: _toggleFullScreen,
           child: Text(_fullScreen ? 'Exit Full Screen (F11)' : 'Enter Full Screen (F11)', style: text),
         ),
-      MenuItemButton(leadingIcon: icon('back'), onPressed: _exit, child: Text('Exit Reader (Esc)', style: text)),
-      MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text('Show Help (H)', style: text)),
+      // Keyboard entries: in Touch mode the header's back button leaves, and
+      // the help lists keys.
+      if (_desktopMode) ...[
+        MenuItemButton(leadingIcon: icon('back'), onPressed: _exit, child: Text('Exit Reader (Esc)', style: text)),
+        MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text('Show Help (H)', style: text)),
+      ],
       const Divider(height: 1),
       SubmenuButton(
         leadingIcon: icon(_quality.icon),
