@@ -13,8 +13,10 @@ import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -29,6 +31,9 @@ const _manifest = 'http://s/opds/pubs/1';
 const _series = 'http://s/opds/pubs/series/9';
 const _seriesSize = 20;
 const _divina = 'application/divina+json';
+
+/// What the fake server reports as read (PUTs are ignored).
+double _serverProgress = 0.5;
 
 Map<String, dynamic> _feedCopy({bool withReadingOrder = false}) => {
       'metadata': {'title': 'Book 1', 'description': 'From the feed'},
@@ -57,7 +62,7 @@ String _respond(Uri uri) => switch (uri.toString()) {
             for (var i = 0; i < 4; i++) {'href': '/p/$i.jpg', 'type': 'image/jpeg'},
           ],
         }),
-      'http://s/opds/pubs/prog' => jsonEncode({'progression': 0.5}),
+      'http://s/opds/pubs/prog' => jsonEncode({'progression': _serverProgress}),
       _series => jsonEncode({
           'metadata': {'title': 'Saga'},
           'publications': [
@@ -78,6 +83,7 @@ class _Server implements HttpClientAdapter {
 
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
+    if (o.method == 'PUT') return ResponseBody.fromString('', 204);
     requested.add(o.uri.toString());
     final text = _respond(o.uri);
     if (text.isEmpty) return ResponseBody.fromString('', 404);
@@ -100,11 +106,12 @@ final _feed = Feed(
   skipDetailView: false,
 );
 
-Future<_Server> _pump(WidgetTester tester, core.Publication pub) async {
+Future<_Server> _pump(WidgetTester tester, core.Publication? pub, {AppDatabase? database, Comic? local}) async {
+  _serverProgress = 0.5;
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
-  final db = AppDatabase(NativeDatabase.memory());
-  addTearDown(db.close);
+  final db = database ?? AppDatabase(NativeDatabase.memory());
+  if (database == null) addTearDown(db.close);
   final server = _Server();
   tester.view.physicalSize = const Size(1200, 2400);
   tester.view.devicePixelRatio = 1;
@@ -118,7 +125,9 @@ Future<_Server> _pump(WidgetTester tester, core.Publication pub) async {
       progressionSyncForProvider.overrideWith((ref, auth) => ProgressionSync(Dio()..httpClientAdapter = server, 'test')),
     ],
     child: MaterialApp(
-      home: ComicDetailView(catalogPublication: pub, baseUrl: _feedPage, feed: _feed),
+      home: local != null
+          ? ComicDetailView(localComic: local)
+          : ComicDetailView(catalogPublication: pub, baseUrl: _feedPage, feed: _feed),
     ),
   ));
   for (var i = 0; i < 20; i++) {
@@ -173,6 +182,47 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.byType(ComicDetailView, skipOffstage: false), findsNWidgets(2));
+    await _leave(tester);
+  });
+
+  testWidgets("after reading, the server's progress is read again", (tester) async {
+    await _pump(tester, core.Publication.fromJson(_feedCopy())!);
+    expect(find.text('Resume'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.byType(ReaderScreen), findsOneWidget);
+    _serverProgress = 1.0; // finished meanwhile (here, or on another device)
+    Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Read Again'), findsOneWidget);
+    await _leave(tester);
+  });
+
+  testWidgets("a library comic shows the reader's saved progress on return", (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final comic = (await tester.runAsync(() async {
+      final id = await db.into(db.comics).insert(ComicsCompanion.insert(
+            filePath: '/books/a.cbz',
+            fileMtime: 0,
+            title: const Value('A'),
+            pageCount: const Value(10),
+          ));
+      return (db.select(db.comics)..where((c) => c.id.equals(id))).getSingle();
+    }))!;
+    await _pump(tester, null, database: db, local: comic);
+    expect(find.text('Read Now'), findsOneWidget);
+    // What the reader saves when it closes.
+    await tester.runAsync(() => (db.update(db.comics)..where((c) => c.id.equals(comic.id)))
+        .write(const ComicsCompanion(currentPage: Value(5))));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Resume'), findsOneWidget);
     await _leave(tester);
   });
 }

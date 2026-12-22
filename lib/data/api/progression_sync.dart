@@ -15,6 +15,10 @@ class ProgressionSync {
 
   final Map<String, String> _formats = {};
 
+  /// The update waiting out the debounce, and the one being sent.
+  Future<void> Function()? _pending;
+  Future<void>? _sending;
+
   ProgressionSync(this._dio, this._deviceId);
 
   /// Fetches progression data from the given endpoint.
@@ -60,7 +64,7 @@ class ProgressionSync {
     String? rel,
   }) {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: kSyncDebounceMs), () async {
+    _pending = () async {
       try {
         final nowIso = DateTime.now().toUtc().toIso8601String().replaceAll('Z', '+00:00');
         final shortId = _deviceId.length >= 8 ? _deviceId.substring(0, 8) : _deviceId;
@@ -159,7 +163,31 @@ class ProgressionSync {
       } catch (e) {
         debugPrint('Failed to sync progression: $e');
       }
+    };
+    _debounceTimer = Timer(const Duration(milliseconds: kSyncDebounceMs), _sendPending);
+  }
+
+  /// Sends the waiting update now, if any; completes when it (and one
+  /// already being sent) has reached the server. Lets a page that shows
+  /// progress read it back once the reader has closed.
+  Future<void> flush() async {
+    final inFlight = _sending;
+    if (inFlight != null) await inFlight;
+    await _sendPending();
+  }
+
+  Future<void> _sendPending() {
+    _debounceTimer?.cancel();
+    _debounceTimer = null;
+    final send = _pending;
+    _pending = null;
+    if (send == null) return _sending ?? Future<void>.value();
+    final sending = send();
+    _sending = sending;
+    sending.whenComplete(() {
+      if (identical(_sending, sending)) _sending = null;
     });
+    return sending;
   }
 
   /// Extracts (progression_fraction, position) from a Readium Locator or flat object.

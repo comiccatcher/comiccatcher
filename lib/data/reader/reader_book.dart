@@ -233,9 +233,13 @@ class StreamReaderBook implements ReaderBook {
     );
   }
 
-  // The last progression update is sent after a short debounce, possibly
-  // after the reader has closed, so neither the sync timer nor the client
-  // is cancelled here; the client's idle connections time out on their own.
+  /// Sends the last position now rather than after the debounce, and
+  /// completes when the server has it.
+  Future<void> flushProgress() => _sync.flush();
+
+  // The last position is sent now (not after the debounce) so a detail page
+  // can read it back. The client is not closed: its idle connections time
+  // out on their own.
   @override
-  Future<void> close() async {}
+  Future<void> close() => flushProgress();
 }

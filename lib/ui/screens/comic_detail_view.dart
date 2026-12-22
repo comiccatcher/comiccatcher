@@ -246,6 +246,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   /// What [_activeRemotePub]'s links are relative to: the feed page, then
   /// the manifest's URL once it is loaded (Python _current_base_url).
   String _baseUrl = '';
+
+  /// The loaded publication (v2 model) and its base, for re-reading progress.
+  DetailPublication? _detail;
   double? _remoteProgressionPct;
   int? _remoteProgressionPage;
   int? _remoteTotalPages;
@@ -287,7 +290,18 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       _isEnrichingMetadata = false;
     });
 
-    final progress = await loadDetailProgression(ref.read(progressionSyncForProvider(auth)), detail.pub, detail.baseUrl);
+    _detail = detail;
+    await _loadProgression();
+  }
+
+  /// Python _fetch_progression: the server's reading progress, shown as the
+  /// Read button's state and the page counter.
+  Future<void> _loadProgression() async {
+    final detail = _detail;
+    final feed = widget.feed;
+    if (detail == null || feed == null) return;
+    final sync = ref.read(progressionSyncForProvider(FeedAuth.fromFeed(feed)));
+    final progress = await loadDetailProgression(sync, detail.pub, detail.baseUrl);
     if (!mounted) return;
     setState(() {
       _isFetchingProgression = false;
@@ -388,6 +402,18 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     );
   }
 
+  /// Opens the reader on this catalog book; afterwards re-reads the
+  /// server's progress (Python on_exit_reader -> on_manual_refresh), once
+  /// the reader's last position has reached the server.
+  Future<void> _readStream(Publication pub, String? manifestUrl) async {
+    final book = _streamBook(pub, manifestUrl);
+    await Navigator.of(context, rootNavigator: true).push(
+      MaterialPageRoute(builder: (_) => ReaderScreen(book: book)),
+    );
+    await book.flushProgress();
+    if (mounted) await _loadProgression();
+  }
+
   /// The same reader as local comics, streaming this publication's pages.
   StreamReaderBook _streamBook(Publication pub, String? manifestUrl) => StreamReaderBook(
         publication: pub,
@@ -409,8 +435,14 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     double s(double val) => UIConstants.s(val);
 
-    // 1. Resolve if this comic exists locally (even if we entered via remotePublication)
+    // 1. Resolve if this comic exists locally (even if we entered via remotePublication).
+    // A library comic follows its database row, so progress saved by the
+    // reader shows on return (Python LocalDetailView.refresh_progress).
     Comic? activeLocalComic = widget.localComic;
+    final opened = widget.localComic;
+    if (opened != null) {
+      activeLocalComic = comicsAsync.value?.where((c) => c.filePath == opened.filePath).firstOrNull ?? opened;
+    }
 
     if (activeLocalComic == null &&
         _feedPub != null &&
@@ -588,13 +620,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                 } else if (isStreamable &&
                     widget.feed != null &&
                     manifestUrl != null) {
-                  Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(
-                      builder: (context) => ReaderScreen(
-                        book: _streamBook(_activeRemotePub!, manifestUrl!),
-                      ),
-                    ),
-                  );
+                  _readStream(_activeRemotePub!, manifestUrl);
                 }
               }
             : null,
@@ -933,13 +959,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             icon: AppIcon('book', size: s(18.0)),
             label: Text(readText),
             onPressed: () {
-              Navigator.of(context, rootNavigator: true).push(
-                MaterialPageRoute(
-                  builder: (context) => ReaderScreen(
-                    book: _streamBook(pub, manifestUrl ?? pub.id),
-                  ),
-                ),
-              );
+              _readStream(pub, manifestUrl ?? pub.id);
             },
           ),
         );
