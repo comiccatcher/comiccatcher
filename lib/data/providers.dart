@@ -34,10 +34,11 @@ const String kSettingAppMode = 'app_mode';
 const String kSettingReaderAutoHide = 'reader_auto_hide_controls';
 
 /// The reader's reading flow, for every book (Python config reader_flow):
-/// kReaderFlowLtr, kReaderFlowRtl (continuous comes with that mode).
+/// kReaderFlowLtr, kReaderFlowRtl or kReaderFlowContinuous.
 const String kSettingReaderFlow = 'reader_flow';
 const String kReaderFlowLtr = 'ltr';
 const String kReaderFlowRtl = 'rtl';
+const String kReaderFlowContinuous = 'continuous';
 
 /// Single, two-page or automatic (Python config reader_layout; values as
 /// PageLayout.value).

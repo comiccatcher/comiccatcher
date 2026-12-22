@@ -392,19 +392,70 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('R switches the reading flow and saves it for every book', (tester) async {
+  testWidgets('R cycles the reading flow (LtR > RtL > Cont) and saves it for every book', (tester) async {
     final r = await _open(tester);
-    bool rtl() => tester.widget<ReaderViewport>(find.byType(ReaderViewport)).rtl;
-    expect(rtl(), isFalse);
+    ReaderViewport view() => tester.widget<ReaderViewport>(find.byType(ReaderViewport));
+    expect(view().rtl, isFalse);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
     await tester.pump();
-    expect(rtl(), isTrue);
+    expect(view().rtl, isTrue);
     expect(tester.widget<PageScrubber>(find.byType(PageScrubber)).rtl, isTrue);
     expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowRtl);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
     await tester.pump();
-    expect(rtl(), isFalse);
+    // Continuous reads top to bottom.
+    expect(view().layout, PageLayout.continuous);
+    expect(view().rtl, isFalse);
+    expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowContinuous);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.pump();
+    expect(view().layout, PageLayout.single);
+    expect(view().rtl, isFalse);
     expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowLtr);
+    await _close(tester);
+  });
+
+  testWidgets('a book opens in saved continuous flow; choosing a display mode leaves it', (tester) async {
+    final r = await _open(tester, prefs: {kSettingReaderFlow: kReaderFlowContinuous});
+    ReaderViewport view() => tester.widget<ReaderViewport>(find.byType(ReaderViewport));
+    expect(view().layout, PageLayout.continuous);
+    expect(find.text('3 / 6'), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.keyL);
+    expect(view().layout, PageLayout.spread);
+    expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowLtr);
+    await _close(tester);
+  });
+
+  testWidgets("the menu's Reading Flow has Continuous Vertical", (tester) async {
+    final r = await _open(tester);
+    tester.view.physicalSize = const Size(1200, 800);
+    await tester.pump();
+    await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
+    await tester.pump();
+    await tester.tap(find.text('Reading Flow'));
+    await tester.pump();
+    await tester.tap(find.text('Continuous Vertical'));
+    await tester.pump();
+    await tester.pump();
+    expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).layout, PageLayout.continuous);
+    expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowContinuous);
+    await _close(tester);
+  });
+
+  testWidgets('continuous: past the end the next book card is centred at the bottom, pointing down', (tester) async {
+    await _openShelf(tester);
+    await _key(tester, LogicalKeyboardKey.keyR); // right to left
+    await _key(tester, LogicalKeyboardKey.keyR); // continuous
+    await _key(tester, LogicalKeyboardKey.end);
+    await _realTime(tester, rounds: 5);
+    await _key(tester, LogicalKeyboardKey.space); // at the end: the next book
+    await _realTime(tester, rounds: 5);
+    final card = find.byKey(const ValueKey('adjacent-card'));
+    expect(card, findsOneWidget);
+    expect(tester.widget<AdjacentBookCard>(card).arrowSide, 'bottom');
+    final r = tester.getRect(card);
+    expect(r.center.dx, closeTo(500, 1));
+    expect(r.bottom, greaterThan(600));
     await _close(tester);
   });
 

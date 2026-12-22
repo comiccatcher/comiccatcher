@@ -99,8 +99,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   var _viewportKey = GlobalKey<ReaderViewportState>();
   final _headerKey = GlobalKey();
 
-  /// Right-to-left reading (Python _rtl); R and the menu change it.
+  /// Right-to-left reading (Python _rtl), and continuous vertical reading
+  /// (Python reader_flow continuous); R and the menu change them. In
+  /// continuous flow the pages read top to bottom, whatever _rtl was.
   late bool _rtl;
+  late bool _continuous;
 
   /// Display mode (Python _page_layout, saved as reader_layout); the first
   /// page shown alone in two-page layout (saved); the pairing shifted by a
@@ -158,7 +161,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     // Desktop window title: "ComicCatcher - <book>" while reading.
     _windowTitle = ref.read(windowTitleProvider)..setBook(_book.title);
     _autoHide = _prefs.getBool(kSettingReaderAutoHide) ?? true;
-    _rtl = widget.rtl ?? _prefs.getString(kSettingReaderFlow) == kReaderFlowRtl;
+    final savedFlow = widget.rtl == null ? _prefs.getString(kSettingReaderFlow) : null;
+    _rtl = widget.rtl ?? savedFlow == kReaderFlowRtl;
+    _continuous = savedFlow == kReaderFlowContinuous;
     _layout = PageLayout.parse(_prefs.getString(kSettingReaderLayout));
     if (!PageLayout.cycle.contains(_layout)) _layout = PageLayout.single;
     _firstPageIsCover = _prefs.getBool(kSettingReaderFirstPageCover) ?? true;
@@ -222,7 +227,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Python _jump_to_adjacent ([ and ]): the book on that side of the
   /// screen, at once. Right-to-left, the next book is on the left.
   void _jumpBook(bool right) {
-    final target = _neighbour(right != _rtl ? 1 : -1);
+    final target = _neighbour(right != _flowRtl ? 1 : -1);
     if (target != null) _switchTo(target);
   }
 
@@ -343,12 +348,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   /// Python _set_reading_flow: saved for every book.
   void _setRtl(bool rtl) {
-    setState(() => _rtl = rtl);
+    setState(() {
+      _rtl = rtl;
+      _continuous = false;
+    });
     _prefs.setString(kSettingReaderFlow, rtl ? kReaderFlowRtl : kReaderFlowLtr);
   }
 
+  void _setContinuous() {
+    setState(() => _continuous = true);
+    _prefs.setString(kSettingReaderFlow, kReaderFlowContinuous);
+  }
+
+  /// Python R: left to right > right to left > continuous.
+  void _cycleFlow() {
+    if (_continuous) return _setRtl(false);
+    _rtl ? _setContinuous() : _setRtl(true);
+  }
+
+  /// The flow the pages are shown in: right to left only when paged.
+  bool get _flowRtl => _rtl && !_continuous;
+
+  /// The layout the pages are shown in: continuous overrides the display
+  /// mode.
+  PageLayout get _viewLayout => _continuous ? PageLayout.continuous : _layout;
+
   /// Python _set_page_layout: saved for every book.
   void _setLayout(PageLayout layout) {
+    // Python: choosing a display mode leaves continuous flow.
+    if (_continuous) _setRtl(_rtl);
     setState(() => _layout = layout);
     _prefs.setString(kSettingReaderLayout, layout.value);
   }
@@ -369,7 +397,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   SpreadPairing _pairing(PageSource s) {
     final size = MediaQuery.sizeOf(context);
     return pairingFor(
-      layout: _layout,
+      layout: _viewLayout,
       viewportWidth: size.width,
       viewportHeight: size.height,
       total: s.pageCount,
@@ -442,7 +470,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       case ReaderAction.showInfo:
         _toggleInfo();
       case ReaderAction.cycleFlow:
-        _setRtl(!_rtl);
+        _cycleFlow();
       case ReaderAction.cycleLayout:
         _setLayout(_layout.nextInCycle);
       case ReaderAction.swapOffset:
@@ -531,8 +559,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               key: _viewportKey,
               source: s,
               index: _index,
-              rtl: _rtl,
-              layout: _layout,
+              rtl: _flowRtl,
+              layout: _viewLayout,
               firstPageIsCover: _firstPageIsCover,
               offsetSwapped: _offsetSwapped,
               onIndexChanged: _onIndexChanged,
@@ -581,7 +609,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               scrubber: PageScrubber(
                 pageCount: s.pageCount,
                 index: shown,
-                rtl: _rtl,
+                rtl: _flowRtl,
                 activeColor: colors['brand_primary']!,
                 colors: colors,
                 onScrub: (i) {
@@ -690,8 +718,32 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Python _handle_boundary's placement: beside the page, on the side the
   /// book lies (the next book on the right, mirrored right-to-left).
   Widget _adjacentPanel(int direction, int index, Map<String, Color> colors) {
-    final right = (direction > 0) != _rtl;
     final s = UIConstants.s;
+    if (_continuous) {
+      // Python: centred, the next book at the bottom, the previous at the
+      // top, pointing down / up the strip.
+      final next = direction > 0;
+      return Positioned.fill(
+        child: Align(
+          alignment: next ? Alignment.bottomCenter : Alignment.topCenter,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: s(kAdjacentEndInset), horizontal: s(kAdjacentSideInset) / 2),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: AdjacentBookCard(
+                key: const ValueKey('adjacent-card'),
+                book: widget.shelf!.bookAt(index),
+                direction: direction,
+                arrowSide: next ? 'bottom' : 'top',
+                colors: colors,
+                onTap: () => _switchTo(index),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    final right = (direction > 0) != _rtl;
     return Positioned.fill(
       child: Align(
         alignment: right ? Alignment.centerRight : Alignment.centerLeft,
@@ -751,7 +803,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           for (final layout in PageLayout.cycle)
             MenuItemButton(
               leadingIcon: icon(kLayoutIcons[layout]!),
-              trailingIcon: layout == _layout ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
+              trailingIcon:
+                  layout == _layout && !_continuous ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
               onPressed: () => _setLayout(layout),
               child: Text(kLayoutLabels[layout]!, style: text),
             ),
@@ -770,16 +823,22 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         child: Text('Display Mode', style: text),
       ),
       SubmenuButton(
-        leadingIcon: icon(_rtl ? 'flow_rtl' : 'flow_ltr'),
+        leadingIcon: icon(_continuous ? 'flow_continuous' : (_rtl ? 'flow_rtl' : 'flow_ltr')),
         menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
         menuChildren: [
           for (final (rtl, label) in const [(false, 'Left to Right (LtR)'), (true, 'Right to Left (RtL)')])
             MenuItemButton(
               leadingIcon: icon(rtl ? 'flow_rtl' : 'flow_ltr'),
-              trailingIcon: rtl == _rtl ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
+              trailingIcon: rtl == _rtl && !_continuous ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
               onPressed: () => _setRtl(rtl),
               child: Text(label, style: text),
             ),
+          MenuItemButton(
+            leadingIcon: icon('flow_continuous'),
+            trailingIcon: _continuous ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
+            onPressed: _setContinuous,
+            child: Text('Continuous Vertical', style: text),
+          ),
         ],
         child: Text('Reading Flow', style: text),
       ),

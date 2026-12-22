@@ -92,6 +92,11 @@ class ReaderBehavior {
   /// Tap turns slide the page away too, rather than changing at once.
   final bool slideTaps;
 
+  /// In continuous mode a step (side tap, Space) scrolls most of a screen
+  /// (kContinuousStepFraction); off, it goes to the next page's top
+  /// (Python's click). Wheel notches scroll in either case.
+  final bool continuousStepScrolls;
+
   const ReaderBehavior({
     required this.pullThreshold,
     required this.maxStretch,
@@ -107,6 +112,7 @@ class ReaderBehavior {
     required this.panStepFraction,
     this.slideTurn = false,
     this.slideTaps = false,
+    this.continuousStepScrolls = false,
   });
 
   ReaderBehavior copyWith({
@@ -124,6 +130,7 @@ class ReaderBehavior {
     double? panStepFraction,
     bool? slideTurn,
     bool? slideTaps,
+    bool? continuousStepScrolls,
   }) =>
       ReaderBehavior(
         pullThreshold: pullThreshold ?? this.pullThreshold,
@@ -140,6 +147,7 @@ class ReaderBehavior {
         panStepFraction: panStepFraction ?? this.panStepFraction,
         slideTurn: slideTurn ?? this.slideTurn,
         slideTaps: slideTaps ?? this.slideTaps,
+        continuousStepScrolls: continuousStepScrolls ?? this.continuousStepScrolls,
       );
 }
 
@@ -197,7 +205,7 @@ class ReaderBehaviors {
   /// Desktop devices as in Python. Touch starts from the trackpad profile
   /// (with pan lock) and slides pages away (new in v2, asked for on phones).
   static final ReaderBehaviors standard = ReaderBehaviors(
-    touch: kPythonBehavior.copyWith(slideTurn: true, slideTaps: true),
+    touch: kPythonBehavior.copyWith(slideTurn: true, slideTaps: true, continuousStepScrolls: true),
     // Python's mouse path: no pan lock, 20 % click zones, a 150 ms click
     // guard and double-click zoom cycling.
     mouse: kPythonBehavior.copyWith(
@@ -207,6 +215,7 @@ class ReaderBehaviors {
       doubleTapCyclesZoom: true,
     ),
     trackpad: kPythonBehavior,
-    keyboard: kPythonBehavior,
+    // Space in continuous mode scrolls a screen, as in a browser.
+    keyboard: kPythonBehavior.copyWith(continuousStepScrolls: true),
   );
 }

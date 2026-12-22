@@ -5,6 +5,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
+import 'package:comiccatcher_flutter/core/reader/spreads.dart';
 import 'package:comiccatcher_flutter/data/reader/page_source.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
@@ -54,16 +55,22 @@ const kPhone = Size(400, 800);
 final ReaderBehaviors kPullOnTouch = ReaderBehaviors.standard.copyWith(touch: kPythonBehavior);
 
 Future<Harness> pumpReader(WidgetTester tester,
-    {int start = 0, int pages = 5, bool rtl = false, ReaderBehaviors? behaviors}) async {
+    {int start = 0,
+    int pages = 5,
+    bool rtl = false,
+    ReaderBehaviors? behaviors,
+    PageLayout layout = PageLayout.single,
+    PageSource? source}) async {
   tester.view.physicalSize = kPhone;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final h = Harness(start);
-  final source = FakePages(pages); // one source for the reader's life, as in the app
+  final src = source ?? FakePages(pages); // one source for the reader's life, as in the app
   await tester.pumpWidget(MaterialApp(
     home: StatefulBuilder(
       builder: (context, setState) => ReaderViewport(
-        source: source,
+        source: src,
+        layout: layout,
         index: h.index,
         rtl: rtl,
         onIndexChanged: (i) => setState(() => h.index = i),

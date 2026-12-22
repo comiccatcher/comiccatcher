@@ -64,12 +64,13 @@ double? fitScale(FitMode mode, double contentW, double contentH, double vpW, dou
     };
 
 /// Continuous layout: fit width and original apply; fit height has no
-/// meaning for a strip and keeps the scale.
+/// meaning for a strip and acts as fit page (as agreed for v2; Python's
+/// strip has no case for it). Null for custom (keep the zoom).
 double? continuousFitScale(FitMode mode, double stripW, double vpW, double vpH) => switch (mode) {
-      FitMode.fitPage => continuousFitPageScale(stripW, vpW, vpH),
+      FitMode.fitPage || FitMode.fitHeight => continuousFitPageScale(stripW, vpW, vpH),
       FitMode.fitWidth => stripW > 0 ? vpW / stripW : null,
       FitMode.original => 1.0,
-      FitMode.fitHeight || FitMode.custom => null,
+      FitMode.custom => null,
     };
 
 /// Result of a zoom request.

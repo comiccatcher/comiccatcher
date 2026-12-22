@@ -234,7 +234,7 @@ void main() {
     test('continuous fit page shows ~1.5 page heights', () {
       // strip 1000 wide: target height 2250; min(900/2250, 1200/1000) = 0.4
       expect(continuousFitPageScale(1000, 1200, 900), closeTo(0.4, 1e-12));
-      expect(continuousFitScale(FitMode.fitHeight, 1000, 1200, 900), isNull);
+      expect(continuousFitScale(FitMode.fitHeight, 1000, 1200, 900), continuousFitPageScale(1000, 1200, 900));
     });
 
     test('fit cycle restarts from custom', () {

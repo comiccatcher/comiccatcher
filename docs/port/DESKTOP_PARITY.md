@@ -65,9 +65,9 @@ Audited 2026-12-22 at commit e5bd70b.
 | Ctrl+wheel zoom | ◐ steps through zoom levels; Python zooms smoothly |
 | Trackpad pinch, two-finger pan with momentum, two-finger page drag | ◐ basic; the trackpad spike isn't done |
 | Right-click anywhere opens the reader menu | ✓ |
-| R reading flow (left-to-right, right-to-left, continuous) | ◐ left-to-right / right-to-left (R, menu, saved); continuous comes with that mode |
+| R reading flow (left-to-right, right-to-left, continuous) | ✓ |
 | L layout (single, double, auto): two-page spreads | ✓ plus new: first page as cover, O offset swap; right-to-left puts the first page on the right; pages matched in height |
-| Continuous vertical mode | ✗ |
+| Continuous vertical mode | ✓ plus new: touch side taps and Space scroll most of a screen (mouse clicks jump to the next page's top, as Python); Full Height acts as Fit to Window |
 | Background colour modes | ✗ |
 | De-yellow filter | ✗ |
 | Page Quality menu | ✗ |

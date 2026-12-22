@@ -34,6 +34,10 @@ const double _kArrowWidth = 15; // BubblePainter's arrow
 /// Python: the card sits this far in from the side it points to.
 const double kAdjacentSideInset = 40;
 
+/// In continuous mode the card sits this far from the screen's top (the
+/// previous book) or bottom (the next) (Python _handle_boundary: s(80)).
+const double kAdjacentEndInset = 80;
+
 /// The book info popup's width with the cover (Python MiniDetailPopover).
 const double kInfoWidthWithCover = 460;
 const double _kInfoCoverWidth = 140;
@@ -110,13 +114,14 @@ class AdjacentBookCard extends StatelessWidget {
             borderColor: colors['brand_primary']!,
             arrowSide: arrowSide,
           ),
+          // The arrow adds to the side it points from.
           child: Container(
-            width: s(kAdjacentCardWidth) + arrow,
+            width: s(kAdjacentCardWidth) + (arrowSide == 'left' || arrowSide == 'right' ? arrow : 0),
             padding: EdgeInsets.only(
               left: s(_kAdjacentPadding) + (arrowSide == 'left' ? arrow : 0),
               right: s(_kAdjacentPadding) + (arrowSide == 'right' ? arrow : 0),
-              top: s(_kAdjacentPadding),
-              bottom: s(_kAdjacentPadding),
+              top: s(_kAdjacentPadding) + (arrowSide == 'top' ? arrow : 0),
+              bottom: s(_kAdjacentPadding) + (arrowSide == 'bottom' ? arrow : 0),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,

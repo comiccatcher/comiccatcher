@@ -12,6 +12,12 @@
 // and turns all work on that picture. The current index is always the
 // first page of its spread.
 //
+// Continuous layout: what is shown is the whole book as one strip
+// (core/reader/continuous_strip.dart); fit, zoom, panning and momentum work
+// on the strip, the current page is the one under the screen's centre, and
+// there is no sideways pull or slide. Past either end of the strip a pull
+// or turn offers the adjacent book.
+//
 // port: ui/base_reader.py (_apply_scroll_delta, _apply_overscroll,
 //       _finalize_scroll_gesture, mouse release, keyPressEvent, wheel
 //       events, _smart_scroll, _zoom, _set_fit_mode, _cycle_fit, _go_to,
@@ -22,6 +28,7 @@ import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
+import '../../core/reader/continuous_strip.dart';
 import '../../core/reader/fit_zoom.dart';
 import '../../core/reader/reader_behavior.dart';
 import '../../core/reader/smart_pan.dart';
@@ -120,6 +127,19 @@ class ReaderController extends ChangeNotifier {
   /// anything interrupts the slide.
   int? _slidingTo;
 
+  /// Continuous layout: the strip as laid out from the page sizes known so
+  /// far (null until needed again after one changes), and the pages being
+  /// loaded for it.
+  StripLayout? _strip;
+  double? _stripNatural;
+  final Set<int> _stripLoading = {};
+
+  /// Forgets the strip's layout (page sizes changed, another book).
+  void _dropStrip() {
+    _strip = null;
+    _stripNatural = null;
+  }
+
   // ---- Public state --------------------------------------------------------
 
   int get index => _index;
@@ -130,6 +150,8 @@ class ReaderController extends ChangeNotifier {
   set source(PageSource s) {
     if (identical(s, _source)) return;
     _source = s;
+    _dropStrip();
+    _stripLoading.clear();
     _loadAndRefit(_index);
   }
 
@@ -151,6 +173,8 @@ class ReaderController extends ChangeNotifier {
   /// The pages shown now.
   Spread get spread => pairing.spreadAt(_index);
 
+  bool get continuous => _layout == PageLayout.continuous;
+
   /// The screen's layout settings. A change that moves the current page into
   /// another spread realigns to that spread's first page.
   void setLayout(PageLayout layout, {required bool firstPageIsCover, required bool offsetSwapped}) {
@@ -166,6 +190,17 @@ class ReaderController extends ChangeNotifier {
   /// building, so the screen hears of a new index after the frame.
   void _realign() {
     if (_vp == Size.zero) return;
+    if (continuous) {
+      // Entering the strip: the anchor page's top at the screen's top.
+      _dropStrip(); // sizes may have loaded since it was last laid out
+      _index = _anchor;
+      _scale = _scaleFor(_index);
+      _decodeScale = _scale;
+      _scrollToPage(_anchor);
+      _x = _rangeX.max / 2;
+      _loadVisible();
+      return;
+    }
     final start = pairing.spreadStart(_anchor);
     if (start != _index) {
       _index = start;
@@ -191,15 +226,120 @@ class ReaderController extends ChangeNotifier {
         for (final p in pairing.spreadAt(i).pages) (width: pageSize(p).width, height: pageSize(p).height),
       ], rtl: rtl);
 
-  /// Natural size of what is shown at page [i]: the page, or its spread.
+  /// Natural size of what is shown at page [i]: the page, its spread, or
+  /// in continuous layout the whole strip.
   Size contentSize(int i) {
+    if (continuous) return Size(_stripNaturalWidth, strip.height * _stripNaturalWidth);
     final l = _layoutAt(i);
     return Size(l.width, l.height);
   }
 
-  double _fitPageFor(int i) {
+  double _fitPageFor(int i) => _scaleForMode(FitMode.fitPage, i);
+
+  /// The scale [mode] gives what is shown at page [i] (fit page for custom).
+  double _scaleForMode(FitMode mode, int i) {
+    if (continuous) {
+      return continuousFitScale(mode, _stripNaturalWidth, _vp.width, _vp.height) ??
+          continuousFitPageScale(_stripNaturalWidth, _vp.width, _vp.height);
+    }
     final s = contentSize(i);
-    return fitPageScale(s.width, s.height, _vp.width, _vp.height);
+    final page = fitPageScale(s.width, s.height, _vp.width, _vp.height);
+    return mode == FitMode.custom ? page : (fitScale(mode, s.width, s.height, _vp.width, _vp.height) ?? page);
+  }
+
+  // ---- Continuous layout ---------------------------------------------------------
+
+  /// The strip's natural width: its first page's (Python
+  /// _continuous_strip_width), as when the strip was laid out.
+  double get _stripNaturalWidth => _stripNatural ??= pageSize(0).width;
+
+  /// The strip from the page sizes known so far (placeholders for the rest).
+  StripLayout get strip => _strip ??= StripLayout([
+        for (var i = 0; i < _source.pageCount; i++) pageSize(i).height / pageSize(i).width,
+      ]);
+
+  /// Logical px per strip unit on screen.
+  double get _stripUnit => _stripNaturalWidth * _scale;
+
+  /// The strip's pages on screen or within the lookahead, by where the
+  /// strip is drawn ([box]).
+  List<int> _stripPagesNear(Rect box) {
+    final unit = box.width;
+    if (unit <= 0) return const [];
+    final ahead = _vp.height * kContinuousLookahead;
+    return strip.pagesBetween((-box.top - ahead) / unit, (_vp.height - box.top + ahead) / unit);
+  }
+
+  /// The page under the screen's centre.
+  int _centrePage() {
+    final box = pageRect;
+    return box.width <= 0 ? _index : strip.pageAt((_vp.height / 2 - box.top) / box.width);
+  }
+
+  /// Scrolls so page [i]'s top is at the screen's top (as far as the strip
+  /// allows).
+  void _scrollToPage(int i) => _y = _rangeY.clamp(strip.top(i) * _stripUnit);
+
+  /// Loads the pages near the screen; each that arrives replaces its
+  /// placeholder in the strip without moving what is on screen.
+  void _loadVisible() {
+    _source.prefetchAround(_index);
+    for (final p in _stripPagesNear(pageRect)) {
+      if (_source.peek(p) != null || !_stripLoading.add(p)) continue;
+      _source.page(p).then((_) {
+        _stripLoading.remove(p);
+        if (_disposed || !continuous) return;
+        _relayoutStrip();
+        notifyListeners();
+      }, onError: (_) {
+        _stripLoading.remove(p); // shown as a broken page; tried again when next near
+      });
+    }
+  }
+
+  /// A page size became known: lay the strip out again, keeping the point
+  /// at the screen's top where it was (StripLayout.carry).
+  void _relayoutStrip() {
+    final old = _strip;
+    final unit = _stripUnit; // as laid out, before the new size
+    final top = unit > 0 ? _rangeY.clamp(_y) / unit : 0.0;
+    _dropStrip();
+    _scale = _scaleFor(_index);
+    _decodeScale = _scale;
+    if (old != null) _y = strip.carry(old, top) * _stripUnit;
+  }
+
+  /// A step in continuous layout: most of a screen (touch, Space), or the
+  /// next page's top (mouse click, as Python); past an end of the strip,
+  /// the adjacent book.
+  void _continuousStep(bool forward) {
+    if (_b.continuousStepScrolls) return _continuousScroll(forward, _vp.height * kContinuousStepFraction);
+    turn(forward);
+  }
+
+  /// Scrolls [by] down (forward) or up, animated; at that end of the strip,
+  /// offers the adjacent book.
+  void _continuousScroll(bool forward, double by) {
+    final ry = _rangeY, y = ry.clamp(_y);
+    if (forward ? y >= ry.max : y <= ry.min) {
+      onBoundary?.call(forward);
+      return;
+    }
+    _animatePanTo(_rangeX.clamp(_x), ry.clamp(y + (forward ? by : -by)));
+  }
+
+  /// In continuous layout the current page follows the scroll.
+  @override
+  void notifyListeners() {
+    if (continuous && _vp != Size.zero && !_disposed) {
+      final p = _centrePage();
+      if (p != _index) {
+        _index = _anchor = p;
+        onIndexChanged?.call(p);
+      }
+      _loadVisible();
+    }
+    super.notifyListeners();
   }
 
   double get _minScale => _fitPageFor(_index);
@@ -222,11 +362,21 @@ class ReaderController extends ChangeNotifier {
     ];
   }
 
-  /// Where each page shown is drawn, in reading order.
-  List<(int, Rect)> get pageRects => _pagesIn(_index, pageRect);
+  /// Where each page shown is drawn, in reading order (continuous: the
+  /// strip's pages near the screen).
+  List<(int, Rect)> get pageRects {
+    final box = pageRect;
+    if (!continuous) return _pagesIn(_index, box);
+    final unit = box.width;
+    final st = strip;
+    return [
+      for (final p in _stripPagesNear(box)) (p, Rect.fromLTWH(box.left, box.top + st.top(p) * unit, unit, st.heightOf(p) * unit)),
+    ];
+  }
 
   /// Logical width page [p] (of the spread at [at]) is shown at, at [scale].
   double _widthIn(int at, int p, double scale) {
+    if (continuous) return _stripNaturalWidth * scale;
     final l = _layoutAt(at);
     final j = pairing.spreadAt(at).pages.indexOf(p);
     return (j < 0 ? pageSize(p).width : l.widths[j]) * scale;
@@ -247,7 +397,9 @@ class ReaderController extends ChangeNotifier {
     final rx = _rangeX;
     final over = overscrollOf(_x, rx);
     final double dx;
-    if (slideOffset != null) {
+    if (continuous) {
+      dx = 0; // no sideways pull
+    } else if (slideOffset != null) {
       dx = -over; // sliding away: follows the finger
     } else if (_b.slideTurn || rx.hasRange) {
       dx = visualStretch(over);
@@ -282,7 +434,7 @@ class ReaderController extends ChangeNotifier {
   /// How far the page has slid past its edge (scroll sign), while a page
   /// lies beneath it; else null.
   double? get slideOffset {
-    if (!_b.slideTurn || _pinching) return null;
+    if (!_b.slideTurn || _pinching || continuous) return null;
     final over = overscrollOf(_x, _rangeX);
     if (over == 0 || _slideTarget(over > 0) == null) return null;
     return over;
@@ -353,8 +505,14 @@ class ReaderController extends ChangeNotifier {
     return _widthIn(at, p, _scaleFor(at));
   }
 
-  /// The pages of the spreads either side of the current one.
+  /// The pages of the spreads either side of the current one (continuous:
+  /// those just beyond the laid-out stretch).
   List<int> get neighbourPages {
+    if (continuous) {
+      final near = _stripPagesNear(pageRect);
+      if (near.isEmpty) return const [];
+      return [if (near.last + 1 < _source.pageCount) near.last + 1, if (near.first > 0) near.first - 1];
+    }
     final pr = pairing;
     final next = pr.next(_index), prev = pr.prev(_index);
     return [
@@ -367,7 +525,7 @@ class ReaderController extends ChangeNotifier {
   /// Pulling from the left (overscroll < 0) shows the left arrow.
   PullIndicator? get pullIndicator {
     final pull = overscrollOf(_x, _rangeX);
-    if (pull == 0 || _pinching || _b.slideTurn) return null;
+    if (pull == 0 || _pinching || _b.slideTurn || continuous) return null;
     return (left: pull < 0, pull: pull.abs(), threshold: UIConstants.s(_b.pullThreshold));
   }
 
@@ -389,12 +547,17 @@ class ReaderController extends ChangeNotifier {
 
   /// Scale for the current fit mode (custom keeps the zoom over fit).
   double _scaleFor(int i) {
-    final s = contentSize(i);
     if (_fit == FitMode.custom) return _fitPageFor(i) * _zoomOverFit;
-    return fitScale(_fit, s.width, s.height, _vp.width, _vp.height) ?? _fitPageFor(i);
+    return _scaleForMode(_fit, i);
   }
 
   void _refit({bool arrivedBack = false}) {
+    if (continuous) {
+      // Resized: refit about the screen's centre, keeping the place.
+      final target = _scaleFor(_index);
+      _zoomFrom(_scale, _rangeX.clamp(_x), _rangeY.clamp(_y), target, _vp.center(Offset.zero));
+      return;
+    }
     _scale = _scaleFor(_index);
     final land = landingPosition(
       arrivedBack: arrivedBack,
@@ -409,6 +572,7 @@ class ReaderController extends ChangeNotifier {
   /// Loads the pages of the spread at [i]; refits as each arrives (its
   /// size replaces the placeholder shape).
   void _loadAndRefit(int i) {
+    if (continuous) return _loadVisible();
     _source.prefetchAround(i);
     for (final p in pairing.spreadAt(i).pages) {
       if (_source.peek(p) != null) continue;
@@ -427,6 +591,13 @@ class ReaderController extends ChangeNotifier {
     _bumper.reset();
     _anchor = i;
     _index = pairing.spreadStart(i);
+    if (continuous) {
+      _scrollToPage(i);
+      _loadVisible();
+      notifyListeners();
+      if (report) onIndexChanged?.call(_index);
+      return;
+    }
     _refit(arrivedBack: arrivedBack);
     _decodeScale = _scale;
     _loadAndRefit(i);
@@ -452,10 +623,16 @@ class ReaderController extends ChangeNotifier {
     });
   }
 
-  /// Turns one page or spread, at once (Python _next / _prev).
+  /// Turns one page or spread, at once (Python _next / _prev). In
+  /// continuous layout: to the next page's top; at that end of the strip,
+  /// the adjacent book.
   void turn(bool forward) {
     final pr = pairing;
-    final target = forward ? pr.next(_index) : pr.prev(_index);
+    var target = forward ? pr.next(_index) : pr.prev(_index);
+    if (continuous) {
+      final ry = _rangeY, y = ry.clamp(_y);
+      if (forward ? y >= ry.max : y <= ry.min) target = null;
+    }
     if (target == null) {
       onBoundary?.call(forward);
       _snapBack();
@@ -471,6 +648,7 @@ class ReaderController extends ChangeNotifier {
   /// A forward/back step (tap zone, wheel notch, Space): typewriter pan
   /// when the page is larger than the screen, else a page turn.
   void step(bool forward) {
+    if (continuous) return _continuousStep(forward);
     final fitsScreen = !_rangeX.hasRange && !_rangeY.hasRange;
     final r = smartStep(
       forward: forward,
@@ -642,6 +820,11 @@ class ReaderController extends ChangeNotifier {
           delta.dx;
       _y = zoomScroll(scroll: _y, oldScale: s0, newScale: s1, focal: focal.dy, insetOld: i0.dy, insetNew: i1.dy) -
           delta.dy;
+    } else if (continuous) {
+      // The strip: sideways only within the range; past either end it
+      // stretches (the adjacent book on release).
+      _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: false);
+      _y = dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true, maxLogical: UIConstants.s(_b.maxStretch));
     } else {
       // Horizontally the pull builds up even when the page fits the width
       // (it drives the page turn); vertically only where there is a range.
@@ -666,6 +849,20 @@ class ReaderController extends ChangeNotifier {
       return;
     }
     final b = _b;
+    if (continuous) {
+      // Pulled past an end of the strip as far as a Python pull (damped as
+      // it is): the adjacent book. Otherwise momentum, as for any drag.
+      final over = overscrollOf(_y, _rangeY);
+      if (over.abs() >= UIConstants.s(b.pullThreshold) * kPullDamping) {
+        onBoundary?.call(over > 0);
+        _snapBack();
+      } else if (b.momentum) {
+        _startFling(velocity);
+      } else {
+        _snapBack();
+      }
+      return;
+    }
     if (b.slideTurn) {
       final over = overscrollOf(_x, _rangeX);
       if (over != 0 && !_slideLocked(over > 0)) {
@@ -754,6 +951,7 @@ class ReaderController extends ChangeNotifier {
   void wheelStep(bool forward) {
     _device = InputDevice.mouse;
     _bumper.reset();
+    if (continuous) return _continuousScroll(forward, _vp.height * kContinuousWheelFraction);
     step(forward);
   }
 
@@ -772,8 +970,7 @@ class ReaderController extends ChangeNotifier {
   /// Python _set_fit_mode: applies [mode], scaling about the screen centre.
   void setFit(FitMode mode) {
     _stopMotion();
-    final size = contentSize(_index);
-    final target = fitScale(mode, size.width, size.height, _vp.width, _vp.height) ?? _minScale;
+    final target = _scaleForMode(mode, _index);
     _zoomFrom(_scale, _rangeX.clamp(_x), _rangeY.clamp(_y), target, _vp.center(Offset.zero));
     _zoomSettled(mode);
     notifyListeners();
