@@ -13,6 +13,7 @@ import 'data/images/image_providers.dart';
 import 'data/providers.dart';
 import 'utils/logger.dart';
 import 'package:window_manager/window_manager.dart';
+import 'ui/style/header_theme.dart';
 
 void main(List<String> args) async {
   print('MAIN: Starting...');
@@ -84,7 +85,7 @@ class ComicCatcherApp extends ConsumerWidget {
       debugShowCheckedModeBanner: false,
       theme: appTheme.toThemeData(),
       navigatorKey: _navigatorKey,
-      builder: (context, navigator) => UiScaleKeys(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!)),
+      builder: (context, navigator) => UiScaleKeys(child: HeaderTheme(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!))),
       home: splash ? const SplashGate(child: AppShell()) : const AppShell(),
     );
   }

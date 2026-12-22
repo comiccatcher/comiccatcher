@@ -38,9 +38,12 @@ const double kCrumbRowMargin = 10;
 /// Python: the crumb row's top and bottom margin.
 const double kCrumbRowMarginV = 4;
 
-/// Python header: the catalog icon in the header, and the gap to its name.
+/// Python header: the catalog icon in the header, and the gap to its name;
+/// smaller in the compact layout.
 const double kHeaderFeedIconSize = 24;
 const double kHeaderFeedIconGap = 10;
+const double kCompactHeaderFeedIconSize = 18;
+const double kCompactHeaderFeedIconGap = 6;
 
 /// Python: the page's title after the catalog name is drawn at 70% opacity.
 const double kHeaderDetailOpacity = 0.7;
@@ -151,11 +154,12 @@ class CatalogHeaderTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final detail = headerDetail(feed.name, browserTitle);
     final base = DefaultTextStyle.of(context).style;
+    final compact = WindowSizeClass.of(context).isCompact;
     final title = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        FeedIcon(feed: feed, size: UIConstants.s(kHeaderFeedIconSize)),
-        SizedBox(width: UIConstants.s(kHeaderFeedIconGap)),
+        FeedIcon(feed: feed, size: UIConstants.s(compact ? kCompactHeaderFeedIconSize : kHeaderFeedIconSize)),
+        SizedBox(width: UIConstants.s(compact ? kCompactHeaderFeedIconGap : kHeaderFeedIconGap)),
         Flexible(
           child: Text.rich(
             key: const Key('catalog-header'),

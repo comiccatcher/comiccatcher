@@ -6,6 +6,7 @@ import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../keys/view_help.dart';
+import '../style/header_theme.dart';
 
 class DownloadsTab extends ConsumerWidget {
   const DownloadsTab({super.key});
@@ -35,7 +36,7 @@ class DownloadsTab extends ConsumerWidget {
         title: Text(
           'Downloads',
           style: TextStyle(
-            fontSize: s(20.0),
+            fontSize: headerTitleSize(context),
             fontWeight: FontWeight.bold,
             color: colors['content_primary'],
           ),

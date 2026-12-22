@@ -17,6 +17,7 @@ import '../style/theme_manager.dart';
 import 'feed_browser_view.dart';
 import '../../utils/logger.dart';
 import '../keys/view_help.dart';
+import '../style/header_theme.dart';
 
 final _logger = getLogger('nav');
 
@@ -92,7 +93,7 @@ class FeedsListScreen extends ConsumerWidget {
         title: Text(
           'Catalogs',
           style: TextStyle(
-            fontSize: s(20.0),
+            fontSize: headerTitleSize(context),
             fontWeight: FontWeight.bold,
             color: colors['content_primary'],
           ),
@@ -101,7 +102,7 @@ class FeedsListScreen extends ConsumerWidget {
           IconButton(
             icon: Icon(
               getIconData('plus'),
-              size: s(24.0),
+              size: headerIconSize(context, 24.0),
               color: colors['brand_primary'],
             ),
             onPressed: () => _showFeedDialog(context, ref, null),

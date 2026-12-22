@@ -16,6 +16,7 @@ import '../components/mini_detail_popover.dart';
 import 'comic_detail_view.dart';
 import '../../data/local/comicbox.dart';
 import '../keys/view_help.dart';
+import '../style/header_theme.dart';
 
 class LibraryTab extends ConsumerStatefulWidget {
   const LibraryTab({super.key});
@@ -213,7 +214,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               )
             : (settings.viewMode == kViewModeFile && (_currentDirPath != null && _currentDirPath != settings.libraryDir)
                 ? IconButton(
-                    icon: AppIcon('back', size: s(24.0)),
+                    icon: AppIcon('back', size: headerIconSize(context, 24.0)),
                     onPressed: () {
                       setState(() {
                         _currentDirPath = p.dirname(_currentDirPath!);
@@ -225,7 +226,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         title: Text(
           _isSelectionMode ? '${_selectedFilePaths.length} Selected' : 'Library',
           style: TextStyle(
-            fontSize: s(20.0),
+            fontSize: headerTitleSize(context),
             fontWeight: FontWeight.bold,
             color: colors['content_primary'],
           ),
@@ -432,7 +433,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ],
             ),
             IconButton(
-              icon: AppIcon('refresh', size: s(24.0), color: colors['brand_primary']),
+              icon: AppIcon('refresh', size: headerIconSize(context, 24.0), color: colors['brand_primary']),
               onPressed: scanState.isScanning
                   ? null
                   : () {

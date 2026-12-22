@@ -22,12 +22,16 @@ import 'downloads_tab.dart';
 import 'library_tab.dart';
 
 import 'feed_browser_view.dart';
+import '../style/header_theme.dart';
 
 
 // Providers for navigation index tracking
 final navIndexProvider = StateProvider<int>((ref) {
   return ref.read(settingsProvider).lastNavIndex;
 });
+
+/// The phone layout's bottom bar, icons only.
+const double kBottomBarHeight = 56;
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -163,6 +167,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                 ),
                 NavigationBar(
                   backgroundColor: colors['bg_sidebar'],
+                  // Icons only: each view's header names it (a long press
+                  // shows the name too).
+                  labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
+                  height: s(kBottomBarHeight),
                   selectedIndex: navIndex,
                   onDestinationSelected: (idx) {
                     ref.read(navIndexProvider.notifier).state = idx;
@@ -214,7 +222,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         title: Text(
           'Settings',
           style: TextStyle(
-            fontSize: s(20.0),
+            fontSize: headerTitleSize(context),
             fontWeight: FontWeight.bold,
           ),
         ),

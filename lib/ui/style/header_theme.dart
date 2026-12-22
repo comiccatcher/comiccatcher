@@ -1,0 +1,59 @@
+// The top bars' sizes. In the compact (phone) layout they are smaller:
+// the titles are mostly cut short there anyway, and every line of height
+// counts. Wider layouts keep Flutter's AppBar defaults (desktop parity).
+
+import 'package:flutter/material.dart';
+
+import 'ui_constants.dart';
+import 'window_size.dart';
+
+/// A view's title in its top bar (Catalogs, Library, Downloads, Settings).
+const double kHeaderTitleSize = 20;
+
+/// Compact layout: the title; the bar's height; the leading (back) slot's
+/// width; the gap either side of the title; the bar's icons.
+const double kCompactHeaderTitleSize = 16;
+const double kCompactHeaderHeight = 48;
+const double kCompactHeaderLeadingWidth = 44;
+const double kCompactHeaderTitleSpacing = 4;
+const double kCompactHeaderIconSize = 20;
+
+bool _compact(BuildContext context) => WindowSizeClass.of(context).isCompact;
+
+/// The title size for a top bar's own title text.
+double headerTitleSize(BuildContext context) =>
+    UIConstants.s(_compact(context) ? kCompactHeaderTitleSize : kHeaderTitleSize);
+
+/// The size for an icon in a top bar.
+double headerIconSize(BuildContext context, double regular) =>
+    UIConstants.s(_compact(context) ? kCompactHeaderIconSize : regular);
+
+/// Gives the app's top bars their compact sizes in the compact layout
+/// (above the navigator, so every view's AppBar takes them).
+class HeaderTheme extends StatelessWidget {
+  final Widget child;
+  const HeaderTheme({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_compact(context)) return child;
+    final s = UIConstants.s;
+    final theme = Theme.of(context);
+    final bar = theme.appBarTheme;
+    final icons = IconThemeData(size: s(kCompactHeaderIconSize), color: bar.foregroundColor);
+    return Theme(
+      data: theme.copyWith(
+        appBarTheme: bar.copyWith(
+          toolbarHeight: s(kCompactHeaderHeight),
+          leadingWidth: s(kCompactHeaderLeadingWidth),
+          titleSpacing: s(kCompactHeaderTitleSpacing),
+          iconTheme: icons,
+          actionsIconTheme: icons,
+          titleTextStyle: (theme.textTheme.titleLarge ?? const TextStyle())
+              .copyWith(fontSize: s(kCompactHeaderTitleSize), color: bar.foregroundColor),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
