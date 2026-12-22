@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launch screen's colour: the icon's teal, which the app's launch
+         animation (lib/ui/splash_screen.dart) also plays on. Kept apart from
+         colors.xml, which flutter_launcher_icons rewrites. -->
+    <color name="launch_background">@color/ic_launcher_background</color>
+</resources>
