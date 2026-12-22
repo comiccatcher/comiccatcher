@@ -5,6 +5,7 @@ import 'package:comiccatcher_flutter/core/reader/spreads.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
+import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
 import 'package:comiccatcher_flutter/ui/reader/book_panels.dart';
 import 'package:comiccatcher_flutter/ui/reader/page_scrubber.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
@@ -274,20 +275,26 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('on a phone the book info is centred, with its cover above the details', (tester) async {
-    await _open(tester); // 400 x 800: compact
+  testWidgets('on a phone the book info hangs from the header, its cover above the details, unshrunk',
+      (tester) async {
+    await _open(tester, prefs: {kSettingAppMode: 'touch'}); // 400 x 800: compact
     await _key(tester, LogicalKeyboardKey.keyI);
     final info = find.byType(ReaderBookInfo);
     expect(tester.widget<ReaderBookInfo>(info).stacked, isTrue);
     expect(find.descendant(of: info, matching: find.byType(BookCoverView)), findsOneWidget);
     expect(tester.getCenter(info).dx, closeTo(200, 1));
-    expect(tester.getCenter(info).dy, closeTo(400, 1));
+    expect(tester.getRect(info).top, closeTo(tester.getRect(find.byType(ReaderHeader)).bottom, 1));
+    // As narrow as the screen allows without shrinking its text.
+    expect(tester.getSize(find.byType(MiniDetailPopover)).width, lessThanOrEqualTo(400));
+    expect(tester.getSize(info).width, tester.getSize(find.byType(MiniDetailPopover)).width);
     // The cover is centred across the popup (beside the details it would
     // sit at the left), with the details below it.
     final r = tester.getRect(info);
     final cover = tester.getRect(find.descendant(of: info, matching: find.byType(BookCoverView)));
     expect(cover.center.dx, closeTo(r.center.dx, 1));
     expect(cover.bottom, lessThan(r.center.dy));
+    // Touch: the text a little larger.
+    expect(tester.widget<ReaderBookInfo>(info).textScale, kTouchPopoverTextScale);
     // It fits on the screen.
     expect(r.top, greaterThanOrEqualTo(0));
     expect(r.bottom, lessThanOrEqualTo(800));

@@ -39,6 +39,7 @@ import '../../data/providers.dart';
 import '../../data/reader/page_source.dart';
 import '../../data/reader/reader_book.dart';
 import '../components/app_icon.dart';
+import '../components/mini_detail_popover.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
@@ -692,26 +693,26 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   /// The info popup, hanging from the header (Python: centred below it).
+  /// Hangs from the header (Python); on a phone the cover goes above the
+  /// details, and on touch screens the text is a little larger.
   Widget _infoPanel(Map<String, Color> colors) {
     final width = MediaQuery.sizeOf(context).width;
-    if (WindowSizeClass.of(context).isCompact) {
-      // Phones: centred on the screen, the cover above the details,
-      // shrunk to fit inside the safe area.
-      return Positioned.fill(
-        child: SafeArea(
-          child: Padding(
-            padding: EdgeInsets.all(UIConstants.s(kInfoScreenMargin)),
-            child: Center(child: ReaderBookInfo(info: _book.info, maxWidth: width, colors: colors, stacked: true)),
-          ),
-        ),
-      );
-    }
     final header = _infoTop ?? MediaQuery.paddingOf(context).top + UIConstants.s(_metrics.headerHeight);
     return Positioned(
       top: header,
       left: 0,
       right: 0,
-      child: Center(child: ReaderBookInfo(info: _book.info, maxWidth: width, colors: colors)),
+      bottom: 0,
+      child: Align(
+        alignment: Alignment.topCenter,
+        child: ReaderBookInfo(
+          info: _book.info,
+          maxWidth: width,
+          colors: colors,
+          stacked: WindowSizeClass.of(context).isCompact,
+          textScale: _desktopMode ? 1.0 : kTouchPopoverTextScale,
+        ),
+      ),
     );
   }
 

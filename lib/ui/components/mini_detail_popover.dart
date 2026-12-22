@@ -17,6 +17,10 @@ class PopoverAction {
   });
 }
 
+/// Touch screens are read closer to small text: the popover's text grows
+/// by this much there (its layout does not).
+const double kTouchPopoverTextScale = 1.15;
+
 class MiniDetailPopover extends StatefulWidget {
   final bool showCover;
   final Widget? coverWidget;
@@ -40,6 +44,9 @@ class MiniDetailPopover extends StatefulWidget {
   /// The cover above the details instead of beside them (narrow screens).
   final bool stacked;
 
+  /// Scales the text only (e.g. kTouchPopoverTextScale on touch screens).
+  final double textScale;
+
   const MiniDetailPopover({
     super.key,
     this.showCover = true,
@@ -59,6 +66,7 @@ class MiniDetailPopover extends StatefulWidget {
     this.arrowSide = 'left',
     this.arrowPos = 0.5,
     this.stacked = false,
+    this.textScale = 1.0,
   });
 
   String _formatBytes(int bytes) {
@@ -77,8 +85,12 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final double s = UIConstants.scale(1.0);
-    
-    final popoverWidth = widget.showCover ? 460 * s : 320 * s;
+    // Text sizes: the UI scale and this popover's text scale.
+    final double t = s * widget.textScale;
+
+    // Stacked, the cover sits above the details and needs no width of its
+    // own: as narrow as without one (fits a phone unshrunk).
+    final popoverWidth = widget.showCover && !widget.stacked ? 460 * s : 320 * s;
     final double arrowW = 15 * s;
     // The arrow adds to the side it points from.
     final sideArrow = widget.arrowSide == 'left' || widget.arrowSide == 'right';
@@ -156,7 +168,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                               title,
                               style: TextStyle(
                                 color: colors['content_primary'],
-                                fontSize: 16 * s,
+                                fontSize: 16 * t,
                                 fontWeight: FontWeight.bold,
                               ),
                               maxLines: 2,
@@ -167,7 +179,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                                 widget.subtitle!,
                                 style: TextStyle(
                                   color: colors['content_secondary'],
-                                  fontSize: 14 * s,
+                                  fontSize: 14 * t,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -177,7 +189,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                                 widget.series!,
                                 style: TextStyle(
                                   color: colors['content_primary'],
-                                  fontSize: 13 * s,
+                                  fontSize: 13 * t,
                                   fontStyle: FontStyle.italic,
                                 ),
                                 maxLines: 1,
@@ -188,7 +200,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                                 pubParts.join(' • '),
                                 style: TextStyle(
                                   color: colors['content_secondary'],
-                                  fontSize: 12 * s,
+                                  fontSize: 12 * t,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -198,7 +210,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                                 sizeParts.join(' • '),
                                 style: TextStyle(
                                   color: colors['content_secondary'],
-                                  fontSize: 12 * s,
+                                  fontSize: 12 * t,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -233,40 +245,38 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Python: a grid, the role column as wide as its
+                          // widest role, names wrapping beside it.
                           if (widget.credits.isNotEmpty) ...[
-                            ...widget.credits.map((c) {
-                              final parts = c.split(':');
-                              final role = parts.isNotEmpty ? parts[0].trim() : '';
-                              final name = parts.length > 1 ? parts.sublist(1).join(':').trim() : '';
-                              return Padding(
-                                padding: EdgeInsets.only(bottom: 4 * s),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    SizedBox(
-                                      width: 60 * s,
+                            Table(
+                              columnWidths: const {0: IntrinsicColumnWidth(), 1: FlexColumnWidth()},
+                              children: [
+                                for (final c in widget.credits)
+                                  TableRow(children: [
+                                    Padding(
+                                      padding: EdgeInsets.only(right: 4 * s, bottom: 4 * s),
                                       child: Text(
-                                        '$role:',
+                                        '${c.split(':').first.trim()}:',
                                         style: TextStyle(
                                           color: colors['content_secondary'],
-                                          fontSize: 12 * s,
+                                          fontSize: 12 * t,
                                           fontWeight: FontWeight.bold,
                                         ),
                                       ),
                                     ),
-                                    Expanded(
+                                    Padding(
+                                      padding: EdgeInsets.only(bottom: 4 * s),
                                       child: Text(
-                                        name,
+                                        c.contains(':') ? c.substring(c.indexOf(':') + 1).trim() : '',
                                         style: TextStyle(
                                           color: colors['content_primary'],
-                                          fontSize: 12 * s,
+                                          fontSize: 12 * t,
                                         ),
                                       ),
                                     ),
-                                  ],
-                                ),
-                              );
-                            }).toList(),
+                                  ]),
+                              ],
+                            ),
                             SizedBox(height: 8 * s),
                           ],
                           if (widget.description != null && widget.description!.isNotEmpty)
@@ -274,7 +284,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                               widget.description!,
                               style: TextStyle(
                                 color: colors['content_primary'],
-                                fontSize: 13 * s,
+                                fontSize: 13 * t,
                               ),
                             ),
                         ],
@@ -447,6 +457,7 @@ MiniDetailPopover miniDetailFromData(
   String arrowSide = 'left',
   double arrowPos = 0.5,
   bool stacked = false,
+  double textScale = 1.0,
 }) {
   String? text(String k) {
     final v = data[k];
@@ -480,5 +491,6 @@ MiniDetailPopover miniDetailFromData(
     arrowSide: arrowSide,
     arrowPos: arrowPos,
     stacked: stacked,
+    textScale: textScale,
   );
 }
