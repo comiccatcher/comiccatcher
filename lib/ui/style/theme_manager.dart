@@ -38,7 +38,11 @@ const Map<String, String> kThemeLabels = {
   'oled': 'OLED (Black)',
   'blue': 'Deep Blue',
   'light_blue': 'Light Blue (Fresh)',
+  'teal': 'Dark Teal',
 };
+
+/// The dark themes (the rest are light).
+const Set<String> kDarkThemes = {'dark', 'oled', 'blue', 'teal'};
 
 const Map<String, Map<String, String>> kThemeColorHexes = {
   'light': {
@@ -156,6 +160,31 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     ...kReaderColorHexes,
     ...kSplashColorHexes,
   },
+  // Not in Python: dark teal around the app icon's colours (its teal
+  // #0a667f, selected; its cream #f5f2d3, the text).
+  'teal': {
+    'bg_main': '#0b2b34',
+    'bg_sidebar': '#0e3640',
+    'bg_header': '#0d313a',
+    'bg_item_hover': '#164a56',
+    'bg_item_selected': '#0a667f',
+    'content_primary': '#f5f2d3',
+    'content_secondary': '#9dbdc3',
+    'text_selected': '#ffffff',
+    'text_on_accent': '#0b2b34',
+    'brand_primary': '#4cc3d6',
+    'brand_subtle': 'rgba(76, 195, 214, 40)',
+    'layout_divider': '#1c4a55',
+    'card_bg': '#0e3640',
+    'card_border': '#1f5260',
+    'status_danger': '#ef5350',
+    'status_success': '#66bb6a',
+    'status_favorite': '#ffca28',
+    'bg_reader': '#0e3640',
+    'text_reader': '#f5f2d3',
+    ...kReaderColorHexes,
+    ...kSplashColorHexes,
+  },
 };
 
 Color _parseHexColor(String hex) {
@@ -196,7 +225,7 @@ class AppTheme {
     final brandPrimary = colors['brand_primary']!;
     final divider = colors['layout_divider']!;
     
-    final isDark = name == 'dark' || name == 'oled' || name == 'blue';
+    final isDark = kDarkThemes.contains(name);
 
     return ThemeData(
       brightness: isDark ? Brightness.dark : Brightness.light,

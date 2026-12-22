@@ -72,4 +72,11 @@ void main() {
     expect(kThemeLabels['oled'], 'OLED (Black)');
     expect(kThemeLabels['light_blue'], 'Light Blue (Fresh)');
   });
+
+  test('Dark Teal is dark, on the icon teal and cream', () {
+    final t = AppTheme.fromName('teal');
+    expect(t.toThemeData().brightness, Brightness.dark);
+    expect(t.colors['bg_item_selected'], const Color(0xff0a667f));
+    expect(t.colors['content_primary'], const Color(0xfff5f2d3));
+  });
 }

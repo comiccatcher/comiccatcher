@@ -96,6 +96,7 @@ const String kThemeDark = 'dark';
 const String kThemeOled = 'oled';
 const String kThemeBlue = 'blue';
 const String kThemeLightBlue = 'light_blue';
+const String kThemeTeal = 'teal';
 
 // Provider for SharedPreferences, overridden in main.dart
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
