@@ -15,7 +15,7 @@ const double kHeaderTitleSize = 20;
 const double kCompactHeaderTitleSize = 16;
 const double kCompactHeaderHeight = 48;
 const double kCompactHeaderLeadingWidth = 48; // a full touch target
-const double kCompactHeaderTitleSpacing = 4;
+const double kCompactHeaderTitleSpacing = 12;
 const double kCompactHeaderIconSize = 20;
 
 bool _compact(BuildContext context) => WindowSizeClass.of(context).isCompact;
