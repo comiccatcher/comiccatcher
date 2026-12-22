@@ -671,6 +671,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     final isCollapsed = _collapsedSections[groupName] ?? false;
 
                     return GroupedSection(
+                      // One state per group: without it a group reuses the
+                      // state of whichever group was at its position, and
+                      // Miscellaneous could come up as a carousel.
+                      key: ValueKey('${settings.groupBy}/$groupName'),
                       title: groupName,
                       initialCollapsed: isCollapsed,
                       onToggleCollapsed: (val) {
