@@ -433,6 +433,25 @@ void main() {
     });
   });
 
+  testWidgets('selecting a card size does not make its label wrap', (tester) async {
+    // A check mark before the selected label made "Medium" wrap, and the
+    // buttons grew taller. (The test font is wider than real ones, so
+    // compare each label with itself unselected.)
+    await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+    await tester.tap(find.byTooltip('View options'));
+    await tester.pumpAndSettle();
+    const all = ['Small', 'Medium', 'Large'];
+    for (final size in all) {
+      final other = all.firstWhere((s) => s != size);
+      await tester.tap(find.text(other));
+      await tester.pumpAndSettle();
+      final unselected = tester.getSize(find.text(size)).height;
+      await tester.tap(find.text(size));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.text(size)).height, unselected, reason: '$size selected');
+    }
+  });
+
   testWidgets('paged to scrolled keeps the place', (tester) async {
     await _pump(tester, sizes['phone']!, _feed('$_books?page=4', 'All Books', pagingMode: 'paged'));
     expect(find.text('Page 4 of 10'), findsOneWidget);

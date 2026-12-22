@@ -966,16 +966,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
       summaryWidget = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        // No "Summary" heading: Python shows the text alone.
         children: [
-          Text(
-            'Summary',
-            style: TextStyle(
-              fontSize: s(14.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(6.0)),
           Text(
             displayText,
             style: TextStyle(

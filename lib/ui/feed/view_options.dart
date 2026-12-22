@@ -81,6 +81,9 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                   ButtonSegment(value: kCardSizeLarge, label: Text('Large')),
                 ],
                 selected: {size},
+                // No check mark: it made "Medium" wrap onto two lines when
+                // selected; the fill already shows the choice.
+                showSelectedIcon: false,
                 onSelectionChanged: (s) => notifier.setCardSize(s.first),
               ),
             ),
