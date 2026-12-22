@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../style/ui_constants.dart';
+import '../style/window_size.dart';
 
 /// Default width of the wide-layout popover.
 const double kPopoverWidth = 340;
@@ -26,7 +27,7 @@ Future<T?> showAdaptivePanel<T>(
   double width = kPopoverWidth,
 }) {
   final screen = MediaQuery.sizeOf(anchorContext);
-  if (screen.width < kDesktopBreakpoint) {
+  if (WindowSizeClass.forWidth(screen.width).isCompact) {
     return showModalBottomSheet<T>(
       context: anchorContext,
       showDragHandle: true,

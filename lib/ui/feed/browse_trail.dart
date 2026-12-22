@@ -17,6 +17,7 @@ import '../../data/local/database.dart';
 import '../components/app_icon.dart';
 import '../style/ui_constants.dart';
 import 'feed_icon.dart';
+import '../style/window_size.dart';
 
 /// Python FONT_SIZE_BREADCRUMB.
 const double kCrumbFontSize = 13;
@@ -54,8 +55,8 @@ const String kStartCrumbTitle = 'Home';
 const String kCrumbIconFilter = 'filter';
 String facetCrumbTitle(String group, String option) => '$group:$option';
 
-/// Breadcrumbs show only in the wide (desktop) layout for now.
-bool showBreadcrumbs(BuildContext context) => MediaQuery.sizeOf(context).width >= kDesktopBreakpoint;
+/// Breadcrumbs show only outside the compact (phone) layout for now.
+bool showBreadcrumbs(BuildContext context) => !WindowSizeClass.of(context).isCompact;
 
 /// One step of the trail.
 class Crumb {

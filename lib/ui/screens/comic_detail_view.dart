@@ -34,6 +34,7 @@ import '../components/card_ribbon.dart';
 import '../components/see_all_button.dart';
 import '../feed/browse_trail.dart';
 import '../reader/reader_screen.dart';
+import '../style/window_size.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
   final Comic? localComic;
@@ -1462,7 +1463,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                         children: [
                           LayoutBuilder(
                             builder: (context, constraints) {
-                              if (constraints.maxWidth >= 550.0) {
+                              // Cover beside the details unless the page is
+                              // compact (classed by its own width).
+                              if (!WindowSizeClass.forWidth(constraints.maxWidth).isCompact) {
                                 return Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [

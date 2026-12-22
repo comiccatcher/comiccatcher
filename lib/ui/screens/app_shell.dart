@@ -8,6 +8,7 @@ import 'dart:io';
 
 import '../window_title.dart';
 import '../style/ui_constants.dart';
+import '../style/window_size.dart';
 import '../style/theme_manager.dart';
 import '../../data/providers.dart';
 import '../../core/platform/app_mode.dart';
@@ -118,8 +119,8 @@ class _AppShellState extends ConsumerState<AppShell> {
             backgroundColor: colors['bg_main'],
       body: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth >= kDesktopBreakpoint) {
-            // Desktop Layout: Sidebar navigation rail
+          if (!WindowSizeClass.forWidth(constraints.maxWidth).isCompact) {
+            // Medium and expanded: sidebar navigation rail
             return Row(
               children: [
                 NavigationRail(
@@ -196,7 +197,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
       bottomNavigationBar: LayoutBuilder(
         builder: (context, constraints) {
-          if (constraints.maxWidth < kDesktopBreakpoint) {
+          if (WindowSizeClass.forWidth(constraints.maxWidth).isCompact) {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [

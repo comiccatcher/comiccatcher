@@ -12,9 +12,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:comiccatcher_flutter/ui/style/window_size.dart';
 
 void main() {
-  for (final (from, to) in [(kDesktopBreakpoint + 200, kDesktopBreakpoint - 200), (kDesktopBreakpoint - 200, kDesktopBreakpoint + 200)]) {
+  for (final (from, to) in [(WindowSizeClass.mediumMinWidth + 200, WindowSizeClass.mediumMinWidth - 200), (WindowSizeClass.mediumMinWidth - 200, WindowSizeClass.mediumMinWidth + 200)]) {
     testWidgets('a page opened in a tab stays open: width $from -> $to', (tester) async {
       SharedPreferences.setMockInitialValues({});
       final prefs = await SharedPreferences.getInstance();
@@ -50,7 +51,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     final shown = <String>[];
-    tester.view.physicalSize = const Size(kDesktopBreakpoint + 200, 800);
+    tester.view.physicalSize = const Size(WindowSizeClass.mediumMinWidth + 200, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(ProviderScope(
