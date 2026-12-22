@@ -11,6 +11,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 import '../../core/metadata/comic_labels.dart';
+import '../../core/metadata/formatting.dart';
 import '../../core/util/url.dart';
 import '../api/progression_sync.dart';
 import '../archive/comic_archive.dart';
@@ -19,6 +20,60 @@ import '../models/opds.dart';
 import '../opds/opds_http.dart';
 import 'page_source.dart';
 import 'stream_page_source.dart';
+
+/// Where a book's cover comes from, for the reader's book info and the
+/// next-book card.
+sealed class BookCover {
+  const BookCover();
+}
+
+/// A catalog cover, fetched (and cached) with the catalog's credentials.
+class RemoteBookCover extends BookCover {
+  final String url;
+  final FeedAuth auth;
+  const RemoteBookCover(this.url, this.auth);
+}
+
+/// A library comic's cover thumbnail (see localCoverPath).
+class LocalBookCover extends BookCover {
+  final String filePath;
+  const LocalBookCover(this.filePath);
+}
+
+/// What the reader's book info shows: the mini-detail data (Python
+/// format_opds_publication / the local reader's own dict) and the cover.
+class BookInfo {
+  final Map<String, dynamic> data;
+  final BookCover? cover;
+  const BookInfo(this.data, [this.cover]);
+}
+
+/// A book next to the open one, as the next-book card shows it.
+class ShelfBook {
+  final String title;
+  final BookCover? cover;
+
+  /// Makes the book to read (nothing is fetched until it is opened).
+  final ReaderBook Function() book;
+  const ShelfBook({required this.title, required this.cover, required this.book});
+}
+
+/// The books the open one was chosen among, in order (Python context_pubs /
+/// context_paths): the section of a catalog page, or the library group,
+/// grid or folder. At either end of a book the reader offers the next or
+/// previous one.
+class ReaderShelf {
+  final int length;
+  final ShelfBook Function(int index) bookAt;
+  const ReaderShelf({required this.length, required this.bookAt});
+
+  /// Python _on_reader_boundary_reached: the book [direction] (+1 / -1)
+  /// places from [index], or null past either end.
+  int? neighbour(int index, int direction) {
+    final i = index + direction;
+    return i >= 0 && i < length ? i : null;
+  }
+}
 
 /// A book ready to read: its pages and the page to start on.
 class OpenedBook {
@@ -40,6 +95,9 @@ abstract interface class ReaderBook {
 
   /// Shown after the title in the reader's header, if any.
   String? get subtitle;
+
+  /// The reader's book info (I, or a tap on the title).
+  BookInfo get info;
 
   /// Finds the pages and the starting page. Throws [ReaderBookException]
   /// (or a network/archive error) if the book cannot be read.
@@ -94,6 +152,33 @@ class LocalReaderBook implements ReaderBook {
   @override
   String? get subtitle => _hasMeta && _labels.secondary.isNotEmpty ? _labels.secondary : null;
 
+  // port: local_reader.py _on_header_title_clicked: the library fields,
+  // without the title, series and page lines the header already gives.
+  @override
+  BookInfo get info {
+    final data = formatLibraryMetadata({
+      'writer': comic.writer,
+      'penciller': comic.penciller,
+      'inker': comic.inker,
+      'colorist': comic.colorist,
+      'letterer': comic.letterer,
+      'editor': comic.editor,
+      'publisher': comic.publisher,
+      'month': comic.month,
+      'year': comic.year,
+      'summary': comic.summary,
+      'web': comic.web,
+      'manga': comic.manga,
+      'notes': comic.notes,
+      'imprint': comic.imprint,
+      'genre': comic.genre,
+    })
+      ..remove('title')
+      ..remove('series')
+      ..remove('pages');
+    return BookInfo(data, LocalBookCover(comic.filePath));
+  }
+
   @override
   Future<OpenedBook> open() async {
     final archive = await openComicArchive(comic.filePath);
@@ -102,7 +187,10 @@ class LocalReaderBook implements ReaderBook {
       throw const ReaderBookException('This archive has no pages.');
     }
     final source = ArchivePageSource(archive, title: title);
-    return OpenedBook(source, comic.currentPage.clamp(0, source.pageCount - 1));
+    // The saved page as it is now: the comic may have been read since this
+    // book was made (the reader going back to a book it just left).
+    final row = await (db.select(db.comics)..where((c) => c.id.equals(comic.id))).getSingleOrNull();
+    return OpenedBook(source, (row ?? comic).currentPage.clamp(0, source.pageCount - 1));
   }
 
   // port: local_reader.py _on_page_changed (local_db.update_progress)
@@ -136,12 +224,16 @@ class StreamReaderBook implements ReaderBook {
   final FeedAuth auth;
   final String deviceId;
 
+  @override
+  final BookInfo info;
+
   StreamReaderBook({
     required this.publication,
     required this.manifestUrl,
     required this.feedUrl,
     required this.auth,
     required this.deviceId,
+    this.info = const BookInfo({}),
   });
 
   late final Dio _dio = createOpdsDio(auth);

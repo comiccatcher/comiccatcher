@@ -8,10 +8,17 @@
 // cursor hides after CURSOR_HIDE_MS without movement. On phones the
 // system bars come and go with the overlays.
 //
+// Book info (I, or a tap on the title) and, when the book was opened from
+// a list (a ReaderShelf), the next / previous book: at either end of the
+// book a card offers it (tap it, or go on in the same direction), and
+// [ / ] jump to it. The reader then reads that book in place.
+//
 // port: ui/base_reader.py (_bump_activity, _show_overlays, _hide_overlays,
 //       _bump_cursor, _toggle_help, _toggle_auto_hide, _toggle_fullscreen,
 //       _update_settings_menu, slider handlers, _setup_reader, _show_page
-//       counter)
+//       counter, _handle_boundary, _jump_to_adjacent, _on_adjacent_clicked),
+//       ui/app_layout.py (_on_reader_boundary_reached,
+//       on_reader_transition_online / _local)
 
 import 'dart:async';
 import 'dart:io';
@@ -32,6 +39,7 @@ import '../../data/reader/reader_book.dart';
 import '../components/app_icon.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
+import 'book_panels.dart';
 import 'page_scrubber.dart';
 import 'reader_chrome.dart';
 import 'reader_viewport.dart';
@@ -46,19 +54,54 @@ const Duration kCursorHide = Duration(milliseconds: 5000);
 class ReaderScreen extends ConsumerStatefulWidget {
   final ReaderBook book;
   final bool rtl;
-  const ReaderScreen({super.key, required this.book, this.rtl = false});
+
+  /// The books [book] was opened among, and its place there; without them
+  /// there is no next / previous book.
+  final ReaderShelf? shelf;
+  final int? shelfIndex;
+
+  /// The reader moved on to the book at [index] of [shelf] (the page that
+  /// opened the reader follows it, as Python's detail view does).
+  final void Function(int index, ReaderBook book)? onShelfMove;
+
+  const ReaderScreen({
+    super.key,
+    required this.book,
+    this.rtl = false,
+    this.shelf,
+    this.shelfIndex,
+    this.onShelfMove,
+  });
 
   @override
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
 }
 
 class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+  /// The book being read: [ReaderScreen.book], or one it moved on to.
+  late ReaderBook _book = widget.book;
+  late int? _shelfIndex = widget.shelfIndex;
+
+  /// Counts openings, so a book left before it opened is not shown.
+  int _opening = 0;
+
   PageSource? _source;
   Object? _error;
   int _index = 0;
   Timer? _saveTimer;
 
-  final _viewportKey = GlobalKey<ReaderViewportState>();
+  // A new viewport for each book.
+  var _viewportKey = GlobalKey<ReaderViewportState>();
+  final _headerKey = GlobalKey();
+
+  /// The book info popup is up, hanging this far from the top (the
+  /// header's height, once it is laid out).
+  bool _info = false;
+  double? _infoTop;
+
+  /// The card offering the book [direction] (+1 / -1) places along the
+  /// shelf, at [index].
+  ({int direction, int index})? _adjacent;
   final _stackKey = GlobalKey();
   final _menuButtonKey = GlobalKey();
   final MenuController _menu = MenuController();
@@ -93,7 +136,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     super.initState();
     _prefs = ref.read(sharedPreferencesProvider);
     // Desktop window title: "ComicCatcher - <book>" while reading.
-    _windowTitle = ref.read(windowTitleProvider)..setBook(widget.book.title);
+    _windowTitle = ref.read(windowTitleProvider)..setBook(_book.title);
     _autoHide = _prefs.getBool(kSettingReaderAutoHide) ?? true;
     _applySystemUi();
     _bumpActivity();
@@ -107,9 +150,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   Future<void> _open() async {
+    final opening = ++_opening;
     try {
-      final opened = await widget.book.open();
-      if (!mounted) {
+      final opened = await _book.open();
+      if (!mounted || opening != _opening) {
         await opened.source.close();
         return;
       }
@@ -118,8 +162,101 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         _index = opened.startIndex;
       });
     } catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && opening == _opening) setState(() => _error = e);
     }
+  }
+
+  // ---- Next / previous book -----------------------------------------------------------
+
+  /// Python _handle_boundary: past the last (first) page, the card for the
+  /// next (previous) book; going on the same way opens it. Without one, a
+  /// note that this is the last (first) page.
+  void _onBoundary(bool atEnd) {
+    final direction = atEnd ? 1 : -1;
+    final target = _neighbour(direction);
+    if (target == null) {
+      _showEdgeNote(atEnd);
+      return;
+    }
+    if (_adjacent?.index == target) {
+      _switchTo(target);
+      return;
+    }
+    _bumpActivity();
+    setState(() {
+      _info = false;
+      _adjacent = (direction: direction, index: target);
+    });
+  }
+
+  int? _neighbour(int direction) {
+    final shelf = widget.shelf;
+    final at = _shelfIndex;
+    return shelf == null || at == null ? null : shelf.neighbour(at, direction);
+  }
+
+  /// Python _jump_to_adjacent ([ and ]): the book on that side of the
+  /// screen, at once. Right-to-left, the next book is on the left.
+  void _jumpBook(bool right) {
+    final target = _neighbour(right != widget.rtl ? 1 : -1);
+    if (target != null) _switchTo(target);
+  }
+
+  /// Python on_reader_transition_*: reads the shelf's book at [index] in
+  /// place of this one.
+  void _switchTo(int index) {
+    final next = widget.shelf!.bookAt(index).book();
+    _saveTimer?.cancel();
+    _saveProgress();
+    final oldSource = _source;
+    final oldBook = _book;
+    setState(() {
+      _book = next;
+      _shelfIndex = index;
+      _source = null;
+      _error = null;
+      _index = 0;
+      _scrubPage = null;
+      _preview = null;
+      _info = false;
+      _adjacent = null;
+      _viewportKey = GlobalKey<ReaderViewportState>();
+    });
+    oldSource?.close();
+    oldBook.close();
+    _windowTitle.setBook(next.title);
+    widget.onShelfMove?.call(index, next);
+    _open();
+  }
+
+  // ---- Book info ------------------------------------------------------------------------
+
+  /// I, or a tap on the title: Python shows the overlays and the popup.
+  void _toggleInfo() {
+    _bumpActivity();
+    setState(() {
+      _adjacent = null;
+      _info = !_info;
+    });
+    // The header may only now be coming back: measure it once laid out.
+    _measureHeader();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeader());
+  }
+
+  void _measureHeader() {
+    final box = _headerKey.currentContext?.findRenderObject() as RenderBox?;
+    if (!mounted || box == null || !box.hasSize || box.size.height == _infoTop) return;
+    setState(() => _infoTop = box.size.height);
+  }
+
+  bool get _panelUp => _info || _adjacent != null;
+
+  void _closePanels() {
+    setState(() {
+      _info = false;
+      _adjacent = null;
+    });
+    _viewport?.requestFocus();
   }
 
   @override
@@ -129,7 +266,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _cursorTimer?.cancel();
     _saveProgress();
     _source?.close();
-    widget.book.close();
+    _book.close();
     _windowTitle.setBook(null);
     if (_mobile) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
@@ -159,9 +296,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     if (_autoHide) _overlayTimer = Timer(kOverlayHide, _hideOverlays);
   }
 
-  /// Python _hide_overlays: not while the scrubber is being dragged.
+  /// Python _hide_overlays: not while the scrubber is being dragged or a
+  /// panel is up.
   void _hideOverlays() {
-    if (_scrubDragging) {
+    if (_scrubDragging || _panelUp) {
       if (_autoHide) _overlayTimer = Timer(kOverlayHide, _hideOverlays);
       return;
     }
@@ -236,17 +374,33 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         _openMenu(centred: true);
       case ReaderAction.toggleFullScreen:
         _toggleFullScreen();
+      case ReaderAction.showInfo:
+        _toggleInfo();
+      case ReaderAction.bookLeft:
+        _jumpBook(false);
+      case ReaderAction.bookRight:
+        _jumpBook(true);
       default:
         break;
     }
   }
 
-  void _exit() => Navigator.of(context).maybePop();
+  /// Esc and Back: a panel that is up closes first.
+  void _exit() {
+    if (_panelUp) {
+      _closePanels();
+      return;
+    }
+    Navigator.of(context).maybePop();
+  }
 
   // ---- Pages and progress -----------------------------------------------------------
 
   void _onIndexChanged(int i) {
-    setState(() => _index = i);
+    setState(() {
+      _index = i;
+      _adjacent = null; // turned back into the book
+    });
     _saveTimer?.cancel();
     _saveTimer = Timer(kProgressSaveDelay, _saveProgress);
   }
@@ -254,10 +408,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void _saveProgress() {
     final source = _source;
     if (source == null) return;
-    widget.book.savePosition(_index, source.pageCount);
+    _book.savePosition(_index, source.pageCount);
   }
 
-  void _onBoundary(bool atEnd) {
+  void _showEdgeNote(bool atEnd) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
@@ -313,11 +467,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             right: 0,
             top: 0,
             child: ReaderHeader(
+              key: _headerKey,
               metrics: _metrics,
               colors: colors,
-              title: widget.book.title,
-              subtitle: widget.book.subtitle,
+              title: _book.title,
+              subtitle: _book.subtitle,
               onBack: _exit,
+              onTitleTap: _toggleInfo,
               menuButton: ReaderBarButton(
                 key: _menuButtonKey,
                 metrics: _metrics,
@@ -375,6 +531,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               readerWidth: MediaQuery.sizeOf(context).width,
             ),
         ],
+        if (_panelUp)
+          // Python's popovers close on a click elsewhere.
+          Positioned.fill(
+            child: GestureDetector(
+              key: const ValueKey('reader-panel-barrier'),
+              behavior: HitTestBehavior.opaque,
+              onTap: _closePanels,
+            ),
+          ),
+        if (_info) _infoPanel(colors),
+        if (_adjacent case final a?) _adjacentPanel(a.direction, a.index, colors),
         if (_help)
           Positioned.fill(child: ReaderHelp(colors: colors, fullScreen: _desktop, onClose: _closeHelp)),
       ],
@@ -396,6 +563,44 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         onHover: (_) => _bumpCursor(),
         cursor: _cursorHidden ? SystemMouseCursors.none : MouseCursor.defer,
         child: menu,
+      ),
+    );
+  }
+
+  /// The info popup, hanging from the header (Python: centred below it).
+  Widget _infoPanel(Map<String, Color> colors) {
+    final header = _infoTop ?? MediaQuery.paddingOf(context).top + UIConstants.s(_metrics.headerHeight);
+    final width = MediaQuery.sizeOf(context).width;
+    return Positioned(
+      top: header,
+      left: 0,
+      right: 0,
+      child: Center(child: ReaderBookInfo(info: _book.info, maxWidth: width, colors: colors)),
+    );
+  }
+
+  /// Python _handle_boundary's placement: beside the page, on the side the
+  /// book lies (the next book on the right, mirrored right-to-left).
+  Widget _adjacentPanel(int direction, int index, Map<String, Color> colors) {
+    final right = (direction > 0) != widget.rtl;
+    final s = UIConstants.s;
+    return Positioned.fill(
+      child: Align(
+        alignment: right ? Alignment.centerRight : Alignment.centerLeft,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: s(kAdjacentSideInset), vertical: s(kAdjacentSideInset) / 2),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: AdjacentBookCard(
+              key: const ValueKey('adjacent-card'),
+              book: widget.shelf!.bookAt(index),
+              direction: direction,
+              arrowSide: right ? 'right' : 'left',
+              colors: colors,
+              onTap: () => _switchTo(index),
+            ),
+          ),
+        ),
       ),
     );
   }

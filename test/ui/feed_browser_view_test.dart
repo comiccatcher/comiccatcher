@@ -452,6 +452,35 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    testWidgets("a book's shelf is its section: the ribbon's books, or the grid's loaded ones", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'My Server'));
+      await tester.tap(find.text('Book 2'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      var detail = tester.widget<ComicDetailView>(find.byType(ComicDetailView));
+      expect(detail.catalogShelf!.map((i) => i.title), [for (var i = 0; i < 8; i++) 'Book $i']);
+      Navigator.of(tester.element(find.byType(ComicDetailView))).pop();
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book 3'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      detail = tester.widget<ComicDetailView>(find.byType(ComicDetailView));
+      final shelf = detail.catalogShelf!.map((i) => i.title).toList();
+      // The pages loaded so far, in order (not all 500).
+      expect(shelf.take(4), ['Book 0', 'Book 1', 'Book 2', 'Book 3']);
+      expect(shelf.length % _ipp, 0);
+      expect(shelf.length, lessThan(_total));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('narrow layout: no breadcrumbs; refresh stays in the bar', (tester) async {
       await _pump(tester, sizes['phone']!, _feed(_root, 'My Server'));
       expect(find.byKey(const Key('breadcrumbs')), findsNothing);

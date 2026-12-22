@@ -32,6 +32,13 @@ void main() {
       expect(s.setItemsForPage(1, _items(20)), isFalse);
     });
 
+    test('loadedItems: the loaded pages, in grid order, gaps left out', () {
+      final s = SparseItemList(itemsPerPage: 2, total: 6);
+      s.setItemsForPage(3, _items(2, prefix: 'c'));
+      s.setItemsForPage(1, _items(2, prefix: 'a'));
+      expect(s.loadedItems.map((i) => i.title), ['a0', 'a1', 'c0', 'c1']);
+    });
+
     test('a short last page does not shrink the total', () {
       final s = SparseItemList(itemsPerPage: 20, total: 45);
       expect(s.setItemsForPage(3, _items(5)), isFalse);

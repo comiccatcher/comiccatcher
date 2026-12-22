@@ -4,6 +4,7 @@
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
+import 'package:comiccatcher_flutter/ui/reader/book_panels.dart';
 import 'package:comiccatcher_flutter/ui/reader/page_scrubber.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
@@ -72,6 +73,96 @@ Future<_Reader> _open(WidgetTester tester, {Map<String, Object> prefs = const {}
   await _realTime(tester);
   return _Reader(db, sp);
 }
+
+/// A book of the shelf: the fixture archive under its own title and info.
+class _Named implements ReaderBook {
+  final ReaderBook inner;
+  final String name;
+  final Map<String, dynamic> data;
+  _Named(this.inner, this.name, [this.data = const {}]);
+
+  @override
+  String get title => name;
+  @override
+  String? get subtitle => null;
+  @override
+  BookInfo get info => BookInfo(data);
+  @override
+  Future<OpenedBook> open() => inner.open();
+  @override
+  void savePosition(int index, int pageCount) {}
+  @override
+  Future<void> close() => inner.close();
+}
+
+const _shelfTitles = ['Book A', 'Book B', 'Book C'];
+
+/// Opens Book B (the fixture, at page 3) of a shelf of three, wide enough
+/// for the info popup's cover. [moves] records where the reader moves on to.
+Future<void> _openShelf(
+  WidgetTester tester, {
+  bool rtl = false,
+  int start = 1,
+  List<int>? moves,
+  WindowTitle? windowTitle,
+}) async {
+  tester.view.physicalSize = const Size(1000, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  SharedPreferences.setMockInitialValues({});
+  final sp = (await tester.runAsync(SharedPreferences.getInstance))!;
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  final comic = (await tester.runAsync(() async {
+    final id = await db.into(db.comics).insert(ComicsCompanion.insert(
+          filePath: 'test/fixtures/reader_book.cbz',
+          fileMtime: 0,
+          currentPage: const Value(2),
+        ));
+    return (db.select(db.comics)..where((c) => c.id.equals(id))).getSingle();
+  }))!;
+  ReaderBook book(int i) =>
+      _Named(LocalReaderBook(comic, db), _shelfTitles[i], {'summary': 'About ${_shelfTitles[i]}', 'publisher': 'Pub Co'});
+  final shelf = ReaderShelf(
+    length: _shelfTitles.length,
+    bookAt: (i) => ShelfBook(title: _shelfTitles[i], cover: null, book: () => book(i)),
+  );
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      databaseProvider.overrideWithValue(db),
+      sharedPreferencesProvider.overrideWithValue(sp),
+      if (windowTitle != null) windowTitleProvider.overrideWithValue(windowTitle),
+    ],
+    child: MaterialApp(
+      home: ReaderScreen(
+        book: book(start),
+        rtl: rtl,
+        shelf: shelf,
+        shelfIndex: start,
+        onShelfMove: (i, _) => moves?.add(i),
+      ),
+    ),
+  ));
+  await _waitOpen(tester);
+}
+
+/// Waits for the book to open (an isolate: real time must pass).
+Future<void> _waitOpen(WidgetTester tester) async {
+  for (var i = 0; i < 50 && find.byType(ReaderViewport).evaluate().isEmpty; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+  expect(find.byType(ReaderViewport), findsOneWidget);
+  await _realTime(tester, rounds: 5);
+}
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 50));
+}
+
+String _headerTitle(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('reader-title'))).data!;
 
 /// Leaves the reader so its timers stop and the archive closes.
 Future<void> _close(WidgetTester tester) async {
@@ -165,6 +256,118 @@ void main() {
     expect(find.text('Auto-Hide Controls'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
+    await _close(tester);
+  });
+
+  testWidgets('I shows the book info under the header; Esc closes it and the reader stays', (tester) async {
+    await _openShelf(tester);
+    await _key(tester, LogicalKeyboardKey.keyI);
+    expect(find.text('About Book B'), findsOneWidget);
+    expect(find.text('Pub Co'), findsOneWidget);
+    // Hangs from the header.
+    final header = tester.getRect(find.byType(ReaderHeader));
+    expect(tester.getRect(find.byType(ReaderBookInfo)).top, closeTo(header.bottom, 1));
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.text('About Book B'), findsNothing);
+    expect(find.byType(ReaderScreen), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('a tap on the title shows the book info; a tap elsewhere closes it', (tester) async {
+    await _openShelf(tester);
+    await tester.tap(find.byKey(const ValueKey('reader-title-tap')));
+    await tester.pump();
+    expect(find.text('About Book B'), findsOneWidget);
+    await tester.tapAt(const Offset(20, 700));
+    await tester.pump();
+    expect(find.text('About Book B'), findsNothing);
+    await _close(tester);
+  });
+
+  testWidgets('past the last page the next book is offered; going on opens it in place', (tester) async {
+    final moves = <int>[];
+    final shown = <String>[];
+    await _openShelf(tester, moves: moves, windowTitle: WindowTitle(shown.add)..setSection('Library'));
+    await _key(tester, LogicalKeyboardKey.end);
+    await _realTime(tester, rounds: 5);
+    expect(find.text('6 / 6'), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(find.text(kNextComicText), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('adjacent-title'))).data, 'Book C');
+    // On the right, pointing right.
+    expect(tester.getCenter(find.byType(AdjacentBookCard)).dx, greaterThan(500));
+    expect(moves, isEmpty);
+
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    await _waitOpen(tester);
+    expect(moves, [2]);
+    expect(_headerTitle(tester), 'Book C');
+    expect(shown.last, 'ComicCatcher - Book C');
+    expect(find.byType(AdjacentBookCard), findsNothing);
+    await _close(tester);
+  });
+
+  testWidgets('a tap on the card opens the book; turning back dismisses it', (tester) async {
+    final moves = <int>[];
+    await _openShelf(tester, moves: moves);
+    await _key(tester, LogicalKeyboardKey.home);
+    await _realTime(tester, rounds: 5);
+    await _key(tester, LogicalKeyboardKey.arrowLeft);
+    expect(find.text(kPreviousComicText), findsOneWidget);
+    expect(tester.getCenter(find.byType(AdjacentBookCard)).dx, lessThan(500));
+    await tester.tap(find.byType(AdjacentBookCard));
+    await tester.pump();
+    await _waitOpen(tester);
+    expect(moves, [0]);
+    expect(_headerTitle(tester), 'Book A');
+
+    // At Book A's end, Book B is offered; turning back a page dismisses it.
+    await _key(tester, LogicalKeyboardKey.end);
+    await _realTime(tester, rounds: 5);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(find.byType(AdjacentBookCard), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.pageUp);
+    await _realTime(tester, rounds: 5);
+    expect(find.byType(AdjacentBookCard), findsNothing);
+    await _close(tester);
+  });
+
+  testWidgets('with no book beyond, the First page note; no card', (tester) async {
+    await _openShelf(tester, start: 0);
+    await _key(tester, LogicalKeyboardKey.home);
+    await _realTime(tester, rounds: 5);
+    await _key(tester, LogicalKeyboardKey.arrowLeft);
+    expect(find.byType(AdjacentBookCard), findsNothing);
+    expect(find.text('First page'), findsOneWidget);
+    await _close(tester);
+  });
+
+  testWidgets('[ and ] jump to the previous / next book; right-to-left they swap', (tester) async {
+    final moves = <int>[];
+    await _openShelf(tester, moves: moves);
+    await _key(tester, LogicalKeyboardKey.bracketRight);
+    await _waitOpen(tester);
+    expect(_headerTitle(tester), 'Book C');
+    await _key(tester, LogicalKeyboardKey.bracketRight); // nothing beyond
+    await _key(tester, LogicalKeyboardKey.bracketLeft);
+    await _waitOpen(tester);
+    expect(moves, [2, 1]);
+    await _close(tester);
+
+    final rtl = <int>[];
+    await _openShelf(tester, rtl: true, moves: rtl);
+    await _key(tester, LogicalKeyboardKey.bracketRight);
+    await _waitOpen(tester);
+    expect(rtl, [0]);
+    expect(_headerTitle(tester), 'Book A');
+    await _close(tester);
+  });
+
+  testWidgets('help lists I and [ / ]', (tester) async {
+    await _openShelf(tester);
+    await _key(tester, LogicalKeyboardKey.keyH);
+    expect(find.text('Show Book Information'), findsOneWidget);
+    expect(find.text('Previous / Next Book (Flow sensitive)'), findsOneWidget);
     await _close(tester);
   });
 }

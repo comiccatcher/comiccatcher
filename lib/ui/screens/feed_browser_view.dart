@@ -275,7 +275,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   /// Python navigate_requested(self_url, title): a section's full feed.
   void _openSection(FeedSection s) => _push(s.selfUrl!, s.title);
 
-  void _open(FeedItem item) {
+  /// [shelf] gives the books of the section [item] is in.
+  void _open(FeedItem item, List<FeedItem> Function() shelf) {
     // Relative links resolve against the page on screen (Python
     // _last_loaded_url), which in paged mode is not the starting URL.
     final base = _session.url;
@@ -295,6 +296,11 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           coverUrl: item.coverUrl,
           feed: widget.feed,
           from: trail,
+          // Python gather_context_pubs: the section's books (not folders).
+          catalogShelf: [
+            for (final it in shelf())
+              if (it.rawPub != null && folderTarget(it, base) == null) it,
+          ],
         ),
       ),
     );
@@ -399,13 +405,17 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       }
       if (collapsed) continue;
       if (identical(s, _session.main)) {
-        slivers.add(_MainGrid(session: _session, metrics: metrics, builder: (item) => _card(item, metrics, colors)));
+        slivers.add(_MainGrid(
+          session: _session,
+          metrics: metrics,
+          builder: (item) => _card(item, metrics, colors, () => _session.grid?.loadedItems ?? const []),
+        ));
       } else if (multi && s.layout == SectionLayout.ribbon) {
         slivers.add(
           SliverToBoxAdapter(
             child: CardRibbon(
               itemCount: s.items.length,
-              itemBuilder: (context, i) => _card(s.items[i], metrics, colors),
+              itemBuilder: (context, i) => _card(s.items[i], metrics, colors, () => s.items),
               cardHeight: metrics.height,
               itemExtent: metrics.width,
               padding: _gridPadding,
@@ -413,7 +423,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           ),
         );
       } else {
-        slivers.add(_StaticGrid(items: s.items, metrics: metrics, builder: (item) => _card(item, metrics, colors)));
+        slivers.add(_StaticGrid(items: s.items, metrics: metrics, builder: (item) => _card(item, metrics, colors, () => s.items)));
       }
     }
     slivers.add(
@@ -453,12 +463,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     );
   }
 
-  Widget _card(FeedItem? item, CardMetrics metrics, Map<String, Color> colors) => FeedCard(
+  /// [shelf]: the books of the section the card is in.
+  Widget _card(FeedItem? item, CardMetrics metrics, Map<String, Color> colors, List<FeedItem> Function() shelf) =>
+      FeedCard(
     item: item,
     metrics: metrics,
     covers: _covers,
     colors: colors,
-    onTap: item == null ? null : () => _open(item),
+    onTap: item == null ? null : () => _open(item, shelf),
     brandingUrl: widget.feed.iconUrl,
   );
 }

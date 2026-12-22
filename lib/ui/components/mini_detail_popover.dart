@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../style/theme_manager.dart';
+import '../../core/metadata/formatting.dart';
 import '../style/ui_constants.dart';
 import 'app_icon.dart';
 import 'bubble_painter.dart';
@@ -20,7 +20,9 @@ class PopoverAction {
 class MiniDetailPopover extends StatefulWidget {
   final bool showCover;
   final Widget? coverWidget;
-  final String title;
+
+  /// Left out where the title is already on screen (the reader's header).
+  final String? title;
   final String? subtitle;
   final String? series;
   final List<String> credits;
@@ -39,7 +41,7 @@ class MiniDetailPopover extends StatefulWidget {
     super.key,
     this.showCover = true,
     this.coverWidget,
-    required this.title,
+    this.title,
     this.subtitle,
     this.series,
     this.credits = const [],
@@ -74,7 +76,11 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
     
     final popoverWidth = widget.showCover ? 460 * s : 320 * s;
     final double arrowW = 15 * s;
-    final double totalWidth = popoverWidth + arrowW;
+    // The arrow adds to the side it points from.
+    final sideArrow = widget.arrowSide == 'left' || widget.arrowSide == 'right';
+    final endArrow = widget.arrowSide == 'top' || widget.arrowSide == 'bottom';
+    final double totalWidth = popoverWidth + (sideArrow ? arrowW : 0);
+    final title = widget.title;
 
     final List<String> pubParts = [];
     if (widget.publisher != null && widget.publisher!.isNotEmpty) pubParts.add(widget.publisher!);
@@ -95,12 +101,12 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
         ),
         child: Container(
           width: totalWidth,
-          height: 340 * s,
+          height: 340 * s + (endArrow ? arrowW : 0),
           padding: EdgeInsets.only(
             left: 12 * s + (widget.arrowSide == 'left' ? arrowW : 0),
             right: 12 * s + (widget.arrowSide == 'right' ? arrowW : 0),
-            top: 12 * s,
-            bottom: 12 * s,
+            top: 12 * s + (widget.arrowSide == 'top' ? arrowW : 0),
+            bottom: 12 * s + (widget.arrowSide == 'bottom' ? arrowW : 0),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -134,8 +140,9 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            if (title != null && title.isNotEmpty)
                             Text(
-                              widget.title,
+                              title,
                               style: TextStyle(
                                 color: colors['content_primary'],
                                 fontSize: 16 * s,
@@ -308,7 +315,7 @@ void showMiniDetailPopover({
   required Size targetSize,
   bool showCover = true,
   Widget? coverWidget,
-  required String title,
+  String? title,
   String? subtitle,
   String? series,
   List<String> credits = const [],
@@ -413,4 +420,52 @@ void showMiniDetailPopover({
   );
 
   overlayState.insert(overlayEntry);
+}
+
+/// Python MiniDetailPopover.populate from its data dict
+/// (formatOpdsPublication, formatLibraryMetadata): the credits merged as
+/// format_artist_credits does, the first web link.
+MiniDetailPopover miniDetailFromData(
+  Map<String, dynamic> data, {
+  Key? key,
+  required Map<String, Color> colors,
+  Widget? cover,
+  bool showCover = true,
+  String? title,
+  String? subtitle,
+  String arrowSide = 'left',
+  double arrowPos = 0.5,
+}) {
+  String? text(String k) {
+    final v = data[k];
+    return v == null || '$v'.trim().isEmpty ? null : '$v';
+  }
+
+  int? number(String k) => int.tryParse('${data[k] ?? ''}');
+
+  final roles = <String, String>{};
+  for (final line in (text('credits') ?? '').split('\n')) {
+    final colon = line.indexOf(':');
+    if (colon > 0) roles[line.substring(0, colon).trim()] = line.substring(colon + 1).trim();
+  }
+  final web = text('web')?.split(',').map((u) => u.trim()).where((u) => u.isNotEmpty).firstOrNull;
+
+  return MiniDetailPopover(
+    key: key,
+    colors: colors,
+    coverWidget: cover,
+    showCover: showCover,
+    title: title,
+    subtitle: subtitle,
+    series: text('series'),
+    credits: formatArtistCredits(roles),
+    publisher: text('publisher'),
+    published: text('published'),
+    pages: number('pages'),
+    bytes: number('bytes'),
+    description: text('summary'),
+    webUrl: web,
+    arrowSide: arrowSide,
+    arrowPos: arrowPos,
+  );
 }

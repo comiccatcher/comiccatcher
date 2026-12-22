@@ -26,6 +26,10 @@ class BubblePainter extends CustomPainter {
       containerRect = Rect.fromLTWH(arrowW, 0, size.width - arrowW, size.height);
     } else if (arrowSide == 'right') {
       containerRect = Rect.fromLTWH(0, 0, size.width - arrowW, size.height);
+    } else if (arrowSide == 'top') {
+      containerRect = Rect.fromLTWH(0, arrowW, size.width, size.height - arrowW);
+    } else if (arrowSide == 'bottom') {
+      containerRect = Rect.fromLTWH(0, 0, size.width, size.height - arrowW);
     } else {
       containerRect = Rect.fromLTWH(0, 0, size.width, size.height);
     }
@@ -50,6 +54,17 @@ class BubblePainter extends CustomPainter {
         ..moveTo(containerRect.right, y - arrowBase / 2)
         ..lineTo(containerRect.right + arrowW, y)
         ..lineTo(containerRect.right, y + arrowBase / 2)
+        ..close();
+      path.addPath(tri, Offset.zero);
+    } else if (arrowSide == 'top' || arrowSide == 'bottom') {
+      double x = containerRect.left + containerRect.width * arrowPos;
+      x = x.clamp(containerRect.left + radius + arrowBase / 2, containerRect.right - radius - arrowBase / 2);
+      final edge = arrowSide == 'top' ? containerRect.top : containerRect.bottom;
+      final tip = arrowSide == 'top' ? edge - arrowW : edge + arrowW;
+      final Path tri = Path()
+        ..moveTo(x - arrowBase / 2, edge)
+        ..lineTo(x, tip)
+        ..lineTo(x + arrowBase / 2, edge)
         ..close();
       path.addPath(tri, Offset.zero);
     }

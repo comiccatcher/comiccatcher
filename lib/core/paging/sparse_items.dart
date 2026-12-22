@@ -36,6 +36,10 @@ class SparseItemList {
   /// The loaded item at [index], or null.
   FeedItem? operator [](int index) => _items[index];
 
+  /// The items loaded so far, in grid order (Python gather_context_pubs:
+  /// the sparse rows, sorted).
+  List<FeedItem> get loadedItems => [for (final k in _items.keys.toList()..sort()) _items[k]!];
+
   bool isPageLoaded(int page) => _loadedPages.contains(page);
 
   /// Stores a fetched page. Returns true if [total] grew (the page ran past

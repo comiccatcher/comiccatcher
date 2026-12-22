@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
+import '../../data/local/local_covers.dart';
 import '../../data/models/opds.dart';
 import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
@@ -17,6 +18,9 @@ import '../../data/reader/reader_book.dart';
 import '../../data/local/comicbox.dart';
 import '../../core/feed/feed_navigation.dart';
 import '../../core/feed/feed_page.dart';
+import '../../core/util/url.dart';
+import '../../core/metadata/publication_summary.dart';
+import '../../core/feed/publication_detail.dart';
 import '../../core/feed/feed_reconciler.dart';
 import '../../core/opds/models.dart' as core;
 import '../../data/feed/publication_loader.dart';
@@ -49,6 +53,12 @@ class ComicDetailView extends ConsumerStatefulWidget {
   /// keeps that page's header and adds itself to the breadcrumbs.
   final BrowseTrail? from;
 
+  /// The books this one was chosen among (Python context_pubs /
+  /// context_paths): the catalog section's items, or the library's group,
+  /// grid or folder. The reader offers the next and previous of them.
+  final List<FeedItem>? catalogShelf;
+  final List<Comic>? localShelf;
+
   const ComicDetailView({
     super.key,
     this.localComic,
@@ -61,6 +71,8 @@ class ComicDetailView extends ConsumerStatefulWidget {
     this.onNavigateToUrl,
     this.onNavigateToPublication,
     this.from,
+    this.catalogShelf,
+    this.localShelf,
   });
 
   @override
@@ -237,6 +249,21 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
   bool _isSummaryExpanded = false;
 
+  /// The book this page is about: the one it was opened on, then the one
+  /// the reader moved on to (Python load_publication / load_path again).
+  core.Publication? _catalogPub;
+  String? _cardCover;
+  Comic? _openedLocal;
+
+  /// Its place on the shelf, if there is one.
+  int? _shelfIndex;
+
+  /// The book the reader has open (its last position is sent on return).
+  ReaderBook? _readingBook;
+
+  /// Counts book loads, so an older one finishing late is dropped.
+  int _loading = 0;
+
   /// The feed's copy of a catalog book (v1 model, for display).
   Publication? _feedPub;
 
@@ -255,26 +282,62 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   bool _isFetchingProgression = false;
   bool _isEnrichingMetadata = true;
 
+  /// What the feed page's links are relative to (the shelf's too).
+  String get _pageUrl => widget.baseUrl ?? widget.feed?.url ?? '';
+
   @override
   void initState() {
     super.initState();
-    final pub = widget.catalogPublication;
-    _baseUrl = widget.baseUrl ?? widget.feed?.url ?? '';
-    if (pub != null) _feedPub = _activeRemotePub = toLegacyPublication(pub, _baseUrl);
+    _catalogPub = widget.catalogPublication;
+    _cardCover = widget.coverUrl;
+    _openedLocal = widget.localComic;
+    _shelfIndex = _findOnShelf();
+    _showCatalogPub();
+  }
+
+  /// The opened book's place on its shelf (Python: by identifier, then
+  /// title, for catalogs; by path for the library).
+  int? _findOnShelf() {
+    final local = _openedLocal;
+    final comics = widget.localShelf;
+    if (local != null && comics != null) {
+      final i = comics.indexWhere((c) => c.filePath == local.filePath);
+      return i < 0 ? null : i;
+    }
+    final pub = _catalogPub;
+    final items = widget.catalogShelf;
+    if (pub == null || items == null) return null;
+    var i = items.indexWhere((it) => identical(it.rawPub, pub));
+    if (i < 0 && pub.identifier.isNotEmpty) i = items.indexWhere((it) => it.rawPub?.identifier == pub.identifier);
+    if (i < 0) i = items.indexWhere((it) => it.rawPub?.metadata?.title == pub.metadata?.title);
+    return i < 0 ? null : i;
+  }
+
+  /// Shows [_catalogPub] as the feed gave it, then loads the rest.
+  void _showCatalogPub() {
+    final pub = _catalogPub;
+    _baseUrl = _pageUrl;
+    _feedPub = _activeRemotePub = pub == null ? null : toLegacyPublication(pub, _baseUrl);
+    _detail = null;
+    _remoteProgressionPct = null;
+    _remoteProgressionPage = null;
+    _remoteTotalPages = null;
+    _isEnrichingMetadata = true;
     _initRemoteData();
   }
 
   // port: feed_detail.py load_publication: the full manifest, then the
   // server's reading progress.
   Future<void> _initRemoteData() async {
-    final pub = widget.catalogPublication;
+    final pub = _catalogPub;
     final feed = widget.feed;
     if (pub == null || feed == null) return;
+    final loading = ++_loading;
     final auth = FeedAuth.fromFeed(feed);
-    setState(() => _isFetchingProgression = true);
+    if (mounted) setState(() => _isFetchingProgression = true);
 
     final detail = await loadDetailPublication(ref.read(feedLoaderProvider(auth)), pub, _baseUrl);
-    if (!mounted) return;
+    if (!mounted || loading != _loading) return;
     final full = toLegacyPublication(detail.pub, detail.baseUrl);
     setState(() {
       if (full != null && (full.metadata?.title?.isNotEmpty ?? false)) {
@@ -302,7 +365,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     if (detail == null || feed == null) return;
     final sync = ref.read(progressionSyncForProvider(FeedAuth.fromFeed(feed)));
     final progress = await loadDetailProgression(sync, detail.pub, detail.baseUrl);
-    if (!mounted) return;
+    if (!mounted || !identical(detail, _detail)) return; // another book by now
     setState(() {
       _isFetchingProgression = false;
       if (progress == null) return;
@@ -319,19 +382,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
   /// A catalog book's cover: the card's, else the book's first image.
   String? get _remoteCoverUrl {
-    final card = widget.coverUrl;
+    final card = _cardCover;
     if (card != null && card.isNotEmpty) return card;
     final href = _activeRemotePub?.images?.firstOrNull?.href;
     return href == null || href.isEmpty ? null : _urlJoin(_baseUrl, href);
-  }
-
-  String _getCoverPath(String docsDir, String filePath) {
-    var hashStr = 0;
-    for (var i = 0; i < filePath.length; i++) {
-      hashStr = 31 * hashStr + filePath.codeUnitAt(i);
-    }
-    final hashName = hashStr.abs().toString();
-    return p.join(docsDir, 'comiccatcher', 'covers', '$hashName.jpg');
   }
 
   String _urlJoin(String base, String relative) {
@@ -402,26 +456,117 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     );
   }
 
-  /// Opens the reader on this catalog book; afterwards re-reads the
-  /// server's progress (Python on_exit_reader -> on_manual_refresh), once
-  /// the reader's last position has reached the server.
-  Future<void> _readStream(Publication pub, String? manifestUrl) async {
-    final book = _streamBook(pub, manifestUrl);
+  /// Opens the reader on [book], with this page's shelf. Afterwards
+  /// re-reads the server's progress (Python on_exit_reader ->
+  /// on_manual_refresh), once the reader's last position has reached it.
+  Future<void> _read(ReaderBook book) async {
+    _readingBook = book;
+    final shelf = _readerShelf();
     await Navigator.of(context, rootNavigator: true).push(
-      MaterialPageRoute(builder: (_) => ReaderScreen(book: book)),
+      MaterialPageRoute(
+        builder: (_) => ReaderScreen(
+          book: book,
+          shelf: shelf,
+          shelfIndex: shelf == null ? null : _shelfIndex,
+          onShelfMove: _onShelfMove,
+        ),
+      ),
     );
-    await book.flushProgress();
-    if (mounted) await _loadProgression();
+    final last = _readingBook;
+    if (last is StreamReaderBook) await last.flushProgress();
+    if (mounted && _catalogPub != null) await _loadProgression();
+  }
+
+  void _readLocal(Comic comic) => _read(LocalReaderBook(comic, ref.read(databaseProvider),
+      labelFocus: LabelFocus.parse(ref.read(settingsProvider).labelFocus)));
+
+  /// Python on_reader_transition_*: this page follows the reader to the
+  /// shelf's book at [index].
+  void _onShelfMove(int index, ReaderBook book) {
+    _readingBook = book;
+    if (!mounted) return;
+    final comics = widget.localShelf;
+    final items = widget.catalogShelf;
+    setState(() {
+      _shelfIndex = index;
+      if (_openedLocal != null && comics != null) _openedLocal = comics[index];
+    });
+    if (_openedLocal == null && items != null) {
+      _catalogPub = items[index].rawPub;
+      _cardCover = items[index].coverUrl;
+      _showCatalogPub(); // loads it, rebuilding as it goes
+    }
+  }
+
+  /// The reader's shelf: this page's, as books the reader can open.
+  ReaderShelf? _readerShelf() {
+    final comics = widget.localShelf;
+    if (_openedLocal != null && comics != null) {
+      final db = ref.read(databaseProvider);
+      final focus = LabelFocus.parse(ref.read(settingsProvider).labelFocus);
+      return ReaderShelf(
+        length: comics.length,
+        bookAt: (i) {
+          final book = LocalReaderBook(comics[i], db, labelFocus: focus);
+          return ShelfBook(title: book.title, cover: LocalBookCover(comics[i].filePath), book: () => book);
+        },
+      );
+    }
+    final items = widget.catalogShelf;
+    final feed = widget.feed;
+    if (items == null || feed == null) return null;
+    final auth = FeedAuth.fromFeed(feed);
+    return ReaderShelf(
+      length: items.length,
+      bookAt: (i) {
+        final item = items[i];
+        final pub = item.rawPub!;
+        final cover = item.coverUrl == null ? null : RemoteBookCover(item.coverUrl!, auth);
+        return ShelfBook(
+          title: item.title,
+          cover: cover,
+          book: () => _streamBookFor(pub, _pageUrl, BookInfo(formatOpdsPublication(pub), cover)),
+        );
+      },
+    );
+  }
+
+  /// A shelf book to stream: its manifest, else its own URL (Python
+  /// on_reader_transition_online: self_url).
+  StreamReaderBook _streamBookFor(core.Publication pub, String base, BookInfo info) {
+    String? self;
+    for (final l in pub.links ?? const <core.Link>[]) {
+      if (l.hasRel('self') && (l.href?.isNotEmpty ?? false)) {
+        self = urljoin(base, l.href);
+        break;
+      }
+    }
+    return _streamBook(toLegacyPublication(pub, base)!, manifestUrl(pub, base) ?? self, base, info);
   }
 
   /// The same reader as local comics, streaming this publication's pages.
-  StreamReaderBook _streamBook(Publication pub, String? manifestUrl) => StreamReaderBook(
+  StreamReaderBook _streamBook(Publication pub, String? manifestUrl, [String? base, BookInfo? info]) =>
+      StreamReaderBook(
         publication: pub,
         manifestUrl: manifestUrl,
-        feedUrl: _baseUrl,
+        feedUrl: base ?? _baseUrl,
         auth: FeedAuth.fromFeed(widget.feed!),
         deviceId: ref.read(settingsProvider).deviceId,
+        info: info ?? _currentInfo,
       );
+
+  /// The book info for the book on this page: the loaded publication when
+  /// there is one, else the feed's copy.
+  BookInfo get _currentInfo {
+    final pub = _detail?.pub ?? _catalogPub;
+    final cover = _remoteCoverUrl;
+    return BookInfo(
+      pub == null ? const {} : formatOpdsPublication(pub),
+      cover == null || widget.feed == null ? null : RemoteBookCover(cover, FeedAuth.fromFeed(widget.feed!)),
+    );
+  }
+
+  Future<void> _readStream(Publication pub, String? manifestUrl) => _read(_streamBook(pub, manifestUrl));
 
   @override
   Widget build(BuildContext context) {
@@ -438,8 +583,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     // 1. Resolve if this comic exists locally (even if we entered via remotePublication).
     // A library comic follows its database row, so progress saved by the
     // reader shows on return (Python LocalDetailView.refresh_progress).
-    Comic? activeLocalComic = widget.localComic;
-    final opened = widget.localComic;
+    Comic? activeLocalComic = _openedLocal;
+    final opened = _openedLocal;
     if (opened != null) {
       activeLocalComic = comicsAsync.value?.where((c) => c.filePath == opened.filePath).firstOrNull ?? opened;
     }
@@ -557,10 +702,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     Widget coverWidget;
     File? coverFile;
     if (activeLocalComic != null && docsDirAsync.value != null) {
-      final coverPath = _getCoverPath(
-        docsDirAsync.value!,
-        activeLocalComic.filePath,
-      );
+      final coverPath = localCoverPath(docsDirAsync.value!, activeLocalComic.filePath);
       final file = File(coverPath);
       if (file.existsSync()) {
         coverFile = file;
@@ -610,13 +752,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         onTap: isReadable
             ? () {
                 if (activeLocalComic != null) {
-                  Navigator.of(context, rootNavigator: true).push(
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          ReaderScreen(book: LocalReaderBook(activeLocalComic!, ref.read(databaseProvider),
-                labelFocus: LabelFocus.parse(ref.read(settingsProvider).labelFocus))),
-                    ),
-                  );
+                  _readLocal(activeLocalComic);
                 } else if (isStreamable &&
                     widget.feed != null &&
                     manifestUrl != null) {
@@ -920,14 +1056,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           ),
           icon: AppIcon('book', size: s(18.0)),
           label: Text(readText),
-          onPressed: () {
-            Navigator.of(context, rootNavigator: true).push(
-              MaterialPageRoute(
-                builder: (context) => ReaderScreen(book: LocalReaderBook(activeLocalComic!, ref.read(databaseProvider),
-                labelFocus: LabelFocus.parse(ref.read(settingsProvider).labelFocus))),
-              ),
-            );
-          },
+          onPressed: () => _readLocal(activeLocalComic!),
         ),
       );
       // No Delete here: deleting is done from the library's own menus.

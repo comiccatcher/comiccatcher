@@ -73,6 +73,10 @@ class ReaderHeader extends StatelessWidget {
   final String? subtitle;
   final VoidCallback onBack;
 
+  /// A tap on the title shows the book's information (Python
+  /// on_title_clicked).
+  final VoidCallback? onTitleTap;
+
   /// Builds the menu button (it anchors the menu).
   final Widget menuButton;
 
@@ -83,6 +87,7 @@ class ReaderHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onBack,
+    this.onTitleTap,
     required this.menuButton,
   });
 
@@ -105,33 +110,41 @@ class ReaderHeader extends StatelessWidget {
                 ReaderBarButton(metrics: metrics, colors: colors, icon: 'back', tooltip: 'Exit Reader', onPressed: onBack),
                 SizedBox(width: s(15)),
                 Expanded(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: s(_kTitleVerticalMargin)),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          title,
-                          key: const ValueKey('reader-title'),
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: colors['reader_overlay_text'], fontSize: s(_kTitleFont), fontWeight: FontWeight.bold),
-                        ),
-                        if (sub != null && sub.isNotEmpty)
-                          Text(
-                            sub,
-                            key: const ValueKey('reader-subtitle'),
-                            textAlign: TextAlign.center,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: colors['reader_overlay_subtitle'],
-                              fontSize: s(_kSubtitleFont),
-                              fontStyle: FontStyle.italic,
+                  child: MouseRegion(
+                    cursor: onTitleTap == null ? MouseCursor.defer : SystemMouseCursors.click,
+                    child: GestureDetector(
+                      key: const ValueKey('reader-title-tap'),
+                      behavior: HitTestBehavior.opaque,
+                      onTap: onTitleTap,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: s(_kTitleVerticalMargin)),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              title,
+                              key: const ValueKey('reader-title'),
+                              textAlign: TextAlign.center,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(color: colors['reader_overlay_text'], fontSize: s(_kTitleFont), fontWeight: FontWeight.bold),
                             ),
-                          ),
-                      ],
+                            if (sub != null && sub.isNotEmpty)
+                              Text(
+                                sub,
+                                key: const ValueKey('reader-subtitle'),
+                                textAlign: TextAlign.center,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: colors['reader_overlay_subtitle'],
+                                  fontSize: s(_kSubtitleFont),
+                                  fontStyle: FontStyle.italic,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -309,8 +322,10 @@ List<(String, List<HelpRow>)> readerHelpSections({required bool fullScreen}) => 
           ('Up / Down', 'Pan or Next / Prev Page'),
           ('PgUp / PgDn', 'Step Pan or Next / Prev Page'),
           ('Enter / Return', 'Toggle UI Overlays'),
+          ('I', 'Show Book Information'),
           ('M', 'Show Reader Settings Menu'),
           ('Home / End', 'First / Last Page'),
+          ('[ / ]', 'Previous / Next Book (Flow sensitive)'),
           ('Swipe / Drag', 'Page-turn (2-finger or mouse drag)'),
           if (fullScreen) ('F / F11', 'Toggle Fullscreen'),
           ('Esc', 'Exit Reader'),

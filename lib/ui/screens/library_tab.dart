@@ -7,6 +7,7 @@ import 'package:path/path.dart' as p;
 import 'package:drift/drift.dart' show Value;
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
+import '../../data/local/local_covers.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../components/comic_card.dart';
@@ -59,15 +60,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   void dispose() {
     _focusNode.dispose();
     super.dispose();
-  }
-
-  String _getCoverPath(String docsDir, String filePath) {
-    var hashStr = 0;
-    for (var i = 0; i < filePath.length; i++) {
-      hashStr = 31 * hashStr + filePath.codeUnitAt(i);
-    }
-    final hashName = hashStr.abs().toString();
-    return p.join(docsDir, 'comiccatcher', 'covers', '$hashName.jpg');
   }
 
   void _showGroupContextMenu(Offset position, String groupName, List<Comic> comics, List<MapEntry<String, List<Comic>>> sortedEntries) {
@@ -565,6 +557,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                         settings.showLabels,
                                         settings.labelFocus,
                                         settings.viewMode,
+                                        comicsInDir,
                                       ),
                                     ));
                                   }
@@ -625,6 +618,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                 settings.showLabels,
                                 settings.labelFocus,
                                 settings.viewMode,
+                                comicsList,
                               ),
                             ));
                           } else {
@@ -771,6 +765,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           settings.showLabels,
                           settings.labelFocus,
                           settings.viewMode,
+                          groupComics,
                         );
                       },
                     );
@@ -920,10 +915,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     bool showLabels,
     String labelFocus,
     String viewMode,
+    // The list the card is shown in (Python context_paths).
+    List<Comic> shelf,
   ) {
     File? coverFile;
     if (docsDir != null) {
-      final coverPath = _getCoverPath(docsDir, comic.filePath);
+      final coverPath = localCoverPath(docsDir, comic.filePath);
       final file = File(coverPath);
       if (file.existsSync()) {
         coverFile = file;
@@ -1013,7 +1010,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => ComicDetailView(localComic: comic),
+                  builder: (context) => ComicDetailView(localComic: comic, localShelf: shelf),
                 ),
               );
             },
@@ -1101,7 +1098,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(
-                builder: (context) => ComicDetailView(localComic: comic),
+                builder: (context) => ComicDetailView(localComic: comic, localShelf: shelf),
               ),
             );
           }
@@ -1137,8 +1134,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     bool showLabels,
     String labelFocus,
     String viewMode,
+    // The list the card is shown in (Python context_paths).
+    List<Comic> shelf,
   ) {
-    Widget card = _buildComicCard(context, comic, cardWidth, docsDir, s, colors, showLabels, labelFocus, viewMode);
+    Widget card =
+        _buildComicCard(context, comic, cardWidth, docsDir, s, colors, showLabels, labelFocus, viewMode, shelf);
     if (_isSelectionMode) {
       final isSelected = _selectedFilePaths.contains(comic.filePath);
       card = Stack(

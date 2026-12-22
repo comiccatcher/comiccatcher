@@ -36,6 +36,11 @@ enum ReaderAction {
   showHelp,
   showMenu,
   toggleFullScreen,
+  showInfo,
+  // The previous / next book on the screen (left / right, mirrored
+  // right-to-left), not in reading order.
+  bookLeft,
+  bookRight,
 }
 
 class ReaderBehavior {

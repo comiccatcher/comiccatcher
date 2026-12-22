@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:comiccatcher_flutter/core/feed/feed_page.dart';
 import 'package:comiccatcher_flutter/core/opds/models.dart' as core;
 import 'package:comiccatcher_flutter/data/api/progression_sync.dart';
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
@@ -12,6 +13,7 @@ import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
@@ -106,7 +108,14 @@ final _feed = Feed(
   skipDetailView: false,
 );
 
-Future<_Server> _pump(WidgetTester tester, core.Publication? pub, {AppDatabase? database, Comic? local}) async {
+Future<_Server> _pump(
+  WidgetTester tester,
+  core.Publication? pub, {
+  AppDatabase? database,
+  Comic? local,
+  List<FeedItem>? catalogShelf,
+  List<Comic>? localShelf,
+}) async {
   _serverProgress = 0.5;
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -120,14 +129,16 @@ Future<_Server> _pump(WidgetTester tester, core.Publication? pub, {AppDatabase? 
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       databaseProvider.overrideWithValue(db),
+      // No platform folders in tests (no covers there).
+      appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
       progressionSyncForProvider.overrideWith((ref, auth) => ProgressionSync(Dio()..httpClientAdapter = server, 'test')),
     ],
     child: MaterialApp(
       home: local != null
-          ? ComicDetailView(localComic: local)
-          : ComicDetailView(catalogPublication: pub, baseUrl: _feedPage, feed: _feed),
+          ? ComicDetailView(localComic: local, localShelf: localShelf)
+          : ComicDetailView(catalogPublication: pub, baseUrl: _feedPage, feed: _feed, catalogShelf: catalogShelf),
     ),
   ));
   for (var i = 0; i < 20; i++) {
@@ -223,6 +234,82 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     expect(find.text('Resume'), findsOneWidget);
+    await _leave(tester);
+  });
+
+  testWidgets('the reader gets the section as its shelf; the page follows it to another book', (tester) async {
+    core.Publication other(int n) => core.Publication.fromJson({
+          'metadata': {'title': 'Book $n', 'description': 'About $n'},
+          'links': [
+            {'href': 'pubs/$n', 'type': _divina},
+          ],
+        })!;
+    final opened = core.Publication.fromJson(_feedCopy())!;
+    FeedItem item(String title, core.Publication pub) =>
+        FeedItem(type: ItemType.book, title: title, identifier: title, rawPub: pub, coverUrl: 'http://s/c/$title.jpg');
+    await _pump(tester, opened, catalogShelf: [item('Book 0', other(0)), item('Book 1', opened), item('Book 2', other(2))]);
+
+    await tester.tap(find.text('Resume'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final reader = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
+    expect(reader.shelfIndex, 1);
+    expect(reader.shelf!.length, 3);
+    final next = reader.shelf!.bookAt(2);
+    expect(next.title, 'Book 2');
+    expect(next.cover, isA<RemoteBookCover>().having((c) => c.url, 'url', 'http://s/c/Book 2.jpg'));
+    final book = next.book() as StreamReaderBook;
+    expect(book.manifestUrl, 'http://s/opds/pubs/2');
+    expect(book.info.data['summary'], 'About 2');
+    // The open book's info is the loaded manifest's.
+    expect(reader.book.info.data['title'], 'Book 1 Full');
+
+    // The reader moves on to Book 2; back on the page, it is Book 2's.
+    reader.onShelfMove!(2, book);
+    Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+    for (var i = 0; i < 20; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Book 2'), findsWidgets);
+    expect(find.text('Book 1 Full'), findsNothing);
+    await _leave(tester);
+  });
+
+  testWidgets('a library comic: the shelf is its list; the page follows the reader', (tester) async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final comics = (await tester.runAsync(() async {
+      for (final (path, series) in [('test/fixtures/reader_book.cbz', 'Alpha'), ('/books/b.cbz', 'Beta')]) {
+        await db.into(db.comics).insert(ComicsCompanion.insert(
+              filePath: path,
+              fileMtime: 0,
+              series: Value(series),
+              issue: const Value('1'),
+              pageCount: const Value(6),
+            ));
+      }
+      return db.select(db.comics).get();
+    }))!;
+    await _pump(tester, null, database: db, local: comics[0], localShelf: comics);
+    expect(find.text('Alpha #1'), findsWidgets);
+    await tester.tap(find.text('Read Now'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final reader = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
+    expect(reader.shelfIndex, 0);
+    expect(reader.shelf!.bookAt(1).title, 'Beta #1');
+    expect(reader.shelf!.bookAt(1).cover, isA<LocalBookCover>());
+
+    reader.onShelfMove!(1, reader.shelf!.bookAt(1).book());
+    Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+    for (var i = 0; i < 20; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(find.text('Beta #1'), findsWidgets);
+    expect(find.text('Alpha #1'), findsNothing);
     await _leave(tester);
   });
 }

@@ -550,7 +550,12 @@ class ReaderController extends ChangeNotifier {
         jumpTo(0);
       case ReaderAction.lastPage:
         jumpTo(_source.pageCount - 1);
-      case ReaderAction.showHelp || ReaderAction.showMenu || ReaderAction.toggleFullScreen:
+      case ReaderAction.showHelp ||
+            ReaderAction.showMenu ||
+            ReaderAction.toggleFullScreen ||
+            ReaderAction.showInfo ||
+            ReaderAction.bookLeft ||
+            ReaderAction.bookRight:
         onScreenAction?.call(action);
       default:
         break;

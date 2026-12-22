@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'local/database.dart';
+import 'local/local_covers.dart';
 import 'local/library_scanner.dart';
 import 'api/download_manager.dart';
 import 'api/opds_client.dart';
@@ -398,15 +399,8 @@ class ScanNotifier extends StateNotifier<ScanState> {
     _scanner.onCover = (filePath, coverBytes) async {
       try {
         final dbFolder = await getApplicationDocumentsDirectory();
-        final coverCacheDir = Directory(p.join(dbFolder.path, 'comiccatcher', 'covers'));
-        await coverCacheDir.create(recursive: true);
-
-        var hashStr = 0;
-        for (var i = 0; i < filePath.length; i++) {
-          hashStr = 31 * hashStr + filePath.codeUnitAt(i);
-        }
-        final hashName = hashStr.abs().toString();
-        final coverFile = File(p.join(coverCacheDir.path, '$hashName.jpg'));
+        final coverFile = File(localCoverPath(dbFolder.path, filePath));
+        await coverFile.parent.create(recursive: true);
         await coverFile.writeAsBytes(coverBytes);
       } catch (_) {}
     };
