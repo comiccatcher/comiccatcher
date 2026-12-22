@@ -53,7 +53,9 @@ const Duration kCursorHide = Duration(milliseconds: 5000);
 
 class ReaderScreen extends ConsumerStatefulWidget {
   final ReaderBook book;
-  final bool rtl;
+
+  /// Right-to-left from the start; null: the saved reading flow.
+  final bool? rtl;
 
   /// The books [book] was opened among, and its place there; without them
   /// there is no next / previous book.
@@ -67,7 +69,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
   const ReaderScreen({
     super.key,
     required this.book,
-    this.rtl = false,
+    this.rtl,
     this.shelf,
     this.shelfIndex,
     this.onShelfMove,
@@ -93,6 +95,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   // A new viewport for each book.
   var _viewportKey = GlobalKey<ReaderViewportState>();
   final _headerKey = GlobalKey();
+
+  /// Right-to-left reading (Python _rtl); R and the menu change it.
+  late bool _rtl;
 
   /// The book info popup is up, hanging this far from the top (the
   /// header's height, once it is laid out).
@@ -138,6 +143,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     // Desktop window title: "ComicCatcher - <book>" while reading.
     _windowTitle = ref.read(windowTitleProvider)..setBook(_book.title);
     _autoHide = _prefs.getBool(kSettingReaderAutoHide) ?? true;
+    _rtl = widget.rtl ?? _prefs.getString(kSettingReaderFlow) == kReaderFlowRtl;
     _applySystemUi();
     _bumpActivity();
     _bumpCursor();
@@ -198,7 +204,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Python _jump_to_adjacent ([ and ]): the book on that side of the
   /// screen, at once. Right-to-left, the next book is on the left.
   void _jumpBook(bool right) {
-    final target = _neighbour(right != widget.rtl ? 1 : -1);
+    final target = _neighbour(right != _rtl ? 1 : -1);
     if (target != null) _switchTo(target);
   }
 
@@ -316,6 +322,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     }
   }
 
+  /// Python _set_reading_flow: saved for every book.
+  void _setRtl(bool rtl) {
+    setState(() => _rtl = rtl);
+    _prefs.setString(kSettingReaderFlow, rtl ? kReaderFlowRtl : kReaderFlowLtr);
+  }
+
   void _toggleAutoHide() {
     setState(() => _autoHide = !_autoHide);
     _prefs.setBool(kSettingReaderAutoHide, _autoHide);
@@ -346,14 +358,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _viewport?.requestFocus();
   }
 
-  /// Opens the menu under its button, or (M key) in the middle of the reader.
-  void _openMenu({bool centred = false}) {
+  /// Opens the menu under its button, (M key) in the middle of the reader,
+  /// or (right-click) at the pointer, [atGlobal].
+  void _openMenu({bool centred = false, Offset? atGlobal}) {
     final stack = _stackKey.currentContext?.findRenderObject() as RenderBox?;
     if (stack == null) return;
     final button = _menuButtonKey.currentContext?.findRenderObject() as RenderBox?;
-    final at = !centred && button != null
-        ? stack.globalToLocal(button.localToGlobal(Offset(0, button.size.height)))
-        : stack.size.center(Offset.zero);
+    final at = atGlobal != null
+        ? stack.globalToLocal(atGlobal)
+        : !centred && button != null
+            ? stack.globalToLocal(button.localToGlobal(Offset(0, button.size.height)))
+            : stack.size.center(Offset.zero);
     setState(() {}); // menu entries reflect the current fit and settings
     _menu.open(position: at);
   }
@@ -376,6 +391,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         _toggleFullScreen();
       case ReaderAction.showInfo:
         _toggleInfo();
+      case ReaderAction.cycleFlow:
+        _setRtl(!_rtl);
       case ReaderAction.bookLeft:
         _jumpBook(false);
       case ReaderAction.bookRight:
@@ -448,17 +465,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       key: _stackKey,
       children: [
         Positioned.fill(
-          child: ReaderViewport(
-            key: _viewportKey,
-            source: s,
-            index: _index,
-            rtl: widget.rtl,
-            onIndexChanged: _onIndexChanged,
-            onToggleChrome: _toggleOverlays,
-            onBoundary: _onBoundary,
-            onExit: _exit,
-            onScreenAction: _onScreenAction,
-            colors: colors,
+          // Python: a right-click anywhere opens the reader menu there.
+          child: GestureDetector(
+            onSecondaryTapUp: (d) {
+              _bumpActivity(ensureOverlays: false);
+              _openMenu(atGlobal: d.globalPosition);
+            },
+            child: ReaderViewport(
+              key: _viewportKey,
+              source: s,
+              index: _index,
+              rtl: _rtl,
+              onIndexChanged: _onIndexChanged,
+              onToggleChrome: _toggleOverlays,
+              onBoundary: _onBoundary,
+              onExit: _exit,
+              onScreenAction: _onScreenAction,
+              colors: colors,
+            ),
           ),
         ),
         if (_overlays) ...[
@@ -498,7 +522,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               scrubber: PageScrubber(
                 pageCount: s.pageCount,
                 index: shown,
-                rtl: widget.rtl,
+                rtl: _rtl,
                 activeColor: colors['brand_primary']!,
                 colors: colors,
                 onScrub: (i) {
@@ -582,7 +606,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Python _handle_boundary's placement: beside the page, on the side the
   /// book lies (the next book on the right, mirrored right-to-left).
   Widget _adjacentPanel(int direction, int index, Map<String, Color> colors) {
-    final right = (direction > 0) != widget.rtl;
+    final right = (direction > 0) != _rtl;
     final s = UIConstants.s;
     return Positioned.fill(
       child: Align(
@@ -635,6 +659,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             ),
         ],
         child: Text('Page Scaling', style: text),
+      ),
+      SubmenuButton(
+        leadingIcon: icon(_rtl ? 'flow_rtl' : 'flow_ltr'),
+        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuChildren: [
+          for (final (rtl, label) in const [(false, 'Left to Right (LtR)'), (true, 'Right to Left (RtL)')])
+            MenuItemButton(
+              leadingIcon: icon(rtl ? 'flow_rtl' : 'flow_ltr'),
+              trailingIcon: rtl == _rtl ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
+              onPressed: () => _setRtl(rtl),
+              child: Text(label, style: text),
+            ),
+        ],
+        child: Text('Reading Flow', style: text),
       ),
       const Divider(height: 1),
       CheckboxMenuButton(

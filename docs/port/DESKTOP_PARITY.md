@@ -64,8 +64,8 @@ Audited 2026-12-22 at commit e5bd70b.
 | Wheel steps through the page then turns; double-click zoom cycle; drag to pan or turn; cursor hides | ✓ |
 | Ctrl+wheel zoom | ◐ steps through zoom levels; Python zooms smoothly |
 | Trackpad pinch, two-finger pan with momentum, two-finger page drag | ◐ basic; the trackpad spike isn't done |
-| Right-click anywhere opens the reader menu | ✗ |
-| R reading flow (left-to-right, right-to-left, continuous) | ✗ right-to-left exists in code but nothing turns it on |
+| Right-click anywhere opens the reader menu | ✓ |
+| R reading flow (left-to-right, right-to-left, continuous) | ◐ left-to-right / right-to-left (R, menu, saved); continuous comes with that mode |
 | L layout (single, double, auto): two-page spreads | ✗ |
 | Continuous vertical mode | ✗ |
 | Background colour modes | ✗ |

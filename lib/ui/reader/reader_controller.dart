@@ -554,6 +554,7 @@ class ReaderController extends ChangeNotifier {
             ReaderAction.showMenu ||
             ReaderAction.toggleFullScreen ||
             ReaderAction.showInfo ||
+            ReaderAction.cycleFlow ||
             ReaderAction.bookLeft ||
             ReaderAction.bookRight:
         onScreenAction?.call(action);

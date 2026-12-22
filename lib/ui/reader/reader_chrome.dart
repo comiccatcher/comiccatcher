@@ -345,6 +345,7 @@ List<(String, List<HelpRow>)> readerHelpSections({required bool fullScreen}) => 
       (
         'FLOW & LAYOUT',
         [
+          ('R', 'Cycle Reading Flow (LtR > RtL)'),
           ('C', 'Cycle Fit Mode (Fit > Width > Height > 1:1)'),
         ],
       ),

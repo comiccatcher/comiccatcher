@@ -370,4 +370,51 @@ void main() {
     expect(find.text('Previous / Next Book (Flow sensitive)'), findsOneWidget);
     await _close(tester);
   });
+
+  testWidgets('R switches the reading flow and saves it for every book', (tester) async {
+    final r = await _open(tester);
+    bool rtl() => tester.widget<ReaderViewport>(find.byType(ReaderViewport)).rtl;
+    expect(rtl(), isFalse);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.pump();
+    expect(rtl(), isTrue);
+    expect(tester.widget<PageScrubber>(find.byType(PageScrubber)).rtl, isTrue);
+    expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowRtl);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+    await tester.pump();
+    expect(rtl(), isFalse);
+    expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowLtr);
+    await _close(tester);
+  });
+
+  testWidgets('a book opens in the saved reading flow', (tester) async {
+    await _open(tester, prefs: {kSettingReaderFlow: kReaderFlowRtl});
+    expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).rtl, isTrue);
+    await _close(tester);
+  });
+
+  testWidgets('a right-click opens the reader menu at the pointer; Reading Flow sets the flow', (tester) async {
+    final r = await _open(tester);
+    // Room for the submenu beside the menu.
+    tester.view.physicalSize = const Size(1200, 800);
+    await tester.pump();
+    // Near the left edge: on this narrow screen a menu further right is
+    // moved left to fit.
+    const at = Offset(10, 300);
+    await tester.tapAt(at, buttons: kSecondaryMouseButton);
+    await tester.pump();
+    final scaling = find.text('Page Scaling');
+    expect(scaling, findsOneWidget);
+    // The menu's first entry starts at the pointer.
+    expect((tester.getTopLeft(find.byType(MenuItemButton).first) - at).distance, lessThan(30));
+
+    await tester.tap(find.text('Reading Flow'));
+    await tester.pump();
+    await tester.tap(find.text('Right to Left (RtL)'));
+    await tester.pump();
+    await tester.pump(); // menu items act after the frame that closes the menu
+    expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).rtl, isTrue);
+    expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowRtl);
+    await _close(tester);
+  });
 }

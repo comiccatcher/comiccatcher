@@ -28,6 +28,12 @@ const String kSettingLastFeedId = 'last_feed_id';
 /// reader_auto_hide_controls).
 const String kSettingReaderAutoHide = 'reader_auto_hide_controls';
 
+/// The reader's reading flow, for every book (Python config reader_flow):
+/// kReaderFlowLtr, kReaderFlowRtl (continuous comes with that mode).
+const String kSettingReaderFlow = 'reader_flow';
+const String kReaderFlowLtr = 'ltr';
+const String kReaderFlowRtl = 'rtl';
+
 const String kDefaultTheme = 'dark';
 const String kDefaultCardSize = 'medium';
 const String kDefaultGroupBy = 'series';
