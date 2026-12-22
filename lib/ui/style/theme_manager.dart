@@ -6,6 +6,13 @@ import '../../data/providers.dart';
 /// the page, so they stay dark whatever the app theme. Python hard-codes
 /// these in base_reader.py; here they are theme keys, so a theme can
 /// override one by listing it after the spread.
+/// The splash screen's colour: the app icon's teal, which its animation
+/// (assets/splash.gif, tool/make_splash_gif.py) is drawn on. The same in
+/// every theme, as the icon is.
+const Map<String, String> kSplashColorHexes = {
+  'splash_bg': '#0a667f',
+};
+
 const Map<String, String> kReaderColorHexes = {
   // Python overlay_qss and the reader background default.
   'reader_page_bg': '#000000',
@@ -45,6 +52,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'bg_reader': '#ffffff',
     'text_reader': '#1a1d21',
     ...kReaderColorHexes,
+    ...kSplashColorHexes,
   },
   'dark': {
     'bg_main': '#1e1e1e',
@@ -67,6 +75,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'bg_reader': '#2d2d2d',
     'text_reader': '#e1e1e1',
     ...kReaderColorHexes,
+    ...kSplashColorHexes,
   },
   'oled': {
     'bg_main': '#000000',
@@ -89,6 +98,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'bg_reader': '#000000',
     'text_reader': '#ffffff',
     ...kReaderColorHexes,
+    ...kSplashColorHexes,
   },
   'blue': {
     'bg_main': '#0f172a',
@@ -111,6 +121,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'bg_reader': '#1e293b',
     'text_reader': '#f1f5f9',
     ...kReaderColorHexes,
+    ...kSplashColorHexes,
   },
   'light_blue': {
     'bg_main': '#f0f7ff',
@@ -133,6 +144,7 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     'bg_reader': '#ffffff',
     'text_reader': '#1e3a8a',
     ...kReaderColorHexes,
+    ...kSplashColorHexes,
   },
 };
 

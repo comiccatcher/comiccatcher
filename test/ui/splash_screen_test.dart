@@ -1,0 +1,56 @@
+// The launch animation plays (Touch mode), then the app fades in; a tap or
+// key skips it. In Desktop mode the app starts straight away.
+
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/splash_screen.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<void> _pump(WidgetTester tester, {String mode = 'touch'}) async {
+  SharedPreferences.setMockInitialValues({kSettingAppMode: mode});
+  final prefs = await SharedPreferences.getInstance();
+  await tester.pumpWidget(ProviderScope(
+    overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+    child: const MaterialApp(home: SplashGate(child: Text('the app'))),
+  ));
+}
+
+void main() {
+  testWidgets('plays for its length, then the app', (tester) async {
+    await _pump(tester);
+    expect(find.byKey(const ValueKey('splash')), findsOneWidget);
+    expect(find.text('the app'), findsNothing);
+    await tester.pump(kSplashLength - const Duration(milliseconds: 100));
+    expect(find.text('the app'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle(); // the fade, and the splash leaving
+    expect(find.text('the app'), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash')), findsNothing);
+  });
+
+  testWidgets('Desktop mode starts straight into the app', (tester) async {
+    await _pump(tester, mode: 'desktop');
+    expect(find.text('the app'), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash')), findsNothing);
+  });
+
+  testWidgets('a tap skips it', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byKey(const ValueKey('splash')));
+    await tester.pump();
+    await tester.pump(kSplashFade);
+    expect(find.text('the app'), findsOneWidget);
+  });
+
+  testWidgets('a key skips it', (tester) async {
+    await _pump(tester);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.space);
+    await tester.pump();
+    await tester.pump(kSplashFade);
+    expect(find.text('the app'), findsOneWidget);
+  });
+}

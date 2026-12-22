@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/style/theme_manager.dart';
 import 'ui/screens/app_shell.dart';
+import 'ui/splash_screen.dart';
 import 'ui/keys/app_keys.dart';
 import 'ui/keys/ui_scale_keys.dart';
 import 'ui/style/ui_constants.dart';
@@ -55,7 +56,7 @@ void main(List<String> args) async {
         sharedPreferencesProvider.overrideWithValue(prefs),
         coverDiskDirProvider.overrideWithValue(coverDir),
       ],
-      child: const ComicCatcherApp(),
+      child: const ComicCatcherApp(splash: true),
     ),
   );
   print('MAIN: runApp() called.');
@@ -66,7 +67,10 @@ void main(List<String> args) async {
 final GlobalKey<NavigatorState> _navigatorKey = GlobalKey(debugLabel: 'app navigator');
 
 class ComicCatcherApp extends ConsumerWidget {
-  const ComicCatcherApp({super.key});
+  /// Play the launch animation first (main() asks; tests do not).
+  final bool splash;
+
+  const ComicCatcherApp({super.key, this.splash = false});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -81,7 +85,7 @@ class ComicCatcherApp extends ConsumerWidget {
       theme: appTheme.toThemeData(),
       navigatorKey: _navigatorKey,
       builder: (context, navigator) => UiScaleKeys(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!)),
-      home: const AppShell(),
+      home: splash ? const SplashGate(child: AppShell()) : const AppShell(),
     );
   }
 }
