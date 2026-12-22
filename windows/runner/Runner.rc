@@ -90,7 +90,7 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.comiccatcher" "\0"
-            VALUE "FileDescription", "comiccatcher_flutter" "\0"
+            VALUE "FileDescription", "ComicCatcher" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "comiccatcher_flutter" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.comiccatcher. All rights reserved." "\0"
