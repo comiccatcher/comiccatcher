@@ -487,26 +487,6 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     );
   }
 
-  Future<void> _deleteLocalComic(Comic comic) async {
-    final file = File(comic.filePath);
-    if (file.existsSync()) {
-      try {
-        file.deleteSync();
-      } catch (_) {}
-    }
-    await ref.read(databaseProvider).deleteComic(comic.filePath);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Deleted "${comic.title ?? p.basenameWithoutExtension(comic.filePath)}"',
-        ),
-        duration: const Duration(seconds: 2),
-      ),
-    );
-    Navigator.pop(context);
-  }
-
   /// The same reader as local comics, streaming this publication's pages.
   StreamReaderBook _streamBook(Publication pub, String? manifestUrl) => StreamReaderBook(
         publication: pub,
@@ -1037,22 +1017,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           },
         ),
       );
-      actionButtons.add(SizedBox(width: s(12.0)));
-      actionButtons.add(
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: colors['status_danger'],
-            side: BorderSide(color: colors['status_danger']!),
-            minimumSize: Size(s(150.0), s(40.0)),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(s(6.0)),
-            ),
-          ),
-          icon: AppIcon('action_delete', size: s(18.0)),
-          label: const Text('Delete'),
-          onPressed: () => _deleteLocalComic(activeLocalComic!),
-        ),
-      );
+      // No Delete here: deleting is done from the library's own menus.
     } else if (_activeRemotePub != null) {
       final pub = _activeRemotePub!;
       if (isStreamable && widget.feed != null) {
