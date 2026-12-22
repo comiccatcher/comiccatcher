@@ -10,8 +10,11 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+import '../../core/feed/publication_detail.dart' show mergeManifest;
 import '../../core/metadata/comic_labels.dart';
 import '../../core/metadata/formatting.dart';
+import '../../core/metadata/publication_summary.dart';
+import '../../core/opds/models.dart' as core;
 import '../../core/util/url.dart';
 import '../api/progression_sync.dart';
 import '../archive/comic_archive.dart';
@@ -224,8 +227,15 @@ class StreamReaderBook implements ReaderBook {
   final FeedAuth auth;
   final String deviceId;
 
+  /// The feed's copy of the publication. When opening fetches the full
+  /// manifest (for the pages), the info is upgraded from it as the detail
+  /// page does (mergeManifest), at no extra cost. New in v2: Python's
+  /// reader keeps the feed copy's info.
+  final core.Publication? feedCopy;
+
+  BookInfo _info;
   @override
-  final BookInfo info;
+  BookInfo get info => _info;
 
   StreamReaderBook({
     required this.publication,
@@ -233,8 +243,9 @@ class StreamReaderBook implements ReaderBook {
     required this.feedUrl,
     required this.auth,
     required this.deviceId,
-    this.info = const BookInfo({}),
-  });
+    BookInfo info = const BookInfo({}),
+    this.feedCopy,
+  }) : _info = info;
 
   late final Dio _dio = createOpdsDio(auth);
   late final ProgressionSync _sync = ProgressionSync(_dio, deviceId);
@@ -284,6 +295,7 @@ class StreamReaderBook implements ReaderBook {
       if (data is Map<String, dynamic>) {
         _order = _links(data['readingOrder']);
         _setProgression(_findProgression(_links(data['links'])));
+        _upgradeInfo(data);
       }
     }
     if (_order.isEmpty) throw const ReaderBookException('No pages found in manifest.');
@@ -305,6 +317,13 @@ class StreamReaderBook implements ReaderBook {
 
     final urls = [for (final l in _order) urljoin(_base, l.href ?? '')];
     return OpenedBook(StreamPageSource(_dio, urls, title: title), start);
+  }
+
+  void _upgradeInfo(Map<String, dynamic> manifest) {
+    final copy = feedCopy;
+    final full = copy == null ? null : core.Publication.fromJson(manifest);
+    if (copy == null || full == null) return;
+    _info = BookInfo(formatOpdsPublication(mergeManifest(copy, full)), _info.cover);
   }
 
   // port: feed_reader.py _on_page_changed

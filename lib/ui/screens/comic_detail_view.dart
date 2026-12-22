@@ -544,11 +544,11 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         break;
       }
     }
-    return _streamBook(toLegacyPublication(pub, base)!, manifestUrl(pub, base) ?? self, base, info);
+    return _streamBook(toLegacyPublication(pub, base)!, manifestUrl(pub, base) ?? self, base, info, pub);
   }
 
   /// The same reader as local comics, streaming this publication's pages.
-  StreamReaderBook _streamBook(Publication pub, String? manifestUrl, [String? base, BookInfo? info]) =>
+  StreamReaderBook _streamBook(Publication pub, String? manifestUrl, [String? base, BookInfo? info, core.Publication? feedCopy]) =>
       StreamReaderBook(
         publication: pub,
         manifestUrl: manifestUrl,
@@ -556,6 +556,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         auth: FeedAuth.fromFeed(widget.feed!),
         deviceId: ref.read(settingsProvider).deviceId,
         info: info ?? _currentInfo,
+        feedCopy: feedCopy,
       );
 
   /// The book info for the book on this page: the loaded publication when

@@ -265,6 +265,8 @@ void main() {
     final book = next.book() as StreamReaderBook;
     expect(book.manifestUrl, 'http://s/opds/pubs/2');
     expect(book.info.data['summary'], 'About 2');
+    // Its info upgrades from the manifest as it opens.
+    expect(book.feedCopy?.metadata?.title, 'Book 2');
     // The open book's info is the loaded manifest's.
     expect(reader.book.info.data['title'], 'Book 1 Full');
 

@@ -5,6 +5,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:comiccatcher_flutter/core/opds/models.dart' as core;
 import 'package:comiccatcher_flutter/data/models/opds.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
@@ -35,7 +36,7 @@ class FakeServer {
         case '/opds/manifest.json':
           res.headers.contentType = ContentType('application', 'divina+json');
           res.write(jsonEncode({
-            'metadata': {'title': 'Streamed'},
+            'metadata': {'title': 'Streamed', 'description': 'The full summary', 'publisher': 'Full Pub'},
             'links': [
               {'rel': kProgRel, 'href': '/opds/progress'},
             ],
@@ -76,13 +77,35 @@ void main() {
   });
   tearDown(() => s.stop());
 
-  StreamReaderBook book({Publication? pub, String? manifest}) => StreamReaderBook(
+  StreamReaderBook book({Publication? pub, String? manifest, BookInfo info = const BookInfo({}), core.Publication? feedCopy}) =>
+      StreamReaderBook(
         publication: pub ?? Publication(metadata: Metadata(title: 'Streamed')),
         manifestUrl: manifest ?? '${s.base}/opds/manifest.json',
         feedUrl: '${s.base}/opds/catalog/',
         auth: const FeedAuth(),
         deviceId: '0123456789abcdef',
+        info: info,
+        feedCopy: feedCopy,
       );
+
+  test("opening upgrades the feed copy's info from the manifest; the cover stays", () async {
+    final copy = core.Publication.fromJson({
+      'metadata': {'title': 'Streamed', 'description': 'A short blurb'},
+    })!;
+    const cover = RemoteBookCover('http://s/c.jpg', FeedAuth());
+    final b = book(info: const BookInfo({'summary': 'A short blurb'}, cover), feedCopy: copy);
+    expect(b.info.data['summary'], 'A short blurb');
+    await b.open();
+    expect(b.info.data['summary'], 'The full summary');
+    expect(b.info.data['publisher'], 'Full Pub');
+    expect(b.info.cover, same(cover));
+  });
+
+  test('without the feed copy the info is left as given', () async {
+    final b = book(info: const BookInfo({'summary': 'As given'}));
+    await b.open();
+    expect(b.info.data['summary'], 'As given');
+  });
 
   test('opens from the manifest, resumes at the server position, streams pages', () async {
     s.progression = {
