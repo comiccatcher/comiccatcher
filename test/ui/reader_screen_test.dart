@@ -433,6 +433,16 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('the reader bars follow the interface mode', (tester) async {
+    // The test host is desktop: desktop bars by default.
+    await _open(tester);
+    expect(tester.widget<ReaderHeader>(find.byType(ReaderHeader)).metrics, ReaderChromeMetrics.desktop);
+    await _close(tester);
+    await _open(tester, prefs: {kSettingAppMode: 'touch'});
+    expect(tester.widget<ReaderHeader>(find.byType(ReaderHeader)).metrics, ReaderChromeMetrics.touch);
+    await _close(tester);
+  });
+
   group('two-page layout', () {
     List<(int, Rect)> shown(WidgetTester t) => t.state<ReaderViewportState>(find.byType(ReaderViewport)).controller.pageRects;
 

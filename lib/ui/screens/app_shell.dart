@@ -10,6 +10,7 @@ import '../window_title.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../data/providers.dart';
+import '../../core/platform/app_mode.dart';
 import '../../data/opds/opds_providers.dart';
 import '../../data/images/image_providers.dart';
 import '../../data/api/download_manager.dart';
@@ -297,6 +298,47 @@ class _AppShellState extends ConsumerState<AppShell> {
               if (val != null) {
                 ref.read(settingsProvider.notifier).setTheme(val);
               }
+            },
+          ),
+          SizedBox(height: s(20.0)),
+          Text(
+            'INTERFACE MODE',
+            style: TextStyle(
+              fontSize: s(12.0),
+              fontWeight: FontWeight.bold,
+              color: colors['content_secondary'],
+            ),
+          ),
+          SizedBox(height: s(10.0)),
+          // Automatic follows the platform; a fixed mode overrides it, e.g.
+          // desktop behaviour on a tablet with a keyboard and mouse.
+          DropdownButtonFormField<String>(
+            key: const ValueKey('setting-app-mode'),
+            value: AppMode.parse(settings.appMode)?.value ?? kAppModeAuto,
+            dropdownColor: colors['bg_header'],
+            decoration: InputDecoration(
+              filled: true,
+              fillColor: colors['card_bg'],
+              border: OutlineInputBorder(
+                borderSide: BorderSide(color: colors['card_border']!, width: s(1.0)),
+              ),
+            ),
+            items: [
+              DropdownMenuItem<String>(
+                value: kAppModeAuto,
+                child: Text(
+                  'Automatic (${detectAppMode(ref.watch(hostOperatingSystemProvider)).label})',
+                  style: TextStyle(color: colors['content_primary']),
+                ),
+              ),
+              for (final mode in AppMode.values)
+                DropdownMenuItem<String>(
+                  value: mode.value,
+                  child: Text(mode.label, style: TextStyle(color: colors['content_primary'])),
+                ),
+            ],
+            onChanged: (val) {
+              if (val != null) ref.read(settingsProvider.notifier).setAppMode(AppMode.parse(val));
             },
           ),
           SizedBox(height: s(20.0)),

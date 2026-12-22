@@ -31,6 +31,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../window_title.dart';
+import '../../core/platform/app_mode.dart';
 import '../../core/reader/fit_zoom.dart';
 import '../../core/reader/reader_behavior.dart';
 import '../../core/reader/spreads.dart';
@@ -139,9 +140,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
 
   late final WindowTitle _windowTitle;
 
-  bool get _mobile => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
-  bool get _desktop => !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
-  ReaderChromeMetrics get _metrics => _mobile ? ReaderChromeMetrics.touch : ReaderChromeMetrics.desktop;
+  // What the platform can do: hide the system bars (phones, tablets);
+  // manage the window, e.g. full screen (desktop systems).
+  bool get _systemBars => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  bool get _windowed => !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
+
+  // Behaviour by interface mode (build watches it): bar sizes, cursor hiding.
+  bool get _desktopMode => ref.read(appModeProvider) == AppMode.desktop;
+  ReaderChromeMetrics get _metrics => _desktopMode ? ReaderChromeMetrics.desktop : ReaderChromeMetrics.touch;
   ReaderViewportState? get _viewport => _viewportKey.currentState;
 
   @override
@@ -158,7 +164,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _applySystemUi();
     _bumpActivity();
     _bumpCursor();
-    if (_desktop) {
+    if (_windowed) {
       windowManager.isFullScreen().then((v) {
         if (mounted) setState(() => _fullScreen = v);
       }, onError: (_) {});
@@ -286,14 +292,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _source?.close();
     _book.close();
     _windowTitle.setBook(null);
-    if (_mobile) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (_systemBars) SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     super.dispose();
   }
 
   // ---- Overlays ----------------------------------------------------------------
 
   void _applySystemUi() {
-    if (!_mobile) return;
+    if (!_systemBars) return;
     SystemChrome.setEnabledSystemUIMode(_overlays ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky);
   }
 
@@ -380,7 +386,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   // ---- Cursor (desktop) -----------------------------------------------------------
 
   void _bumpCursor() {
-    if (!_desktop) return;
+    if (!_desktopMode) return;
     if (_cursorHidden) setState(() => _cursorHidden = false);
     _cursorTimer?.cancel();
     _cursorTimer = Timer(kCursorHide, () {
@@ -417,7 +423,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   }
 
   Future<void> _toggleFullScreen() async {
-    if (!_desktop) return;
+    if (!_windowed) return;
     final next = !await windowManager.isFullScreen();
     await windowManager.setFullScreen(next);
     if (mounted) setState(() => _fullScreen = next);
@@ -492,6 +498,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   Widget build(BuildContext context) {
     final source = _source;
     final colors = ref.watch(themeProvider).colors;
+    ref.watch(appModeProvider); // a change of mode rebuilds (bars, cursor)
     return Scaffold(
       backgroundColor: colors['reader_page_bg'],
       body: switch ((source, _error)) {
@@ -618,7 +625,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         if (_info) _infoPanel(colors),
         if (_adjacent case final a?) _adjacentPanel(a.direction, a.index, colors),
         if (_help)
-          Positioned.fill(child: ReaderHelp(colors: colors, fullScreen: _desktop, onClose: _closeHelp)),
+          Positioned.fill(child: ReaderHelp(colors: colors, fullScreen: _windowed, onClose: _closeHelp)),
       ],
     );
 
@@ -643,7 +650,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       ),
     ]);
 
-    if (!_desktop) return menu;
+    if (!_desktopMode) return menu;
     return Listener(
       onPointerDown: (_) => _bumpCursor(),
       onPointerMove: (_) => _bumpCursor(),
@@ -701,7 +708,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final text = TextStyle(color: fg);
     final fit = _viewport?.controller.fit ?? FitMode.fitPage;
     return [
-      if (_desktop)
+      if (_windowed)
         MenuItemButton(
           leadingIcon: icon(_fullScreen ? 'minimize' : 'fullscreen'),
           onPressed: _toggleFullScreen,

@@ -1,9 +1,11 @@
 import 'dart:io';
 import 'dart:math';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import '../core/platform/app_mode.dart';
 import 'local/database.dart';
 import 'local/local_covers.dart';
 import 'local/library_scanner.dart';
@@ -23,6 +25,9 @@ const String kSettingShowMiscGroup = 'show_misc_group';
 const String kSettingOpdsPagingMode = 'opds_paging_mode';
 const String kSettingLastNavIndex = 'last_nav_index';
 const String kSettingLastFeedId = 'last_feed_id';
+
+/// Interface mode: kAppModeAuto or an AppMode value.
+const String kSettingAppMode = 'app_mode';
 
 /// Reader overlays hide by themselves after a while (Python config
 /// reader_auto_hide_controls).
@@ -98,6 +103,9 @@ class SettingsState {
   final int lastNavIndex;
   final String lastFeedId;
 
+  /// kAppModeAuto or an AppMode value; appModeProvider resolves it.
+  final String appMode;
+
   SettingsState({
     required this.libraryDir,
     required this.theme,
@@ -111,6 +119,7 @@ class SettingsState {
     required this.opdsPagingMode,
     required this.lastNavIndex,
     required this.lastFeedId,
+    this.appMode = kAppModeAuto,
   });
 
   SettingsState copyWith({
@@ -126,6 +135,7 @@ class SettingsState {
     String? opdsPagingMode,
     int? lastNavIndex,
     String? lastFeedId,
+    String? appMode,
   }) {
     return SettingsState(
       libraryDir: libraryDir ?? this.libraryDir,
@@ -140,6 +150,7 @@ class SettingsState {
       opdsPagingMode: opdsPagingMode ?? this.opdsPagingMode,
       lastNavIndex: lastNavIndex ?? this.lastNavIndex,
       lastFeedId: lastFeedId ?? this.lastFeedId,
+      appMode: appMode ?? this.appMode,
     );
   }
 }
@@ -161,6 +172,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           opdsPagingMode: _prefs.getString(kSettingOpdsPagingMode) ?? kDefaultOpdsPagingMode,
           lastNavIndex: _prefs.getInt(kSettingLastNavIndex) ?? 0,
           lastFeedId: _prefs.getString(kSettingLastFeedId) ?? '',
+          appMode: _prefs.getString(kSettingAppMode) ?? kAppModeAuto,
         )) {
     if (state.libraryDir.isEmpty) {
       _initDefaultLibraryDir();
@@ -262,12 +274,28 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     state = state.copyWith(lastFeedId: feedId);
     await _prefs.setString(kSettingLastFeedId, feedId);
   }
+
+  /// [mode] null is automatic.
+  Future<void> setAppMode(AppMode? mode) async {
+    final value = mode?.value ?? kAppModeAuto;
+    state = state.copyWith(appMode: value);
+    await _prefs.setString(kSettingAppMode, value);
+  }
 }
 
 final settingsProvider = StateNotifierProvider<SettingsNotifier, SettingsState>((ref) {
   final prefs = ref.watch(sharedPreferencesProvider);
   return SettingsNotifier(prefs);
 });
+
+/// The operating system, by Platform.operatingSystem name ('web' in a
+/// browser). Tests override it to stand in for another platform.
+final hostOperatingSystemProvider = Provider<String>((ref) => kIsWeb ? 'web' : Platform.operatingSystem);
+
+/// The interface mode in effect (core/platform/app_mode.dart).
+final appModeProvider = Provider<AppMode>(
+  (ref) => resolveAppMode(ref.watch(settingsProvider.select((s) => s.appMode)), ref.watch(hostOperatingSystemProvider)),
+);
 
 // Relational database provider
 final databaseProvider = Provider<AppDatabase>((ref) {
