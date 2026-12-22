@@ -99,3 +99,12 @@ Audited 2026-12-22 at commit e5bd70b.
 2. ~~App-wide help (H) and UI scaling.~~ Done.
 3. Browser and library: keyboard control and right-click quick details, then bulk select and download in the browser.
 4. The rest, then packaging.
+
+## Fine-tuning (later)
+
+Not parity items: things to settle once the pieces are in place.
+
+- Launch animation (Touch mode; `lib/ui/splash_screen.dart`, made by `tool/make_splash_gif.py`): shave a bit off its timing (now 4.2 s), and add a setting to skip it.
+- Launch animation, maybe: draw it in Flutter rather than as a GIF (sharp at any size), possibly starting from the Android launch screen's icon and flowing on from there.
+- Reader info popover: its text size in Touch mode.
+- Detail page: the cover-on-top layout question.
