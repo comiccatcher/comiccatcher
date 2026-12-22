@@ -204,13 +204,16 @@ class BreadcrumbBar extends StatelessWidget {
     final sep = Text(kCrumbSeparator,
         style: TextStyle(fontSize: s(kCrumbFontSize), fontWeight: FontWeight.bold, color: colors['content_secondary']));
     final last = crumbs.length - 1;
+    // Python ThemeManager.get_icon's default: every crumb icon in the text
+    // colour, current or not.
+    final iconColor = colors['content_primary'];
 
     final items = <Widget>[];
     for (var i = 0; i < crumbs.length; i++) {
       final c = crumbs[i];
       final current = i == last;
       if (i == 0) {
-        final icon = AppIcon('home', size: s(kCrumbHomeIconSize), color: current ? colors['brand_primary'] : colors['content_secondary']);
+        final icon = AppIcon('home', size: s(kCrumbHomeIconSize), color: iconColor);
         items.add(current
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 icon,
@@ -221,7 +224,7 @@ class BreadcrumbBar extends StatelessWidget {
       } else {
         items.add(Row(mainAxisSize: MainAxisSize.min, children: [
           if (c.icon != null) ...[
-            AppIcon(c.icon!, size: s(kCrumbIconSize), color: colors['content_secondary']),
+            AppIcon(c.icon!, size: s(kCrumbIconSize), color: iconColor),
             SizedBox(width: s(kCrumbIconGap)),
           ],
           current
