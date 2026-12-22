@@ -66,4 +66,10 @@ void main() {
       expect(c['reader_page_bg'], const Color(0xFF000000), reason: name);
     }
   });
+
+  test('every theme has a label, as Python names it', () {
+    expect(kThemeLabels.keys, unorderedEquals(kThemeColorHexes.keys));
+    expect(kThemeLabels['oled'], 'OLED (Black)');
+    expect(kThemeLabels['light_blue'], 'Light Blue (Fresh)');
+  });
 }

@@ -30,6 +30,16 @@ const Map<String, String> kReaderColorHexes = {
 };
 
 // Theme color definitions matching theme_manager.py exactly
+/// The themes' names as Settings shows them (port: views/settings.py,
+/// theme_combo).
+const Map<String, String> kThemeLabels = {
+  'light': 'Light',
+  'dark': 'Dark',
+  'oled': 'OLED (Black)',
+  'blue': 'Deep Blue',
+  'light_blue': 'Light Blue (Fresh)',
+};
+
 const Map<String, Map<String, String>> kThemeColorHexes = {
   'light': {
     'bg_main': '#f5f6f8',

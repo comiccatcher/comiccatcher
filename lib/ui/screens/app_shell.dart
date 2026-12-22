@@ -245,7 +245,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               return DropdownMenuItem<String>(
                 value: themeName,
                 child: Text(
-                  themeName.toUpperCase(),
+                  kThemeLabels[themeName] ?? themeName,
                   style: TextStyle(color: colors['content_primary']),
                 ),
               );
