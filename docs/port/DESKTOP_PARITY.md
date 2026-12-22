@@ -1,0 +1,101 @@
+# Desktop parity checklist
+
+The feature checklist for PORT_SPEC.md §9 step 8: the PyQt app's desktop
+features, taken from its README, help popovers, reader menu, per-view key
+handling, right-click menus and header buttons, each checked against the
+Flutter v2 code. When everything here is done, the PyQt app can be retired.
+
+Transient: it goes away once parity is reached.
+
+✓ done · ◐ partial · ✗ missing · ? not yet checked
+
+Audited 2026-12-22 at commit e5bd70b.
+
+## App-wide
+
+| PyQt | Flutter |
+|---|---|
+| Ctrl+F feeds, Ctrl+L library, Ctrl+Q quit, F / F11 full screen | ✓ |
+| F5 refreshes the current view | ◐ always rescans the library |
+| Esc goes back | ◐ library and detail page only |
+| H / Ctrl+H: help listing the current view's keys | ✗ reader only |
+| Ctrl + / - / 0: UI scaling, saved | ✗ the scale setting exists but nothing ever changes it |
+| Window title follows the content | ✓ |
+
+## Feed browser
+
+| PyQt | Flutter |
+|---|---|
+| Card size, labels, scrolled/paged mode, facets | ✓ |
+| Header subtitle and breadcrumbs | ✓ |
+| Right-click a card: quick details popup (Details, Select, Download) | ✗ |
+| Select mode, bulk Download (S, D) | ✗ |
+| Keys P / T / Z (paging mode / labels / card size) | ✗ |
+| Keys `\` / `[` / `]` (all sections / this section / follow its link) | ✗ |
+| Keyboard cursor: Ctrl+arrows across cards, Enter opens, Menu or Shift+F10 opens its menu, Space selects | ✗ |
+| Plain arrows / PgUp / PgDn / Home / End scroll | ? |
+| Ctrl+B browse tab, `/` search tab | ✗ |
+| Mouse wheel over a carousel scrolls the page | ? |
+
+## Library
+
+| PyQt | Flutter |
+|---|---|
+| Folder / grid / group views, group-by options, misc group, label focus, sort | ✓ |
+| Right-click popup (Details, Select, Mark Read, Mark Unread, Delete) | ✓ |
+| Group menu (Mark Group Read / Unread, Expand / Collapse All, Delete Group) | ◐ items exist; the group's own menu function is never called |
+| Select mode and bulk delete | ✓ |
+| Sort choice remembered | ✗ forgotten on restart |
+| Keys P / T / Z / S / D / G / `\` / `[` / `]` and the keyboard cursor | ✗ |
+
+## Detail page
+
+| PyQt | Flutter |
+|---|---|
+| Read, Download, progress, carousels with More | ✓ |
+| Keys: R or Enter reads, D downloads, arrows scroll | ✗ Esc only |
+| Right-click a carousel card: quick details (Details, Read, Download) | ✗ |
+
+## Reader
+
+| PyQt | Flutter |
+|---|---|
+| Keys: arrows, PgUp/PgDn, Space, Home/End, + / - / 0, C, Enter, Esc, H, M, F, I, `[` `]` | ✓ |
+| Wheel steps through the page then turns; double-click zoom cycle; drag to pan or turn; cursor hides | ✓ |
+| Ctrl+wheel zoom | ◐ steps through zoom levels; Python zooms smoothly |
+| Trackpad pinch, two-finger pan with momentum, two-finger page drag | ◐ basic; the trackpad spike isn't done |
+| Right-click anywhere opens the reader menu | ✗ |
+| R reading flow (left-to-right, right-to-left, continuous) | ✗ right-to-left exists in code but nothing turns it on |
+| L layout (single, double, auto): two-page spreads | ✗ |
+| Continuous vertical mode | ✗ |
+| Background colour modes | ✗ |
+| De-yellow filter | ✗ |
+| Page Quality menu | ✗ |
+| Trackpad menu (momentum, basic emulation, setup wizard) | ✗ depends on the spike |
+| Book info, next and previous book, scrubber preview, progress sync | ✓ |
+
+## Feeds, search, downloads, settings
+
+| PyQt | Flutter |
+|---|---|
+| Add / edit / delete / test feeds | ✓ |
+| Feed list keys: arrows, Enter, A adds | ✗ |
+| Search history and favourites | ✓ |
+| Search keys: `/`, arrows between lists, D deletes, P pins | ✗ |
+| Downloads view | ◐ still the old v1 download manager |
+| Theme, library folder, clear caches, wipe database | ✓ |
+| Allow non-comic downloads | ✗ no setting; always off |
+| About section | ✗ |
+
+## Packaging
+
+| PyQt | Flutter |
+|---|---|
+| MSI / WinGet, deb / APT, AppImage, Homebrew / DMG | ✗ (last) |
+
+## Planned order
+
+1. Reader: right-click menu, R / L keys with spreads and continuous mode, then backgrounds, de-yellow and page quality.
+2. App-wide help (H) and UI scaling.
+3. Browser and library: keyboard control and right-click quick details, then bulk select and download in the browser.
+4. The rest, then packaging.

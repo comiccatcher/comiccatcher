@@ -297,7 +297,7 @@ Each milestone ends with its tests passing and a short demo: desktop for logic a
    - Context menus and hover, and window behaviour
    - Desktop packaging (MSI/WinGet, deb/APT, AppImage, macOS)
 
-   Check against a feature checklist taken from the PyQt README and help popovers. **When it passes, the PyQt app can be retired.**
+   Check against a feature checklist taken from the PyQt README and help popovers (kept in `docs/port/DESKTOP_PARITY.md`). **When it passes, the PyQt app can be retired.**
 
 Throughout steps 1–6, every feature must at least *work* on desktop, using mouse clicks and basic keys, even before it's polished.
 
