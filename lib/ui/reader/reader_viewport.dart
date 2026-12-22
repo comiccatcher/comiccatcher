@@ -25,12 +25,14 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../core/reader/page_background.dart';
 import '../../core/reader/reader_behavior.dart';
 import '../../core/reader/spreads.dart';
 import '../../data/reader/page_source.dart';
 import '../style/ui_constants.dart';
 import 'input/keyboard_input.dart';
 import 'input/pointer_input.dart';
+import 'page_sample.dart';
 import 'reader_controller.dart';
 
 /// Re-decoded page widths are rounded up to this, so small zoom changes do
@@ -77,6 +79,17 @@ class ReaderViewport extends StatefulWidget {
   /// Theme colours (reader_page_bg, reader_overlay_text_dim).
   final Map<String, Color> colors;
 
+  /// What the viewport paints behind the pages; null for the theme's
+  /// reader_page_bg (the screen paints its own ReaderBackground beneath).
+  final Color? background;
+
+  /// Python Page Quality: how pages are scaled to the screen.
+  final PageQuality quality;
+
+  /// Python Image Filters > De-Yellow: each page's channels stretched
+  /// (autocontrast), shown only once its levels are known.
+  final bool deYellow;
+
   /// Per-device behaviour; defaults to [ReaderBehaviors.standard].
   final ReaderBehaviors? behaviors;
 
@@ -94,6 +107,9 @@ class ReaderViewport extends StatefulWidget {
     this.firstPageIsCover = true,
     this.offsetSwapped = false,
     required this.colors,
+    this.background,
+    this.quality = PageQuality.smooth,
+    this.deYellow = false,
     this.behaviors,
   });
 
@@ -197,7 +213,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
           onPressed: _focus.requestFocus,
           child: ClipRect(
             child: ColoredBox(
-              color: widget.colors['reader_page_bg']!,
+              color: widget.background ?? widget.colors['reader_page_bg']!,
               child: Stack(children: [..._pages(), ..._indicator(box.biggest)]),
             ),
           ),
@@ -220,6 +236,8 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
               index: i,
               decodeWidth: controller.landingDecodeWidth(i),
               errorColor: widget.colors['reader_overlay_text_dim']!,
+              quality: widget.quality,
+              deYellow: widget.deYellow,
             ),
           ),
         for (final (i, rect) in controller.pageRects)
@@ -231,6 +249,8 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
               index: i,
               decodeWidth: controller.decodeWidthOf(i),
               errorColor: widget.colors['reader_overlay_text_dim']!,
+              quality: widget.quality,
+              deYellow: widget.deYellow,
             ),
           ),
       ];
@@ -261,6 +281,8 @@ class _PageImage extends StatefulWidget {
 
   /// The broken-page icon's colour.
   final Color errorColor;
+  final PageQuality quality;
+  final bool deYellow;
 
   const _PageImage({
     super.key,
@@ -268,6 +290,8 @@ class _PageImage extends StatefulWidget {
     required this.index,
     required this.decodeWidth,
     required this.errorColor,
+    required this.quality,
+    required this.deYellow,
   });
 
   @override
@@ -278,6 +302,9 @@ class _PageImageState extends State<_PageImage> {
   PageImage? _page;
   Object? _error;
 
+  /// De-yellow's levels for the page, once known.
+  ChannelLevels? _levels;
+
   @override
   void initState() {
     super.initState();
@@ -287,13 +314,37 @@ class _PageImageState extends State<_PageImage> {
           .page(widget.index)
           .then(
             (p) {
-              if (mounted) setState(() => _page = p);
+              if (!mounted) return;
+              setState(() => _page = p);
+              _loadLevels();
             },
             onError: (Object e) {
               if (mounted) setState(() => _error = e);
             },
           );
+    } else {
+      _loadLevels();
     }
+  }
+
+  @override
+  void didUpdateWidget(_PageImage old) {
+    super.didUpdateWidget(old);
+    if (widget.deYellow && !old.deYellow) _loadLevels();
+  }
+
+  void _loadLevels() {
+    final p = _page;
+    if (!widget.deYellow || p == null || _levels != null) return;
+    deYellowLevels(p).then(
+      (l) {
+        if (mounted) setState(() => _levels = l);
+      },
+      // A page that cannot be sampled is shown unfiltered.
+      onError: (Object _) {
+        if (mounted) setState(() => _levels = ChannelLevels.identity);
+      },
+    );
   }
 
   @override
@@ -302,15 +353,19 @@ class _PageImageState extends State<_PageImage> {
     if (_error != null) {
       return Center(child: Icon(Icons.broken_image_outlined, color: widget.errorColor, size: UIConstants.s(kBrokenPageIconSize)));
     }
-    if (p == null) {
+    final levels = widget.deYellow ? _levels : ChannelLevels.identity;
+    if (p == null || levels == null) {
       return const Center(child: SizedBox(width: 32, height: 32, child: CircularProgressIndicator(strokeWidth: 2)));
     }
-    return Image(
+    final image = Image(
       image: pageImageProvider(p, widget.decodeWidth, MediaQuery.devicePixelRatioOf(context)),
       fit: BoxFit.fill,
-      filterQuality: FilterQuality.medium,
+      // Python Fast: nearest pixel (Qt FastTransformation); Smooth: filtered.
+      filterQuality: widget.quality == PageQuality.fast ? FilterQuality.none : FilterQuality.medium,
       gaplessPlayback: true,
     );
+    if (!widget.deYellow) return image;
+    return ColorFiltered(colorFilter: ColorFilter.matrix(levels.colorMatrix), child: image);
   }
 }
 

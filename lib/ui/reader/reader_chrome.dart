@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/reader/page_background.dart';
 import '../../core/reader/fit_zoom.dart';
 import '../../core/reader/spreads.dart';
 import '../../data/reader/page_source.dart';
@@ -16,6 +17,22 @@ import '../components/app_icon.dart';
 import '../style/ui_constants.dart';
 import 'page_scrubber.dart';
 import 'reader_viewport.dart' show pageImageProvider;
+
+/// Python bg_icons: the Background Color menu's icons.
+const Map<BackgroundMode, String> kBackgroundIcons = {
+  BackgroundMode.black: 'fit_original',
+  BackgroundMode.white: 'fit_page',
+  BackgroundMode.custom: 'settings',
+  BackgroundMode.median: 'quality_smooth',
+  BackgroundMode.vibrant: 'quality_smooth',
+  BackgroundMode.contrast: 'quality_smooth',
+  BackgroundMode.smooth: 'quality_smooth',
+  BackgroundMode.gradient: 'quality_smooth',
+  BackgroundMode.clean: 'quality_smooth',
+  BackgroundMode.vibe: 'quality_smooth',
+  BackgroundMode.vibeGradient: 'quality_smooth',
+  BackgroundMode.temporalVibe: 'quality_smooth',
+};
 
 /// Python _FIT_LABELS and the menu's fit icons.
 const Map<FitMode, String> kFitLabels = {

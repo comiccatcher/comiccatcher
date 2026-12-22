@@ -48,6 +48,14 @@ const String kSettingReaderLayout = 'reader_layout';
 /// (spread_offset_notes.md: reader_first_page_cover).
 const String kSettingReaderFirstPageCover = 'reader_first_page_cover';
 
+/// The reader's background (Python reader_bg_mode: BackgroundMode.value)
+/// and its custom colour ("#rrggbb", Python reader_bg_color).
+const String kSettingReaderBgMode = 'reader_bg_mode';
+const String kSettingReaderBgColor = 'reader_bg_color';
+
+/// Python Page Quality (reader_scaling_mode: PageQuality.value).
+const String kSettingReaderScaling = 'reader_scaling_mode';
+
 const String kDefaultTheme = 'dark';
 const String kDefaultCardSize = 'medium';
 const String kDefaultGroupBy = 'series';

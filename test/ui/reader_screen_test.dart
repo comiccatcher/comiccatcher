@@ -1,6 +1,7 @@
 // The reader screen on a real (tiny) archive: open, overlays, counter,
 // scrubber, help, menu, progress, two-page layout.
 
+import 'package:comiccatcher_flutter/core/reader/page_background.dart';
 import 'package:comiccatcher_flutter/core/reader/spreads.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
@@ -8,6 +9,7 @@ import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
 import 'package:comiccatcher_flutter/ui/reader/book_panels.dart';
 import 'package:comiccatcher_flutter/ui/reader/page_scrubber.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_background.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
@@ -170,6 +172,19 @@ String _headerTitle(WidgetTester tester) => tester.widget<Text>(find.byKey(const
 Future<void> _close(WidgetTester tester) async {
   await tester.pumpWidget(const SizedBox());
   await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+}
+
+/// Opens the reader menu with a right-click and follows [path] (submenus,
+/// then the entry).
+Future<void> _menu(WidgetTester tester, List<String> path) async {
+  await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
+  await tester.pump();
+  for (final label in path) {
+    await tester.tap(find.text(label).last);
+    await tester.pump();
+  }
+  await tester.pump(); // menu items act after the frame
+  await tester.pump(const Duration(milliseconds: 50));
 }
 
 void main() {
@@ -430,6 +445,72 @@ void main() {
     await _key(tester, LogicalKeyboardKey.keyL);
     expect(view().layout, PageLayout.spread);
     expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowLtr);
+    await _close(tester);
+  });
+
+  testWidgets('Page Quality: Fast draws pages nearest-pixel, and is saved', (tester) async {
+    final r = await _open(tester);
+    FilterQuality quality() => tester.widget<Image>(find.descendant(of: find.byType(ReaderViewport), matching: find.byType(Image))).filterQuality;
+    expect(quality(), FilterQuality.medium);
+    await _menu(tester, ['Page Quality', 'Fast']);
+    expect(quality(), FilterQuality.none);
+    expect(r.prefs.getString(kSettingReaderScaling), 'fast');
+    await _close(tester);
+  });
+
+  testWidgets('Background Color: a mode is saved; continuous flow shows black for a sampled one', (tester) async {
+    final r = await _open(tester);
+    BackgroundMode mode() => tester.widget<ReaderBackground>(find.byType(ReaderBackground)).mode;
+    expect(mode(), BackgroundMode.black, reason: "Python's default");
+    await _menu(tester, ['Background Color', 'White']);
+    expect(mode(), BackgroundMode.white);
+    expect(r.prefs.getString(kSettingReaderBgMode), 'white');
+    await _menu(tester, ['Background Color', 'Sampling: Edge Median']);
+    expect(mode(), BackgroundMode.median);
+    await _key(tester, LogicalKeyboardKey.keyR);
+    await _key(tester, LogicalKeyboardKey.keyR); // continuous
+    expect(mode(), BackgroundMode.black);
+    expect(r.prefs.getString(kSettingReaderBgMode), 'median', reason: 'the choice is kept');
+    await _close(tester);
+  });
+
+  testWidgets('a two-page spread samples both its pages', (tester) async {
+    await _open(tester, prefs: {kSettingReaderLayout: 'double'});
+    expect(tester.widget<ReaderBackground>(find.byType(ReaderBackground)).pages, [1, 2]);
+    await _close(tester);
+  });
+
+  testWidgets('Custom Color... asks for a colour; OK uses and saves it, Cancel changes nothing', (tester) async {
+    final r = await _open(tester, prefs: {kSettingReaderBgMode: 'white', kSettingReaderBgColor: '#102030'});
+    ReaderBackground bg() => tester.widget<ReaderBackground>(find.byType(ReaderBackground));
+    expect(bg().custom, (r: 0x10, g: 0x20, b: 0x30), reason: 'the saved colour');
+    await _menu(tester, ['Background Color', 'Custom Color...']);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(bg().mode, BackgroundMode.white);
+    await _menu(tester, ['Background Color', 'Custom Color...']);
+    expect(find.text('Select Background Color'), findsOneWidget);
+    await tester.enterText(find.byKey(const ValueKey('color-hex')), '#336699');
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+    expect(bg().mode, BackgroundMode.custom);
+    expect(bg().custom, (r: 0x33, g: 0x66, b: 0x99));
+    expect(r.prefs.getString(kSettingReaderBgMode), 'custom');
+    expect(r.prefs.getString(kSettingReaderBgColor), '#336699');
+    await _close(tester);
+  });
+
+  testWidgets('Image Filters > De-Yellow filters the page once its levels are known; not saved', (tester) async {
+    final r = await _open(tester);
+    final filtered = find.descendant(of: find.byType(ReaderViewport), matching: find.byType(ColorFiltered));
+    expect(filtered, findsNothing);
+    await _menu(tester, ['Image Filters', 'De-Yellow (Auto Contrast)']);
+    await _realTime(tester, rounds: 5);
+    expect(filtered, findsOneWidget);
+    expect(tester.widget<ReaderBackground>(find.byType(ReaderBackground)).deYellow, isTrue);
+    expect(r.prefs.getKeys().where((k) => k.contains('yellow')), isEmpty);
+    await _menu(tester, ['Image Filters', 'De-Yellow (Auto Contrast)']);
+    expect(filtered, findsNothing);
     await _close(tester);
   });
 

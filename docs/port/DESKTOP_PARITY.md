@@ -62,15 +62,15 @@ Audited 2026-12-22 at commit e5bd70b.
 |---|---|
 | Keys: arrows, PgUp/PgDn, Space, Home/End, + / - / 0, C, Enter, Esc, H, M, F, I, `[` `]` | ✓ |
 | Wheel steps through the page then turns; double-click zoom cycle; drag to pan or turn; cursor hides | ✓ |
-| Ctrl+wheel zoom | ◐ steps through zoom levels; Python zooms smoothly |
+| Ctrl+wheel zoom | ✓ (5 % per wheel event about the mouse, as Python's ZOOM_STEP_IN; the earlier note was wrong) |
 | Trackpad pinch, two-finger pan with momentum, two-finger page drag | ◐ basic; the trackpad spike isn't done |
 | Right-click anywhere opens the reader menu | ✓ |
 | R reading flow (left-to-right, right-to-left, continuous) | ✓ |
 | L layout (single, double, auto): two-page spreads | ✓ plus new: first page as cover, O offset swap; right-to-left puts the first page on the right; pages matched in height |
 | Continuous vertical mode | ✓ plus new: touch side taps and Space scroll most of a screen (mouse clicks jump to the next page's top, as Python); Full Height acts as Fit to Window |
-| Background colour modes | ✗ |
-| De-yellow filter | ✗ |
-| Page Quality menu | ✗ |
+| Background colour modes | ✓ all 12, saved; Custom Color... uses an RGB/hex chooser (no QColorDialog); pages sampled from a 256 px decode |
+| De-yellow filter | ✓ (per-channel autocontrast as a colour matrix; levels from a 256 px decode; per session, as Python) |
+| Page Quality menu | ✓ |
 | Trackpad menu (momentum, basic emulation, setup wizard) | ✗ depends on the spike |
 | Book info, next and previous book, scrubber preview, progress sync | ✓ |
 
@@ -95,7 +95,7 @@ Audited 2026-12-22 at commit e5bd70b.
 
 ## Planned order
 
-1. Reader: right-click menu, R / L keys with spreads and continuous mode, then backgrounds, de-yellow and page quality.
+1. ~~Reader: right-click menu, R / L keys with spreads and continuous mode, then backgrounds, de-yellow and page quality.~~ Done.
 2. App-wide help (H) and UI scaling.
 3. Browser and library: keyboard control and right-click quick details, then bulk select and download in the browser.
 4. The rest, then packaging.

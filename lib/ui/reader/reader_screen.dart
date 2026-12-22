@@ -33,18 +33,21 @@ import 'package:window_manager/window_manager.dart';
 import '../window_title.dart';
 import '../../core/platform/app_mode.dart';
 import '../../core/reader/fit_zoom.dart';
+import '../../core/reader/page_background.dart';
 import '../../core/reader/reader_behavior.dart';
 import '../../core/reader/spreads.dart';
 import '../../data/providers.dart';
 import '../../data/reader/page_source.dart';
 import '../../data/reader/reader_book.dart';
 import '../components/app_icon.dart';
+import '../components/color_picker_dialog.dart';
 import '../components/mini_detail_popover.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
 import 'book_panels.dart';
 import 'page_scrubber.dart';
+import 'reader_background.dart';
 import 'reader_chrome.dart';
 import 'reader_viewport.dart';
 
@@ -113,6 +116,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late bool _firstPageIsCover;
   bool _offsetSwapped = false;
 
+  // Python Background Color, Page Quality (saved) and Image Filters >
+  // De-Yellow (for this reading session, as in Python).
+  late BackgroundMode _bgMode;
+  late Rgb _bgCustom;
+  late PageQuality _quality;
+  bool _deYellow = false;
+
   /// The book info popup is up, hanging this far from the top (the
   /// header's height, once it is laid out).
   bool _info = false;
@@ -168,6 +178,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _layout = PageLayout.parse(_prefs.getString(kSettingReaderLayout));
     if (!PageLayout.cycle.contains(_layout)) _layout = PageLayout.single;
     _firstPageIsCover = _prefs.getBool(kSettingReaderFirstPageCover) ?? true;
+    _bgMode = BackgroundMode.parse(_prefs.getString(kSettingReaderBgMode));
+    _bgCustom = parseHexColor(_prefs.getString(kSettingReaderBgColor)) ?? kBlack;
+    _quality = PageQuality.parse(_prefs.getString(kSettingReaderScaling));
     _applySystemUi();
     _bumpActivity();
     _bumpCursor();
@@ -382,6 +395,32 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _prefs.setString(kSettingReaderLayout, layout.value);
   }
 
+  /// Python _set_bg_mode.
+  void _setBgMode(BackgroundMode mode) {
+    setState(() => _bgMode = mode);
+    _prefs.setString(kSettingReaderBgMode, mode.value);
+  }
+
+  /// Python _set_custom_bg_color: a chosen colour becomes the background;
+  /// cancelling changes nothing.
+  Future<void> _chooseCustomBg(Map<String, Color> colors) async {
+    final c = await showColorPickerDialog(context,
+        initial: _bgCustom, colors: colors, title: 'Select Background Color');
+    if (c == null || !mounted) return;
+    setState(() => _bgCustom = c);
+    _prefs.setString(kSettingReaderBgColor, hexColor(c));
+    _setBgMode(BackgroundMode.custom);
+  }
+
+  /// Python _set_scaling_quality.
+  void _setQuality(PageQuality q) {
+    setState(() => _quality = q);
+    _prefs.setString(kSettingReaderScaling, q.value);
+  }
+
+  /// Python _toggle_deyellow.
+  void _toggleDeYellow() => setState(() => _deYellow = !_deYellow);
+
   void _setFirstPageIsCover(bool cover) {
     setState(() => _firstPageIsCover = cover);
     _prefs.setBool(kSettingReaderFirstPageCover, cover);
@@ -550,6 +589,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       key: _stackKey,
       children: [
         Positioned.fill(
+          child: ReaderBackground(
+            source: s,
+            pages: _continuous ? [_index] : _pairing(s).spreadAt(_index).pages,
+            mode: _bgMode.inLayout(continuous: _continuous),
+            custom: _bgCustom,
+            deYellow: _deYellow,
+          ),
+        ),
+        Positioned.fill(
           // Python: a right-click anywhere opens the reader menu there.
           child: GestureDetector(
             onSecondaryTapUp: (d) {
@@ -570,6 +618,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               onExit: _exit,
               onScreenAction: _onScreenAction,
               colors: colors,
+              background: Colors.transparent, // ReaderBackground lies beneath
+              quality: _quality,
+              deYellow: _deYellow,
             ),
           ),
         ),
@@ -773,6 +824,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     Widget icon(String name) => AppIcon(name, size: size, color: fg);
     final text = TextStyle(color: fg);
     final fit = _viewport?.controller.fit ?? FitMode.fitPage;
+    final check = Icon(Icons.check, size: size, color: fg);
     return [
       if (_windowed)
         MenuItemButton(
@@ -783,6 +835,20 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       MenuItemButton(leadingIcon: icon('back'), onPressed: _exit, child: Text('Exit Reader (Esc)', style: text)),
       MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text('Show Help (H)', style: text)),
       const Divider(height: 1),
+      SubmenuButton(
+        leadingIcon: icon(_quality.icon),
+        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuChildren: [
+          for (final q in PageQuality.values)
+            MenuItemButton(
+              leadingIcon: icon(q.icon),
+              trailingIcon: q == _quality ? check : SizedBox(width: size),
+              onPressed: () => _setQuality(q),
+              child: Text(q.label, style: text),
+            ),
+        ],
+        child: Text('Page Quality', style: text),
+      ),
       SubmenuButton(
         leadingIcon: icon(kFitIcons[fit]!),
         menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
@@ -842,6 +908,33 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
           ),
         ],
         child: Text('Reading Flow', style: text),
+      ),
+      SubmenuButton(
+        leadingIcon: icon(kBackgroundIcons[_bgMode]!),
+        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuChildren: [
+          for (final mode in BackgroundMode.values)
+            MenuItemButton(
+              leadingIcon: icon(kBackgroundIcons[mode]!),
+              trailingIcon: mode == _bgMode ? check : SizedBox(width: size),
+              onPressed: mode == BackgroundMode.custom ? () => _chooseCustomBg(colors) : () => _setBgMode(mode),
+              child: Text(mode.label, style: text),
+            ),
+        ],
+        child: Text('Background Color', style: text),
+      ),
+      const Divider(height: 1),
+      SubmenuButton(
+        leadingIcon: icon('filter'),
+        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuChildren: [
+          CheckboxMenuButton(
+            value: _deYellow,
+            onChanged: (_) => _toggleDeYellow(),
+            child: Text('De-Yellow (Auto Contrast)', style: text),
+          ),
+        ],
+        child: Text('Image Filters', style: text),
       ),
       const Divider(height: 1),
       CheckboxMenuButton(
