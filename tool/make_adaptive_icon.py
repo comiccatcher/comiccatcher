@@ -40,8 +40,14 @@ def odd(n: float) -> int:
     return n if n % 2 else n + 1
 
 
-def main() -> None:
-    src = Image.open(SOURCE).convert("RGBA")
+def lift_artwork(src: Image.Image):
+    """The icon's artwork alone, off its teal backdrop.
+
+    Returns (teal, art, solid): the backdrop colour; the artwork as RGBA
+    (alpha from each pixel's distance to the teal, colour solved so that
+    over the teal it composites back exactly); and the solid artwork's
+    pixel coordinates (xs, ys).
+    """
     w, h = src.size
     unit = w / 256
     px = src.load()
@@ -90,6 +96,13 @@ def main() -> None:
                 elif solid_px[x, y]:
                     xs.append(x)
                     ys.append(y)
+    return teal, art, (xs, ys)
+
+
+def main() -> None:
+    src = Image.open(SOURCE).convert("RGBA")
+    w, h = src.size
+    teal, art, (xs, ys) = lift_artwork(src)
 
     # Centre the artwork's bounding box; scale so its farthest pixel from
     # that centre lies inside the safe circle.
