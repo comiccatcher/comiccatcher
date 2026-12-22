@@ -84,6 +84,14 @@ class ReaderBehavior {
   /// One arrow-key pan as a share of the screen.
   final double panStepFraction;
 
+  /// A sideways drag past the edge slides the page away to reveal the next
+  /// (slideCompletes decides on release), with no pull indicator. Off, the
+  /// Python pull: the page stays and a round arrow slides in.
+  final bool slideTurn;
+
+  /// Tap turns slide the page away too, rather than changing at once.
+  final bool slideTaps;
+
   const ReaderBehavior({
     required this.pullThreshold,
     required this.maxStretch,
@@ -97,6 +105,8 @@ class ReaderBehavior {
     required this.zoomStepIn,
     required this.zoomStepOut,
     required this.panStepFraction,
+    this.slideTurn = false,
+    this.slideTaps = false,
   });
 
   ReaderBehavior copyWith({
@@ -112,6 +122,8 @@ class ReaderBehavior {
     double? zoomStepIn,
     double? zoomStepOut,
     double? panStepFraction,
+    bool? slideTurn,
+    bool? slideTaps,
   }) =>
       ReaderBehavior(
         pullThreshold: pullThreshold ?? this.pullThreshold,
@@ -126,6 +138,8 @@ class ReaderBehavior {
         zoomStepIn: zoomStepIn ?? this.zoomStepIn,
         zoomStepOut: zoomStepOut ?? this.zoomStepOut,
         panStepFraction: panStepFraction ?? this.panStepFraction,
+        slideTurn: slideTurn ?? this.slideTurn,
+        slideTaps: slideTaps ?? this.slideTaps,
       );
 }
 
@@ -180,10 +194,10 @@ class ReaderBehaviors {
         keyboard: keyboard ?? this.keyboard,
       );
 
-  /// Desktop devices as in Python; touch a copy of the trackpad profile
-  /// (with pan lock) until it is tuned on phones.
+  /// Desktop devices as in Python. Touch starts from the trackpad profile
+  /// (with pan lock) and slides pages away (new in v2, asked for on phones).
   static final ReaderBehaviors standard = ReaderBehaviors(
-    touch: kPythonBehavior,
+    touch: kPythonBehavior.copyWith(slideTurn: true, slideTaps: true),
     // Python's mouse path: no pan lock, 20 % click zones, a 150 ms click
     // guard and double-click zoom cycling.
     mouse: kPythonBehavior.copyWith(

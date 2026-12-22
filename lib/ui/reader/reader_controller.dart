@@ -116,6 +116,10 @@ class ReaderController extends ChangeNotifier {
   Ticker? _fling;
   bool _disposed = false;
 
+  /// The page a slide turn is animating towards (touch): shown at once if
+  /// anything interrupts the slide.
+  int? _slidingTo;
+
   // ---- Public state --------------------------------------------------------
 
   int get index => _index;
@@ -207,17 +211,19 @@ class ReaderController extends ChangeNotifier {
 
   bool _hasPage(int i) => i >= 0 && i < _source.pageCount;
 
-  /// Where each page shown is drawn, in reading order.
-  List<(int, Rect)> get pageRects {
-    final r = pageRect;
-    final l = _layoutAt(_index);
-    final k = l.width > 0 ? r.width / l.width : 0.0;
-    final pages = spread.pages;
+  /// Each page of the spread at [at] drawn within [box], in reading order.
+  List<(int, Rect)> _pagesIn(int at, Rect box) {
+    final l = _layoutAt(at);
+    final k = l.width > 0 ? box.width / l.width : 0.0;
+    final pages = pairing.spreadAt(at).pages;
     return [
       for (var j = 0; j < pages.length; j++)
-        (pages[j], Rect.fromLTWH(r.left + l.lefts[j] * k, r.top, l.widths[j] * k, r.height)),
+        (pages[j], Rect.fromLTWH(box.left + l.lefts[j] * k, box.top, l.widths[j] * k, box.height)),
     ];
   }
+
+  /// Where each page shown is drawn, in reading order.
+  List<(int, Rect)> get pageRects => _pagesIn(_index, pageRect);
 
   /// Logical width page [p] (of the spread at [at]) is shown at, at [scale].
   double _widthIn(int at, int p, double scale) {
@@ -226,14 +232,115 @@ class ReaderController extends ChangeNotifier {
     return (j < 0 ? pageSize(p).width : l.widths[j]) * scale;
   }
 
-  /// Where the current page is drawn, including the stretch of a pull.
+  /// Where the picture shown at [at] is drawn at [scale] and scroll
+  /// position ([x], [y]), shifted by [dx], [dy].
+  Rect _boxAt(int at, double scale, double x, double y, {double dx = 0, double dy = 0}) {
+    final c = contentSize(at) * scale;
+    final rx = AxisRange.of(c.width, _vp.width), ry = AxisRange.of(c.height, _vp.height);
+    return Rect.fromLTWH(centringInset(c.width, _vp.width) - rx.clamp(x) + dx,
+        centringInset(c.height, _vp.height) - ry.clamp(y) + dy, c.width, c.height);
+  }
+
+  /// Where the current page is drawn, including the stretch of a pull or
+  /// the travel of a slide.
   Rect get pageRect {
-    final c = _content;
-    final rx = _rangeX, ry = _rangeY;
-    // A page that fits the width does not move sideways while pulled.
-    final left = centringInset(c.width, _vp.width) - rx.clamp(_x) + (rx.hasRange ? visualStretch(overscrollOf(_x, rx)) : 0);
-    final top = centringInset(c.height, _vp.height) - ry.clamp(_y) + visualStretch(overscrollOf(_y, ry));
-    return Rect.fromLTWH(left, top, c.width, c.height);
+    final rx = _rangeX;
+    final over = overscrollOf(_x, rx);
+    final double dx;
+    if (slideOffset != null) {
+      dx = -over; // sliding away: follows the finger
+    } else if (_b.slideTurn || rx.hasRange) {
+      dx = visualStretch(over);
+    } else {
+      dx = 0; // Python pull: a page that fits the width stays put
+    }
+    return _boxAt(_index, _scale, _x, _y, dx: dx, dy: visualStretch(overscrollOf(_y, _rangeY)));
+  }
+
+  // ---- Slide turns (touch) -----------------------------------------------------
+
+  /// Pan lock: the drag began away from the right ([pastMax]) or left edge
+  /// of a pannable page, so running into that edge must not turn.
+  bool _slideLocked(bool pastMax) {
+    final b = _b;
+    final rx = _rangeX, start = _startX;
+    if (!b.panLock || !rx.hasRange || start == null) return false;
+    final tol = UIConstants.s(b.edgeTolerance);
+    return pastMax ? start < rx.max - tol : start > rx.min + tol;
+  }
+
+  /// The page beyond the right ([pastMax]) or left edge, or null at that
+  /// end of the book.
+  int? _neighbour(bool pastMax) {
+    final pr = pairing;
+    return pastMax != rtl ? pr.next(_index) : pr.prev(_index);
+  }
+
+  /// The page a slide past that edge reveals, or null.
+  int? _slideTarget(bool pastMax) => _slideLocked(pastMax) ? null : _neighbour(pastMax);
+
+  /// How far the page has slid past its edge (scroll sign), while a page
+  /// lies beneath it; else null.
+  double? get slideOffset {
+    if (!_b.slideTurn || _pinching) return null;
+    final over = overscrollOf(_x, _rangeX);
+    if (over == 0 || _slideTarget(over > 0) == null) return null;
+    return over;
+  }
+
+  /// The page(s) revealed beneath a slide, where they will land.
+  List<(int, Rect)> get underlayRects {
+    final over = slideOffset;
+    if (over == null) return const [];
+    final target = _slideTarget(over > 0)!;
+    final forward = (over > 0) != rtl;
+    final scale = _scaleFor(target);
+    final c = contentSize(target) * scale;
+    final rx = AxisRange.of(c.width, _vp.width), ry = AxisRange.of(c.height, _vp.height);
+    final land = landingPosition(
+      arrivedBack: !forward,
+      h: ScrollAxis(rx.min, rx.min, rx.max),
+      v: ScrollAxis(ry.min, ry.min, ry.max),
+      rtl: rtl,
+    );
+    return _pagesIn(target, _boxAt(target, scale, land.x, land.y));
+  }
+
+  /// Horizontal drag while sliding: 1:1 towards a page beneath (up to a
+  /// screen width off), else the damped stretch.
+  double _slideDragX(double dx) {
+    final rx = _rangeX;
+    final v = _x - dx;
+    final over = overscrollOf(v, rx);
+    if (over != 0 && _slideTarget(over > 0) != null) {
+      return v.clamp(rx.min - _vp.width, rx.max + _vp.width).toDouble();
+    }
+    return dragAxis(_x, dx, rx, allowOverscroll: true, maxLogical: UIConstants.s(_b.maxStretch));
+  }
+
+  /// Slides the page fully off past the right edge ([pastMax]) or the left
+  /// one, then shows [target].
+  void _slideOff(bool pastMax, int target) {
+    final rx = _rangeX;
+    final from = _x;
+    final to = pastMax ? rx.max + _vp.width : rx.min - _vp.width;
+    final forward = pastMax != rtl;
+    _animate(kSlideTurnDuration, (t) => _x = from + (to - from) * t, then: () {
+      if (_slidingTo != target) return;
+      _slidingTo = null;
+      _show(target, arrivedBack: !forward);
+    });
+    // Set after _animate, whose _stopMotion would otherwise land it now.
+    _slidingTo = target;
+  }
+
+  /// A tap turn that slides: the page slides off in the reading direction.
+  void _slideTurn(bool forward) {
+    final pastMax = forward != rtl;
+    final target = _slideTarget(pastMax);
+    if (target == null) return turn(forward); // the end of the book
+    _x = _rangeX.clamp(_x);
+    _slideOff(pastMax, target);
   }
 
   /// Logical width to decode page [p] of the current spread at.
@@ -260,7 +367,7 @@ class ReaderController extends ChangeNotifier {
   /// Pulling from the left (overscroll < 0) shows the left arrow.
   PullIndicator? get pullIndicator {
     final pull = overscrollOf(_x, _rangeX);
-    if (pull == 0 || _pinching) return null;
+    if (pull == 0 || _pinching || _b.slideTurn) return null;
     return (left: pull < 0, pull: pull.abs(), threshold: UIConstants.s(_b.pullThreshold));
   }
 
@@ -379,7 +486,7 @@ class ReaderController extends ChangeNotifier {
       case PanTo(:final x, :final y):
         _animatePanTo(x, y);
       case TurnPage(:final forward):
-        turn(forward);
+        _b.slideTaps ? _slideTurn(forward) : turn(forward);
       case PassThrough():
         break;
     }
@@ -387,7 +494,21 @@ class ReaderController extends ChangeNotifier {
 
   // ---- Animation helpers -------------------------------------------------------
 
+  /// A slide turn still running lands at once, so the next input acts on
+  /// the new page (two quick taps turn twice). True if one landed.
+  bool _landSlide() {
+    final sliding = _slidingTo;
+    if (sliding == null) return false;
+    _slidingTo = null;
+    _anim.stop();
+    if (_animTick != null) _anim.removeListener(_animTick!);
+    _animTick = null;
+    _show(sliding, arrivedBack: sliding < _index);
+    return true;
+  }
+
   void _stopMotion() {
+    if (_landSlide()) return;
     _anim.stop();
     if (_animTick != null) _anim.removeListener(_animTick!);
     _animTick = null;
@@ -525,7 +646,9 @@ class ReaderController extends ChangeNotifier {
       // Horizontally the pull builds up even when the page fits the width
       // (it drives the page turn); vertically only where there is a range.
       final maxLogical = UIConstants.s(_b.maxStretch);
-      _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true, maxLogical: maxLogical);
+      _x = _b.slideTurn
+          ? _slideDragX(delta.dx)
+          : dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true, maxLogical: maxLogical);
       _y = _rangeY.hasRange
           ? dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true, maxLogical: maxLogical)
           : _rangeY.min;
@@ -542,8 +665,33 @@ class ReaderController extends ChangeNotifier {
       _animateZoom(toFit ? _minScale : target, _lastFocal, fit: toFit ? FitMode.fitPage : FitMode.custom);
       return;
     }
-    // A long enough pull past the edge turns.
     final b = _b;
+    if (b.slideTurn) {
+      final over = overscrollOf(_x, _rangeX);
+      if (over != 0 && !_slideLocked(over > 0)) {
+        final target = _neighbour(over > 0);
+        if (target == null) {
+          // The end of the book: a pull as far as the Python one (damped as
+          // it is) offers the next book; the page springs back.
+          if (over.abs() >= UIConstants.s(b.pullThreshold) * kPullDamping) {
+            turn((over > 0) != rtl);
+            return;
+          }
+        } else if (slideCompletes(offset: over, velocity: -velocity.dx, width: _vp.width)) {
+          // velocity.dx is the finger's; the scroll sign is its opposite.
+          _slideOff(over > 0, target);
+          return;
+        }
+      }
+      // Not turning: momentum (or spring back) as for any drag.
+      if (b.momentum) {
+        _startFling(velocity);
+      } else {
+        _snapBack();
+      }
+      return;
+    }
+    // A long enough pull past the edge turns.
     final turnTo = pullTurn(
       overscroll: overscrollOf(_x, _rangeX),
       range: _rangeX,
@@ -568,7 +716,9 @@ class ReaderController extends ChangeNotifier {
   // ---- Commands: taps, wheel, zoom ------------------------------------------------
 
   void tap(Offset at, InputDevice device) {
+    _landSlide();
     _device = device;
+    _startX = null; // no drag: a tap slide is never pan-locked
     final zone = tapZoneAt(at.dx, _vp.width, rtl: rtl, sideFraction: _b.tapSideFraction);
     if (zone == TapZone.menu) {
       onToggleChrome?.call();
@@ -634,6 +784,7 @@ class ReaderController extends ChangeNotifier {
   /// Performs [action]; [zoomAt] anchors zoom actions (the mouse position,
   /// as Python's AnchorUnderMouse), else the screen centre.
   void perform(ReaderAction action, {InputDevice device = InputDevice.keyboard, Offset? zoomAt}) {
+    _landSlide();
     _device = device;
     final stepX = _vp.width * _b.panStepFraction, stepY = _vp.height * _b.panStepFraction;
     switch (action) {

@@ -206,8 +206,22 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
     });
   }
 
-  /// The page, or both pages of a spread, each in its place.
+  /// The page, or both pages of a spread, each in its place; while a page
+  /// slides away (touch), the page it reveals lies beneath it. Pages are
+  /// keyed by index, so the revealed page keeps its image when it becomes
+  /// the current one.
   List<Widget> _pages() => [
+        for (final (i, rect) in controller.underlayRects)
+          Positioned.fromRect(
+            rect: rect,
+            child: _PageImage(
+              key: ValueKey(i),
+              source: widget.source,
+              index: i,
+              decodeWidth: controller.landingDecodeWidth(i),
+              errorColor: widget.colors['reader_overlay_text_dim']!,
+            ),
+          ),
         for (final (i, rect) in controller.pageRects)
           Positioned.fromRect(
             rect: rect,

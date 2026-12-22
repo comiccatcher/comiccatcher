@@ -27,7 +27,7 @@ void main() {
   });
 
   testWidgets('drag on a fitting page: Python pull-to-turn, the page changes at once', (tester) async {
-    final h = await pumpReader(tester, start: 1);
+    final h = await pumpReader(tester, start: 1, behaviors: kPullOnTouch);
     await tester.timedDrag(find.byType(ReaderViewport), const Offset(-200, 0), const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
     expect(h.index, 1, reason: 'short of the pull threshold: snaps back');
@@ -54,7 +54,7 @@ void main() {
   });
 
   testWidgets('pulling from the left shows the left arrow and turns back', (tester) async {
-    final h = await pumpReader(tester, start: 1);
+    final h = await pumpReader(tester, start: 1, behaviors: kPullOnTouch);
     final g = await tester.startGesture(const Offset(10, 400));
     for (var i = 0; i < 60; i++) {
       await g.moveBy(const Offset(10, 0));
@@ -68,7 +68,7 @@ void main() {
   });
 
   testWidgets('a quick short flick does not turn (distance only, as in Python)', (tester) async {
-    final h = await pumpReader(tester, start: 1);
+    final h = await pumpReader(tester, start: 1, behaviors: kPullOnTouch);
     await tester.fling(find.byType(ReaderViewport), const Offset(-150, 0), 3000);
     await tester.pumpAndSettle();
     expect(h.index, 1);
@@ -83,8 +83,8 @@ void main() {
     expect(h.boundaries, [true, true]);
   });
 
-  testWidgets('a forward tap changes the page at once', (tester) async {
-    final h = await pumpReader(tester, start: 1);
+  testWidgets('Python pull profile: a forward tap changes the page at once', (tester) async {
+    final h = await pumpReader(tester, start: 1, behaviors: kPullOnTouch);
     await tester.tapAt(const Offset(390, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 1));
     expect(h.index, 2);
@@ -112,7 +112,7 @@ void main() {
   });
 
   testWidgets('zoomed: pulling past the edge turns; a pan from mid-page does not', (tester) async {
-    final h = await pumpReader(tester, start: 0);
+    final h = await pumpReader(tester, start: 0, behaviors: kPullOnTouch);
     await doubleTap(tester, const Offset(390, 400)); // zoomed near the right edge
     final s = readerState(tester);
     expect(s.zoomed, isTrue);
@@ -214,8 +214,13 @@ void main() {
     await tester.pump();
     await tester.tapAt(const Offset(390, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 1));
-    expect(h.index, 2);
+    // The page it reveals as the current one slides off (touch), from the
+    // slide's first moving frame.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 16));
     final raw = tester.widget<RawImage>(find.descendant(of: find.byKey(const ValueKey(2)), matching: find.byType(RawImage)));
     expect(raw.image, isNotNull, reason: 'no empty frame while the new page decodes');
+    await tester.pumpAndSettle();
+    expect(h.index, 2);
   });
 }

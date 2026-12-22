@@ -1,0 +1,139 @@
+// Touch slide turns: the page follows the finger and slides away to reveal
+// the next one beneath (no pull indicator). Mouse and trackpad keep the
+// Python pull (reader_viewport_test, kPullOnTouch).
+
+import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
+import 'package:comiccatcher_flutter/core/reader/viewport_math.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
+import 'package:flutter/gestures.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'reader_harness.dart';
+
+/// Left edge of the current page (index [i]) on screen.
+double _left(WidgetTester t, int i) => t.getTopLeft(find.byKey(ValueKey(i))).dx;
+
+void main() {
+  testWidgets('dragging reveals the next page beneath, following the finger; past a quarter it turns', (tester) async {
+    final h = await pumpReader(tester, start: 1);
+    final start = _left(tester, 1);
+    final g = await tester.startGesture(const Offset(300, 400));
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(-10, 0));
+      await tester.pump(const Duration(milliseconds: 100)); // slowly: no flick
+    }
+    // Moved 1:1 (past the touch slop), the next page beneath, no arrow.
+    expect(_left(tester, 1), lessThan(start - 30));
+    expect(find.byKey(const ValueKey(2)), findsOneWidget);
+    expect(find.byType(NavIndicator), findsNothing);
+    for (var i = 0; i < 8; i++) {
+      await g.moveBy(const Offset(-10, 0));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await g.up();
+    await tester.pump();
+    expect(h.index, 1, reason: 'slides off first');
+    await tester.pumpAndSettle();
+    expect(h.index, 2);
+    expect(find.byKey(const ValueKey(1)), findsNothing);
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+  });
+
+  testWidgets('a short slow drag slides back', (tester) async {
+    final h = await pumpReader(tester, start: 1);
+    final start = _left(tester, 1);
+    final g = await tester.startGesture(const Offset(300, 400));
+    for (var i = 0; i < 6; i++) {
+      await g.moveBy(const Offset(-10, 0));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await g.up();
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+    expect(h.index, 1);
+    expect(_left(tester, 1), closeTo(start, 0.5));
+    expect(find.byKey(const ValueKey(2)), findsNothing);
+  });
+
+  testWidgets('a quick short flick turns', (tester) async {
+    final h = await pumpReader(tester, start: 1);
+    await tester.fling(find.byType(ReaderViewport), const Offset(-60, 0), 1500);
+    await tester.pumpAndSettle();
+    expect(h.index, 2);
+  });
+
+  testWidgets('right-to-left: dragging to the right reveals the next page', (tester) async {
+    final h = await pumpReader(tester, start: 1, rtl: true);
+    await tester.timedDrag(find.byType(ReaderViewport), const Offset(200, 0), const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(h.index, 2);
+  });
+
+  testWidgets('past the last page nothing lies beneath: it stretches, springs back and offers the next book',
+      (tester) async {
+    final h = await pumpReader(tester, start: 4, pages: 5);
+    final g = await tester.startGesture(const Offset(300, 400));
+    for (var i = 0; i < 20; i++) {
+      await g.moveBy(const Offset(-10, 0));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    expect(find.byKey(const ValueKey(3)), findsNothing);
+    expect(find.byType(NavIndicator), findsNothing);
+    await g.up();
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+    expect(h.index, 4);
+    expect(h.boundaries, [true]);
+  });
+
+  testWidgets('a side tap slides the page away too', (tester) async {
+    final h = await pumpReader(tester, start: 1);
+    await tester.tapAt(const Offset(390, 400));
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 1));
+    await tester.pump(kSlideTurnDuration ~/ 2);
+    // Mid-slide: both pages on screen, the old one partly off.
+    expect(find.byKey(const ValueKey(1)), findsOneWidget);
+    expect(find.byKey(const ValueKey(2)), findsOneWidget);
+    expect(_left(tester, 1), lessThan(0));
+    await tester.pumpAndSettle();
+    expect(h.index, 2);
+  });
+
+  testWidgets('input during a slide lands it first: two turns in a row turn twice', (tester) async {
+    final h = await pumpReader(tester, start: 1);
+    final c = readerState(tester).controller;
+    c.tap(const Offset(390, 400), InputDevice.touch);
+    await tester.pump(const Duration(milliseconds: 40));
+    c.tap(const Offset(390, 400), InputDevice.touch);
+    await tester.pumpAndSettle();
+    expect(h.index, 3);
+  });
+
+  testWidgets('zoomed: a pan from mid-page runs into the edge and does not slide', (tester) async {
+    final h = await pumpReader(tester, start: 0);
+    await doubleTap(tester, const Offset(200, 400));
+    expect(readerState(tester).zoomed, isTrue);
+    await tester.timedDrag(find.byType(ReaderViewport), const Offset(-1500, 0), const Duration(milliseconds: 600));
+    await tester.pump();
+    expect(find.byKey(const ValueKey(1)), findsNothing, reason: 'nothing revealed');
+    await tester.pumpAndSettle();
+    expect(h.index, 0);
+    // From the edge, a slide turns.
+    await tester.timedDrag(find.byType(ReaderViewport), const Offset(-300, 0), const Duration(milliseconds: 600));
+    await tester.pumpAndSettle();
+    expect(h.index, 1);
+  });
+
+  testWidgets('the mouse keeps the Python pull (no slide)', (tester) async {
+    final h = await pumpReader(tester, start: 1);
+    final g = await tester.startGesture(const Offset(390, 400), kind: PointerDeviceKind.mouse);
+    for (var i = 0; i < 30; i++) {
+      await g.moveBy(const Offset(-10, 0));
+    }
+    await tester.pump();
+    expect(find.byKey(const ValueKey(2)), findsNothing);
+    expect(find.byKey(const ValueKey('nav-right')), findsOneWidget);
+    await g.up();
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+    expect(h.index, 1);
+  });
+}

@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
 import 'package:comiccatcher_flutter/core/reader/smart_pan.dart';
 import 'package:comiccatcher_flutter/core/reader/spreads.dart';
+import 'package:comiccatcher_flutter/core/reader/viewport_math.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<Spread> _walk(SpreadPairing p) {
@@ -306,6 +307,20 @@ void main() {
       expect((l.width, l.height), (80.0, 120.0));
       expect(l.lefts, [0]);
       expect(l.widths, [80]);
+    });
+  });
+
+  group('slide turn release', () {
+    test('far enough, or flicked away, turns; flicked back returns', () {
+      expect(slideCompletes(offset: 120, velocity: 0, width: 400), isTrue);
+      expect(slideCompletes(offset: 60, velocity: 0, width: 400), isFalse);
+      expect(slideCompletes(offset: 30, velocity: 900, width: 400), isTrue);
+      expect(slideCompletes(offset: 300, velocity: -900, width: 400), isFalse);
+      // Mirrored past the left edge.
+      expect(slideCompletes(offset: -120, velocity: 0, width: 400), isTrue);
+      expect(slideCompletes(offset: -30, velocity: -900, width: 400), isTrue);
+      expect(slideCompletes(offset: -300, velocity: 900, width: 400), isFalse);
+      expect(slideCompletes(offset: 0, velocity: 900, width: 400), isFalse);
     });
   });
 }

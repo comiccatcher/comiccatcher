@@ -33,6 +33,14 @@ const double kTapDeadzone = 5;
 
 // ---- Touch constants (v2) -------------------------------------------------
 
+/// Touch slide turn: the page follows the finger and slides away to
+/// reveal the next. On release it goes on to turn once slid this share of
+/// the screen width, or when flicked that way at [kSlideFlickVelocity]
+/// (logical px/s); flicked back, it returns.
+const double kSlideTurnFraction = 0.25;
+const double kSlideFlickVelocity = 700;
+const Duration kSlideTurnDuration = Duration(milliseconds: 160);
+
 /// Side tap zones' share of the width each (thirds by default).
 const double kDefaultTapSideFraction = 1 / 3;
 
@@ -116,6 +124,23 @@ PageTurn pullTurn({
     return PageTurn.next;
   }
   return PageTurn.none;
+}
+
+/// Touch slide turn, on release: whether a page slid [offset] past its edge
+/// (scroll sign: positive past the right edge) at [velocity] (scroll sign,
+/// px/s) goes on to turn, on a screen [width] wide.
+bool slideCompletes({
+  required double offset,
+  required double velocity,
+  required double width,
+  double fraction = kSlideTurnFraction,
+  double flick = kSlideFlickVelocity,
+}) {
+  if (offset == 0) return false;
+  // Positive: moving further off.
+  final away = velocity * offset.sign;
+  if (away <= -flick) return false;
+  return away >= flick || offset.abs() >= width * fraction;
 }
 
 // ---- Momentum -------------------------------------------------------------

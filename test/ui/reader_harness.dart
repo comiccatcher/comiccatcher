@@ -49,6 +49,10 @@ class Harness {
 
 const kPhone = Size(400, 800);
 
+/// Python's pull on touch (no slide), for the tests of that behaviour; it
+/// is the mouse and trackpad behaviour.
+final ReaderBehaviors kPullOnTouch = ReaderBehaviors.standard.copyWith(touch: kPythonBehavior);
+
 Future<Harness> pumpReader(WidgetTester tester,
     {int start = 0, int pages = 5, bool rtl = false, ReaderBehaviors? behaviors}) async {
   tester.view.physicalSize = kPhone;
