@@ -34,6 +34,14 @@ const String kSettingReaderFlow = 'reader_flow';
 const String kReaderFlowLtr = 'ltr';
 const String kReaderFlowRtl = 'rtl';
 
+/// Single, two-page or automatic (Python config reader_layout; values as
+/// PageLayout.value).
+const String kSettingReaderLayout = 'reader_layout';
+
+/// In two-page layout the first page is a cover shown alone
+/// (spread_offset_notes.md: reader_first_page_cover).
+const String kSettingReaderFirstPageCover = 'reader_first_page_cover';
+
 const String kDefaultTheme = 'dark';
 const String kDefaultCardSize = 'medium';
 const String kDefaultGroupBy = 'series';

@@ -15,13 +15,23 @@
 
 /// Python `PageLayout`.
 enum PageLayout {
-  single,
-  spread, // Python DOUBLE
-  auto,
-  continuous;
+  single('single'),
+  spread('double'), // Python DOUBLE
+  auto('auto'),
+  continuous('continuous');
+
+  /// The saved value (Python config reader_layout).
+  final String value;
+  const PageLayout(this.value);
 
   /// Layout cycle used by the layout button/key (continuous is a flow).
   static const List<PageLayout> cycle = [single, spread, auto];
+
+  /// Python PageLayout(value); unknown values read as single.
+  static PageLayout parse(String? value) =>
+      PageLayout.values.firstWhere((l) => l.value == value, orElse: () => PageLayout.single);
+
+  PageLayout get nextInCycle => cycle[(cycle.indexOf(this) + 1) % cycle.length];
 }
 
 /// Auto picks spreads when the viewport is wider than it is tall.
@@ -113,4 +123,46 @@ class SpreadPairing {
     final desc = s.second != null ? '${s.first + 1}–${s.second! + 1}' : '${s.first + 1}';
     return '$desc / $total';
   }
+}
+
+/// The pairing in effect for [layout] on a screen of this size.
+SpreadPairing pairingFor({
+  required PageLayout layout,
+  required double viewportWidth,
+  required double viewportHeight,
+  required int total,
+  bool firstPageIsCover = true,
+  bool offsetSwapped = false,
+}) =>
+    SpreadPairing(
+      total: total,
+      paired: effectiveLayout(layout, viewportWidth, viewportHeight) == PageLayout.spread,
+      firstPageIsCover: firstPageIsCover,
+      offsetSwapped: offsetSwapped,
+    );
+
+/// A page's natural size.
+typedef PageDims = ({double width, double height});
+
+/// A spread laid out as one picture of [width] x [height]: each page's
+/// left edge and width within it, in the spread's reading order (every
+/// page is [height] tall).
+typedef SpreadLayout = ({double width, double height, List<double> lefts, List<double> widths});
+
+/// Python _compose_spread, with both pages scaled to the taller page's
+/// height (so a page scanned at another resolution does not look bigger)
+/// and placed side by side with no gap. Right-to-left, the first page is on
+/// the right, as in a printed manga.
+SpreadLayout layoutSpread(List<PageDims> pages, {bool rtl = false}) {
+  if (pages.isEmpty) return (width: 0, height: 0, lefts: const [], widths: const []);
+  final height = pages.map((p) => p.height).reduce((a, b) => a > b ? a : b);
+  final widths = [for (final p in pages) p.height > 0 ? p.width * height / p.height : p.width];
+  final total = widths.fold(0.0, (a, b) => a + b);
+  final lefts = <double>[];
+  var x = 0.0;
+  for (final w in widths) {
+    lefts.add(rtl ? total - x - w : x);
+    x += w;
+  }
+  return (width: total, height: height, lefts: lefts, widths: widths);
 }

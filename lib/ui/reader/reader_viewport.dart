@@ -26,6 +26,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/reader/reader_behavior.dart';
+import '../../core/reader/spreads.dart';
 import '../../data/reader/page_source.dart';
 import '../style/ui_constants.dart';
 import 'input/keyboard_input.dart';
@@ -67,6 +68,12 @@ class ReaderViewport extends StatefulWidget {
   /// Actions the screen owns (help, menu, full screen).
   final ValueChanged<ReaderAction>? onScreenAction;
   final bool rtl;
+
+  /// Single, two-page or automatic; the first page shown alone; the
+  /// pairing shifted by a page (see core/reader/spreads.dart).
+  final PageLayout layout;
+  final bool firstPageIsCover;
+  final bool offsetSwapped;
   /// Theme colours (reader_page_bg, reader_overlay_text_dim).
   final Map<String, Color> colors;
 
@@ -83,6 +90,9 @@ class ReaderViewport extends StatefulWidget {
     this.onExit,
     this.onScreenAction,
     this.rtl = false,
+    this.layout = PageLayout.single,
+    this.firstPageIsCover = true,
+    this.offsetSwapped = false,
     required this.colors,
     this.behaviors,
   });
@@ -129,20 +139,21 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
       ..onExit = widget.onExit
       ..onScreenAction = widget.onScreenAction
       ..rtl = widget.rtl
-      ..source = widget.source;
+      ..source = widget.source
+      ..setLayout(widget.layout, firstPageIsCover: widget.firstPageIsCover, offsetSwapped: widget.offsetSwapped);
     if (widget.behaviors != null) controller.behaviors = widget.behaviors!;
   }
 
   void _changed() => setState(() {});
 
-  /// Decodes the pages either side ahead of time, at the size they will be
-  /// shown, so turning to them never shows an empty frame while decoding.
+  /// Decodes the pages of the spreads either side ahead of time, at the
+  /// size they will be shown, so turning to them never shows an empty frame
+  /// while decoding.
   void _predecodeNeighbours(Size vp) {
     final i = controller.index;
     if (_predecodedFor == (i, vp)) return;
     _predecodedFor = (i, vp);
-    for (final n in [i + 1, i - 1]) {
-      if (n < 0 || n >= widget.source.pageCount) continue;
+    for (final n in controller.neighbourPages) {
       widget.source.page(n, prefetch: true).then((p) {
         if (!mounted || controller.index != i) return;
         final dpr = MediaQuery.devicePixelRatioOf(context);
@@ -155,7 +166,9 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
   void didUpdateWidget(ReaderViewport old) {
     super.didUpdateWidget(old);
     _wire();
-    controller.showFromParent(widget.index);
+    // Only a change is a jump: an unchanged index may be stale, when the
+    // wiring above has just realigned to another spread.
+    if (widget.index != old.index) controller.showFromParent(widget.index);
   }
 
   @override
@@ -185,7 +198,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
           child: ClipRect(
             child: ColoredBox(
               color: widget.colors['reader_page_bg']!,
-              child: Stack(children: [_page(), ..._indicator(box.biggest)]),
+              child: Stack(children: [..._pages(), ..._indicator(box.biggest)]),
             ),
           ),
         ),
@@ -193,19 +206,20 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
     });
   }
 
-  Widget _page() {
-    final i = controller.index;
-    return Positioned.fromRect(
-      rect: controller.pageRect,
-      child: _PageImage(
-        key: ValueKey(i),
-        source: widget.source,
-        index: i,
-        decodeWidth: controller.decodeWidth,
-        errorColor: widget.colors['reader_overlay_text_dim']!,
-      ),
-    );
-  }
+  /// The page, or both pages of a spread, each in its place.
+  List<Widget> _pages() => [
+        for (final (i, rect) in controller.pageRects)
+          Positioned.fromRect(
+            rect: rect,
+            child: _PageImage(
+              key: ValueKey(i),
+              source: widget.source,
+              index: i,
+              decodeWidth: controller.decodeWidthOf(i),
+              errorColor: widget.colors['reader_overlay_text_dim']!,
+            ),
+          ),
+      ];
 
   List<Widget> _indicator(Size vp) {
     final p = controller.pullIndicator;

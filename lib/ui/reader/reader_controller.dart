@@ -7,9 +7,15 @@
 // All maths lives in core/reader (viewport_math, smart_pan, fit_zoom); this
 // class adds state and animation.
 //
+// Two-page layout: what is shown is the spread containing the current page
+// (core/reader/spreads.dart), laid out as one picture; fit, zoom, panning
+// and turns all work on that picture. The current index is always the
+// first page of its spread.
+//
 // port: ui/base_reader.py (_apply_scroll_delta, _apply_overscroll,
 //       _finalize_scroll_gesture, mouse release, keyPressEvent, wheel
-//       events, _smart_scroll, _zoom, _set_fit_mode, _cycle_fit, _go_to)
+//       events, _smart_scroll, _zoom, _set_fit_mode, _cycle_fit, _go_to,
+//       _effective_layout, _compose_spread)
 
 
 import 'package:flutter/animation.dart';
@@ -47,6 +53,7 @@ class ReaderController extends ChangeNotifier {
     this.rtl = false,
   })  : _source = source,
         _index = index,
+        _anchor = index,
         _vsync = vsync,
         behaviors = behaviors ?? ReaderBehaviors.standard {
     _anim = AnimationController(vsync: vsync);
@@ -69,7 +76,17 @@ class ReaderController extends ChangeNotifier {
   /// Actions the screen owns (help, menu, full screen).
   ValueChanged<ReaderAction>? onScreenAction;
 
+  // Two-page layout (the screen keeps them current).
+  PageLayout _layout = PageLayout.single;
+  bool _firstPageIsCover = true;
+  bool _offsetSwapped = false;
+
   int _index;
+
+  /// The page last gone to (opened at, turned or jumped to). A change of
+  /// pairing shows the spread holding it, so switching layout or offset and
+  /// back returns to the same place instead of drifting.
+  int _anchor;
   Size _vp = Size.zero;
   FitMode _fit = FitMode.fitPage;
   double _scale = 1;
@@ -115,6 +132,47 @@ class ReaderController extends ChangeNotifier {
   /// The behaviour of the device driving the current (or last) gesture.
   ReaderBehavior get _b => behaviors.of(_device);
 
+  // ---- Two-page layout --------------------------------------------------------
+
+  /// The pairing for the current layout and screen.
+  SpreadPairing get pairing => pairingFor(
+        layout: _layout,
+        viewportWidth: _vp.width,
+        viewportHeight: _vp.height,
+        total: _source.pageCount,
+        firstPageIsCover: _firstPageIsCover,
+        offsetSwapped: _offsetSwapped,
+      );
+
+  /// The pages shown now.
+  Spread get spread => pairing.spreadAt(_index);
+
+  /// The screen's layout settings. A change that moves the current page into
+  /// another spread realigns to that spread's first page.
+  void setLayout(PageLayout layout, {required bool firstPageIsCover, required bool offsetSwapped}) {
+    if (layout == _layout && firstPageIsCover == _firstPageIsCover && offsetSwapped == _offsetSwapped) return;
+    _layout = layout;
+    _firstPageIsCover = firstPageIsCover;
+    _offsetSwapped = offsetSwapped;
+    _realign();
+  }
+
+  /// After the pairing changed (layout, screen shape): shows the spread
+  /// holding the anchor page, refitted for the new picture. Called while
+  /// building, so the screen hears of a new index after the frame.
+  void _realign() {
+    if (_vp == Size.zero) return;
+    final start = pairing.spreadStart(_anchor);
+    if (start != _index) {
+      _index = start;
+      _bumper.reset();
+      _reportAfterFrame();
+    }
+    _refit();
+    _decodeScale = _scale;
+    _loadAndRefit(_index);
+  }
+
   // ---- Geometry ------------------------------------------------------------
 
   /// Natural size of page [i]; a placeholder shape until it has loaded.
@@ -124,19 +182,49 @@ class ReaderController extends ChangeNotifier {
     return const Size(1000, 1000 * kDefaultPageAspect);
   }
 
+  /// The spread containing page [i] laid out as one picture.
+  SpreadLayout _layoutAt(int i) => layoutSpread([
+        for (final p in pairing.spreadAt(i).pages) (width: pageSize(p).width, height: pageSize(p).height),
+      ], rtl: rtl);
+
+  /// Natural size of what is shown at page [i]: the page, or its spread.
+  Size contentSize(int i) {
+    final l = _layoutAt(i);
+    return Size(l.width, l.height);
+  }
+
   double _fitPageFor(int i) {
-    final s = pageSize(i);
+    final s = contentSize(i);
     return fitPageScale(s.width, s.height, _vp.width, _vp.height);
   }
 
   double get _minScale => _fitPageFor(_index);
   double get _maxScale => _minScale * kMaxZoomOverFit;
 
-  Size get _content => pageSize(_index) * _scale;
+  Size get _content => contentSize(_index) * _scale;
   AxisRange get _rangeX => AxisRange.of(_content.width, _vp.width);
   AxisRange get _rangeY => AxisRange.of(_content.height, _vp.height);
 
   bool _hasPage(int i) => i >= 0 && i < _source.pageCount;
+
+  /// Where each page shown is drawn, in reading order.
+  List<(int, Rect)> get pageRects {
+    final r = pageRect;
+    final l = _layoutAt(_index);
+    final k = l.width > 0 ? r.width / l.width : 0.0;
+    final pages = spread.pages;
+    return [
+      for (var j = 0; j < pages.length; j++)
+        (pages[j], Rect.fromLTWH(r.left + l.lefts[j] * k, r.top, l.widths[j] * k, r.height)),
+    ];
+  }
+
+  /// Logical width page [p] (of the spread at [at]) is shown at, at [scale].
+  double _widthIn(int at, int p, double scale) {
+    final l = _layoutAt(at);
+    final j = pairing.spreadAt(at).pages.indexOf(p);
+    return (j < 0 ? pageSize(p).width : l.widths[j]) * scale;
+  }
 
   /// Where the current page is drawn, including the stretch of a pull.
   Rect get pageRect {
@@ -148,12 +236,25 @@ class ReaderController extends ChangeNotifier {
     return Rect.fromLTWH(left, top, c.width, c.height);
   }
 
-  /// Logical width to decode the current page at.
-  double get decodeWidth => pageSize(_index).width * _decodeScale;
+  /// Logical width to decode page [p] of the current spread at.
+  double decodeWidthOf(int p) => _widthIn(_index, p, _decodeScale);
 
-  /// Logical width page [i] will be decoded at when turned to (its scale
-  /// in the current fit mode or zoom).
-  double landingDecodeWidth(int i) => pageSize(i).width * _scaleFor(i);
+  /// Logical width page [p] will be decoded at when turned to (its
+  /// spread's scale in the current fit mode or zoom).
+  double landingDecodeWidth(int p) {
+    final at = pairing.spreadStart(p);
+    return _widthIn(at, p, _scaleFor(at));
+  }
+
+  /// The pages of the spreads either side of the current one.
+  List<int> get neighbourPages {
+    final pr = pairing;
+    final next = pr.next(_index), prev = pr.prev(_index);
+    return [
+      if (next != null) ...pr.spreadAt(next).pages,
+      if (prev != null) ...pr.spreadAt(prev).pages,
+    ];
+  }
 
   /// The pull-to-turn arrow, or null when there is no horizontal pull.
   /// Pulling from the left (overscroll < 0) shows the left arrow.
@@ -169,14 +270,19 @@ class ReaderController extends ChangeNotifier {
   void setViewport(Size vp) {
     if (vp == _vp) return;
     final first = _vp == Size.zero;
+    final pairedBefore = first ? null : pairing.paired;
     _vp = vp;
+    // Automatic layout may switch between one page and two.
+    if (first || pairing.paired != pairedBefore) {
+      _realign();
+      return;
+    }
     _refit();
-    if (first) _decodeScale = _scale;
   }
 
   /// Scale for the current fit mode (custom keeps the zoom over fit).
   double _scaleFor(int i) {
-    final s = pageSize(i);
+    final s = contentSize(i);
     if (_fit == FitMode.custom) return _fitPageFor(i) * _zoomOverFit;
     return fitScale(_fit, s.width, s.height, _vp.width, _vp.height) ?? _fitPageFor(i);
   }
@@ -193,14 +299,18 @@ class ReaderController extends ChangeNotifier {
     _y = land.y;
   }
 
+  /// Loads the pages of the spread at [i]; refits as each arrives (its
+  /// size replaces the placeholder shape).
   void _loadAndRefit(int i) {
     _source.prefetchAround(i);
-    if (_source.peek(i) != null) return;
-    _source.page(i).then((_) {
-      if (_disposed || i != _index) return;
-      _refit();
-      notifyListeners();
-    }, onError: (_) {});
+    for (final p in pairing.spreadAt(i).pages) {
+      if (_source.peek(p) != null) continue;
+      _source.page(p).then((_) {
+        if (_disposed || i != _index) return;
+        _refit();
+        notifyListeners();
+      }, onError: (_) {});
+    }
   }
 
   // ---- Page changes ----------------------------------------------------------
@@ -208,23 +318,38 @@ class ReaderController extends ChangeNotifier {
   void _show(int i, {required bool arrivedBack, bool report = true}) {
     _stopMotion();
     _bumper.reset();
-    _index = i;
+    _anchor = i;
+    _index = pairing.spreadStart(i);
     _refit(arrivedBack: arrivedBack);
     _decodeScale = _scale;
     _loadAndRefit(i);
     notifyListeners();
-    if (report) onIndexChanged?.call(i);
+    if (report) onIndexChanged?.call(_index);
   }
 
-  /// The parent shows page [i] (scrubber jump); not reported back.
+  /// The parent shows page [i] (scrubber jump); not reported back, unless
+  /// the page is inside a spread that starts earlier: then the spread's
+  /// first page is, after the frame (the parent is building).
   void showFromParent(int i) {
-    if (i != _index) _show(i, arrivedBack: i < _index, report: false);
+    // Our own report of a realigned index coming back is not a jump.
+    if (i == _index) return;
+    final start = pairing.spreadStart(i);
+    _anchor = i;
+    if (start != _index) _show(i, arrivedBack: i < _index, report: false);
+    if (start != i) _reportAfterFrame();
   }
 
-  /// Turns one page, at once (Python _next / _prev).
+  void _reportAfterFrame() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (!_disposed) onIndexChanged?.call(_index);
+    });
+  }
+
+  /// Turns one page or spread, at once (Python _next / _prev).
   void turn(bool forward) {
-    final target = forward ? _index + 1 : _index - 1;
-    if (!_hasPage(target)) {
+    final pr = pairing;
+    final target = forward ? pr.next(_index) : pr.prev(_index);
+    if (target == null) {
       onBoundary?.call(forward);
       _snapBack();
       return;
@@ -233,7 +358,7 @@ class ReaderController extends ChangeNotifier {
   }
 
   void jumpTo(int i) {
-    if (i != _index && _hasPage(i)) _show(i, arrivedBack: false);
+    if (_hasPage(i) && pairing.spreadStart(i) != _index) _show(i, arrivedBack: false);
   }
 
   /// A forward/back step (tap zone, wheel notch, Space): typewriter pan
@@ -243,7 +368,7 @@ class ReaderController extends ChangeNotifier {
     final r = smartStep(
       forward: forward,
       fit: fitsScreen ? FitMode.fitPage : (_fit == FitMode.fitPage ? FitMode.custom : _fit),
-      layout: PageLayout.single,
+      layout: effectiveLayout(_layout, _vp.width, _vp.height),
       h: ScrollAxis(_rangeX.clamp(_x), _rangeX.min, _rangeX.max),
       v: ScrollAxis(_rangeY.clamp(_y), _rangeY.min, _rangeY.max),
       viewportWidth: _vp.width,
@@ -296,7 +421,7 @@ class ReaderController extends ChangeNotifier {
   /// Sets the scale to [s] keeping [focal] still, measured from the scale
   /// and scroll position ([s0], [x0], [y0]) the zoom started from.
   void _zoomFrom(double s0, double x0, double y0, double s, Offset focal) {
-    final size = pageSize(_index);
+    final size = contentSize(_index);
     final inset0 = Offset(centringInset(size.width * s0, _vp.width), centringInset(size.height * s0, _vp.height));
     final inset = Offset(centringInset(size.width * s, _vp.width), centringInset(size.height * s, _vp.height));
     _scale = s;
@@ -386,7 +511,7 @@ class ReaderController extends ChangeNotifier {
       _pinching = true;
     }
     if (_pinching) {
-      final size = pageSize(_index);
+      final size = contentSize(_index);
       final s0 = _scale;
       final s1 = rubberBandScale(_startScale * scale, _minScale, _maxScale);
       final i0 = Offset(centringInset(size.width * s0, _vp.width), centringInset(size.height * s0, _vp.height));
@@ -497,7 +622,7 @@ class ReaderController extends ChangeNotifier {
   /// Python _set_fit_mode: applies [mode], scaling about the screen centre.
   void setFit(FitMode mode) {
     _stopMotion();
-    final size = pageSize(_index);
+    final size = contentSize(_index);
     final target = fitScale(mode, size.width, size.height, _vp.width, _vp.height) ?? _minScale;
     _zoomFrom(_scale, _rangeX.clamp(_x), _rangeY.clamp(_y), target, _vp.center(Offset.zero));
     _zoomSettled(mode);
@@ -555,6 +680,8 @@ class ReaderController extends ChangeNotifier {
             ReaderAction.toggleFullScreen ||
             ReaderAction.showInfo ||
             ReaderAction.cycleFlow ||
+            ReaderAction.cycleLayout ||
+            ReaderAction.swapOffset ||
             ReaderAction.bookLeft ||
             ReaderAction.bookRight:
         onScreenAction?.call(action);

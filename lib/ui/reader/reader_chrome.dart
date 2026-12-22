@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/reader/fit_zoom.dart';
+import '../../core/reader/spreads.dart';
 import '../../data/reader/page_source.dart';
 import '../components/app_icon.dart';
 import '../style/ui_constants.dart';
@@ -30,6 +31,18 @@ const Map<FitMode, String> kFitIcons = {
   FitMode.fitHeight: 'fit_height',
   FitMode.original: 'fit_original',
   FitMode.custom: 'settings',
+};
+
+/// Python _LAYOUT_LABELS and the Display Mode menu's icons.
+const Map<PageLayout, String> kLayoutLabels = {
+  PageLayout.single: 'Single Page',
+  PageLayout.spread: 'Two-Page Spread',
+  PageLayout.auto: 'Automatic Layout',
+};
+const Map<PageLayout, String> kLayoutIcons = {
+  PageLayout.single: 'layout_single',
+  PageLayout.spread: 'layout_double',
+  PageLayout.auto: 'layout_auto',
 };
 
 /// Bar sizes (logical px, before UI scaling).
@@ -346,6 +359,8 @@ List<(String, List<HelpRow>)> readerHelpSections({required bool fullScreen}) => 
         'FLOW & LAYOUT',
         [
           ('R', 'Cycle Reading Flow (LtR > RtL)'),
+          ('L', 'Cycle Display Mode (Single > Double > Auto)'),
+          ('O', 'Swap Two-Page Offset'),
           ('C', 'Cycle Fit Mode (Fit > Width > Height > 1:1)'),
         ],
       ),

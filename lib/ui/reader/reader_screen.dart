@@ -33,6 +33,7 @@ import 'package:window_manager/window_manager.dart';
 import '../window_title.dart';
 import '../../core/reader/fit_zoom.dart';
 import '../../core/reader/reader_behavior.dart';
+import '../../core/reader/spreads.dart';
 import '../../data/providers.dart';
 import '../../data/reader/page_source.dart';
 import '../../data/reader/reader_book.dart';
@@ -99,6 +100,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   /// Right-to-left reading (Python _rtl); R and the menu change it.
   late bool _rtl;
 
+  /// Display mode (Python _page_layout, saved as reader_layout); the first
+  /// page shown alone in two-page layout (saved); the pairing shifted by a
+  /// page for this book only (spread_offset_notes.md).
+  late PageLayout _layout;
+  late bool _firstPageIsCover;
+  bool _offsetSwapped = false;
+
   /// The book info popup is up, hanging this far from the top (the
   /// header's height, once it is laid out).
   bool _info = false;
@@ -144,6 +152,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _windowTitle = ref.read(windowTitleProvider)..setBook(_book.title);
     _autoHide = _prefs.getBool(kSettingReaderAutoHide) ?? true;
     _rtl = widget.rtl ?? _prefs.getString(kSettingReaderFlow) == kReaderFlowRtl;
+    _layout = PageLayout.parse(_prefs.getString(kSettingReaderLayout));
+    if (!PageLayout.cycle.contains(_layout)) _layout = PageLayout.single;
+    _firstPageIsCover = _prefs.getBool(kSettingReaderFirstPageCover) ?? true;
     _applySystemUi();
     _bumpActivity();
     _bumpCursor();
@@ -181,7 +192,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     final direction = atEnd ? 1 : -1;
     final target = _neighbour(direction);
     if (target == null) {
-      _showEdgeNote(atEnd);
+      _showNote(atEnd ? 'Last page' : 'First page');
       return;
     }
     if (_adjacent?.index == target) {
@@ -226,6 +237,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _preview = null;
       _info = false;
       _adjacent = null;
+      _offsetSwapped = false;
       _viewportKey = GlobalKey<ReaderViewportState>();
     });
     oldSource?.close();
@@ -328,6 +340,37 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _prefs.setString(kSettingReaderFlow, rtl ? kReaderFlowRtl : kReaderFlowLtr);
   }
 
+  /// Python _set_page_layout: saved for every book.
+  void _setLayout(PageLayout layout) {
+    setState(() => _layout = layout);
+    _prefs.setString(kSettingReaderLayout, layout.value);
+  }
+
+  void _setFirstPageIsCover(bool cover) {
+    setState(() => _firstPageIsCover = cover);
+    _prefs.setBool(kSettingReaderFirstPageCover, cover);
+  }
+
+  /// O: shifts the two-page pairing by a page, for pages stripped from a
+  /// scan (spread_offset_notes.md: "Offset Phase Swapped" / "Offset Reset").
+  void _swapOffset() {
+    setState(() => _offsetSwapped = !_offsetSwapped);
+    _showNote(_offsetSwapped ? 'Two-page offset swapped' : 'Two-page offset reset');
+  }
+
+  /// Pages paired as the viewport (the whole screen) pairs them.
+  SpreadPairing _pairing(PageSource s) {
+    final size = MediaQuery.sizeOf(context);
+    return pairingFor(
+      layout: _layout,
+      viewportWidth: size.width,
+      viewportHeight: size.height,
+      total: s.pageCount,
+      firstPageIsCover: _firstPageIsCover,
+      offsetSwapped: _offsetSwapped,
+    );
+  }
+
   void _toggleAutoHide() {
     setState(() => _autoHide = !_autoHide);
     _prefs.setBool(kSettingReaderAutoHide, _autoHide);
@@ -393,6 +436,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
         _toggleInfo();
       case ReaderAction.cycleFlow:
         _setRtl(!_rtl);
+      case ReaderAction.cycleLayout:
+        _setLayout(_layout.nextInCycle);
+      case ReaderAction.swapOffset:
+        _swapOffset();
       case ReaderAction.bookLeft:
         _jumpBook(false);
       case ReaderAction.bookRight:
@@ -428,11 +475,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _book.savePosition(_index, source.pageCount);
   }
 
-  void _showEdgeNote(bool atEnd) {
+  /// A short note at the bottom (Python show_toast).
+  void _showNote(String note) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(SnackBar(
-      content: Text(atEnd ? 'Last page' : 'First page'),
+      content: Text(note),
       duration: const Duration(milliseconds: 900),
       behavior: SnackBarBehavior.floating,
     ));
@@ -476,6 +524,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               source: s,
               index: _index,
               rtl: _rtl,
+              layout: _layout,
+              firstPageIsCover: _firstPageIsCover,
+              offsetSwapped: _offsetSwapped,
               onIndexChanged: _onIndexChanged,
               onToggleChrome: _toggleOverlays,
               onBoundary: _onBoundary,
@@ -518,7 +569,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             child: ReaderFooter(
               metrics: _metrics,
               colors: colors,
-              counter: '${shown + 1} / ${s.pageCount}',
+              counter: _pairing(s).counter(shown),
               scrubber: PageScrubber(
                 pageCount: s.pageCount,
                 index: shown,
@@ -659,6 +710,31 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             ),
         ],
         child: Text('Page Scaling', style: text),
+      ),
+      SubmenuButton(
+        leadingIcon: icon(kLayoutIcons[_layout]!),
+        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuChildren: [
+          for (final layout in PageLayout.cycle)
+            MenuItemButton(
+              leadingIcon: icon(kLayoutIcons[layout]!),
+              trailingIcon: layout == _layout ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
+              onPressed: () => _setLayout(layout),
+              child: Text(kLayoutLabels[layout]!, style: text),
+            ),
+          const Divider(height: 1),
+          CheckboxMenuButton(
+            value: _firstPageIsCover,
+            onChanged: (v) => _setFirstPageIsCover(v ?? true),
+            child: Text('First Page Is Cover', style: text),
+          ),
+          MenuItemButton(
+            leadingIcon: SizedBox(width: size),
+            onPressed: _swapOffset,
+            child: Text(_offsetSwapped ? 'Reset Two-Page Offset (O)' : 'Swap Two-Page Offset (O)', style: text),
+          ),
+        ],
+        child: Text('Display Mode', style: text),
       ),
       SubmenuButton(
         leadingIcon: icon(_rtl ? 'flow_rtl' : 'flow_ltr'),

@@ -1,6 +1,7 @@
 // The reader screen on a real (tiny) archive: open, overlays, counter,
-// scrubber, help, menu, progress.
+// scrubber, help, menu, progress, two-page layout.
 
+import 'package:comiccatcher_flutter/core/reader/spreads.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
@@ -416,5 +417,122 @@ void main() {
     expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).rtl, isTrue);
     expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowRtl);
     await _close(tester);
+  });
+
+  group('two-page layout', () {
+    List<(int, Rect)> shown(WidgetTester t) => t.state<ReaderViewportState>(find.byType(ReaderViewport)).controller.pageRects;
+
+    testWidgets('opens on the spread holding the saved page; turns spread by spread; saves its first page',
+        (tester) async {
+      final r = await _open(tester, prefs: {kSettingReaderLayout: PageLayout.spread.value});
+      await _realTime(tester, rounds: 5);
+      // Saved page 3 (index 2): the cover is alone, so its spread is 2-3.
+      expect(find.text('2–3 / 6'), findsOneWidget);
+      final rects = shown(tester);
+      expect([for (final (i, _) in rects) i], [1, 2]);
+      // Side by side, the same height, no gap.
+      expect(rects[0].$2.right, moreOrLessEquals(rects[1].$2.left));
+      expect(rects[0].$2.height, moreOrLessEquals(rects[1].$2.height));
+
+      await tester.tapAt(const Offset(390, 400));
+      await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+      await _realTime(tester);
+      expect(find.text('4–5 / 6'), findsOneWidget);
+      await tester.pump(kProgressSaveDelay + const Duration(milliseconds: 100));
+      final saved = await tester.runAsync(() => r.db.select(r.db.comics).getSingle());
+      expect(saved!.currentPage, 3);
+      await _close(tester);
+    });
+
+    testWidgets('right-to-left, the first page of a spread is on the right', (tester) async {
+      await _open(tester, prefs: {kSettingReaderLayout: PageLayout.spread.value, kSettingReaderFlow: kReaderFlowRtl});
+      await _realTime(tester, rounds: 5);
+      final rects = shown(tester);
+      expect([for (final (i, _) in rects) i], [1, 2]);
+      expect(rects[0].$2.left, greaterThan(rects[1].$2.left));
+      await _close(tester);
+    });
+
+    testWidgets('O shifts the pairing for this book only, with a note', (tester) async {
+      final r = await _open(tester, prefs: {kSettingReaderLayout: PageLayout.spread.value});
+      await _realTime(tester, rounds: 5);
+      await _key(tester, LogicalKeyboardKey.keyO);
+      await _realTime(tester, rounds: 5);
+      // Pairs from the cover now: 0-1 | 2-3 | 4-5; page 2 is in 2-3.
+      expect(find.text('3–4 / 6'), findsOneWidget);
+      expect(find.text('Two-page offset swapped'), findsOneWidget);
+      expect(r.prefs.getKeys().where((k) => k.contains('offset')), isEmpty);
+      await _key(tester, LogicalKeyboardKey.keyO);
+      await _realTime(tester, rounds: 5);
+      expect(find.text('Two-page offset reset'), findsOneWidget);
+      expect(find.text('2–3 / 6'), findsOneWidget);
+      await _close(tester);
+    });
+
+    testWidgets('the offset swap ends with the book', (tester) async {
+      await _openShelf(tester);
+      await _key(tester, LogicalKeyboardKey.keyL); // two-page
+      await _realTime(tester, rounds: 5);
+      await _key(tester, LogicalKeyboardKey.keyO);
+      await _realTime(tester, rounds: 5);
+      expect(find.text('3–4 / 6'), findsOneWidget);
+      await _key(tester, LogicalKeyboardKey.bracketRight);
+      await _waitOpen(tester);
+      await _realTime(tester, rounds: 5);
+      expect(_headerTitle(tester), 'Book C');
+      expect(find.text('2–3 / 6'), findsOneWidget);
+      await _close(tester);
+    });
+
+    testWidgets('L cycles Single > Two-Page > Automatic, saved; Automatic pairs only when wide', (tester) async {
+      final r = await _open(tester);
+      expect(find.text('3 / 6'), findsOneWidget);
+      await _key(tester, LogicalKeyboardKey.keyL);
+      await _realTime(tester, rounds: 5);
+      expect(r.prefs.getString(kSettingReaderLayout), PageLayout.spread.value);
+      expect(find.text('2–3 / 6'), findsOneWidget);
+      await _key(tester, LogicalKeyboardKey.keyL);
+      await _realTime(tester, rounds: 5);
+      expect(r.prefs.getString(kSettingReaderLayout), PageLayout.auto.value);
+      // Portrait: one page, the one the book was opened at (no drift).
+      expect(find.text('3 / 6'), findsOneWidget);
+      tester.view.physicalSize = const Size(1200, 800);
+      await _realTime(tester, rounds: 5);
+      expect(find.text('2–3 / 6'), findsOneWidget);
+      expect(shown(tester), hasLength(2));
+      // The reader is on the spread's first page (what progress saves).
+      expect(tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index, 1);
+      await _key(tester, LogicalKeyboardKey.keyL);
+      expect(r.prefs.getString(kSettingReaderLayout), PageLayout.single.value);
+      await _close(tester);
+    });
+
+    testWidgets('the menu: Display Mode, and First Page Is Cover (saved)', (tester) async {
+      final r = await _open(tester);
+      tester.view.physicalSize = const Size(1200, 800);
+      await tester.pump();
+      await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
+      await tester.pump();
+      await tester.tap(find.text('Display Mode'));
+      await tester.pump();
+      await tester.tap(find.text('Two-Page Spread'));
+      await tester.pump();
+      await tester.pump();
+      await _realTime(tester, rounds: 5);
+      expect(r.prefs.getString(kSettingReaderLayout), PageLayout.spread.value);
+      expect(find.text('2–3 / 6'), findsOneWidget);
+
+      await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
+      await tester.pump();
+      await tester.tap(find.text('Display Mode'));
+      await tester.pump();
+      await tester.tap(find.text('First Page Is Cover'));
+      await tester.pump();
+      await tester.pump();
+      await _realTime(tester, rounds: 5);
+      expect(r.prefs.getBool(kSettingReaderFirstPageCover), isFalse);
+      expect(find.text('3–4 / 6'), findsOneWidget);
+      await _close(tester);
+    });
   });
 }

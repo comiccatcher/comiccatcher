@@ -66,7 +66,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Trackpad pinch, two-finger pan with momentum, two-finger page drag | ◐ basic; the trackpad spike isn't done |
 | Right-click anywhere opens the reader menu | ✓ |
 | R reading flow (left-to-right, right-to-left, continuous) | ◐ left-to-right / right-to-left (R, menu, saved); continuous comes with that mode |
-| L layout (single, double, auto): two-page spreads | ✗ |
+| L layout (single, double, auto): two-page spreads | ✓ plus new: first page as cover, O offset swap; right-to-left puts the first page on the right; pages matched in height |
 | Continuous vertical mode | ✗ |
 | Background colour modes | ✗ |
 | De-yellow filter | ✗ |

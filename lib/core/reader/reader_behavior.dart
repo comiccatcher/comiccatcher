@@ -38,6 +38,8 @@ enum ReaderAction {
   toggleFullScreen,
   showInfo,
   cycleFlow,
+  cycleLayout, // L: single, two-page, automatic
+  swapOffset, // O: shift two-page pairing by a page (this book only)
   // The previous / next book on the screen (left / right, mirrored
   // right-to-left), not in reading order.
   bookLeft,

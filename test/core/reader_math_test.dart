@@ -270,4 +270,42 @@ void main() {
       expect(r, (levelIndex: 0, scale: 0.4, fit: FitMode.fitPage));
     });
   });
+
+  group('display mode and spread layout', () {
+    test('saved values are Python\'s; unknown reads as single; L cycles', () {
+      expect(PageLayout.parse('double'), PageLayout.spread);
+      expect(PageLayout.parse('auto'), PageLayout.auto);
+      expect(PageLayout.parse('nonsense'), PageLayout.single);
+      expect(PageLayout.parse(null), PageLayout.single);
+      expect(PageLayout.single.nextInCycle, PageLayout.spread);
+      expect(PageLayout.spread.nextInCycle, PageLayout.auto);
+      expect(PageLayout.auto.nextInCycle, PageLayout.single);
+    });
+
+    test('pairingFor pairs only when the effective layout is two pages', () {
+      expect(pairingFor(layout: PageLayout.auto, viewportWidth: 400, viewportHeight: 800, total: 6).paired, isFalse);
+      expect(pairingFor(layout: PageLayout.auto, viewportWidth: 1200, viewportHeight: 800, total: 6).paired, isTrue);
+      expect(pairingFor(layout: PageLayout.spread, viewportWidth: 400, viewportHeight: 800, total: 6).paired, isTrue);
+    });
+
+    test('pages are scaled to the taller height, side by side', () {
+      final l = layoutSpread([(width: 100, height: 150), (width: 200, height: 300)]);
+      expect(l.height, 300);
+      expect(l.widths, [200, 200]);
+      expect(l.lefts, [0, 200]);
+      expect(l.width, 400);
+    });
+
+    test('right-to-left the first page is on the right', () {
+      final l = layoutSpread([(width: 100, height: 100), (width: 50, height: 100)], rtl: true);
+      expect(l.lefts, [50, 0]);
+    });
+
+    test('one page is itself', () {
+      final l = layoutSpread([(width: 80, height: 120)]);
+      expect((l.width, l.height), (80.0, 120.0));
+      expect(l.lefts, [0]);
+      expect(l.widths, [80]);
+    });
+  });
 }
