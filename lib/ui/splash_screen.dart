@@ -1,7 +1,8 @@
 // The launch animation: the comic reeled up out of the water (made by
 // tool/make_splash_gif.py), played once over the icon's teal before the
-// app fades in. A tap or a key skips it. Touch mode only (phones and
-// tablets): a desktop app starts straight away.
+// app fades in, and again on a tap of the About icon. A tap or a key
+// skips it. At launch, Touch mode only (phones and tablets): a desktop
+// app starts straight away.
 //
 // A trial: the animation is a GIF for now.
 
@@ -30,6 +31,83 @@ const double kSplashScreenShare = 0.8;
 /// The GIF's own size: never drawn larger.
 const double kSplashMaxSize = 512;
 
+/// The animation on the icon's teal, full screen, played from its start;
+/// [onDone] when it ends or a tap or key cuts it short.
+class SplashAnimation extends ConsumerStatefulWidget {
+  final VoidCallback onDone;
+  const SplashAnimation({super.key, required this.onDone});
+
+  @override
+  ConsumerState<SplashAnimation> createState() => _SplashAnimationState();
+}
+
+class _SplashAnimationState extends ConsumerState<SplashAnimation> {
+  late final Timer _timer;
+  final FocusNode _focus = FocusNode(debugLabel: 'splash');
+  bool _finished = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The GIF plays once; the image cache would keep the last showing's
+    // codec (at its last frame), so start a fresh one.
+    const AssetImage(kSplashAsset).evict();
+    _timer = Timer(kSplashLength, _finish);
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  void _finish() {
+    _timer.cancel();
+    if (_finished) return;
+    _finished = true;
+    widget.onDone();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final teal = ref.watch(themeProvider).colors['splash_bg']!;
+    final shortest = MediaQuery.sizeOf(context).shortestSide;
+    final size = math.min(kSplashMaxSize, shortest * kSplashScreenShare);
+    return Focus(
+      focusNode: _focus,
+      autofocus: true,
+      onKeyEvent: (_, __) {
+        _finish();
+        return KeyEventResult.handled;
+      },
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: _finish,
+        child: ColoredBox(
+          color: teal,
+          child: Center(
+            child: Image.asset(kSplashAsset, width: size, height: size, filterQuality: FilterQuality.medium),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Plays the animation over the current screen (the About icon), fading
+/// in and out.
+Future<void> showSplashAnimation(BuildContext context) {
+  return Navigator.of(context).push(PageRouteBuilder<void>(
+    opaque: false,
+    transitionDuration: kSplashFade,
+    reverseTransitionDuration: kSplashFade,
+    pageBuilder: (context, _, __) => SplashAnimation(onDone: () => Navigator.of(context).pop()),
+    transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
+  ));
+}
+
+/// The app, after the animation at launch (Touch mode).
 class SplashGate extends ConsumerStatefulWidget {
   final Widget child;
   const SplashGate({super.key, required this.child});
@@ -39,60 +117,26 @@ class SplashGate extends ConsumerStatefulWidget {
 }
 
 class _SplashGateState extends ConsumerState<SplashGate> {
-  bool _done = false;
-  Timer? _timer;
-  final FocusNode _focus = FocusNode(debugLabel: 'splash');
+  late bool _done;
 
   @override
   void initState() {
     super.initState();
     // Decided once, at launch: a later change of mode does not replay it.
-    if (ref.read(appModeProvider) != AppMode.touch) {
-      _done = true;
-      return;
-    }
-    _timer = Timer(kSplashLength, _finish);
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    _focus.dispose();
-    super.dispose();
-  }
-
-  void _finish() {
-    _timer?.cancel();
-    if (mounted && !_done) setState(() => _done = true);
+    _done = ref.read(appModeProvider) != AppMode.touch;
   }
 
   @override
   Widget build(BuildContext context) {
-    final teal = ref.watch(themeProvider).colors['splash_bg']!;
-    final shortest = MediaQuery.sizeOf(context).shortestSide;
-    final size = math.min(kSplashMaxSize, shortest * kSplashScreenShare);
     return AnimatedSwitcher(
       duration: kSplashFade,
       child: _done
           ? widget.child
-          : Focus(
+          : SplashAnimation(
               key: const ValueKey('splash'),
-              focusNode: _focus,
-              autofocus: true,
-              onKeyEvent: (_, __) {
-                _finish();
-                return KeyEventResult.handled;
+              onDone: () {
+                if (mounted) setState(() => _done = true);
               },
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: _finish,
-                child: ColoredBox(
-                  color: teal,
-                  child: Center(
-                    child: Image.asset(kSplashAsset, width: size, height: size, filterQuality: FilterQuality.medium),
-                  ),
-                ),
-              ),
             ),
     );
   }

@@ -53,4 +53,29 @@ void main() {
     await tester.pump(kSplashFade);
     expect(find.text('the app'), findsOneWidget);
   });
+
+  testWidgets('showSplashAnimation plays over the screen, then leaves; again on request', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    await tester.pumpWidget(ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: MaterialApp(
+        home: Builder(builder: (context) => TextButton(onPressed: () => showSplashAnimation(context), child: const Text('about'))),
+      ),
+    ));
+    for (var round = 0; round < 2; round++) {
+      await tester.tap(find.text('about'));
+      await tester.pumpAndSettle(); // fade in (the GIF is still)
+      expect(find.byType(SplashAnimation), findsOneWidget, reason: 'round $round');
+      await tester.pump(kSplashLength);
+      await tester.pumpAndSettle();
+      expect(find.byType(SplashAnimation), findsNothing, reason: 'round $round');
+    }
+    // A tap cuts it short.
+    await tester.tap(find.text('about'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(SplashAnimation));
+    await tester.pumpAndSettle();
+    expect(find.byType(SplashAnimation), findsNothing);
+  });
 }

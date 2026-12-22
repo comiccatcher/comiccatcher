@@ -8,6 +8,7 @@ import 'dart:io';
 import '../window_title.dart';
 import '../keys/view_help.dart';
 import '../../core/platform/ui_scale.dart';
+import '../splash_screen.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
 import '../style/theme_manager.dart';
@@ -481,7 +482,15 @@ class _AppShellState extends ConsumerState<AppShell> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Image.asset('assets/app_icon.png', width: s(64.0), height: s(64.0)),
+              // A tap plays the launch animation.
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  key: const ValueKey('about-icon'),
+                  onTap: () => showSplashAnimation(context),
+                  child: Image.asset('assets/app_icon.png', width: s(64.0), height: s(64.0)),
+                ),
+              ),
               SizedBox(width: s(16.0)),
               Expanded(
                 child: Column(
