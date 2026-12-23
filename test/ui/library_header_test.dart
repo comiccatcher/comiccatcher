@@ -63,4 +63,28 @@ void main() {
     expect(container.read(settingsProvider).showLabels, isTrue);
     await _end(tester);
   });
+
+  testWidgets('phone: Select Mode fits, its actions as icons', (tester) async {
+    await _pump(tester, const Size(360, 640));
+    await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Select Mode'));
+    await tester.pumpAndSettle();
+    expect(find.text('0 Selected'), findsOneWidget);
+    for (final action in ['Mark Read', 'Mark Unread', 'Delete']) {
+      expect(find.byTooltip(action), findsOneWidget, reason: action);
+    }
+    expect(tester.takeException(), isNull, reason: 'no overflow');
+    await _end(tester);
+  });
+
+  testWidgets('wide: Select Mode keeps its labelled buttons', (tester) async {
+    await _pump(tester, const Size(1200, 900));
+    await tester.tap(find.byTooltip('Select Mode'));
+    await tester.pumpAndSettle();
+    for (final action in ['Mark Read', 'Mark Unread', 'Delete']) {
+      expect(find.text(action), findsOneWidget, reason: action);
+    }
+    await _end(tester);
+  });
 }

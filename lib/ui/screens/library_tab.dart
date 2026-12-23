@@ -18,6 +18,7 @@ import '../../data/local/comicbox.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
 import '../components/header_overflow_menu.dart';
+import '../style/window_size.dart';
 
 class LibraryTab extends ConsumerStatefulWidget {
   const LibraryTab({super.key});
@@ -679,27 +680,47 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     ),
                   ),
                   const Spacer(),
-                  TextButton.icon(
-                    onPressed: () => _bulkMarkRead(true),
-                    icon: AppIcon('action_read', size: s(18.0), color: colors['brand_primary']),
-                    label: Text('Mark Read', style: TextStyle(color: colors['brand_primary'], fontSize: s(13.0))),
-                  ),
-                  SizedBox(width: s(8.0)),
-                  TextButton.icon(
-                    onPressed: () => _bulkMarkRead(false),
-                    icon: AppIcon('action_unread', size: s(18.0), color: colors['content_secondary']),
-                    label: Text('Mark Unread', style: TextStyle(color: colors['content_secondary'], fontSize: s(13.0))),
-                  ),
-                  SizedBox(width: s(8.0)),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: colors['status_danger'],
-                      foregroundColor: Colors.white,
+                  // On a phone the actions are icons (their names as
+                  // tooltips): the labelled buttons don't fit.
+                  if (WindowSizeClass.of(context).isCompact) ...[
+                    IconButton(
+                      tooltip: 'Mark Read',
+                      onPressed: () => _bulkMarkRead(true),
+                      icon: AppIcon('action_read', size: s(20.0), color: colors['brand_primary']),
                     ),
-                    onPressed: _bulkDelete,
-                    icon: AppIcon('action_delete', size: s(18.0)),
-                    label: Text('Delete', style: TextStyle(fontSize: s(13.0))),
-                  ),
+                    IconButton(
+                      tooltip: 'Mark Unread',
+                      onPressed: () => _bulkMarkRead(false),
+                      icon: AppIcon('action_unread', size: s(20.0), color: colors['content_secondary']),
+                    ),
+                    IconButton(
+                      tooltip: 'Delete',
+                      onPressed: _bulkDelete,
+                      icon: AppIcon('action_delete', size: s(20.0), color: colors['status_danger']),
+                    ),
+                  ] else ...[
+                    TextButton.icon(
+                      onPressed: () => _bulkMarkRead(true),
+                      icon: AppIcon('action_read', size: s(18.0), color: colors['brand_primary']),
+                      label: Text('Mark Read', style: TextStyle(color: colors['brand_primary'], fontSize: s(13.0))),
+                    ),
+                    SizedBox(width: s(8.0)),
+                    TextButton.icon(
+                      onPressed: () => _bulkMarkRead(false),
+                      icon: AppIcon('action_unread', size: s(18.0), color: colors['content_secondary']),
+                      label: Text('Mark Unread', style: TextStyle(color: colors['content_secondary'], fontSize: s(13.0))),
+                    ),
+                    SizedBox(width: s(8.0)),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: colors['status_danger'],
+                        foregroundColor: Colors.white,
+                      ),
+                      onPressed: _bulkDelete,
+                      icon: AppIcon('action_delete', size: s(18.0)),
+                      label: Text('Delete', style: TextStyle(fontSize: s(13.0))),
+                    ),
+                  ],
                 ],
               ),
             )
