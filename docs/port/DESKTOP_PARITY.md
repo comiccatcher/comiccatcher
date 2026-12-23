@@ -83,7 +83,7 @@ Audited 2026-12-22 at commit e5bd70b.
 |---|---|
 | Add / edit / delete / test feeds | ✓ |
 | Feed list keys: arrows, Enter, A adds | ✗ |
-| Browse and Search tabs in a catalog, each with its own pages | ✓ the same on every size; the tabs show once Search is opened (the header's search icon, shown when the catalog can search, or `/`) and stay until the catalog is left; back goes within the tab, from Search's start to Browse, then out of the catalog; tapping the tab shown returns it to its start |
+| Browse and Search tabs in a catalog, each with its own pages | ✓ the same on every size; the tabs show when Search is opened (Browse's header search icon, shown when the catalog can search, or `/`) until their close button hides them (back on Browse; Search keeps its pages) or the catalog is left; back goes within the tab, from Search's start to Browse, then out of the catalog; tapping the tab shown returns it to its start |
 | Search history and favourites | ✓ kept per catalog, as Python's feed profile |
 | Search keys: `/`, arrows between lists, D deletes, P pins | ✓ |
 | Downloads view | ◐ still the old v1 download manager |

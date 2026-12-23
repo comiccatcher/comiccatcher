@@ -2,9 +2,10 @@
 // pages (its own navigator), so a search and its results stay put while
 // browsing, and the other way round.
 //
-// The tabs are hidden until Search is first opened (the header's search
-// icon, or /): a catalog never searched shows no second row. They then stay
-// until the catalog is left.
+// The tabs are hidden until Search is opened (the search icon in Browse's
+// header, or /): a catalog not being searched shows no second row. The
+// tabs' close button hides them again, back on Browse; Search keeps its
+// pages for the next time.
 //
 // Back (the arrow, Esc, Android's back gesture) goes back within the tab;
 // from the start of Search it returns to Browse, from the start of Browse
@@ -59,8 +60,9 @@ const HelpSection kFeedControlsHelp = (
   ],
 );
 
-/// The header's search icon, shown until the tabs are.
+/// Browse's header search icon, and the tabs' close button.
 const String kSearchActionTooltip = 'Search';
+const String kCloseTabsTooltip = 'Close Search';
 
 /// The loading bar under the tabs.
 const double kFeedTabProgressHeight = 2;
@@ -79,8 +81,11 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
   final GlobalKey<NavigatorState> _searchNav = GlobalKey(debugLabel: 'search');
   FeedTab _tab = FeedTab.browse;
 
-  /// The tabs, and Search, once Search has been opened.
+  /// The tabs are shown: from opening Search until they are closed.
   bool _tabsShown = false;
+
+  /// Search, built the first time it is opened and kept from then on.
+  bool _searchBuilt = false;
 
   /// The catalog's search template: the last one a page gave (Python
   /// _sticky_search_templates), so searching works from any page. The
@@ -112,9 +117,15 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
     }
     setState(() {
       _tab = t;
-      if (t == FeedTab.search) _tabsShown = true;
+      if (t == FeedTab.search) _tabsShown = _searchBuilt = true;
     });
   }
+
+  /// The tabs' close button: hides them, back on Browse.
+  void closeTabs() => setState(() {
+        _tabsShown = false;
+        _tab = FeedTab.browse;
+      });
 
   /// Back within the tab; from Search's start to Browse; from Browse's start
   /// out of the catalog.
@@ -181,7 +192,7 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
             index: _tab.index,
             children: [
               _navigator(_browseNav, (_) => FeedBrowserView(feed: widget.feed)),
-              if (_tabsShown)
+              if (_searchBuilt)
                 _navigator(_searchNav, (_) => SearchRootView(feed: widget.feed))
               else
                 const SizedBox.shrink(),
@@ -243,11 +254,11 @@ Widget? feedSpaceLeading(BuildContext context) {
   );
 }
 
-/// The header's search icon, in a catalog that can search whose tabs are
-/// not shown yet: it shows them, on Search (null elsewhere).
+/// The header's search icon, on Browse's pages in a catalog that can search:
+/// it opens Search, showing the tabs (null elsewhere).
 Widget? feedSpaceSearchAction(BuildContext context) {
   final space = FeedSpaceScope.maybeOf(context);
-  if (space == null || space.tabsShown) return null;
+  if (space == null || space.tab != FeedTab.browse) return null;
   return ValueListenableBuilder<String?>(
     valueListenable: space.searchTemplateListenable,
     builder: (context, template, _) => template == null
@@ -303,6 +314,14 @@ class FeedTabs extends ConsumerWidget {
       child: Row(children: [
         tab(FeedTab.browse, kBrowseTabLabel, kBrowseTabIcon),
         tab(FeedTab.search, kSearchTabLabel, kSearchTabIcon),
+        const Spacer(),
+        IconButton(
+          tooltip: kCloseTabsTooltip,
+          icon: AppIcon('close', size: UIConstants.s(kFeedTabIconSize), color: colors['content_secondary']),
+          padding: EdgeInsets.symmetric(horizontal: UIConstants.s(kFeedTabPadH)),
+          constraints: const BoxConstraints(),
+          onPressed: space.closeTabs,
+        ),
       ]),
     );
   }

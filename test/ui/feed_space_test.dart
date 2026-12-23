@@ -136,11 +136,15 @@ Future<_Server> _pump(WidgetTester tester, {Size size = const Size(1600, 1000), 
 /// The tab button labelled [label].
 Finder _tab(String label) => find.descendant(of: find.byType(FeedTabs), matching: find.text(label));
 
+/// The header's search icon, on the page shown.
+Finder get _searchIcon =>
+    find.descendant(of: find.byType(AppBar), matching: find.byTooltip(kSearchActionTooltip)).hitTestable();
+
 /// To Search: its tab, or (before the tabs show) the header's search icon,
 /// else /.
 Future<void> _toSearch(WidgetTester tester) async {
   if (_tab(kSearchTabLabel).evaluate().isNotEmpty) return _tap(tester, _tab(kSearchTabLabel));
-  final icon = find.byTooltip(kSearchActionTooltip).hitTestable();
+  final icon = _searchIcon;
   if (icon.evaluate().isNotEmpty) return _tap(tester, icon.first);
   return _key(tester, LogicalKeyboardKey.slash);
 }
@@ -196,12 +200,26 @@ void main() {
       expect(find.descendant(of: find.byType(ElevatedButton), matching: find.byType(Text)), findsNothing);
       expect(find.byTooltip(kSearchButtonLabel), findsOneWidget);
       expect(tester.takeException(), isNull);
-      // The tabs stay, back on Browse; the icon has made way for them.
+      expect(_searchIcon, findsNothing, reason: "not on Search's pages");
+      // The tabs stay, back on Browse, and so does Browse's icon.
       await _tap(tester, _tab(kBrowseTabLabel));
       expect(_tab(kBrowseTabLabel).hitTestable(), findsOneWidget);
-      expect(find.byTooltip(kSearchActionTooltip).hitTestable(), findsNothing);
+      expect(_searchIcon, findsOneWidget);
     });
   }
+
+  testWidgets("closing the tabs hides them, on Browse; the search icon brings Search back as it was", (tester) async {
+    await _pump(tester);
+    await _tap(tester, find.text('Go to Sub'));
+    await _toSearch(tester);
+    await _searchFor(tester, _query);
+    await _tap(tester, find.byTooltip(kCloseTabsTooltip));
+    expect(find.byType(FeedTabs), findsNothing);
+    expect(find.text('Back home'), findsOneWidget, reason: 'Browse, as it was');
+    await _tap(tester, _searchIcon);
+    expect(_tab(kSearchTabLabel), findsOneWidget);
+    expect(find.text('Found $_query'), findsOneWidget, reason: 'Search kept its results');
+  });
 
   testWidgets('the tabs go when the catalog is left', (tester) async {
     await _pump(tester);
