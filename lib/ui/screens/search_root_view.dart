@@ -34,13 +34,12 @@ const String kSearchUnsupported = 'Search is not supported by this feed.';
 const String kPinTooltip = 'Pin to favorites';
 const String kRemoveTooltip = 'Remove';
 
-/// Python: the page's margins and spacing, the input's height, the button's
-/// width, and the gap between History and Favorites.
+/// Python: the page's margins and spacing, the input's height (the search
+/// button's too), and the gap between History and Favorites.
 const double kSearchPageMarginH = 60;
 const double kSearchPageMarginV = 40;
 const double kSearchPageSpacing = 20;
 const double kSearchInputHeight = 45;
-const double kSearchButtonWidth = 120;
 const double kSearchListsGap = 40;
 
 /// Python SEARCH_ITEM_HEIGHT, its side margins, and its buttons. The text is
@@ -357,17 +356,21 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
           ),
         ),
         SizedBox(width: UIConstants.layoutMarginDefault),
+        // The icon alone: a square as tall as the box.
         SizedBox(
-          width: s(kSearchButtonWidth),
-          child: ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: colors['brand_primary'],
-              foregroundColor: colors['text_on_accent'],
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(8.0))),
+          width: s(kSearchInputHeight),
+          child: Tooltip(
+            message: kSearchButtonLabel,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: colors['brand_primary'],
+                foregroundColor: colors['text_on_accent'],
+                padding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(8.0))),
+              ),
+              onPressed: () => _search(_input.text),
+              child: AppIcon(kSearchTabIcon, color: colors['text_on_accent'], size: s(kSearchItemIconSize)),
             ),
-            icon: AppIcon(kSearchTabIcon, color: colors['text_on_accent'], size: s(kSearchItemIconSize)),
-            label: const Text(kSearchButtonLabel),
-            onPressed: () => _search(_input.text),
           ),
         ),
       ]),

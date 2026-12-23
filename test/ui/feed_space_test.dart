@@ -182,6 +182,9 @@ void main() {
       expect(find.text(kSearchPageTitle), findsOneWidget);
       expect(find.text(kHistoryTitle), findsOneWidget);
       expect(find.text(kFavoritesTitle), findsOneWidget);
+      // The search button: its icon alone, named by its tooltip.
+      expect(find.descendant(of: find.byType(ElevatedButton), matching: find.byType(Text)), findsNothing);
+      expect(find.byTooltip(kSearchButtonLabel), findsOneWidget);
       expect(tester.takeException(), isNull);
     });
   }
@@ -220,7 +223,7 @@ void main() {
     expect(_crumbTexts(tester), [kCrumbHomeLabel]);
     await _tap(tester, _tab(kSearchTabLabel));
     expect(_crumbIcons(tester), [kSearchTabIcon]);
-    expect(_crumbTexts(tester), [kSearchTabLabel]);
+    expect(_crumbTexts(tester), isEmpty, reason: 'the icon alone');
     await _searchFor(tester, _query);
     expect(_crumbIcons(tester), [kSearchTabIcon, kSearchTabIcon], reason: 'the root, then the results');
     expect(_crumbTexts(tester), [">", "Search: '$_query'"]);
