@@ -6,13 +6,14 @@
 /// uncommitted changes); empty when not stamped.
 const String kBuildCommit = String.fromEnvironment('CC_BUILD_COMMIT');
 
-/// The build's date ('2026-12-23'); empty when not stamped.
+/// When it was built, local time ('2026-12-23 14:25'); empty when not
+/// stamped.
 const String kBuildDate = String.fromEnvironment('CC_BUILD_DATE');
 
 /// Shown when the build wasn't stamped.
 const String kDevelopmentBuild = 'Development build';
 
-/// 'Build e53dee3 · 2026-12-23', or [kDevelopmentBuild].
+/// 'Build e53dee3 · 2026-12-23 14:25', or [kDevelopmentBuild].
 String buildString({String commit = kBuildCommit, String date = kBuildDate}) {
   if (commit.isEmpty) return kDevelopmentBuild;
   return ['Build $commit', if (date.isNotEmpty) date].join(' · ');

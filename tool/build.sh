@@ -10,4 +10,4 @@ commit=$(git rev-parse --short HEAD)
 if ! git diff --quiet HEAD --; then commit="$commit-dirty"; fi
 exec flutter build "$target" --release --no-pub \
   --dart-define=CC_BUILD_COMMIT="$commit" \
-  --dart-define=CC_BUILD_DATE="$(date +%F)" "$@"
+  --dart-define=CC_BUILD_DATE="$(date '+%F %H:%M')" "$@"

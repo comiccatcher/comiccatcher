@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('a stamped build: its commit and date', () {
-    expect(buildString(commit: 'e53dee3', date: '2026-12-23'), 'Build e53dee3 · 2026-12-23');
+    expect(buildString(commit: 'e53dee3', date: '2026-12-23 14:25'), 'Build e53dee3 · 2026-12-23 14:25');
     expect(buildString(commit: 'e53dee3-dirty', date: ''), 'Build e53dee3-dirty');
   });
 
