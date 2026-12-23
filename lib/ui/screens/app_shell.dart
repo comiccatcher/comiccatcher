@@ -23,6 +23,7 @@ import 'library_tab.dart';
 
 import 'feed_browser_view.dart';
 import '../style/header_theme.dart';
+import '../platform/open_link.dart';
 
 
 // Providers for navigation index tracking
@@ -524,27 +525,19 @@ class _AppShellState extends ConsumerState<AppShell> {
                     MouseRegion(
                       cursor: SystemMouseCursors.click,
                       child: GestureDetector(
-                        onTap: () {
-                          const url = 'https://github.com/comiccatcher/comiccatcher';
-                          if (Platform.isLinux) {
-                            Process.run('xdg-open', [url]);
-                          } else if (Platform.isWindows) {
-                            Process.run('explorer', [url]);
-                          } else if (Platform.isMacOS) {
-                            Process.run('open', [url]);
-                          }
-                        },
+                        key: const ValueKey('project-home-link'),
+                        onTap: () => openLink(kProjectHomeUrl),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.code, size: s(16.0), color: colors['brand_primary']),
-                            SizedBox(width: s(4.0)),
+                            // Python: the globe icon, the link not underlined.
+                            AppIcon('globe', size: s(16.0), color: colors['brand_primary']),
+                            SizedBox(width: s(5.0)),
                             Text(
                               'Project Home on GitHub',
                               style: TextStyle(
                                 fontSize: s(14.0),
                                 color: colors['brand_primary'],
-                                decoration: TextDecoration.underline,
                               ),
                             ),
                           ],

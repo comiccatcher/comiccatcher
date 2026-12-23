@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../core/metadata/formatting.dart';
 import '../style/ui_constants.dart';
 import 'app_icon.dart';
 import 'bubble_painter.dart';
+import '../platform/open_link.dart';
 
 class PopoverAction {
   final String iconName;
@@ -224,7 +224,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                           child: Tooltip(
                             message: 'Open in browser: ${widget.webUrl}',
                             child: InkWell(
-                              onTap: () => launchUrl(Uri.parse(widget.webUrl!)),
+                              onTap: () => openLink(widget.webUrl!),
                               child: AppIcon(
                                 'globe',
                                 size: 24 * s,

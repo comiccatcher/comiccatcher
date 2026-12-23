@@ -85,7 +85,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Downloads view | ◐ still the old v1 download manager |
 | Theme, library folder, clear caches, wipe database | ✓ |
 | Allow non-comic downloads | ✗ no setting; always off |
-| About section | ✗ |
+| About section | ◐ icon, text and link as Python (the link opens on phones too); the version is hard-coded "1.0.0" |
 
 ## Packaging
 

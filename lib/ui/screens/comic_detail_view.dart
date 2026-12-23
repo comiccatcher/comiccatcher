@@ -36,6 +36,7 @@ import '../feed/browse_trail.dart';
 import '../reader/reader_screen.dart';
 import '../style/window_size.dart';
 import '../keys/view_help.dart';
+import '../platform/open_link.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
   final Comic? localComic;
@@ -1780,16 +1781,6 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     return results;
   }
 
-  Future<void> _launchUrl(String url) async {
-    if (Platform.isLinux) {
-      await Process.run('xdg-open', [url]);
-    } else if (Platform.isMacOS) {
-      await Process.run('open', [url]);
-    } else if (Platform.isWindows) {
-      await Process.run('cmd', ['/c', 'start', '', url]);
-    }
-  }
-
   Widget _buildBadge(
     String label, {
     VoidCallback? onTap,
@@ -1983,7 +1974,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   .map(
                     (wl) => _buildBadge(
                       wl['title']!,
-                      onTap: () => _launchUrl(wl['url']!),
+                      onTap: () => openLink(wl['url']!),
                       colors: colors,
                       s: s,
                     ),
