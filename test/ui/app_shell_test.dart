@@ -2,6 +2,7 @@
 // desktop (side rail) and mobile (bottom bar) layouts, as when a window is
 // resized or a phone rotated across the breakpoint.
 
+import 'package:comiccatcher_flutter/core/build_info.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
@@ -66,6 +67,25 @@ void main() {
     await tester.tap(find.text(kNavSectionNames[3]));
     await tester.pump(const Duration(seconds: 1));
     expect(shown.last, 'ComicCatcher - ${kNavSectionNames[3]}');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('About shows which build this is', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(WindowSizeClass.mediumMinWidth + 200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const ComicCatcherApp(),
+    ));
+    await tester.pump();
+    await tester.tap(find.text(kNavSectionNames[3]));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.scrollUntilVisible(find.text(kDevelopmentBuild), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text(kDevelopmentBuild), findsOneWidget, reason: 'tests run unstamped');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

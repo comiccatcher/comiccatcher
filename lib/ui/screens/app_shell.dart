@@ -1,4 +1,5 @@
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
+import '../../core/build_info.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -485,6 +486,13 @@ class _AppShellState extends ConsumerState<AppShell> {
                         fontSize: s(18.0),
                         fontWeight: FontWeight.bold,
                         color: colors['content_primary'],
+                      ),
+                    ),
+                    SelectableText(
+                      buildString(),
+                      style: TextStyle(
+                        fontSize: s(12.0),
+                        color: colors['content_secondary'],
                       ),
                     ),
                     SizedBox(height: s(4.0)),
