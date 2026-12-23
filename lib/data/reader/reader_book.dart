@@ -199,7 +199,7 @@ class LocalReaderBook implements ReaderBook {
   // port: local_reader.py _on_page_changed (local_db.update_progress)
   @override
   void savePosition(int index, int pageCount) =>
-      db.updateComicProgress(comic.id, index, DateTime.now().millisecondsSinceEpoch.toDouble());
+      db.updateComicProgress(comic.id, index);
 
   @override
   Future<void> close() async {}

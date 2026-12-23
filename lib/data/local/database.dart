@@ -6,6 +6,10 @@ import 'package:path/path.dart' as p;
 
 part 'database.g.dart';
 
+/// Now, as last_read holds it: seconds since the epoch (Python
+/// time.time()).
+double _nowSeconds() => DateTime.now().millisecondsSinceEpoch / Duration.millisecondsPerSecond;
+
 /// Python mark_as_read's page for a comic whose page count is not known.
 const int kUnknownPageCount = 9999;
 
@@ -78,11 +82,12 @@ class AppDatabase extends _$AppDatabase {
     return into(comics).insertOnConflictUpdate(companion);
   }
 
-  Future<int> updateComicProgress(int id, int page, double lastRead) {
+  /// Python update_progress: at [page], read now.
+  Future<int> updateComicProgress(int id, int page) {
     return (update(comics)..where((c) => c.id.equals(id))).write(
       ComicsCompanion(
         currentPage: Value(page),
-        lastRead: Value(lastRead),
+        lastRead: Value(_nowSeconds()),
       ),
     );
   }
@@ -92,7 +97,7 @@ class AppDatabase extends _$AppDatabase {
   Future<int> markRead(Comic comic) => (update(comics)..where((c) => c.id.equals(comic.id))).write(
         ComicsCompanion(
           currentPage: Value(comic.pageCount ?? kUnknownPageCount),
-          lastRead: Value(DateTime.now().millisecondsSinceEpoch / Duration.millisecondsPerSecond),
+          lastRead: Value(_nowSeconds()),
         ),
       );
 
