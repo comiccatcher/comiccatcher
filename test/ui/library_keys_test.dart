@@ -257,4 +257,22 @@ void main() {
     expect(_cardOf(tester, 'Alpha #1').selected, isTrue);
     await _end(tester);
   });
+
+  testWidgets('in select mode R marks the selection read, U unread', (tester) async {
+    final (_, db) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    Future<Map<String?, int>> pages() async =>
+        {for (final c in (await tester.runAsync(() => db.select(db.comics).get()))!) c.title: c.currentPage};
+
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.space);
+    await _key(tester, LogicalKeyboardKey.keyR);
+    expect((await pages())['Alpha #1'], 10);
+    expect(find.byKey(const ValueKey('selection-bar')), findsNothing, reason: 'select mode ends, as with the button');
+
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.space);
+    await _key(tester, LogicalKeyboardKey.keyU);
+    expect((await pages())['Alpha #1'], 0);
+    await _end(tester);
+  });
 }

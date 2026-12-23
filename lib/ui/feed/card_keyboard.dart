@@ -27,10 +27,10 @@ class CardKeyActions {
   final void Function(CardSpot spot) menu;
   final void Function(CardSpot spot) toggleSelected;
 
-  /// S; and D while select mode is on.
+  /// S; and the bulk keys (D, ...) while select mode is on.
   final bool selecting;
   final VoidCallback toggleSelecting;
-  final VoidCallback bulkAction;
+  final Map<LogicalKeyboardKey, VoidCallback> bulkKeys;
 
   /// Plain keys (P, T, Z, \, [ ...), each leaving cursor mode.
   final Map<LogicalKeyboardKey, ViewKeyAction> viewKeys;
@@ -42,7 +42,7 @@ class CardKeyActions {
     required this.toggleSelected,
     required this.selecting,
     required this.toggleSelecting,
-    required this.bulkAction,
+    required this.bulkKeys,
     this.viewKeys = const {},
   });
 }
@@ -71,7 +71,7 @@ class CardKeyboard extends StatelessWidget {
 }
 
 /// Python _handle_key_event: Ctrl + arrows move the cursor; the view keys,
-/// S and D act (leaving cursor mode); on the cursor's card Enter opens,
+/// S and (in select mode) the bulk keys act, leaving cursor mode; on the cursor's card Enter opens,
 /// Menu or Shift+F10 shows its menu and Space selects; Esc leaves cursor
 /// mode (then the view's own Esc: select mode, back); any other key
 /// leaves it too.
@@ -93,9 +93,10 @@ KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKe
       act(section);
       return KeyEventResult.handled;
     }
-    if (key == LogicalKeyboardKey.keyS || (key == LogicalKeyboardKey.keyD && a.selecting)) {
+    final bulk = a.selecting ? a.bulkKeys[key] : null;
+    if (key == LogicalKeyboardKey.keyS || bulk != null) {
       cursor.clear();
-      key == LogicalKeyboardKey.keyS ? a.toggleSelecting() : a.bulkAction();
+      (bulk ?? a.toggleSelecting)();
       return KeyEventResult.handled;
     }
   }

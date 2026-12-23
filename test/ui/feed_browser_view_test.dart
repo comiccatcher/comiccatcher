@@ -922,6 +922,13 @@ void main() {
       expect(bar(), findsNothing);
     });
 
+    testWidgets('D does nothing outside select mode', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
     testWidgets('a new page drops the selection', (tester) async {
       await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'), appKeys: true);
       await tester.tap(find.byTooltip(kSelectModeLabel));

@@ -85,6 +85,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           followLink: false,
           extra: const [
             ('G', 'Cycle grouping mode (Series, Publisher, Writer, Artist)'),
+            ('R', 'Mark selection as read'),
+            ('U', 'Mark selection as unread'),
             ('Esc', 'Leave selection, or go up a folder'),
           ],
         ),
@@ -133,7 +135,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             },
             selecting: _selection.on,
             toggleSelecting: () => _setSelecting(!_selection.on),
-            bulkAction: _bulkDelete,
+            bulkKeys: {
+              LogicalKeyboardKey.keyD: _bulkDelete,
+              LogicalKeyboardKey.keyR: () => _bulkMarkRead(true),
+              LogicalKeyboardKey.keyU: () => _bulkMarkRead(false),
+            },
             viewKeys: _viewKeys,
           ),
           child: Scaffold(

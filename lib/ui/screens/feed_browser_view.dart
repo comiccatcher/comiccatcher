@@ -529,7 +529,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         toggleSelected: _toggleSelected,
         selecting: _selection.on,
         toggleSelecting: () => _setSelecting(!_selection.on),
-        bulkAction: _bulkDownload,
+        bulkKeys: {LogicalKeyboardKey.keyD: _bulkDownload},
         viewKeys: _viewKeys,
       ),
         child: CardSizeGestures(
