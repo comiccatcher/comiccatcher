@@ -203,4 +203,50 @@ void main() {
     expect(await tester.sendKeyEvent(LogicalKeyboardKey.keyH), isTrue);
     expect(shown, 1);
   });
+
+  testWidgets('Esc and F5 go to the view on screen: the top page of its navigator; a dialog takes Esc', (tester) async {
+    final calls = <String>[];
+    final appNavigator = GlobalKey<NavigatorState>();
+    final tabNavigator = GlobalKey<NavigatorState>();
+    Widget view(String name) => ViewHelp(
+          title: name,
+          onBack: () => calls.add('$name back'),
+          onRefresh: () => calls.add('$name refresh'),
+          child: Text(name),
+        );
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(
+        navigatorKey: appNavigator,
+        builder: (context, child) => AppKeys(navigatorKey: appNavigator, child: child!),
+        // A tab's own navigator inside the app's, as the shell has.
+        home: Navigator(
+          key: tabNavigator,
+          onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => view('list')),
+        ),
+      ),
+    ));
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _key(tester, LogicalKeyboardKey.f5);
+    expect(calls, ['list back', 'list refresh']);
+
+    tabNavigator.currentState!.push(MaterialPageRoute(builder: (_) => view('page')));
+    await tester.pumpAndSettle();
+    calls.clear();
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _key(tester, LogicalKeyboardKey.f5);
+    expect(calls, ['page back', 'page refresh']);
+
+    showDialog<void>(context: appNavigator.currentContext!, builder: (_) => const AlertDialog(content: Text('dialog')));
+    await tester.pumpAndSettle();
+    calls.clear();
+    await _key(tester, LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text('dialog'), findsNothing, reason: 'Esc closed the dialog');
+    expect(calls, isEmpty, reason: 'and nothing else');
+  });
+
+  test('the common help names F5 as a refresh', () {
+    final rows = [for (final (_, keys) in commonHelpSections(windowed: true)) ...keys];
+    expect(rows, contains(('F5', 'Refresh the current view')));
+  });
 }

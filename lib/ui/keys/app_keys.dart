@@ -3,7 +3,7 @@
 // A page that handles a key itself (the reader: F, H...) does so first.
 //
 // port: ui/app_layout.py (eventFilter: Ctrl+F / L / Q, F11 / F, H / Ctrl+H,
-//       F5)
+//       F5, Esc)
 
 import 'dart:io';
 
@@ -32,8 +32,14 @@ class SwitchTabIntent extends Intent {
   const SwitchTabIntent(this.tabIndex);
 }
 
-class ScanIntent extends Intent {
-  const ScanIntent();
+/// F5: the view on screen reloads (ViewHelp.onRefresh).
+class RefreshIntent extends Intent {
+  const RefreshIntent();
+}
+
+/// Esc: the view on screen goes back (ViewHelp.onBack).
+class BackIntent extends Intent {
+  const BackIntent();
 }
 
 class ShowHelpIntent extends Intent {
@@ -54,7 +60,8 @@ const Map<ShortcutActivator, Intent> kAppShortcuts = {
   SingleActivator(LogicalKeyboardKey.keyQ, control: true): QuitIntent(),
   SingleActivator(LogicalKeyboardKey.keyL, control: true): SwitchTabIntent(kLibraryTabIndex),
   SingleActivator(LogicalKeyboardKey.keyF, control: true): SwitchTabIntent(kFeedsTabIndex),
-  SingleActivator(LogicalKeyboardKey.f5): ScanIntent(),
+  SingleActivator(LogicalKeyboardKey.f5): RefreshIntent(),
+  SingleActivator(LogicalKeyboardKey.escape): BackIntent(),
   SingleActivator(LogicalKeyboardKey.keyH): ShowHelpIntent(),
   SingleActivator(LogicalKeyboardKey.keyH, control: true): ShowHelpIntent(),
 };
@@ -100,10 +107,6 @@ class _AppKeysState extends ConsumerState<AppKeys> {
     ref.read(settingsProvider.notifier).setLastNavIndex(index);
   }
 
-  void _scan() {
-    if (!ref.read(scanStateProvider).isScanning) ref.read(scanStateProvider.notifier).scan();
-  }
-
   @override
   Widget build(BuildContext context) {
     return Shortcuts(
@@ -116,7 +119,8 @@ class _AppKeysState extends ConsumerState<AppKeys> {
           }),
           QuitIntent: CallbackAction<QuitIntent>(onInvoke: (_) => exit(0)),
           SwitchTabIntent: _ShellAction<SwitchTabIntent>(this, (i) => _switchTab(i.tabIndex)),
-          ScanIntent: _ShellAction<ScanIntent>(this, (_) => _scan()),
+          RefreshIntent: _ShellAction<RefreshIntent>(this, (_) => ViewHelp.current()?.onRefresh?.call()),
+          BackIntent: _ShellAction<BackIntent>(this, (_) => ViewHelp.current()?.onBack?.call()),
           ShowHelpIntent: _ShellAction<ShowHelpIntent>(this, (_) => _showHelp(), notWhileTyping: true),
         },
         child: widget.child,

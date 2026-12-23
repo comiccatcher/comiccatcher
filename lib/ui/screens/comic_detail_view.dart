@@ -582,8 +582,20 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         sections: const [
           ('DETAIL CONTROLS', [('Esc', 'Go back')]),
         ],
+        onBack: _goBack,
+        // Python: a catalog book's progress again (refresh_progress); a
+        // library book's shows its database's, kept current.
+        onRefresh: widget.feed == null ? null : _loadProgression,
         child: _buildView(context),
       );
+
+  void _goBack() {
+    if (widget.onPopOverride != null) {
+      widget.onPopOverride!();
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
 
   Widget _buildView(BuildContext context) {
     final theme = ref.watch(themeProvider);
@@ -1347,24 +1359,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       ],
     );
 
-    return Shortcuts(
-      shortcuts: <ShortcutActivator, Intent>{
-        const SingleActivator(LogicalKeyboardKey.escape): const EscapeIntent(),
-      },
-      child: Actions(
-        actions: <Type, Action<Intent>>{
-          EscapeIntent: CallbackAction<EscapeIntent>(
-            onInvoke: (intent) {
-              if (widget.onPopOverride != null) {
-                widget.onPopOverride!();
-              } else {
-                Navigator.of(context).pop();
-              }
-              return null;
-            },
-          ),
-        },
-        child: Focus(
+    return Focus(
           autofocus: true,
           child: Scaffold(
             backgroundColor: colors['bg_main'],
@@ -1385,13 +1380,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                     elevation: 0,
                     leading: IconButton(
                       icon: const Icon(Icons.arrow_back),
-                      onPressed: () {
-                        if (widget.onPopOverride != null) {
-                          widget.onPopOverride!();
-                        } else {
-                          Navigator.of(context).pop();
-                        }
-                      },
+                      onPressed: _goBack,
                     ),
                   )
                 : null,
@@ -1524,9 +1513,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
               ),
             )),
           ),
-        ),
-      ),
-    );
+        );
   }
 
   /// In a catalog: the breadcrumbs above [body] (wide layout), and the

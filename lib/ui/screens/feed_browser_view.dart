@@ -307,7 +307,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
   /// Python BaseBrowserView get_help_popover_*: its keys come later.
   @override
-  Widget build(BuildContext context) => ViewHelp(title: 'Browser Controls', child: _buildView(context));
+  Widget build(BuildContext context) => ViewHelp(
+        title: 'Browser Controls',
+        // Python: the page before, or (from a catalog's first page) the
+        // catalog list.
+        onBack: () => Navigator.of(context).maybePop(),
+        onRefresh: () => _session.load(refresh: true),
+        child: _buildView(context),
+      );
 
   Widget _buildView(BuildContext context) {
     final colors = ref.watch(themeProvider).colors;

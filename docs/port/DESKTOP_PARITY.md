@@ -16,8 +16,8 @@ Audited 2026-12-22 at commit e5bd70b.
 | PyQt | Flutter |
 |---|---|
 | Ctrl+F feeds, Ctrl+L library, Ctrl+Q quit, F / F11 full screen | ✓ |
-| F5 refreshes the current view | ◐ always rescans the library |
-| Esc goes back | ◐ library and detail page only |
+| F5 refreshes the current view | ◐ catalog page reloads, library rescans, a catalog book's progress reloads; search dashboard not yet |
+| Esc goes back | ◐ catalog pages, library, detail page (the catalog list, as Python, does nothing); search dashboard not yet |
 | H / Ctrl+H: help listing the current view's keys | ✓ each view's title and the keys it handles so far (views add theirs as their keys land), then the common keys |
 | Ctrl + / - / 0: UI scaling, saved | ✓ everywhere, the reader included; plus a Settings control for touch screens. F5 here rescans the library (Python: refresh the current view) |
 | Window title follows the content | ✓ |

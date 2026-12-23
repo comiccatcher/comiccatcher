@@ -1,7 +1,5 @@
 import 'package:flutter/widgets.dart';
 
-class EscapeIntent extends Intent { const EscapeIntent(); }
-
 class UIConstants {
   static double _scaleFactor = 1.0;
 

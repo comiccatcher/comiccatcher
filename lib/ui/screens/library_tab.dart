@@ -158,8 +158,32 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         sections: const [
           ('VIEW CONTROLS', [('Esc', 'Leave selection, or go up a folder')]),
         ],
+        onBack: _goBack,
+        // Python refresh_and_scan.
+        onRefresh: () {
+          if (!ref.read(scanStateProvider).isScanning) _scan();
+        },
         child: _buildView(context),
       );
+
+  /// Esc: leave selection, or go up a folder (Python go_up).
+  void _goBack() {
+    final rootDir = ref.read(settingsProvider).libraryDir;
+    final effectiveDirPath = (_currentDirPath != null && (p.isWithin(rootDir, _currentDirPath!) || _currentDirPath == rootDir)) ? _currentDirPath! : rootDir;
+    
+    if (_isSelectionMode) {
+      setState(() {
+        _isSelectionMode = false;
+        _selectedFilePaths.clear();
+      });
+      _focusNode.requestFocus();
+    } else if (ref.read(settingsProvider).viewMode == kViewModeFile && effectiveDirPath != rootDir) {
+      setState(() {
+        _currentDirPath = p.dirname(effectiveDirPath);
+      });
+      _focusNode.requestFocus();
+    }
+  }
 
   Widget _buildView(BuildContext context) {
     final comicsAsync = ref.watch(comicsStreamProvider);
@@ -171,34 +195,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     double s(double val) => UIConstants.s(val);
 
-    return Shortcuts(
-      shortcuts: <ShortcutActivator, Intent>{
-        const SingleActivator(LogicalKeyboardKey.escape): const EscapeIntent(),
-      },
-      child: Actions(
-        actions: <Type, Action<Intent>>{
-          EscapeIntent: CallbackAction<EscapeIntent>(
-            onInvoke: (intent) {
-              final rootDir = ref.read(settingsProvider).libraryDir;
-              final effectiveDirPath = (_currentDirPath != null && (p.isWithin(rootDir, _currentDirPath!) || _currentDirPath == rootDir)) ? _currentDirPath! : rootDir;
-              
-              if (_isSelectionMode) {
-                setState(() {
-                  _isSelectionMode = false;
-                  _selectedFilePaths.clear();
-                });
-                _focusNode.requestFocus();
-              } else if (ref.read(settingsProvider).viewMode == kViewModeFile && effectiveDirPath != rootDir) {
-                setState(() {
-                  _currentDirPath = p.dirname(effectiveDirPath);
-                });
-                _focusNode.requestFocus();
-              }
-              return null;
-            },
-          ),
-        },
-        child: Focus(
+    return Focus(
           focusNode: _focusNode,
           autofocus: true,
           child: Scaffold(
@@ -725,7 +722,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ),
             )
           : null,
-    ))));
+    ));
   }
 
   Widget _buildScanOverlay(
