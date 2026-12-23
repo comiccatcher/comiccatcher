@@ -67,6 +67,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   final FocusNode _focusNode = FocusNode();
   final Map<String, bool> _collapsedSections = {};
 
+  /// Python showEvent with _is_dirty set at start: the library is scanned
+  /// when first shown.
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _scan();
+    });
+  }
+
   @override
   void dispose() {
     _focusNode.dispose();

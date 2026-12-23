@@ -367,12 +367,8 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
   final initialDir = ref.read(settingsProvider).libraryDir;
   final manager = DownloadManager(downloadDirectory: initialDir.isNotEmpty ? initialDir : null);
   
-  manager.onDownloadCompleted = (filePath) {
-    final scanNotifier = ref.read(scanStateProvider.notifier);
-    if (!scanNotifier.state.isScanning) {
-      scanNotifier.scan();
-    }
-  };
+  // Mid-scan, the scan runs again after.
+  manager.onDownloadCompleted = (filePath) => ref.read(scanStateProvider.notifier).scan();
 
   ref.listen<String>(
     settingsProvider.select((s) => s.libraryDir),
@@ -475,10 +471,17 @@ class ScanState {
 class ScanNotifier extends StateNotifier<ScanState> {
   final LibraryScanner _scanner;
 
+  /// Asked for while a scan ran: scan again once it ends (a folder change
+  /// or a finished download mid-scan isn't lost).
+  bool _again = false;
+
   ScanNotifier(this._scanner) : super(ScanState());
 
   Future<void> scan() async {
-    if (state.isScanning) return;
+    if (state.isScanning) {
+      _again = true;
+      return;
+    }
     state = ScanState(isScanning: true, message: 'Starting scan...');
 
     _scanner.onProgress = (current, total, message) {
@@ -508,10 +511,22 @@ class ScanNotifier extends StateNotifier<ScanState> {
     };
 
     await _scanner.scan();
+    if (_again && mounted) {
+      _again = false;
+      await scan();
+    }
   }
 }
 
 final scanStateProvider = StateNotifierProvider<ScanNotifier, ScanState>((ref) {
   final scanner = ref.watch(libraryScannerProvider);
-  return ScanNotifier(scanner);
+  final notifier = ScanNotifier(scanner);
+  // Python _on_library_path_changed -> set_dirty -> refresh_and_scan: a new
+  // folder is scanned (its comics in, the old folder's out).
+  ref.listen<String>(settingsProvider.select((s) => s.libraryDir), (previous, next) {
+    if (next.isEmpty || next == previous) return;
+    scanner.libraryDir = next;
+    notifier.scan();
+  });
+  return notifier;
 });

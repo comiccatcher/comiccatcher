@@ -22,6 +22,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const List<String> _series = ['Alpha', 'Alpha', 'Alpha', 'Zeta', 'Zeta'];
 
+/// A database time no file on disk is newer than.
+const double _keptMtime = 1e15;
+
 /// A comic per [series] entry ('Alpha #1', 'Alpha #2' ...), in [dir],
 /// which has a sub-folder Sub. [misc]: Misc grouping on.
 Future<(ProviderContainer, AppDatabase)> _pump(
@@ -46,9 +49,12 @@ Future<(ProviderContainer, AppDatabase)> _pump(
     var n = 0;
     for (final series in series) {
       n++;
+      // On disk too, and newer in the database than on disk: the scan when
+      // the library opens leaves them be.
+      File('${dir.path}/$n.cbz').writeAsBytesSync(const []);
       await db.into(db.comics).insert(ComicsCompanion.insert(
             filePath: '${dir.path}/$n.cbz',
-            fileMtime: 0,
+            fileMtime: _keptMtime,
             series: Value(series),
             issue: Value('$n'),
             title: Value('$series #$n'),
@@ -273,6 +279,22 @@ void main() {
     await _key(tester, LogicalKeyboardKey.space);
     await _key(tester, LogicalKeyboardKey.keyU);
     expect((await pages())['Alpha #1'], 0);
+    await _end(tester);
+  });
+
+  testWidgets('opening the library scans it: a comic put in the folder shows', (tester) async {
+    final dir = _dir();
+    // An unreadable file still counts: the scanner adds it by its name.
+    File('${dir.path}/New Arrival.cbz').writeAsBytesSync(const []);
+    final (_, db) = await _pump(tester, viewMode: kViewModeGrid, dir: dir);
+    for (var i = 0; i < 20; i++) {
+      await _settle(tester);
+      final comics = await tester.runAsync(() => db.select(db.comics).get());
+      if (comics!.any((c) => c.filePath.endsWith('New Arrival.cbz'))) break;
+    }
+    final comics = await tester.runAsync(() => db.select(db.comics).get());
+    expect([for (final c in comics!) c.filePath], contains('${dir.path}/New Arrival.cbz'));
+    expect(comics.length, _series.length + 1, reason: 'the others kept');
     await _end(tester);
   });
 }

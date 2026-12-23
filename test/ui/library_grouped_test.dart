@@ -14,6 +14,8 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/no_scan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Finder _section(String title) =>
@@ -48,6 +50,7 @@ void main() {
     final container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
       databaseProvider.overrideWithValue(db),
+      noScan(db),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -103,6 +106,7 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         databaseProvider.overrideWithValue(db),
+      noScan(db),
         appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
       ],
       child: const MaterialApp(home: LibraryTab()),
@@ -150,6 +154,7 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         databaseProvider.overrideWithValue(db),
+      noScan(db),
         appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
       ],
       child: const MaterialApp(home: LibraryTab()),
@@ -201,6 +206,7 @@ void main() {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         databaseProvider.overrideWithValue(db),
+      noScan(db),
         appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
       ],
       child: const MaterialApp(home: LibraryTab()),

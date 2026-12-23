@@ -9,6 +9,8 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/no_scan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const List<String> _wideButtons = ['Select Mode', 'View Preferences', 'Scan Library'];
@@ -24,6 +26,7 @@ Future<ProviderContainer> _pump(WidgetTester tester, Size size) async {
   final container = ProviderContainer(overrides: [
     sharedPreferencesProvider.overrideWithValue(prefs),
     databaseProvider.overrideWithValue(db),
+      noScan(db),
   ]);
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const MaterialApp(home: LibraryTab())));
