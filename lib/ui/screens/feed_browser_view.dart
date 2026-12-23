@@ -7,9 +7,12 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/feed/card_cursor.dart';
 import '../../core/feed/facets.dart';
 import '../../core/feed/feed_navigation.dart';
 import '../../core/feed/feed_page.dart';
@@ -26,6 +29,7 @@ import '../components/card_ribbon.dart';
 import '../components/section_header.dart';
 import '../components/see_all_button.dart';
 import '../feed/browse_trail.dart';
+import '../feed/card_cursor_controller.dart';
 import '../feed/feed_card.dart';
 import '../feed/feed_icon.dart';
 import '../feed/feed_scrollbar.dart';
@@ -77,6 +81,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   late final FeedSession _session;
   late final CoverCache _covers;
   final ScrollController _scroll = ScrollController();
+  late final CardCursorController _cursor = CardCursorController(_scroll);
+  final FocusNode _focus = FocusNode(debugLabel: 'feed browser');
   Set<String> _collapsed = {};
   String? _positionLabel;
 
@@ -114,12 +120,16 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     _session
       ..removeListener(_onSession)
       ..dispose();
+    _cursor.dispose();
+    _focus.dispose();
     _scroll.dispose();
     super.dispose();
   }
 
   void _onSession() {
     if (!mounted) return;
+    // A page loading, or another page (paged mode): its cards are new.
+    if (_session.status == FeedSessionStatus.loading || _session.url != _shownUrl) _cursor.clear();
     setState(() {});
     final jump = _session.takeJumpIndex();
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -309,6 +319,18 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   @override
   Widget build(BuildContext context) => ViewHelp(
         title: 'Browser Controls',
+        // Python BaseBrowserView get_help_popover_sections: the keys
+        // handled so far.
+        sections: const [
+          (
+            'KEYBOARD CURSOR',
+            [
+              ('Ctrl + Arrows', 'Enter cursor mode and move across visible cards'),
+              ('Enter', 'Open focused card'),
+              ('Esc / Mouse / Other key', 'Exit cursor mode'),
+            ],
+          ),
+        ],
         // Python: the page before, or (from a catalog's first page) the
         // catalog list.
         onBack: () => Navigator.of(context).maybePop(),
@@ -436,26 +458,25 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         );
       }
       if (collapsed) continue;
-      if (identical(s, _session.main)) {
-        slivers.add(_MainGrid(
-          session: _session,
-          metrics: metrics,
-          builder: (item) => _card(item, metrics, colors, () => _session.grid?.loadedItems ?? const []),
-        ));
-      } else if (multi && s.layout == SectionLayout.ribbon) {
-        slivers.add(
-          SliverToBoxAdapter(
-            child: CardRibbon(
-              itemCount: s.items.length,
-              itemBuilder: (context, i) => _card(s.items[i], metrics, colors, () => s.items),
-              cardHeight: metrics.height,
-              itemExtent: metrics.width,
-              padding: _gridPadding,
+      final section = i;
+      Widget card(int index) => _card((section: section, index: index), metrics, colors);
+      switch (_kindOf(i)) {
+        case _SectionKind.main:
+          slivers.add(_MainGrid(session: _session, metrics: metrics, builder: card));
+        case _SectionKind.ribbon:
+          slivers.add(
+            SliverToBoxAdapter(
+              child: CardRibbon(
+                itemCount: s.items.length,
+                itemBuilder: (context, index) => card(index),
+                cardHeight: metrics.height,
+                itemExtent: metrics.width,
+                padding: _gridPadding,
+              ),
             ),
-          ),
-        );
-      } else {
-        slivers.add(_StaticGrid(items: s.items, metrics: metrics, builder: (item) => _card(item, metrics, colors, () => s.items)));
+          );
+        case _SectionKind.grid:
+          slivers.add(_StaticGrid(count: s.items.length, metrics: metrics, builder: card));
       }
     }
     slivers.add(
@@ -464,7 +485,16 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       ),
     );
 
-    return CardSizeGestures(
+    // The keyboard cursor's keys; a click or the wheel leaves cursor mode
+    // (Python eventFilter).
+    return Focus(
+      focusNode: _focus,
+      autofocus: true,
+      onKeyEvent: _onKey,
+      child: Listener(
+        onPointerDown: (_) => _cursor.clear(),
+        onPointerSignal: (_) => _cursor.clear(),
+        child: CardSizeGestures(
       onStep: _stepCardSize,
       child: RefreshIndicator(
         onRefresh: () => _session.load(refresh: true),
@@ -477,6 +507,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                 color: colors['content_secondary']!.withValues(alpha: 0.6),
                 onThumbHeld: (held) => _session.fetchHeld = held,
                 child: CustomScrollView(
+                  key: _cursor.viewportKey,
                   controller: _scroll,
                   physics: const CardSizeScrollPhysics(),
                   slivers: slivers,
@@ -492,20 +523,115 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           ),
         ),
       ),
+        ),
+      ),
     );
   }
 
-  /// [shelf]: the books of the section the card is in.
-  Widget _card(FeedItem? item, CardMetrics metrics, Map<String, Color> colors, List<FeedItem> Function() shelf) =>
-      FeedCard(
-    item: item,
-    metrics: metrics,
-    covers: _covers,
-    colors: colors,
-    onTap: item == null ? null : () => _open(item, shelf),
-    brandingUrl: widget.feed.iconUrl,
-  );
+  /// The card at [spot] (its section and place), the keyboard cursor's
+  /// ring on it when there.
+  Widget _card(CardSpot spot, CardMetrics metrics, Map<String, Color> colors) {
+    final item = _itemAt(spot);
+    return CardCursorTarget(
+      cursor: _cursor,
+      spot: spot,
+      builder: (context, atCursor) => FeedCard(
+        item: item,
+        metrics: metrics,
+        covers: _covers,
+        colors: colors,
+        onTap: item == null ? null : () => _open(item, () => _shelfOf(spot.section)),
+        brandingUrl: widget.feed.iconUrl,
+        atCursor: atCursor,
+      ),
+    );
+  }
+
+  /// How section [i] is laid out (Python: the main grid; a ribbon on a
+  /// page of several sections; otherwise a grid).
+  _SectionKind _kindOf(int i) {
+    final sections = _session.sections;
+    final s = sections[i];
+    if (identical(s, _session.main)) return _SectionKind.main;
+    if (sections.length > 1 && s.layout == SectionLayout.ribbon) return _SectionKind.ribbon;
+    return _SectionKind.grid;
+  }
+
+  /// The item at [spot] (null while the main grid's page is loading).
+  FeedItem? _itemAt(CardSpot spot) {
+    if (_kindOf(spot.section) == _SectionKind.main) return _session.mainItem(spot.index);
+    final items = _session.sections[spot.section].items;
+    return spot.index < items.length ? items[spot.index] : null;
+  }
+
+  /// The books of section [i] (the detail page's shelf).
+  List<FeedItem> _shelfOf(int i) => _kindOf(i) == _SectionKind.main
+      ? _session.grid?.loadedItems ?? const []
+      : _session.sections[i].items;
+
+  /// The sections as the keyboard cursor sees them (collapsed ones empty).
+  List<CardSectionShape> _cursorShapes() {
+    final settings = ref.read(settingsProvider);
+    final metrics = CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
+    final columns = _columnsFor(_cursor.viewportKey.currentContext?.size?.width ?? 0, metrics);
+    final sections = _session.sections;
+    return [
+      for (var i = 0; i < sections.length; i++)
+        if (_collapsed.contains(sections[i].sectionId))
+          CardSectionShape.grid(0, columns)
+        else
+          switch (_kindOf(i)) {
+            _SectionKind.main => CardSectionShape.grid(_session.grid?.total ?? 0, columns),
+            _SectionKind.ribbon => CardSectionShape.ribbon(sections[i].items.length),
+            _SectionKind.grid => CardSectionShape.grid(sections[i].items.length, columns),
+          },
+    ];
+  }
+
+  /// Python KeyboardBrowserNavigator._handle_key_event, the cursor's keys:
+  /// Ctrl + arrows move it, Enter opens its card, Esc leaves cursor mode
+  /// (then goes back, as before); any other key leaves it too.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final keys = HardwareKeyboard.instance;
+    final move = _kCursorMoves[key];
+    if (move != null && keys.isControlPressed && !keys.isShiftPressed && !keys.isAltPressed) {
+      _cursor.move(move, _cursorShapes());
+      return KeyEventResult.handled;
+    }
+    final spot = _cursor.spot;
+    if (spot == null || _kModifierKeys.contains(key)) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+      final item = _itemAt(spot);
+      if (item != null) _open(item, () => _shelfOf(spot.section));
+      return KeyEventResult.handled;
+    }
+    _cursor.clear();
+    return key == LogicalKeyboardKey.escape ? KeyEventResult.handled : KeyEventResult.ignored;
+  }
 }
+
+enum _SectionKind { main, ribbon, grid }
+
+final Map<LogicalKeyboardKey, CardMove> _kCursorMoves = {
+  LogicalKeyboardKey.arrowLeft: CardMove.left,
+  LogicalKeyboardKey.arrowRight: CardMove.right,
+  LogicalKeyboardKey.arrowUp: CardMove.up,
+  LogicalKeyboardKey.arrowDown: CardMove.down,
+};
+
+/// Keys that alone leave the cursor where it is.
+final Set<LogicalKeyboardKey> _kModifierKeys = {
+  LogicalKeyboardKey.controlLeft,
+  LogicalKeyboardKey.controlRight,
+  LogicalKeyboardKey.shiftLeft,
+  LogicalKeyboardKey.shiftRight,
+  LogicalKeyboardKey.altLeft,
+  LogicalKeyboardKey.altRight,
+  LogicalKeyboardKey.metaLeft,
+  LogicalKeyboardKey.metaRight,
+};
 
 /// Columns that fit [width] for cards of [metrics].
 int _columnsFor(double width, CardMetrics metrics) =>
@@ -521,7 +647,9 @@ EdgeInsets get _gridPadding => EdgeInsets.symmetric(horizontal: UIConstants.grid
 class _MainGrid extends StatelessWidget {
   final FeedSession session;
   final CardMetrics metrics;
-  final Widget Function(FeedItem? item) builder;
+
+  /// The card at a place in the grid.
+  final Widget Function(int index) builder;
   const _MainGrid({required this.session, required this.metrics, required this.builder});
 
   @override
@@ -541,7 +669,7 @@ class _MainGrid extends StatelessWidget {
           sliver: SliverGrid(
             gridDelegate: _gridDelegate(columns, metrics),
             delegate: SliverChildBuilderDelegate(
-              (context, i) => Center(child: builder(session.mainItem(i))),
+              (context, i) => Center(child: builder(i)),
               childCount: total,
               addAutomaticKeepAlives: false,
             ),
@@ -553,10 +681,12 @@ class _MainGrid extends StatelessWidget {
 }
 
 class _StaticGrid extends StatelessWidget {
-  final List<FeedItem> items;
+  final int count;
   final CardMetrics metrics;
-  final Widget Function(FeedItem? item) builder;
-  const _StaticGrid({required this.items, required this.metrics, required this.builder});
+
+  /// The card at a place in the grid.
+  final Widget Function(int index) builder;
+  const _StaticGrid({required this.count, required this.metrics, required this.builder});
 
   @override
   Widget build(BuildContext context) {
@@ -567,8 +697,8 @@ class _StaticGrid extends StatelessWidget {
           sliver: SliverGrid(
             gridDelegate: _gridDelegate(_columnsFor(constraints.crossAxisExtent, metrics), metrics),
             delegate: SliverChildBuilderDelegate(
-              (context, i) => Center(child: builder(items[i])),
-              childCount: items.length,
+              (context, i) => Center(child: builder(i)),
+              childCount: count,
               addAutomaticKeepAlives: false,
             ),
           ),

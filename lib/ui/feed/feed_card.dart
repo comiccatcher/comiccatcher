@@ -57,6 +57,10 @@ class CardMetrics {
   EdgeInsets get boxInsets => EdgeInsets.fromLTRB(_p, _p + UIConstants.cardMarginTop, _p, _p);
 }
 
+/// Python draw_keyboard_focus_ring: the cursor's ring is this much wider
+/// than a selected card's border, in the accent colour.
+const double kCursorRingExtra = 2;
+
 /// A card for [item], or a skeleton while [item] is null.
 class FeedCard extends StatelessWidget {
   final FeedItem? item;
@@ -69,6 +73,9 @@ class FeedCard extends StatelessWidget {
   /// (Python's branding logo); the generic catalog icon when null.
   final String? brandingUrl;
 
+  /// The keyboard cursor is on it: an accent ring.
+  final bool atCursor;
+
   const FeedCard({
     super.key,
     required this.item,
@@ -77,6 +84,7 @@ class FeedCard extends StatelessWidget {
     required this.colors,
     this.onTap,
     this.brandingUrl,
+    this.atCursor = false,
   });
 
   @override
@@ -128,7 +136,9 @@ class FeedCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors['card_bg'],
           borderRadius: radius,
-          border: Border.all(color: colors['card_border']!, width: UIConstants.cardBorderWidth),
+          border: atCursor
+              ? Border.all(color: colors['brand_primary']!, width: UIConstants.cardBorderWidthSelected + UIConstants.s(kCursorRingExtra))
+              : Border.all(color: colors['card_border']!, width: UIConstants.cardBorderWidth),
         ),
         child: Padding(
           padding: EdgeInsets.only(top: p),

@@ -1,0 +1,51 @@
+// The keyboard cursor's moves across grids and ribbons.
+
+import 'package:comiccatcher_flutter/core/feed/card_cursor.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+/// A ribbon of 6, a collapsed section, a grid of 10 in 4 columns.
+const List<CardSectionShape> _page = [
+  CardSectionShape.ribbon(6),
+  CardSectionShape.grid(0, 4),
+  CardSectionShape.grid(10, 4),
+];
+
+CardSpot _at(int section, int index) => (section: section, index: index);
+
+/// Entering a section lands on index 2 (down) or 7 (up), as the screen
+/// would say; [entered] records each call.
+final List<(int, bool)> entered = [];
+int _entry(int section, {required bool down}) {
+  entered.add((section, down));
+  return down ? 2 : 7;
+}
+
+CardSpot? _move(CardSpot from, CardMove move) => moveCardCursor(_page, from, move, _entry);
+
+void main() {
+  setUp(entered.clear);
+
+  test('left and right: within the section, wrapping grid rows, stopping at its ends', () {
+    expect(_move(_at(0, 2), CardMove.right), _at(0, 3));
+    expect(_move(_at(0, 5), CardMove.right), isNull, reason: "a ribbon's end");
+    expect(_move(_at(0, 0), CardMove.left), isNull);
+    expect(_move(_at(2, 3), CardMove.right), _at(2, 4), reason: "a row's end goes on to the next row");
+    expect(_move(_at(2, 9), CardMove.right), isNull, reason: "the grid's end, not the next section");
+  });
+
+  test('up and down: a grid row, then a shorter last row\'s last card', () {
+    expect(_move(_at(2, 1), CardMove.down), _at(2, 5));
+    expect(_move(_at(2, 5), CardMove.up), _at(2, 1));
+    expect(_move(_at(2, 7), CardMove.down), _at(2, 9), reason: 'row 3 has 8 and 9 only');
+    expect(entered, isEmpty);
+  });
+
+  test('past a section\'s edge: the next section with cards, where the screen says', () {
+    expect(_move(_at(0, 3), CardMove.down), _at(2, 2), reason: 'skips the collapsed section');
+    expect(entered, [(2, true)]);
+    expect(_move(_at(2, 2), CardMove.up), _at(0, 5), reason: '7, clamped to the ribbon');
+    expect(entered.last, (0, false));
+    expect(_move(_at(2, 9), CardMove.down), isNull, reason: 'the last section');
+    expect(_move(_at(0, 1), CardMove.up), isNull, reason: 'the first section');
+  });
+}

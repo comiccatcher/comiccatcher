@@ -31,6 +31,8 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:comiccatcher_flutter/ui/components/header_overflow_menu.dart';
+import 'package:comiccatcher_flutter/ui/feed/card_cursor_controller.dart';
+import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -568,5 +570,141 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Card size'), findsNothing);
     expect(find.text('Book 0'), findsNothing);
+  });
+
+  group('keyboard cursor', () {
+    String? cursorTitle(WidgetTester tester) {
+      final at = tester.widgetList<FeedCard>(find.byType(FeedCard)).where((c) => c.atCursor).toList();
+      expect(at.length, lessThanOrEqualTo(1));
+      return at.isEmpty ? null : at.single.item?.title;
+    }
+
+    Future<void> ctrl(WidgetTester tester, LogicalKeyboardKey arrow) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(arrow);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    /// Cards on the first grid row.
+    int columns(WidgetTester tester) {
+      final top = tester.getTopLeft(find.text('Book 0')).dy;
+      return [for (var i = 0; i < 20; i++) find.text('Book $i')]
+          .where((f) => f.evaluate().isNotEmpty && tester.getTopLeft(f).dy == top)
+          .length;
+    }
+
+    testWidgets('Ctrl + arrows: starts at the first visible card, moves across and down a grid; Enter opens it', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+      expect(cursorTitle(tester), isNull);
+      await ctrl(tester, LogicalKeyboardKey.arrowRight);
+      expect(cursorTitle(tester), 'Book 0');
+      await ctrl(tester, LogicalKeyboardKey.arrowRight);
+      expect(cursorTitle(tester), 'Book 1');
+      final n = columns(tester);
+      expect(n, greaterThan(1));
+      await ctrl(tester, LogicalKeyboardKey.arrowDown);
+      expect(cursorTitle(tester), 'Book ${1 + n}');
+      await ctrl(tester, LogicalKeyboardKey.arrowLeft);
+      expect(cursorTitle(tester), 'Book $n');
+      await ctrl(tester, LogicalKeyboardKey.arrowLeft);
+      expect(cursorTitle(tester), 'Book ${n - 1}', reason: "back across a row's start");
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      final detail = tester.widget<ComicDetailView>(find.byType(ComicDetailView));
+      expect(detail.catalogPublication?.metadata?.title, 'Book ${n - 1}');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('Ctrl + Left starts at the last visible card', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+      await ctrl(tester, LogicalKeyboardKey.arrowLeft);
+      final title = cursorTitle(tester)!;
+      final rect = tester.getRect(find.text(title));
+      expect(rect.bottom, lessThanOrEqualTo(sizes['tablet']!.height + kCursorSeedGrace));
+      expect(int.parse(title.split(' ').last), greaterThan(columns(tester)), reason: 'not on the first row');
+    });
+
+    testWidgets('down from the navigation grid into the ribbon, then along it, scrolling it', (tester) async {
+      await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
+      await ctrl(tester, LogicalKeyboardKey.arrowRight);
+      expect(cursorTitle(tester), 'All Books');
+      await ctrl(tester, LogicalKeyboardKey.arrowDown);
+      expect(cursorTitle(tester), 'Book 0', reason: 'the ribbon card nearest across');
+      for (var i = 1; i <= 6; i++) {
+        await ctrl(tester, LogicalKeyboardKey.arrowRight);
+        expect(cursorTitle(tester), 'Book $i');
+      }
+      final rect = tester.getRect(find.text('Book 6'));
+      expect(rect.right, lessThanOrEqualTo(sizes['phone']!.width), reason: 'scrolled into view');
+      await ctrl(tester, LogicalKeyboardKey.arrowUp);
+      expect(cursorTitle(tester), anyOf('All Books', 'Series'));
+    });
+
+    testWidgets('Esc leaves cursor mode, then goes back; a click or another key leaves it too', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2));
+
+      await ctrl(tester, LogicalKeyboardKey.arrowRight);
+      expect(cursorTitle(tester), 'Book 0');
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyX);
+      await tester.pumpAndSettle();
+      expect(cursorTitle(tester), isNull, reason: 'another key');
+
+      await ctrl(tester, LogicalKeyboardKey.arrowRight);
+      // A press in the cards (let go elsewhere: nothing opens).
+      final press = await tester.startGesture(tester.getCenter(find.text('Book 5')));
+      await press.cancel();
+      await tester.pumpAndSettle();
+      expect(cursorTitle(tester), isNull, reason: 'a click');
+
+      await ctrl(tester, LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(cursorTitle(tester), isNull);
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: 'Esc only left cursor mode');
+    });
+
+    testWidgets('Esc with no cursor goes back (app keys)', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      _db = AppDatabase(NativeDatabase.memory());
+      addTearDown(_db.close);
+      final feed = _feed(_root, 'Home');
+      await tester.runAsync(() => _db.upsertFeed(feed.toCompanion(true)));
+      final prefs = await SharedPreferences.getInstance();
+      final server = FakeServer();
+      tester.view.physicalSize = sizes['tablet']!;
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+      final navigator = GlobalKey<NavigatorState>();
+      await tester.pumpWidget(ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          databaseProvider.overrideWithValue(_db),
+          feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
+          coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
+        ],
+        child: MaterialApp(
+          navigatorKey: navigator,
+          builder: (context, child) => AppKeys(navigatorKey: navigator, child: child!),
+          // The catalog in a tab's navigator, as the shell has it.
+          home: Navigator(onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => FeedBrowserView(feed: feed))),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      await ctrl(tester, LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: 'the first Esc leaves cursor mode');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget, reason: 'the second goes back');
+    });
   });
 }

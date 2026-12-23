@@ -32,7 +32,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Select mode, bulk Download (S, D) | ✗ |
 | Keys P / T / Z (paging mode / labels / card size) | ✗ |
 | Keys `\` / `[` / `]` (all sections / this section / follow its link) | ✗ |
-| Keyboard cursor: Ctrl+arrows across cards, Enter opens, Menu or Shift+F10 opens its menu, Space selects | ✗ |
+| Keyboard cursor: Ctrl+arrows across cards, Enter opens, Menu or Shift+F10 opens its menu, Space selects | ◐ Ctrl+arrows (grids, ribbons, across sections), Enter, Esc / click / other key; the menu and Space come with quick details and select mode |
 | Plain arrows / PgUp / PgDn / Home / End scroll | ? |
 | Ctrl+B browse tab, `/` search tab | ✗ |
 | Mouse wheel over a carousel scrolls the page | ? |
