@@ -24,6 +24,7 @@ import 'library_tab.dart';
 import 'feed_browser_view.dart';
 import '../style/header_theme.dart';
 import '../platform/open_link.dart';
+import '../components/library_folder_field.dart';
 
 
 // Providers for navigation index tracking
@@ -215,8 +216,6 @@ class _AppShellState extends ConsumerState<AppShell> {
     final settings = ref.watch(settingsProvider);
     double s(double val) => UIConstants.s(val);
 
-    final libController = TextEditingController(text: settings.libraryDir);
-
     return Scaffold(
       backgroundColor: colors['bg_main'],
       appBar: AppBar(
@@ -355,32 +354,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             ),
           ),
           SizedBox(height: s(10.0)),
-          TextField(
-            controller: libController,
-            style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: colors['card_bg'],
-              border: OutlineInputBorder(
-                borderSide: BorderSide(color: colors['card_border']!, width: s(1.0)),
-              ),
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.save),
-                onPressed: () {
-                  ref.read(settingsProvider.notifier).setLibraryDir(libController.text.trim());
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Library directory updated to: ${libController.text.trim()}')),
-                  );
-                },
-              ),
-            ),
-            onSubmitted: (val) {
-              ref.read(settingsProvider.notifier).setLibraryDir(val.trim());
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Library directory updated to: ${val.trim()}')),
-              );
-            },
-          ),
+          LibraryFolderField(colors: colors),
           SizedBox(height: s(40.0)),
           Divider(color: colors['layout_divider'], thickness: s(1.0)),
           SizedBox(height: s(20.0)),

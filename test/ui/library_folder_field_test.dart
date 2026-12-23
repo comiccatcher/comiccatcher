@@ -1,0 +1,60 @@
+// Settings' library folder: Change Folder... with the dialog, as Python;
+// the path to type without it.
+
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/components/library_folder_field.dart';
+import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+Future<ProviderContainer> _pump(WidgetTester tester, LibraryFolderField field) async {
+  SharedPreferences.setMockInitialValues({kSettingLibraryDir: '/comics'});
+  final container = ProviderContainer(overrides: [
+    sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
+  ]);
+  addTearDown(container.dispose);
+  await tester.pumpWidget(UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(home: Scaffold(body: field)),
+  ));
+  return container;
+}
+
+final _colors = AppTheme.fromName('dark').colors;
+
+void main() {
+  testWidgets('Change Folder... opens the dialog at the folder; its choice is the library', (tester) async {
+    String? openedAt;
+    final container = await _pump(
+      tester,
+      LibraryFolderField(colors: _colors, canPick: true, pick: (current) async {
+        openedAt = current;
+        return '/elsewhere';
+      }),
+    );
+    expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue, reason: 'as Python');
+    await tester.tap(find.text(kChangeFolderLabel));
+    await tester.pumpAndSettle();
+    expect(openedAt, '/comics');
+    expect(container.read(settingsProvider).libraryDir, '/elsewhere');
+    expect(find.text('/elsewhere'), findsOneWidget, reason: 'the field shows it');
+  });
+
+  testWidgets('cancelling the dialog changes nothing', (tester) async {
+    final container = await _pump(tester, LibraryFolderField(colors: _colors, canPick: true, pick: (_) async => null));
+    await tester.tap(find.text(kChangeFolderLabel));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).libraryDir, '/comics');
+  });
+
+  testWidgets('without the dialog: type the path and save', (tester) async {
+    final container = await _pump(tester, LibraryFolderField(colors: _colors, canPick: false));
+    expect(find.text(kChangeFolderLabel), findsNothing);
+    await tester.enterText(find.byType(TextField), '/typed');
+    await tester.tap(find.byTooltip('Save'));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).libraryDir, '/typed');
+  });
+}
