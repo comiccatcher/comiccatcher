@@ -1,4 +1,5 @@
-// Browser view options: card size, labels, expand/collapse all sections.
+// Browser view options: card size, labels, the path bar, expand/collapse all
+// sections.
 //
 // port: ui/views/base_browser.py (cycle_card_size, _toggle_labels),
 //       ui/views/feed_browser.py (expand_all, collapse_all, toggle_labels)
@@ -13,6 +14,9 @@ import '../../data/providers.dart';
 import '../components/adaptive_panel.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
+
+/// The breadcrumb row's switch.
+const String kShowPathBarLabel = 'Show path bar';
 
 /// Card sizes in cycle order (Python `cycle_card_size`).
 const List<String> kCardSizes = [kCardSizeSmall, kCardSizeMedium, kCardSizeLarge];
@@ -31,16 +35,19 @@ void toggleCardLabels(WidgetRef ref) =>
 /// of the button that opened them.
 /// [paged] and [onPagedChanged] add the scrolled / paged switch (Python
 /// P key and header buttons); it is saved per feed by the caller.
+/// [pathBar]: the switch for the breadcrumb row (where the layout has one).
 Future<void> showViewOptions(
   BuildContext anchorContext, {
   bool? paged,
   ValueChanged<bool>? onPagedChanged,
   VoidCallback? onExpandAll,
   VoidCallback? onCollapseAll,
+  bool pathBar = false,
 }) =>
     showAdaptivePanel<void>(
       anchorContext,
       builder: (_) => _ViewOptions(
+        pathBar: pathBar,
         paged: paged,
         onPagedChanged: onPagedChanged,
         onExpandAll: onExpandAll,
@@ -53,7 +60,8 @@ class _ViewOptions extends ConsumerStatefulWidget {
   final ValueChanged<bool>? onPagedChanged;
   final VoidCallback? onExpandAll;
   final VoidCallback? onCollapseAll;
-  const _ViewOptions({this.paged, this.onPagedChanged, this.onExpandAll, this.onCollapseAll});
+  final bool pathBar;
+  const _ViewOptions({this.paged, this.onPagedChanged, this.onExpandAll, this.onCollapseAll, this.pathBar = false});
 
   @override
   ConsumerState<_ViewOptions> createState() => _ViewOptionsState();
@@ -120,6 +128,13 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
               value: settings.showLabels,
               onChanged: notifier.setShowLabels,
             ),
+            if (widget.pathBar)
+              SwitchListTile(
+                contentPadding: pad,
+                title: const Text(kShowPathBarLabel),
+                value: settings.showPathBar,
+                onChanged: notifier.setShowPathBar,
+              ),
             if (onExpandAll != null || onCollapseAll != null)
               Padding(
                 padding: pad,

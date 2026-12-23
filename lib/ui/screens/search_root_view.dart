@@ -284,7 +284,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
       ),
       // Python keyPressEvent: / anywhere on the page goes to the box.
       body: Column(children: [
-        if (showBreadcrumbs(context)) BreadcrumbBar(crumbs: _trail.crumbs, colors: colors),
+        if (showBreadcrumbs(context, ref)) BreadcrumbBar(crumbs: _trail.crumbs, colors: colors),
         Expanded(child: Focus(
         onKeyEvent: (node, e) {
           if (e is KeyUpEvent || e.logicalKey != LogicalKeyboardKey.slash || _inputFocus.hasFocus) {

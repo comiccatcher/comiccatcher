@@ -14,6 +14,7 @@ import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
+import 'package:comiccatcher_flutter/ui/feed/view_options.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
@@ -218,6 +219,29 @@ void main() {
     await tester.tap(find.byTooltip(kHeaderMoreTooltip));
     await tester.pumpAndSettle();
     expect(find.text(kRefreshLabel), findsNothing);
+  });
+
+  testWidgets('View options: Show path bar hides the breadcrumb row, and is remembered', (tester) async {
+    await _pump(tester, const Size(1600, 1000), _feed(_root, 'Home'));
+    final band = tester.widget<Container>(
+        find.ancestor(of: find.byKey(const Key('breadcrumbs')), matching: find.byType(Container)).first);
+    expect((band.decoration as BoxDecoration).color, AppTheme.fromName(kDefaultTheme).colors['bg_header'],
+        reason: 'a band of its own');
+    await tester.tap(find.byTooltip('View options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(kShowPathBarLabel));
+    await tester.pumpAndSettle();
+    expect(find.byType(BreadcrumbBar), findsNothing);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getBool(kSettingShowPathBar), isFalse);
+  });
+
+  testWidgets('a phone has no path bar, nor its switch', (tester) async {
+    await _pump(tester, const Size(390, 844), _feed(_root, 'Home'));
+    expect(find.byType(BreadcrumbBar), findsNothing);
+    await _headerAction(tester, 'View options');
+    expect(find.text('Show labels'), findsOneWidget);
+    expect(find.text(kShowPathBarLabel), findsNothing);
   });
 
   const sizes = {'phone': Size(390, 844), 'tablet': Size(1024, 768), 'desktop': Size(1600, 1000)};

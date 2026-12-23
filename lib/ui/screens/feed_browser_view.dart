@@ -244,6 +244,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       onPagedChanged: _setPaged,
       onExpandAll: multi ? () => _setCollapsed({}) : null,
       onCollapseAll: multi ? () => _setCollapsed({for (final s in _session.sections) s.sectionId}) : null,
+      pathBar: pathBarAvailable(context),
     );
   }
 
@@ -368,7 +369,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final colors = ref.watch(themeProvider).colors;
     final page = _session.page;
     final trail = _trail;
-    final crumbs = showBreadcrumbs(context);
+    final crumbs = showBreadcrumbs(context, ref);
     // Touch devices pull the page down to refresh: no button.
     final refreshButton = ref.watch(appModeProvider) != AppMode.touch;
     final search = feedSpaceSearchAction(context);

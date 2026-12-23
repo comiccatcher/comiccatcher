@@ -11,8 +11,10 @@
 //       ui/theme_manager.py
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/feed/feed_navigation.dart';
+import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../components/app_icon.dart';
 import '../style/ui_constants.dart';
@@ -31,6 +33,9 @@ const double kCrumbIconGap = 5;
 /// Python: a crumb's icon, and the larger home icon.
 const double kCrumbIconSize = 16;
 const double kCrumbHomeIconSize = 18;
+
+/// The line under the crumb row.
+const double kPathBarRuleWidth = 1;
 
 /// Python LAYOUT_MARGIN_DEFAULT: the crumb row's side margins.
 const double kCrumbRowMargin = 10;
@@ -59,8 +64,14 @@ const String kStartCrumbTitle = 'Home';
 const String kCrumbIconFilter = 'filter';
 String facetCrumbTitle(String group, String option) => '$group:$option';
 
-/// Breadcrumbs show only outside the compact (phone) layout for now.
-bool showBreadcrumbs(BuildContext context) => !WindowSizeClass.of(context).isCompact;
+/// The breadcrumb row (the path bar) can show: outside the compact (phone)
+/// layout.
+bool pathBarAvailable(BuildContext context) => !WindowSizeClass.of(context).isCompact;
+
+/// The breadcrumb row shows: where available, unless turned off (View
+/// options).
+bool showBreadcrumbs(BuildContext context, WidgetRef ref) =>
+    pathBarAvailable(context) && ref.watch(settingsProvider).showPathBar;
 
 /// One step of the trail.
 class Crumb {
@@ -242,7 +253,12 @@ class BreadcrumbBar extends StatelessWidget {
       if (i < last) items.add(sep);
     }
 
-    return Padding(
+    // A band of its own, as the selection bar, ruled off from the page.
+    return Container(
+      decoration: BoxDecoration(
+        color: colors['bg_header'],
+        border: Border(bottom: BorderSide(color: colors['layout_divider']!, width: s(kPathBarRuleWidth))),
+      ),
       padding: EdgeInsets.symmetric(horizontal: s(kCrumbRowMargin), vertical: s(kCrumbRowMarginV)),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

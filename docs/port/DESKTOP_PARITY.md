@@ -27,7 +27,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | PyQt | Flutter |
 |---|---|
 | Card size, labels, scrolled/paged mode, facets | ✓ |
-| Header subtitle and breadcrumbs | ✓ the refresh button is in the header (Python: the crumb row's end), in desktop mode only: touch pulls the page down |
+| Header subtitle and breadcrumbs | ✓ the breadcrumb row is a band of its own, and View options' "Show path bar" hides it (on by default; Python has no switch); the refresh button is in the header (Python: the crumb row's end), in desktop mode only: touch pulls the page down |
 | Right-click a card: quick details popup (Details, Select, Download) | ✓ filled in from the manifest; plus a long press on touch |
 | Select mode, bulk Download (S, D) | ✓ Select Mode button (in ⋮ on phones), click or Space selects, selection bar, Download asks first, Esc leaves it |
 | Keys P / T / Z (paging mode / labels / card size) | ✓ |

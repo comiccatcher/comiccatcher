@@ -21,6 +21,9 @@ const String kSettingLibraryDir = 'library_dir';
 const String kSettingTheme = 'theme';
 const String kSettingCardSize = 'card_size';
 const String kSettingShowLabels = 'show_labels';
+
+/// Catalogs: the breadcrumb row (the path bar) shown, where the layout has one.
+const String kSettingShowPathBar = 'show_path_bar';
 const String kSettingGroupBy = 'group_by';
 const String kSettingLabelFocus = 'library_label_focus';
 const String kSettingViewMode = 'view_mode';
@@ -120,6 +123,7 @@ class SettingsState {
   final String theme;
   final String cardSize;
   final bool showLabels;
+  final bool showPathBar;
   final String groupBy;
   final String labelFocus;
   final String deviceId;
@@ -144,6 +148,7 @@ class SettingsState {
     required this.theme,
     required this.cardSize,
     required this.showLabels,
+    this.showPathBar = true,
     required this.groupBy,
     required this.labelFocus,
     required this.deviceId,
@@ -163,6 +168,7 @@ class SettingsState {
     String? theme,
     String? cardSize,
     bool? showLabels,
+    bool? showPathBar,
     String? groupBy,
     String? labelFocus,
     String? deviceId,
@@ -181,6 +187,7 @@ class SettingsState {
       theme: theme ?? this.theme,
       cardSize: cardSize ?? this.cardSize,
       showLabels: showLabels ?? this.showLabels,
+      showPathBar: showPathBar ?? this.showPathBar,
       groupBy: groupBy ?? this.groupBy,
       labelFocus: labelFocus ?? this.labelFocus,
       deviceId: deviceId ?? this.deviceId,
@@ -206,6 +213,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           theme: _prefs.getString(kSettingTheme) ?? kDefaultTheme,
           cardSize: _prefs.getString(kSettingCardSize) ?? kDefaultCardSize,
           showLabels: _prefs.getBool(kSettingShowLabels) ?? true,
+          showPathBar: _prefs.getBool(kSettingShowPathBar) ?? true,
           groupBy: _prefs.getString(kSettingGroupBy) ?? kDefaultGroupBy,
           labelFocus: _prefs.getString(kSettingLabelFocus) ?? kDefaultLabelFocus,
           deviceId: _prefs.getString('device_id') ?? '',
@@ -283,6 +291,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setShowLabels(bool show) async {
     state = state.copyWith(showLabels: show);
     await _prefs.setBool(kSettingShowLabels, show);
+  }
+
+  Future<void> setShowPathBar(bool show) async {
+    state = state.copyWith(showPathBar: show);
+    await _prefs.setBool(kSettingShowPathBar, show);
   }
 
   Future<void> setLibrarySortOrder(String order) async {
