@@ -49,6 +49,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Keys P / T / Z / S / D / G / `\` / `[` / `]` and the keyboard cursor | ✓ shared with the catalog browser (`]` does nothing: library groups have no link, as in Python) |
 | Scan: CBZ, CBR, CB7, CBT, PDF; ComicInfo.xml; the cover | ✓ archives read natively (no `unrar` or `7z` needed), ComicInfo read in every archive format; PDFs through `pdfinfo` / `pdftoppm` on Linux, pdfx elsewhere |
 | A new library folder is scanned | ✓ on choosing it, and when the Library opens |
+| (phones) The app's own folder | Until a folder is chosen the library is the app's private storage, shown as "App storage (private)"; the empty Library offers Choose Folder... Leaving it, its comics can be moved along (reading progress kept), deleted or left; Settings' maintenance lists any left. |
 
 ## Detail page
 

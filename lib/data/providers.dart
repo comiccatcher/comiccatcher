@@ -13,6 +13,7 @@ import 'local/library_scanner.dart';
 import 'api/download_manager.dart';
 import 'api/opds_client.dart';
 import 'api/progression_sync.dart';
+import 'library/app_storage.dart';
 import 'library/library_store.dart';
 
 // Named constants for settings keys and defaults
@@ -253,7 +254,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     String defaultDir;
     if (Platform.isAndroid || Platform.isIOS) {
       final appDir = await getApplicationDocumentsDirectory();
-      defaultDir = p.join(appDir.path, 'ComicCatcher');
+      defaultDir = appStorageLibraryDir(appDir.path);
     } else {
       final homeDir = Platform.isWindows 
           ? Platform.environment['USERPROFILE'] 
@@ -383,9 +384,18 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
   return manager;
 });
 
+/// The app's private library folder (phones), or null where the app's
+/// folder is an ordinary one (or not yet known).
+final appStorageLibraryDirProvider = Provider<String?>((ref) {
+  if (!appStorageIsPrivate) return null;
+  final docs = ref.watch(appDocumentsDirProvider).value;
+  return docs == null ? null : appStorageLibraryDir(docs);
+});
+
 /// Where the library's comics are (the library setting).
-final libraryStoreProvider = Provider<LibraryStore>(
-    (ref) => libraryStoreFor(ref.watch(settingsProvider.select((s) => s.libraryDir))));
+final libraryStoreProvider = Provider<LibraryStore>((ref) => libraryStoreFor(
+    ref.watch(settingsProvider.select((s) => s.libraryDir)),
+    appStorageDir: ref.watch(appStorageLibraryDirProvider)));
 
 /// A library comic's size in bytes (null when it can't be told).
 final comicSizeProvider = FutureProvider.autoDispose.family<int?, String>(

@@ -17,6 +17,7 @@ import 'dart:typed_data';
 import 'package:koni_archive/io.dart' as koni;
 import 'package:path/path.dart' as p;
 
+import 'app_storage.dart';
 import 'fd_byte_source.dart';
 import 'granted_folder_store.dart';
 
@@ -129,10 +130,14 @@ class DirectoryStore implements LibraryStore {
   @override
   final String root;
 
-  DirectoryStore(this.root);
+  /// What the folder is shown as, in place of its path (the app's private
+  /// folder).
+  final String? name;
+
+  DirectoryStore(this.root, {this.name});
 
   @override
-  String get displayRoot => root;
+  String get displayRoot => name ?? root;
 
   @override
   Future<bool> isAvailable() => Directory(root).exists();
@@ -178,7 +183,11 @@ class DirectoryStore implements LibraryStore {
   String relPathOf(String id) => p.relative(id, from: root).replaceAll(r'\', '/');
 
   @override
-  String displayPathOf(String relPath) => relPath.isEmpty ? root : p.normalize(p.joinAll([root, ...relPath.split('/')]));
+  String displayPathOf(String relPath) {
+    if (relPath.isEmpty) return displayRoot;
+    if (name != null) return '$name/$relPath';
+    return p.normalize(p.joinAll([root, ...relPath.split('/')]));
+  }
 
   @override
   Future<OpenedComic> open(String id) async => OpenedComic(PathSourceRef(id), () async {});
@@ -253,8 +262,12 @@ final class FdSourceRef extends ComicSourceRef {
   Future<koni.ByteSource> open() async => FdByteSource(fd, name: name);
 }
 
-/// The store for the library setting [root].
-LibraryStore libraryStoreFor(String root) => isGrantedFolder(root) ? GrantedFolderStore(root) : DirectoryStore(root);
+/// The store for the library setting [root]; [appStorageDir], the app's
+/// private folder, is shown as [kAppStorageLabel].
+LibraryStore libraryStoreFor(String root, {String? appStorageDir}) {
+  if (isGrantedFolder(root)) return GrantedFolderStore(root);
+  return DirectoryStore(root, name: root == appStorageDir ? kAppStorageLabel : null);
+}
 
 /// A comic's bytes read whole (small files: PDFs for a reader that wants
 /// them in memory).

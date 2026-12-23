@@ -109,6 +109,11 @@ class AppDatabase extends _$AppDatabase {
     return (delete(comics)..where((t) => t.filePath.isNotIn(currentPaths))).go();
   }
 
+  /// A comic moved from [from] to [to]: its row (and progress) follows.
+  Future<int> renameComicPath(String from, String to) {
+    return (update(comics)..where((t) => t.filePath.equals(from))).write(ComicsCompanion(filePath: Value(to)));
+  }
+
   Future<int> deleteComic(String filePath) {
     return (delete(comics)..where((t) => t.filePath.equals(filePath))).go();
   }

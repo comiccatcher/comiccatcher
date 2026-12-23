@@ -12,7 +12,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/library/library_store.dart';
+import 'app_storage_comics.dart';
 import '../../data/providers.dart';
 import '../platform/pick_folder.dart';
 import '../style/ui_constants.dart';
@@ -42,8 +42,7 @@ class LibraryFolderField extends ConsumerStatefulWidget {
 class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
   late final TextEditingController _text = TextEditingController(text: _shown(ref.read(settingsProvider).libraryDir));
 
-  /// The library setting [dir] as shown.
-  String _shown(String dir) => libraryStoreFor(dir).displayRoot;
+  String _shown(String dir) => libraryFolderName(ref, dir);
 
   @override
   void dispose() {
@@ -57,15 +56,14 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Library directory updated to: ${_shown(dir)}')));
   }
 
-  Future<void> _change() async {
-    final dir = await widget.pick(ref.read(settingsProvider).libraryDir);
-    if (dir != null && mounted) _set(dir);
-  }
+  Future<void> _change() => changeLibraryFolder(context, ref, widget.pick);
 
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final s = UIConstants.s;
+    // The app's private folder is shown by name once it is known.
+    ref.watch(appStorageLibraryDirProvider);
     // The field follows the setting (a folder chosen, or set elsewhere).
     ref.listen<String>(settingsProvider.select((st) => st.libraryDir), (_, dir) {
       if (_text.text != _shown(dir)) _text.text = _shown(dir);

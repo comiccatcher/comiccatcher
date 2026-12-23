@@ -1,0 +1,157 @@
+// Leaving the app's private folder: its comics moved, deleted or left;
+// Settings' maintenance row; the empty Library's Choose Folder...
+
+import 'dart:io';
+
+import 'package:comiccatcher_flutter/data/library/app_storage.dart';
+import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/components/app_storage_comics.dart';
+import 'package:comiccatcher_flutter/ui/components/library_folder_field.dart';
+import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
+import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/no_scan.dart';
+
+final _colors = AppTheme.fromName('dark').colors;
+
+class _Env {
+  final Directory app, chosen;
+  final AppDatabase db;
+  final ProviderContainer container;
+  _Env(this.app, this.chosen, this.db, this.container);
+}
+
+Future<_Env> _pump(WidgetTester tester, Widget child, {bool comics = true, bool inApp = true}) async {
+  final app = Directory.systemTemp.createTempSync('cc_app');
+  final chosen = Directory.systemTemp.createTempSync('cc_chosen');
+  addTearDown(() {
+    app.deleteSync(recursive: true);
+    chosen.deleteSync(recursive: true);
+  });
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  if (comics) {
+    await tester.runAsync(() async {
+      final f = File(p.join(app.path, 'A.cbz'))..writeAsBytesSync([1, 2, 3]);
+      await db.into(db.comics).insert(ComicsCompanion.insert(filePath: f.path, fileMtime: 1, currentPage: const Value(5)));
+    });
+  }
+  SharedPreferences.setMockInitialValues({kSettingLibraryDir: inApp ? app.path : chosen.path});
+  final container = ProviderContainer(overrides: [
+    sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
+    databaseProvider.overrideWithValue(db),
+    appStorageLibraryDirProvider.overrideWithValue(app.path),
+    appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+    noScan(db),
+  ]);
+  addTearDown(container.dispose);
+  tester.view.physicalSize = const Size(800, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(home: Scaffold(body: child)),
+  ));
+  await _settle(tester);
+  return _Env(app, chosen, db, container);
+}
+
+/// Lets real file work finish.
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+Future<void> _choose(WidgetTester tester, _Env env, String button) async {
+  await tester.tap(find.text(kChangeFolderLabel));
+  await _settle(tester);
+  expect(find.text('Comics in App Storage'), findsOneWidget);
+  expect(find.textContaining('1 comic (3.0 B) is in the app'), findsOneWidget);
+  expect(find.textContaining('Move it to ${env.chosen.path}?'), findsOneWidget);
+  await tester.tap(find.text(button));
+  await _settle(tester);
+}
+
+void main() {
+  Widget field(Directory Function() to) =>
+      LibraryFolderField(colors: _colors, canPick: true, asLabel: true, pick: (_) async => to().path);
+
+  late Directory chosen;
+  testWidgets('leaving app storage, Move: the comic and its progress go to the chosen folder', (tester) async {
+    final env = await _pump(tester, field(() => chosen));
+    chosen = env.chosen;
+    await _choose(tester, env, kMoveComicsLabel);
+    expect(env.container.read(settingsProvider).libraryDir, env.chosen.path);
+    expect(File(p.join(env.app.path, 'A.cbz')).existsSync(), isFalse);
+    expect(File(p.join(env.chosen.path, 'A.cbz')).existsSync(), isTrue);
+    final rows = await tester.runAsync(() => env.db.select(env.db.comics).get());
+    expect([for (final c in rows!) (c.filePath, c.currentPage)], [(p.join(env.chosen.path, 'A.cbz'), 5)]);
+  });
+
+  testWidgets('Delete: the comic is gone; the folder changes', (tester) async {
+    final env = await _pump(tester, field(() => chosen));
+    chosen = env.chosen;
+    await _choose(tester, env, kDeleteComicsLabel);
+    expect(File(p.join(env.app.path, 'A.cbz')).existsSync(), isFalse);
+    expect(env.container.read(settingsProvider).libraryDir, env.chosen.path);
+  });
+
+  testWidgets('Leave: the comic stays; the folder changes', (tester) async {
+    final env = await _pump(tester, field(() => chosen));
+    chosen = env.chosen;
+    await _choose(tester, env, kLeaveComicsLabel);
+    expect(File(p.join(env.app.path, 'A.cbz')).existsSync(), isTrue);
+    expect(env.container.read(settingsProvider).libraryDir, env.chosen.path);
+  });
+
+  testWidgets('app storage shown by name; no comics there: no question', (tester) async {
+    final env = await _pump(tester, field(() => chosen), comics: false);
+    chosen = env.chosen;
+    expect(find.text(kAppStorageLabel), findsOneWidget);
+    await tester.tap(find.text(kChangeFolderLabel));
+    await _settle(tester);
+    expect(find.text('Comics in App Storage'), findsNothing);
+    expect(env.container.read(settingsProvider).libraryDir, env.chosen.path);
+  });
+
+  testWidgets('maintenance: comics left in app storage, moved on request; none left, no row', (tester) async {
+    final env = await _pump(tester, AppStorageComicsRow(colors: _colors), inApp: false);
+    expect(find.text('Comics left in app storage: 1 (3.0 B)'), findsOneWidget);
+    await tester.tap(find.text('Move or Delete...'));
+    await _settle(tester);
+    await tester.tap(find.text(kMoveComicsLabel));
+    await _settle(tester);
+    expect(File(p.join(env.chosen.path, 'A.cbz')).existsSync(), isTrue);
+    expect(find.textContaining('Comics left in app storage'), findsNothing);
+  });
+
+  testWidgets('maintenance: nothing while the library is app storage itself', (tester) async {
+    await _pump(tester, AppStorageComicsRow(colors: _colors));
+    expect(find.textContaining('Comics left in app storage'), findsNothing);
+  });
+
+  testWidgets('the empty Library in app storage offers Choose Folder...', (tester) async {
+    await _pump(tester, const LibraryTab(), comics: false);
+    expect(find.text(kChooseFolderLabel), findsOneWidget);
+    expect(find.text(kChooseFolderHint), findsOneWidget);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('an empty Library elsewhere: no Choose Folder...', (tester) async {
+    await _pump(tester, const LibraryTab(), comics: false, inApp: false);
+    expect(find.text(kChooseFolderLabel), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+}

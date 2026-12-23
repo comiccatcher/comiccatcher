@@ -1,4 +1,5 @@
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
+import '../components/app_storage_comics.dart';
 import '../../core/build_info.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -451,6 +452,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               ),
             ],
           ),
+          AppStorageComicsRow(colors: colors),
           SizedBox(height: s(40.0)),
           Divider(color: colors['layout_divider'], thickness: s(1.0)),
           SizedBox(height: s(20.0)),

@@ -15,6 +15,8 @@ import '../components/mini_detail_popover.dart';
 import 'comic_detail_view.dart';
 import '../../data/local/comicbox.dart';
 import '../../data/library/library_store.dart';
+import '../components/app_storage_comics.dart';
+import '../platform/pick_folder.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
 import '../components/header_overflow_menu.dart';
@@ -133,6 +135,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final colors = theme.colors;
     final settings = ref.watch(settingsProvider);
     ref.watch(libraryFoldersProvider);
+    ref.watch(appStorageLibraryDirProvider);
 
     double s(double val) => UIConstants.s(val);
 
@@ -254,6 +257,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           fontWeight: FontWeight.w500,
                         ),
                       ),
+                      if (_inAppStorage(settings)) ...[
+                        SizedBox(height: s(8.0)),
+                        Padding(
+                          padding: EdgeInsets.symmetric(horizontal: UIConstants.layoutMarginDefault),
+                          child: Text(
+                            kChooseFolderHint,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(fontSize: s(14.0), color: colors['content_secondary']),
+                          ),
+                        ),
+                        SizedBox(height: s(16.0)),
+                        OutlinedButton(
+                          onPressed: () => changeLibraryFolder(context, ref, pickFolder),
+                          child: Text(kChooseFolderLabel, style: TextStyle(color: colors['content_primary'])),
+                        ),
+                      ] else ...[
                       SizedBox(height: s(8.0)),
                       Text(
                         'Tap the scan icon above to search your library directory.',
@@ -271,6 +290,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           color: colors['content_secondary'],
                         ),
                       ),
+                      ],
                     ],
                   ),
                 );
@@ -918,6 +938,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       await db.deleteComic(id);
     }
   }
+
+  /// Whether the library is still the app's private folder, with another
+  /// to choose: the empty library then offers to choose one.
+  bool _inAppStorage(SettingsState settings) =>
+      canPickFolder && settings.libraryDir == ref.read(appStorageLibraryDirProvider);
 
   /// The Folders view's folder: the one gone into, or the root once that
   /// is gone (deleted, or another library).
