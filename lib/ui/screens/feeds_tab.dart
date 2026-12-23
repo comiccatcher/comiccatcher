@@ -14,7 +14,9 @@ import '../components/connection_test_dialog.dart';
 import '../feed/feed_icon.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
-import 'feed_browser_view.dart';
+import '../feed/feed_space.dart';
+import '../components/tab_navigator.dart';
+import '../window_title.dart' show kCatalogsSection;
 import '../../utils/logger.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
@@ -46,7 +48,7 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
       final feed = await db.getFeedById(settings.lastFeedId);
       if (feed != null && mounted) {
         _navigatorKey.currentState?.push(
-          MaterialPageRoute(builder: (context) => FeedBrowserView(feed: feed)),
+          MaterialPageRoute(builder: (context) => FeedSpace(feed: feed)),
         ).then((_) {
           if (mounted) {
             ref.read(settingsProvider.notifier).setLastFeedId('');
@@ -61,13 +63,10 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
 
   @override
   Widget build(BuildContext context) {
-    return Navigator(
-      key: _navigatorKey,
-      onGenerateRoute: (settings) {
-        return MaterialPageRoute(
-          builder: (context) => const FeedsListScreen(),
-        );
-      },
+    return TabNavigator(
+      section: kCatalogsSection,
+      navigatorKey: _navigatorKey,
+      first: (context) => const FeedsListScreen(),
     );
   }
 }
@@ -220,7 +219,7 @@ class FeedsListScreen extends ConsumerWidget {
           await Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => FeedBrowserView(feed: feed),
+              builder: (context) => FeedSpace(feed: feed),
             ),
           );
           if (context.mounted) {

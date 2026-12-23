@@ -29,6 +29,7 @@ import '../components/card_ribbon.dart';
 import '../components/section_header.dart';
 import '../components/see_all_button.dart';
 import '../feed/browse_trail.dart';
+import '../feed/feed_space.dart';
 import '../feed/card_cursor_controller.dart';
 import '../feed/feed_card.dart';
 import '../feed/feed_icon.dart';
@@ -123,6 +124,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Browse's first page: reloaded when the header is clicked from Search.
+    if (widget.from == null) FeedSpaceScope.read(context)?.browseRootReload = () => _session.load(refresh: true);
+  }
+
+  @override
   void dispose() {
     _windowTitle?.clearSectionDetail(kNavSectionNames[kCatalogsSection], widget.feed.name);
     _labelTimer?.cancel();
@@ -137,6 +145,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
   void _onSession() {
     if (!mounted) return;
+    // Python _sticky_search_templates: the catalog's search, from any page.
+    FeedSpaceScope.read(context)?.noteSearchTemplate(_session.page?.searchTemplate);
     // A page loading, or another page (paged mode): its cards are new.
     if (_session.status == FeedSessionStatus.loading || _session.url != _shownUrl) {
       _cursor.clear();
@@ -333,14 +343,17 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         title: 'Browser Controls',
         // Python BaseBrowserView get_help_popover_sections: the keys
         // handled so far.
-        sections: cardKeysHelp(layout: 'Cycle layout / paging mode', bulk: 'Perform bulk action (Download)'),
+        sections: [
+          ...cardKeysHelp(layout: 'Cycle layout / paging mode', bulk: 'Perform bulk action (Download)'),
+          if (FeedSpaceScope.maybeOf(context) != null) kFeedControlsHelp,
+        ],
         // Python: leave select mode first; then the page before, or (from
         // a catalog's first page) the catalog list.
         onBack: () {
           if (_selection.on) {
             _setSelecting(false);
           } else {
-            Navigator.of(context).maybePop();
+            goBack(context);
           }
         },
         onRefresh: () => _session.load(refresh: true),
@@ -364,17 +377,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         title: CatalogHeaderTitle(
           feed: widget.feed,
           browserTitle: trail.browserTitle,
-          onTap: () => goCatalogHome(context, trail, (start) => _push(start, kStartCrumbTitle, refresh: true)),
+          onTap: () => catalogHeaderTapped(context, trail, (start) => _push(start, kStartCrumbTitle, refresh: true)),
         ),
+        leading: feedSpaceLeading(context),
         backgroundColor: colors['bg_sidebar'],
         foregroundColor: colors['content_primary'],
         elevation: 0,
-        bottom: _session.fetchingPages > 0 || _session.status == FeedSessionStatus.loading
-            ? PreferredSize(
-                preferredSize: const Size.fromHeight(2),
-                child: LinearProgressIndicator(minHeight: 2, color: colors['brand_primary']),
-              )
-            : null,
+        bottom: feedSpaceAppBarBottom(context, colors,
+            loading: _session.fetchingPages > 0 || _session.status == FeedSessionStatus.loading),
         actions: foldHeaderActions(context)
             ? [
                 HeaderOverflowMenu(
@@ -593,6 +603,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     LogicalKeyboardKey.keyP: (_) => _setPaged(!_session.paged),
     LogicalKeyboardKey.keyT: (_) => toggleCardLabels(ref),
     LogicalKeyboardKey.keyZ: (_) => cycleCardSize(ref),
+    // Python base_browser: / switches to the Search tab.
+    LogicalKeyboardKey.slash: (_) => FeedSpaceScope.read(context)?.select(FeedTab.search),
     LogicalKeyboardKey.backslash: (_) => _toggleAllSections(),
     LogicalKeyboardKey.bracketLeft: (section) {
       if (section != null && _session.sections.length > 1) _toggleSection(_session.sections[section].sectionId);

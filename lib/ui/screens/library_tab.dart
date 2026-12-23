@@ -23,6 +23,8 @@ import '../components/header_overflow_menu.dart';
 import '../../core/feed/card_cursor.dart';
 import '../../core/feed/card_selection.dart';
 import '../components/selection_bar.dart';
+import '../components/tab_navigator.dart';
+import '../window_title.dart' show kLibrarySection;
 import '../feed/card_cursor_controller.dart';
 import '../feed/card_keyboard.dart';
 import '../feed/view_options.dart';
@@ -39,13 +41,10 @@ class _LibraryTabState extends ConsumerState<LibraryTab> {
 
   @override
   Widget build(BuildContext context) {
-    return Navigator(
-      key: _navigatorKey,
-      onGenerateRoute: (settings) {
-        return MaterialPageRoute(
-          builder: (context) => const LibraryScreen(),
-        );
-      },
+    return TabNavigator(
+      section: kLibrarySection,
+      navigatorKey: _navigatorKey,
+      first: (context) => const LibraryScreen(),
     );
   }
 }

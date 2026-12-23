@@ -33,6 +33,7 @@ import 'feed_browser_view.dart';
 import '../components/card_ribbon.dart';
 import '../components/see_all_button.dart';
 import '../feed/browse_trail.dart';
+import '../feed/feed_space.dart';
 import '../reader/reader_screen.dart';
 import '../style/window_size.dart';
 import '../keys/view_help.dart';
@@ -1363,7 +1364,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                         ? CatalogHeaderTitle(
                             feed: widget.feed!,
                             browserTitle: trail.browserTitle,
-                            onTap: () => goCatalogHome(
+                            onTap: () => catalogHeaderTapped(
                               context,
                               trail,
                               (start) => openCatalogPage(context, widget.feed!, start, kStartCrumbTitle, trail, refresh: true),
@@ -1375,6 +1376,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                       icon: const Icon(Icons.arrow_back),
                       onPressed: _goBack,
                     ),
+                    bottom: feedSpaceAppBarBottom(context, colors, loading: false),
                   )
                 : null,
             body: _withTrail(trail, colors, Align(

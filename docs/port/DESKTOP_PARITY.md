@@ -17,7 +17,7 @@ Audited 2026-12-22 at commit e5bd70b.
 |---|---|
 | Ctrl+F feeds, Ctrl+L library, Ctrl+Q quit, F / F11 full screen | ✓ |
 | F5 refreshes the current view | ◐ catalog page reloads, library rescans, a catalog book's progress reloads; search dashboard not yet |
-| Esc goes back | ◐ catalog pages, library, detail page (the catalog list, as Python, does nothing); search dashboard not yet |
+| Esc goes back | ✓ catalog pages, search dashboard, library, detail page (the catalog list, as Python, does nothing) |
 | H / Ctrl+H: help listing the current view's keys | ✓ each view's title and the keys it handles so far (views add theirs as their keys land), then the common keys |
 | Ctrl + / - / 0: UI scaling, saved | ✓ everywhere, the reader included; plus a Settings control for touch screens. F5 here rescans the library (Python: refresh the current view) |
 | Window title follows the content | ✓ |
@@ -34,7 +34,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Keys `\` / `[` / `]` (all sections / this section / follow its link) | ✓ the cursor's section, else the first on screen |
 | Keyboard cursor: Ctrl+arrows across cards, Enter opens, Menu or Shift+F10 opens its menu, Space selects | ✓ |
 | Plain arrows / PgUp / PgDn / Home / End scroll | ? |
-| Ctrl+B browse tab, `/` search tab | ✗ |
+| Ctrl+B browse tab, `/` search tab | ✓ |
 | Mouse wheel over a carousel scrolls the page | ? |
 
 ## Library
@@ -83,8 +83,9 @@ Audited 2026-12-22 at commit e5bd70b.
 |---|---|
 | Add / edit / delete / test feeds | ✓ |
 | Feed list keys: arrows, Enter, A adds | ✗ |
-| Search history and favourites | ✓ |
-| Search keys: `/`, arrows between lists, D deletes, P pins | ✗ |
+| Browse and Search tabs in a catalog, each with its own pages | ✓ the same on every size; back goes within the tab, from Search's start to Browse, then out of the catalog; tapping the tab shown returns it to its start |
+| Search history and favourites | ✓ kept per catalog, as Python's feed profile |
+| Search keys: `/`, arrows between lists, D deletes, P pins | ✓ |
 | Downloads view | ◐ still the old v1 download manager |
 | Theme, library folder, clear caches, wipe database | ✓ Change Folder... opens the system's folder dialog (desktop) or Android's folder chooser, which grants the app that folder (it lasts across restarts); iOS keeps the app's own folder |
 | Allow non-comic downloads | ✗ no setting; always off |
@@ -123,4 +124,4 @@ Noted 2026-12-23.
 - macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark); and the sandbox lacks the `com.apple.security.network.client` entitlement, so feeds can't load in a sandboxed build. Both before macOS packaging.
 - iOS: show the app's library folder in the Files app (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), so comics can be added and found there.
 - Tablets: keep the tab bar at the bottom (now only the compact layout has it).
-- Android: handle the system back gesture better in the reader and the detail page.
+- Android: the system back gesture now goes back a page in the Catalogs and Library tabs (the detail page included); check the reader.

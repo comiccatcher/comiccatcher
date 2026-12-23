@@ -1,0 +1,332 @@
+// A catalog once opened: two tabs, Browse and Search, each with its own
+// pages (its own navigator), so a search and its results stay put while
+// browsing, and the other way round.
+//
+// Back (the arrow, Esc, Android's back gesture) goes back within the tab;
+// from the start of Search it returns to Browse, from the start of Browse
+// it leaves the catalog. Tapping the tab you are on returns to its start.
+//
+// port: ui/app_layout.py (btn_tab_feed "Browse" / btn_tab_search,
+//       _on_tab_clicked, search_histories, _on_server_pill_clicked) and the
+//       tab_button style in ui/theme_manager.py
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/feed/search_url.dart';
+import '../../data/local/database.dart';
+import '../components/app_icon.dart';
+import '../components/help_popover.dart';
+import '../screens/feed_browser_view.dart';
+import '../screens/search_root_view.dart';
+import '../style/theme_manager.dart';
+import '../style/ui_constants.dart';
+import 'browse_trail.dart';
+
+enum FeedTab { browse, search }
+
+/// Python's tab buttons: label, icon.
+const String kBrowseTabLabel = 'Browse';
+const String kSearchTabLabel = 'Search';
+const String kBrowseTabIcon = 'home';
+const String kSearchTabIcon = 'search';
+
+/// Python tab_button: font size, padding, the active tab's underline, and
+/// the icon size.
+const double kFeedTabFontSize = 13;
+const double kFeedTabPadH = 15;
+const double kFeedTabPadV = 6;
+const double kFeedTabUnderline = 2;
+const double kFeedTabIconSize = 18;
+const double kFeedTabIconGap = 6;
+
+/// The tab label's line height (a multiple of its font size), fixed so the
+/// tabs' height is known.
+const double kFeedTabLineHeight = 1.5;
+
+/// Python BaseBrowserView's FEED CONTROLS help.
+const HelpSection kFeedControlsHelp = (
+  'FEED CONTROLS',
+  [
+    ('Ctrl + B', 'Switch to Browse tab'),
+    ('/', 'Switch to Search tab'),
+  ],
+);
+
+/// The loading bar under the tabs.
+const double kFeedTabProgressHeight = 2;
+
+/// The catalog [feed] with its Browse and Search tabs.
+class FeedSpace extends ConsumerStatefulWidget {
+  final Feed feed;
+  const FeedSpace({super.key, required this.feed});
+
+  @override
+  ConsumerState<FeedSpace> createState() => FeedSpaceState();
+}
+
+class FeedSpaceState extends ConsumerState<FeedSpace> {
+  final GlobalKey<NavigatorState> _browseNav = GlobalKey(debugLabel: 'browse');
+  final GlobalKey<NavigatorState> _searchNav = GlobalKey(debugLabel: 'search');
+  FeedTab _tab = FeedTab.browse;
+
+  /// Search is built the first time it is shown.
+  bool _searchBuilt = false;
+
+  /// The catalog's search template: the last one a page gave (Python
+  /// _sticky_search_templates), so searching works from any page.
+  String? searchTemplate;
+
+  /// Reloads the Browse tab's first page (it registers this).
+  VoidCallback? browseRootReload;
+
+  FeedTab get tab => _tab;
+  Feed get feed => widget.feed;
+
+  NavigatorState? _navOf(FeedTab t) => (t == FeedTab.browse ? _browseNav : _searchNav).currentState;
+
+  /// Shows [t]; the tab already shown goes back to its start.
+  void select(FeedTab t) {
+    if (t == _tab) {
+      _navOf(t)?.popUntil((r) => r.isFirst);
+      return;
+    }
+    setState(() {
+      _tab = t;
+      if (t == FeedTab.search) _searchBuilt = true;
+    });
+  }
+
+  /// Back within the tab; from Search's start to Browse; from Browse's start
+  /// out of the catalog.
+  void back() {
+    final nav = _navOf(_tab);
+    if (nav != null && nav.canPop()) {
+      nav.pop();
+    } else if (_tab == FeedTab.search) {
+      select(FeedTab.browse);
+    } else {
+      Navigator.of(context).pop();
+    }
+  }
+
+  /// Python _on_server_pill_clicked from Search: Search back to its start,
+  /// and Browse's first page, reloaded.
+  void browseHome() {
+    _navOf(FeedTab.search)?.popUntil((r) => r.isFirst);
+    setState(() => _tab = FeedTab.browse);
+    _navOf(FeedTab.browse)?.popUntil((r) => r.isFirst);
+    browseRootReload?.call();
+  }
+
+  /// A page's search template, kept as the catalog's.
+  void noteSearchTemplate(String? template) {
+    if (template != null && template.isNotEmpty) searchTemplate = template;
+  }
+
+  /// Opens the results of [query] in the Search tab, after its start page.
+  void openSearch(BuildContext from, String query, BrowseTrail trail) {
+    final template = searchTemplate;
+    if (template == null) return;
+    Navigator.of(from).push(MaterialPageRoute(
+      builder: (_) => FeedBrowserView(
+        feed: widget.feed.copyWith(url: searchUrl(template, query)),
+        title: searchTitle(query),
+        crumbIcon: kSearchTabIcon,
+        from: trail,
+      ),
+    ));
+  }
+
+  Navigator _navigator(GlobalKey<NavigatorState> key, WidgetBuilder first) => Navigator(
+        key: key,
+        onGenerateRoute: (_) => MaterialPageRoute(builder: first),
+      );
+
+  @override
+  Widget build(BuildContext context) => FeedSpaceScope(
+        space: this,
+        tab: _tab,
+        // Ctrl+B: Browse, from anywhere in the catalog (/ for Search is the
+        // browser's: here it would take the / typed into the search box).
+        child: CallbackShortcuts(
+          bindings: {const SingleActivator(LogicalKeyboardKey.keyB, control: true): () => select(FeedTab.browse)},
+          // Android's back gesture: back within the tab first.
+          child: PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) back();
+          },
+          child: IndexedStack(
+            index: _tab.index,
+            children: [
+              _navigator(_browseNav, (_) => FeedBrowserView(feed: widget.feed)),
+              if (_searchBuilt)
+                _navigator(_searchNav, (_) => SearchRootView(feed: widget.feed))
+              else
+                const SizedBox.shrink(),
+            ],
+          ),
+        ),
+        ),
+      );
+}
+
+/// Gives the pages inside a catalog its tabs.
+class FeedSpaceScope extends InheritedWidget {
+  final FeedSpaceState space;
+  final FeedTab tab;
+
+  const FeedSpaceScope({super.key, required this.space, required this.tab, required super.child});
+
+  static FeedSpaceState? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<FeedSpaceScope>()?.space;
+
+  /// [maybeOf] outside build (no rebuild when it changes).
+  static FeedSpaceState? read(BuildContext context) => context.getInheritedWidgetOfExactType<FeedSpaceScope>()?.space;
+
+  @override
+  bool updateShouldNotify(FeedSpaceScope old) => old.tab != tab || old.space != space;
+}
+
+/// Back from a page: within its catalog's tab (see [FeedSpaceState.back]),
+/// else the page before.
+void goBack(BuildContext context) {
+  final space = FeedSpaceScope.maybeOf(context);
+  if (space != null) {
+    space.back();
+  } else {
+    Navigator.of(context).maybePop();
+  }
+}
+
+/// The header's catalog name clicked (Python _on_server_pill_clicked): from
+/// Search, Browse's first page; else [goCatalogHome].
+void catalogHeaderTapped(BuildContext context, BrowseTrail trail, void Function(String url) openStart) {
+  final space = FeedSpaceScope.maybeOf(context);
+  if (space != null && space.tab == FeedTab.search) {
+    space.browseHome();
+  } else {
+    goCatalogHome(context, trail, openStart);
+  }
+}
+
+/// The back arrow for a tab's first page, which its own navigator can't go
+/// back from (null elsewhere: the usual arrow).
+Widget? feedSpaceLeading(BuildContext context) {
+  if (FeedSpaceScope.maybeOf(context) == null || Navigator.of(context).canPop()) return null;
+  return IconButton(
+    tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+    icon: const BackButtonIcon(),
+    onPressed: () => goBack(context),
+  );
+}
+
+/// An AppBar's bottom inside a catalog: the tabs, with the loading bar
+/// ([loading]) under them; outside one, just the loading bar.
+PreferredSizeWidget? feedSpaceAppBarBottom(BuildContext context, Map<String, Color> colors, {required bool loading}) {
+  final progress = loading
+      ? LinearProgressIndicator(minHeight: kFeedTabProgressHeight, color: colors['brand_primary'])
+      : null;
+  if (FeedSpaceScope.maybeOf(context) == null) {
+    return progress == null
+        ? null
+        : PreferredSize(preferredSize: const Size.fromHeight(kFeedTabProgressHeight), child: progress);
+  }
+  final height = FeedTabs.heightOf() + kFeedTabProgressHeight;
+  return PreferredSize(
+    preferredSize: Size.fromHeight(height),
+    child: Column(children: [
+      const FeedTabs(),
+      SizedBox(height: kFeedTabProgressHeight, child: progress),
+    ]),
+  );
+}
+
+/// Python's Browse and Search tab buttons.
+class FeedTabs extends ConsumerWidget {
+  const FeedTabs({super.key});
+
+  /// Its height at the current scale.
+  static double heightOf() {
+    final s = UIConstants.s;
+    return s(kFeedTabFontSize) * kFeedTabLineHeight + 2 * s(kFeedTabPadV) + s(kFeedTabUnderline);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final space = FeedSpaceScope.maybeOf(context)!;
+    final colors = ref.watch(themeProvider).colors;
+    Widget tab(FeedTab t, String label, String icon) =>
+        _FeedTabButton(label: label, icon: icon, active: space.tab == t, colors: colors, onTap: () => space.select(t));
+    return SizedBox(
+      height: heightOf(),
+      child: Row(children: [
+        tab(FeedTab.browse, kBrowseTabLabel, kBrowseTabIcon),
+        tab(FeedTab.search, kSearchTabLabel, kSearchTabIcon),
+      ]),
+    );
+  }
+}
+
+class _FeedTabButton extends StatefulWidget {
+  final String label;
+  final String icon;
+  final bool active;
+  final Map<String, Color> colors;
+  final VoidCallback onTap;
+
+  const _FeedTabButton({required this.label, required this.icon, required this.active, required this.colors, required this.onTap});
+
+  @override
+  State<_FeedTabButton> createState() => _FeedTabButtonState();
+}
+
+class _FeedTabButtonState extends State<_FeedTabButton> {
+  bool _hover = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = UIConstants.s;
+    final colors = widget.colors;
+    final color = widget.active
+        ? colors['brand_primary']
+        : _hover
+            ? colors['content_primary']
+            : colors['content_secondary'];
+    return Semantics(
+      button: true,
+      selected: widget.active,
+      label: widget.label,
+      excludeSemantics: true,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        onEnter: (_) => setState(() => _hover = true),
+        onExit: (_) => setState(() => _hover = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Container(
+            padding: EdgeInsets.symmetric(horizontal: s(kFeedTabPadH), vertical: s(kFeedTabPadV)),
+            decoration: BoxDecoration(
+              color: widget.active || _hover ? colors['bg_item_hover'] : null,
+              border: Border(
+                bottom: BorderSide(
+                  color: widget.active ? colors['brand_primary']! : Colors.transparent,
+                  width: s(kFeedTabUnderline),
+                ),
+              ),
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              AppIcon(widget.icon, size: s(kFeedTabIconSize), color: color),
+              SizedBox(width: s(kFeedTabIconGap)),
+              Text(widget.label,
+                  style: TextStyle(fontSize: s(kFeedTabFontSize), height: kFeedTabLineHeight, color: color)),
+            ]),
+          ),
+        ),
+      ),
+    );
+  }
+}

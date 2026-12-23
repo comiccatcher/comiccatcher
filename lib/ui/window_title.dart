@@ -16,6 +16,7 @@ const String kWindowTitleSeparator = ' - ';
 /// The tabs' names, in order: the navigation labels and the window title.
 const List<String> kNavSectionNames = ['Catalogs', 'Library', 'Downloads', 'Settings'];
 const int kCatalogsSection = 0;
+const int kLibrarySection = 1;
 
 bool _blank(String? s) => s == null || s.trim().isEmpty;
 

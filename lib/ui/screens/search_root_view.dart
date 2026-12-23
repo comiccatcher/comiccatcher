@@ -1,316 +1,462 @@
+// A catalog's Search tab, first page: the search box, and the catalog's
+// recent searches (History) and pinned ones (Favorites). A search's results
+// open after it, in the Search tab.
+//
+// port: ui/views/search_root.py (SearchRootView, SearchItemWidget) and
+//       ui/app_layout.py (_execute_search, _on_pin_search, _on_remove_search,
+//       _on_clear_search)
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../data/models/opds.dart';
+
+import '../../core/feed/search_url.dart';
+import '../../core/platform/app_mode.dart';
 import '../../data/local/database.dart';
 import '../../data/providers.dart';
+import '../components/app_icon.dart';
+import '../components/help_popover.dart';
+import '../feed/browse_trail.dart';
+import '../feed/feed_space.dart';
+import '../keys/view_help.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
-import '../components/app_icon.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-import '../keys/view_help.dart';
+import '../style/window_size.dart';
 
-class SearchItemWidget extends StatelessWidget {
-  final String text;
-  final bool isPinned;
-  final VoidCallback onClicked;
-  final VoidCallback onPinRequested;
-  final VoidCallback onRemoveRequested;
-  final Map<String, Color> colors;
-  final double Function(double) s;
+/// Python's texts.
+const String kSearchPageTitle = 'Search Feed Catalog';
+const String kSearchHint = 'Enter search query...';
+const String kSearchButtonLabel = 'Search';
+const String kHistoryTitle = '🕒 History';
+const String kFavoritesTitle = '⭐ Favorites';
+const String kClearHistoryLabel = 'Clear History';
+const String kSearchUnsupported = 'Search is not supported by this feed.';
+const String kPinTooltip = 'Pin to favorites';
+const String kRemoveTooltip = 'Remove';
 
-  const SearchItemWidget({
-    super.key,
-    required this.text,
-    required this.isPinned,
-    required this.onClicked,
-    required this.onPinRequested,
-    required this.onRemoveRequested,
-    required this.colors,
-    required this.s,
-  });
+/// Python: the page's margins and spacing, the input's height, the button's
+/// width, and the gap between History and Favorites.
+const double kSearchPageMarginH = 60;
+const double kSearchPageMarginV = 40;
+const double kSearchPageSpacing = 20;
+const double kSearchInputHeight = 45;
+const double kSearchButtonWidth = 120;
+const double kSearchListsGap = 40;
 
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onClicked,
-      child: Container(
-        height: s(40.0),
-        padding: EdgeInsets.symmetric(horizontal: s(10.0)),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors['layout_divider']!, width: s(1.0))),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                text,
-                style: TextStyle(
-                  color: colors['content_primary'],
-                  fontSize: s(14.0),
-                ),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            if (!isPinned)
-              IconButton(
-                icon: AppIcon('star', size: s(18.0), color: colors['content_secondary']),
-                onPressed: onPinRequested,
-                tooltip: 'Pin to favorites',
-                padding: EdgeInsets.zero,
-                constraints: BoxConstraints.tightFor(width: s(24.0), height: s(24.0)),
-                splashRadius: s(16.0),
-              ),
-            SizedBox(width: s(8.0)),
-            IconButton(
-              icon: AppIcon('close', size: s(18.0), color: colors['content_secondary']),
-              onPressed: onRemoveRequested,
-              tooltip: 'Remove',
-              padding: EdgeInsets.zero,
-              constraints: BoxConstraints.tightFor(width: s(24.0), height: s(24.0)),
-              splashRadius: s(16.0),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+/// Python SEARCH_ITEM_HEIGHT, its side margins, and its buttons. The text is
+/// the tabs' size: Python's (FONT_SIZE_BADGE, 11) reads too small in a list
+/// on a phone.
+const double kSearchItemHeight = 40;
+const double kSearchItemMarginH = 10;
+const double kSearchItemFontSize = 13;
+const double kSearchItemButtonSize = 24;
+const double kSearchItemIconSize = 18;
+
+/// Python SearchRootView get_help_popover_sections.
+const List<HelpSection> kSearchHelp = [
+  (
+    'SEARCH DASHBOARD',
+    [
+      ('/', 'Focus search box'),
+      ('Enter', 'Perform search with selected'),
+      ('Down', 'Move from search box to list'),
+      ('Up', 'Move from list back to search box'),
+      ('Left / Right', 'Switch between History and Favorites'),
+      ('D', 'Delete selected item'),
+      ('P', 'Pin to favorites (History only)'),
+    ],
+  ),
+];
+
+/// The two lists.
+enum _List { history, pinned }
 
 class SearchRootView extends ConsumerStatefulWidget {
   final Feed feed;
-  final void Function(String query) onSearch;
-
-  const SearchRootView({
-    super.key,
-    required this.feed,
-    required this.onSearch,
-  });
+  const SearchRootView({super.key, required this.feed});
 
   @override
   ConsumerState<SearchRootView> createState() => _SearchRootViewState();
 }
 
 class _SearchRootViewState extends ConsumerState<SearchRootView> {
-  final TextEditingController _searchController = TextEditingController();
+  final TextEditingController _input = TextEditingController();
+  late final FocusNode _inputFocus = FocusNode(debugLabel: 'search box', onKeyEvent: _onInputKey);
+  late final FocusNode _listFocus = FocusNode(debugLabel: 'search lists', onKeyEvent: _onListKey);
   List<String> _history = [];
   List<String> _pinned = [];
-  bool _isLoading = true;
-  late SharedPreferences _prefs;
+
+  /// The list row the keyboard is on (while the lists have focus).
+  _List _list = _List.history;
+  int _row = 0;
 
   @override
   void initState() {
     super.initState();
-    _loadPrefs();
+    // The keyboard's row shows only while the lists have focus.
+    _listFocus.addListener(() => setState(() {}));
+    _load();
   }
 
-  Future<void> _loadPrefs() async {
-    _prefs = await SharedPreferences.getInstance();
+  @override
+  void dispose() {
+    _input.dispose();
+    _inputFocus.dispose();
+    _listFocus.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final lists = await ref.read(databaseProvider).searchListsOf(widget.feed.id);
+    if (!mounted) return;
     setState(() {
-      _history = _prefs.getStringList('search_history') ?? [];
-      _pinned = _prefs.getStringList('search_pinned') ?? [];
-      _isLoading = false;
+      _history = lists.history;
+      _pinned = lists.pinned;
     });
   }
 
-  Future<void> _savePrefs() async {
-    await _prefs.setStringList('search_history', _history);
-    await _prefs.setStringList('search_pinned', _pinned);
-  }
+  Future<void> _store() =>
+      ref.read(databaseProvider).setSearchLists(widget.feed.id, history: _history, pinned: _pinned);
 
-  void _submitSearch([String? explicitQuery]) {
-    final q = explicitQuery ?? _searchController.text.trim();
-    if (q.isNotEmpty) {
-      if (!_history.contains(q) && !_pinned.contains(q)) {
-        setState(() {
-          _history.insert(0, q);
-          if (_history.length > 50) _history.removeLast();
-        });
-        _savePrefs();
-      }
-      widget.onSearch(q);
+  /// This page's trail: the Search crumb, before its results.
+  BrowseTrail get _trail => BrowseTrail(
+        crumbs: [Crumb(title: kSearchTabLabel, icon: kSearchTabIcon, route: ModalRoute.of(context)!)],
+        browserTitle: kSearchTabLabel,
+      );
+
+  /// Python _execute_search: the query into History, then its results.
+  Future<void> _search(String query) async {
+    final q = query.trim();
+    if (q.isEmpty) return;
+    _input.text = q;
+    setState(() => _history = withSearch(_history, q));
+    await _store();
+    if (!mounted) return;
+    final space = FeedSpaceScope.maybeOf(context);
+    if (space == null) return;
+    if (space.searchTemplate == null) {
+      await _unsupported();
+      return;
     }
+    space.openSearch(context, q, _trail);
   }
 
-  void _pinSearch(String query) {
-    setState(() {
-      _history.remove(query);
-      if (!_pinned.contains(query)) {
-        _pinned.insert(0, query);
-      }
-    });
-    _savePrefs();
+  /// Python: QMessageBox.warning(self, "Search", ...).
+  Future<void> _unsupported() {
+    final colors = ref.read(themeProvider).colors;
+    return showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: colors['card_bg'],
+        title: Text(kSearchButtonLabel, style: TextStyle(color: colors['content_primary'])),
+        content: Text(kSearchUnsupported, style: TextStyle(color: colors['content_secondary'])),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
+        ],
+      ),
+    );
   }
 
-  void _removeSearch(String query, bool fromPinned) {
+  void _togglePin(String query) {
+    setState(() => _pinned = withPinToggled(_pinned, query));
+    _store();
+  }
+
+  void _remove(String query, _List from) {
     setState(() {
-      if (fromPinned) {
-        _pinned.remove(query);
+      if (from == _List.pinned) {
+        _pinned = [..._pinned.where((q) => q != query)];
       } else {
-        _history.remove(query);
+        _history = [..._history.where((q) => q != query)];
       }
+      _row = _row.clamp(0, _rows(from).isEmpty ? 0 : _rows(from).length - 1);
     });
-    _savePrefs();
+    if (_rows(from).isEmpty) _toInput();
+    _store();
   }
 
   void _clearHistory() {
-    setState(() {
-      _history.clear();
-    });
-    _savePrefs();
+    setState(() => _history = []);
+    _store();
   }
 
-  /// Python SearchRootView get_help_popover_*: its keys come later.
+  List<String> _rows(_List l) => l == _List.history ? _history : _pinned;
+
+  // ---- Keys (Python eventFilter) ----
+
+  void _toInput() {
+    _inputFocus.requestFocus();
+    _input.selection = TextSelection(baseOffset: 0, extentOffset: _input.text.length);
+  }
+
+  /// Onto [l]'s first row, if it has any.
+  bool _toList(_List l) {
+    if (_rows(l).isEmpty) return false;
+    setState(() {
+      _list = l;
+      _row = 0;
+    });
+    _listFocus.requestFocus();
+    return true;
+  }
+
+  KeyEventResult _onInputKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
+      return _toList(_List.history) || _toList(_List.pinned) ? KeyEventResult.handled : KeyEventResult.ignored;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  KeyEventResult _onListKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final rows = _rows(_list);
+    if (rows.isEmpty) return KeyEventResult.ignored;
+    final query = rows[_row.clamp(0, rows.length - 1)];
+    final key = e.logicalKey;
+    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+      _search(query);
+    } else if (key == LogicalKeyboardKey.keyD) {
+      _remove(query, _list);
+    } else if (key == LogicalKeyboardKey.keyP && _list == _List.history) {
+      _togglePin(query);
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      if (_row <= 0) {
+        _toInput();
+      } else {
+        setState(() => _row--);
+      }
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      if (_row < rows.length - 1) setState(() => _row++);
+    } else if (key == LogicalKeyboardKey.arrowRight && _list == _List.history) {
+      _toList(_List.pinned);
+    } else if (key == LogicalKeyboardKey.arrowLeft && _list == _List.pinned) {
+      _toList(_List.history);
+    } else if (key == LogicalKeyboardKey.slash) {
+      _toInput();
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
   @override
-  Widget build(BuildContext context) => ViewHelp(title: 'Search Dashboard', child: _buildView(context));
+  Widget build(BuildContext context) => ViewHelp(
+        title: 'Search Dashboard',
+        sections: kSearchHelp,
+        onBack: () => goBack(context),
+        child: _buildView(context),
+      );
 
   Widget _buildView(BuildContext context) {
-    final theme = ref.watch(themeProvider);
-    final colors = theme.colors;
-    double s(double val) => UIConstants.s(val);
-
-    return SingleChildScrollView(
-      padding: EdgeInsets.all(s(32.0)),
-      child: Center(
-        child: ConstrainedBox(
-          constraints: BoxConstraints(maxWidth: s(600.0)),
+    final colors = ref.watch(themeProvider).colors;
+    final s = UIConstants.s;
+    final compact = WindowSizeClass.of(context).isCompact;
+    final desktop = ref.watch(appModeProvider) != AppMode.touch;
+    final margin = compact
+        ? EdgeInsets.all(UIConstants.layoutMarginDefault * 2)
+        : EdgeInsets.symmetric(horizontal: s(kSearchPageMarginH), vertical: s(kSearchPageMarginV));
+    final history = _section(colors, _List.history, kHistoryTitle, trailing: _history.isEmpty
+        ? null
+        : Align(
+            alignment: Alignment.centerRight,
+            child: TextButton(
+              onPressed: _clearHistory,
+              child: Text(kClearHistoryLabel, style: TextStyle(color: colors['brand_primary'])),
+            ),
+          ));
+    final favorites = _section(colors, _List.pinned, kFavoritesTitle);
+    return Scaffold(
+      backgroundColor: colors['bg_main'],
+      appBar: AppBar(
+        title: CatalogHeaderTitle(
+          feed: widget.feed,
+          browserTitle: '',
+          onTap: () => catalogHeaderTapped(context, _trail, (_) {}),
+        ),
+        leading: feedSpaceLeading(context),
+        backgroundColor: colors['bg_sidebar'],
+        foregroundColor: colors['content_primary'],
+        elevation: 0,
+        bottom: feedSpaceAppBarBottom(context, colors, loading: false),
+      ),
+      // Python keyPressEvent: / anywhere on the page goes to the box.
+      body: Focus(
+        onKeyEvent: (node, e) {
+          if (e is KeyUpEvent || e.logicalKey != LogicalKeyboardKey.slash || _inputFocus.hasFocus) {
+            return KeyEventResult.ignored;
+          }
+          _toInput();
+          return KeyEventResult.handled;
+        },
+        child: GestureDetector(
+        // Python mousePressEvent: a click on the page returns to the box.
+        onTap: () => _inputFocus.requestFocus(),
+        behavior: HitTestBehavior.translucent,
+        child: SingleChildScrollView(
+          padding: margin,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(height: s(40.0)),
               Text(
-                'Search Catalog',
-                style: TextStyle(
-                  fontSize: s(24.0),
-                  fontWeight: FontWeight.bold,
-                  color: colors['content_primary'],
-                ),
+                kSearchPageTitle,
+                style: TextStyle(fontSize: s(24.0), fontWeight: FontWeight.bold, color: colors['content_primary']),
               ),
-              SizedBox(height: s(24.0)),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _searchController,
-                      style: TextStyle(color: colors['content_primary']),
-                      decoration: InputDecoration(
-                        hintText: 'Enter search query...',
-                        hintStyle: TextStyle(color: colors['content_secondary']),
-                        filled: true,
-                        fillColor: colors['bg_item_hover'],
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(s(8.0)),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: s(16.0),
-                          vertical: s(14.0),
-                        ),
-                      ),
-                      onSubmitted: (_) => _submitSearch(),
-                    ),
-                  ),
-                  SizedBox(width: s(12.0)),
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: colors['brand_primary'],
-                      foregroundColor: colors['text_on_accent'],
-                      padding: EdgeInsets.symmetric(
-                        horizontal: s(24.0),
-                        vertical: s(18.0),
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(s(8.0)),
-                      ),
-                    ),
-                    icon: AppIcon('search', color: colors['text_on_accent'], size: s(20.0)),
-                    label: const Text('Search'),
-                    onPressed: _submitSearch,
-                  ),
-                ],
+              SizedBox(height: s(kSearchPageSpacing)),
+              _searchBar(colors, autofocus: desktop),
+              SizedBox(height: s(kSearchPageSpacing)),
+              Focus(
+                focusNode: _listFocus,
+                child: compact
+                    ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                        history,
+                        SizedBox(height: s(kSearchPageSpacing)),
+                        favorites,
+                      ])
+                    : Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        Expanded(child: history),
+                        SizedBox(width: s(kSearchListsGap)),
+                        Expanded(child: favorites),
+                      ]),
               ),
-              SizedBox(height: s(40.0)),
-              if (!_isLoading)
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text('🕒 History', style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
-                          SizedBox(height: s(12.0)),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: colors['bg_sidebar'],
-                              borderRadius: BorderRadius.circular(s(8.0)),
-                              border: Border.all(color: colors['layout_divider']!),
-                            ),
-                            child: ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: _history.length,
-                              itemBuilder: (context, i) {
-                                return SearchItemWidget(
-                                  text: _history[i],
-                                  isPinned: false,
-                                  onClicked: () => _submitSearch(_history[i]),
-                                  onPinRequested: () => _pinSearch(_history[i]),
-                                  onRemoveRequested: () => _removeSearch(_history[i], false),
-                                  colors: colors,
-                                  s: s,
-                                );
-                              },
-                            ),
-                          ),
-                          if (_history.isNotEmpty)
-                            Align(
-                              alignment: Alignment.centerRight,
-                              child: TextButton(
-                                onPressed: _clearHistory,
-                                child: Text('Clear History', style: TextStyle(color: colors['brand_primary'], fontSize: s(12.0))),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                    SizedBox(width: s(40.0)),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text('⭐ Favorites', style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
-                          SizedBox(height: s(12.0)),
-                          Container(
-                            decoration: BoxDecoration(
-                              color: colors['bg_sidebar'],
-                              borderRadius: BorderRadius.circular(s(8.0)),
-                              border: Border.all(color: colors['layout_divider']!),
-                            ),
-                            child: ListView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              itemCount: _pinned.length,
-                              itemBuilder: (context, i) {
-                                return SearchItemWidget(
-                                  text: _pinned[i],
-                                  isPinned: true,
-                                  onClicked: () => _submitSearch(_pinned[i]),
-                                  onPinRequested: () {},
-                                  onRemoveRequested: () => _removeSearch(_pinned[i], true),
-                                  colors: colors,
-                                  s: s,
-                                );
-                              },
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
             ],
           ),
+        ),
+      ),
+      ),
+    );
+  }
+
+  Widget _searchBar(Map<String, Color> colors, {required bool autofocus}) {
+    final s = UIConstants.s;
+    return SizedBox(
+      height: s(kSearchInputHeight),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Expanded(
+          child: TextField(
+            controller: _input,
+            focusNode: _inputFocus,
+            autofocus: autofocus,
+            textInputAction: TextInputAction.search,
+            style: TextStyle(color: colors['content_primary']),
+            decoration: InputDecoration(
+              hintText: kSearchHint,
+              hintStyle: TextStyle(color: colors['content_secondary']),
+              filled: true,
+              fillColor: colors['bg_item_hover'],
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(s(8.0)), borderSide: BorderSide.none),
+              contentPadding: EdgeInsets.symmetric(horizontal: s(16.0)),
+            ),
+            onSubmitted: _search,
+          ),
+        ),
+        SizedBox(width: UIConstants.layoutMarginDefault),
+        SizedBox(
+          width: s(kSearchButtonWidth),
+          child: ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: colors['brand_primary'],
+              foregroundColor: colors['text_on_accent'],
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(8.0))),
+            ),
+            icon: AppIcon(kSearchTabIcon, color: colors['text_on_accent'], size: s(kSearchItemIconSize)),
+            label: const Text(kSearchButtonLabel),
+            onPressed: () => _search(_input.text),
+          ),
+        ),
+      ]),
+    );
+  }
+
+  /// A list with its title (Python's QGroupBox).
+  Widget _section(Map<String, Color> colors, _List l, String title, {Widget? trailing}) {
+    final s = UIConstants.s;
+    final rows = _rows(l);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(title, style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
+      SizedBox(height: UIConstants.layoutMarginDefault),
+      Container(
+        decoration: BoxDecoration(
+          color: colors['bg_sidebar'],
+          borderRadius: BorderRadius.circular(s(8.0)),
+          border: Border.all(color: colors['layout_divider']!),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(children: [
+          for (var i = 0; i < rows.length; i++)
+            _SearchItem(
+              text: rows[i],
+              pinned: l == _List.pinned,
+              atCursor: _listFocus.hasFocus && _list == l && _row == i,
+              colors: colors,
+              onTap: () => _search(rows[i]),
+              onPin: () => _togglePin(rows[i]),
+              onRemove: () => _remove(rows[i], l),
+            ),
+        ]),
+      ),
+      ?trailing,
+    ]);
+  }
+}
+
+/// Python SearchItemWidget: the query, a star to pin it (History only), and
+/// an x to remove it.
+class _SearchItem extends StatelessWidget {
+  final String text;
+  final bool pinned;
+  final bool atCursor;
+  final Map<String, Color> colors;
+  final VoidCallback onTap;
+  final VoidCallback onPin;
+  final VoidCallback onRemove;
+
+  const _SearchItem({
+    required this.text,
+    required this.pinned,
+    required this.atCursor,
+    required this.colors,
+    required this.onTap,
+    required this.onPin,
+    required this.onRemove,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final s = UIConstants.s;
+    Widget button(String icon, Color? color, String tooltip, VoidCallback onPressed) => IconButton(
+          icon: AppIcon(icon, size: s(kSearchItemIconSize), color: color),
+          tooltip: tooltip,
+          onPressed: onPressed,
+          padding: EdgeInsets.zero,
+          constraints: BoxConstraints.tightFor(width: s(kSearchItemButtonSize), height: s(kSearchItemButtonSize)),
+        );
+    return Material(
+      color: atCursor ? colors['bg_item_hover'] : Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: s(kSearchItemHeight),
+          padding: EdgeInsets.symmetric(horizontal: s(kSearchItemMarginH)),
+          decoration: BoxDecoration(
+            border: Border(bottom: BorderSide(color: colors['layout_divider']!, width: s(1.0))),
+          ),
+          child: Row(children: [
+            Expanded(
+              child: Text(
+                text,
+                style: TextStyle(color: colors['content_primary'], fontSize: s(kSearchItemFontSize)),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (!pinned) button('star', colors['status_favorite'], kPinTooltip, onPin),
+            SizedBox(width: s(kSearchItemMarginH)),
+            button('close', colors['content_secondary'], kRemoveTooltip, onRemove),
+          ]),
         ),
       ),
     );
