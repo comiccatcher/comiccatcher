@@ -30,8 +30,8 @@ Audited 2026-12-22 at commit e5bd70b.
 | Header subtitle and breadcrumbs | ✓ |
 | Right-click a card: quick details popup (Details, Select, Download) | ✓ filled in from the manifest; plus a long press on touch |
 | Select mode, bulk Download (S, D) | ✓ Select Mode button (in ⋮ on phones), click or Space selects, selection bar, Download asks first, Esc leaves it |
-| Keys P / T / Z (paging mode / labels / card size) | ✗ |
-| Keys `\` / `[` / `]` (all sections / this section / follow its link) | ✗ |
+| Keys P / T / Z (paging mode / labels / card size) | ✓ |
+| Keys `\` / `[` / `]` (all sections / this section / follow its link) | ✓ the cursor's section, else the first on screen |
 | Keyboard cursor: Ctrl+arrows across cards, Enter opens, Menu or Shift+F10 opens its menu, Space selects | ✓ |
 | Plain arrows / PgUp / PgDn / Home / End scroll | ? |
 | Ctrl+B browse tab, `/` search tab | ✗ |

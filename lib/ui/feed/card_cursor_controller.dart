@@ -84,6 +84,12 @@ class CardCursorController extends ChangeNotifier {
     _reveal(next, move, kCursorRevealTries);
   }
 
+  /// The first card fully on screen (top left first), if any.
+  CardSpot? firstVisible() {
+    final viewport = _rectOf(viewportKey.currentContext);
+    return viewport == null ? null : _seed(CardMove.right, viewport);
+  }
+
   CardSpot? _seed(CardMove move, Rect viewport) {
     final room = Rect.fromLTRB(viewport.left - 1, viewport.top - kCursorSeedGrace, viewport.right + 1, viewport.bottom + kCursorSeedGrace);
     final visible = <(CardSpot, Rect)>[

@@ -345,8 +345,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           (
             'VIEW CONTROLS',
             [
+              ('P', 'Cycle layout / paging mode'),
+              ('T', 'Toggle item labels'),
+              ('Z', 'Cycle card size (S, M, L)'),
               ('S', 'Toggle bulk-selection mode'),
               ('D', 'Perform bulk action (Download)'),
+              ('\\', 'Toggle all sections (expand/collapse)'),
+              ('[', 'Toggle active section'),
+              (']', 'Follow section link (e.g. See All)'),
             ],
           ),
         ],
@@ -595,6 +601,41 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     );
   }
 
+  /// Python's view keys: P paging, T labels, Z card size, \ all sections,
+  /// [ the active section, ] its See All. Each gets the active section.
+  late final Map<LogicalKeyboardKey, void Function(int? section)> _viewKeys = {
+    LogicalKeyboardKey.keyP: (_) => _setPaged(!_session.paged),
+    LogicalKeyboardKey.keyT: (_) {
+      final settings = ref.read(settingsProvider);
+      ref.read(settingsProvider.notifier).setShowLabels(!settings.showLabels);
+    },
+    LogicalKeyboardKey.keyZ: (_) => _cycleCardSize(),
+    LogicalKeyboardKey.backslash: (_) => _toggleAllSections(),
+    LogicalKeyboardKey.bracketLeft: (section) {
+      if (section != null && _session.sections.length > 1) _toggleSection(_session.sections[section].sectionId);
+    },
+    LogicalKeyboardKey.bracketRight: (section) {
+      if (section == null || _session.sections.length < 2) return;
+      final s = _session.sections[section];
+      if (s.selfUrl != null) _openSection(s);
+    },
+  };
+
+  /// Python cycle_card_size: S, M, L, then S again.
+  void _cycleCardSize() {
+    final settings = ref.read(settingsProvider);
+    final i = kCardSizes.indexOf(settings.cardSize);
+    ref.read(settingsProvider.notifier).setCardSize(kCardSizes[(i + 1) % kCardSizes.length]);
+  }
+
+  /// Python toggle_all_sections: by the first section's state, all
+  /// expanded or all collapsed.
+  void _toggleAllSections() {
+    final sections = _session.sections;
+    if (sections.length < 2) return;
+    _setCollapsed(_collapsed.contains(sections.first.sectionId) ? {} : {for (final s in sections) s.sectionId});
+  }
+
   /// Python toggle_bulk_selection: leaving select mode drops the selection.
   void _setSelecting(bool on) => setState(() {
         _selecting = on;
@@ -728,6 +769,15 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       return KeyEventResult.handled;
     }
     final plain = !keys.isControlPressed && !keys.isShiftPressed && !keys.isAltPressed && !keys.isMetaPressed;
+    // Python KeyboardBrowserNavigator: the view keys, each leaving cursor
+    // mode. [ and ] act on the cursor's section, else the first on screen.
+    final act = plain ? _viewKeys[key] : null;
+    if (act != null) {
+      final section = (_cursor.spot ?? _cursor.firstVisible())?.section;
+      _cursor.clear();
+      act(section);
+      return KeyEventResult.handled;
+    }
     if (plain && key == LogicalKeyboardKey.keyS) {
       _cursor.clear();
       _setSelecting(!_selecting);

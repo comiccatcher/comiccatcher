@@ -932,6 +932,66 @@ void main() {
       expect(badge('Book 1'), findsNothing);
     });
   });
+
+  group('view keys', () {
+    Future<void> key(WidgetTester tester, LogicalKeyboardKey k) async {
+      await tester.sendKeyEvent(k);
+      await tester.pumpAndSettle();
+    }
+
+    SettingsState settings(WidgetTester tester) =>
+        ProviderScope.containerOf(tester.element(find.byType(FeedBrowserView).first)).read(settingsProvider);
+
+    testWidgets('P switches paging, T labels, Z card size S M L and round', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+      await key(tester, LogicalKeyboardKey.keyP);
+      expect(find.text('Page 1 of 10'), findsOneWidget);
+      await key(tester, LogicalKeyboardKey.keyP);
+      expect(find.text('Page 1 of 10'), findsNothing);
+
+      final labels = settings(tester).showLabels;
+      await key(tester, LogicalKeyboardKey.keyT);
+      expect(settings(tester).showLabels, !labels);
+
+      expect(settings(tester).cardSize, kCardSizeMedium);
+      await key(tester, LogicalKeyboardKey.keyZ);
+      expect(settings(tester).cardSize, kCardSizeLarge);
+      await key(tester, LogicalKeyboardKey.keyZ);
+      expect(settings(tester).cardSize, kCardSizeSmall);
+    });
+
+    testWidgets('\\ collapses all sections then expands them; [ the first on screen', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+      await key(tester, LogicalKeyboardKey.backslash);
+      expect(find.text('All Books'), findsNothing);
+      expect(find.text('Book 0'), findsNothing);
+      await key(tester, LogicalKeyboardKey.backslash);
+      expect(find.text('All Books'), findsOneWidget);
+      expect(find.text('Book 0'), findsOneWidget);
+
+      await key(tester, LogicalKeyboardKey.bracketLeft);
+      expect(find.text('All Books'), findsNothing, reason: 'the navigation, first on screen, collapsed');
+      expect(find.text('Book 0'), findsOneWidget);
+    });
+
+    testWidgets("[ and ] act on the cursor's section: ] follows its See All", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await key(tester, LogicalKeyboardKey.bracketRight);
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget, reason: 'the navigation has no See All');
+
+      // ] left cursor mode: back in on the navigation, then down to Latest.
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      await key(tester, LogicalKeyboardKey.bracketRight);
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: "Latest's See All");
+    });
+  });
 }
 
 /// Records the downloads started.
