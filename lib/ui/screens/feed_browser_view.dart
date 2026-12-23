@@ -24,6 +24,7 @@ import '../../data/images/image_providers.dart';
 import '../../data/local/database.dart';
 import '../../data/opds/opds_http.dart';
 import '../../data/opds/opds_providers.dart';
+import '../../core/platform/app_mode.dart';
 import '../../data/providers.dart';
 import '../components/card_ribbon.dart';
 import '../components/section_header.dart';
@@ -60,6 +61,9 @@ const String kCollapsedSectionsPrefKey = 'v2.collapsed_sections.';
 /// How long the scroll position label stays after scrolling stops.
 const Duration kPositionLabelLinger = Duration(milliseconds: 900);
 
+
+/// The header's refresh button (desktop mode; touch pulls the page down).
+const String kRefreshLabel = 'Refresh';
 class FeedBrowserView extends ConsumerStatefulWidget {
   /// The catalog: its `url` is the feed shown, its `name` the catalog's.
   final Feed feed;
@@ -365,11 +369,9 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final page = _session.page;
     final trail = _trail;
     final crumbs = showBreadcrumbs(context);
-    final refresh = IconButton(
-      tooltip: 'Refresh',
-      icon: const Icon(Icons.refresh),
-      onPressed: () => _session.load(refresh: true),
-    );
+    // Touch devices pull the page down to refresh: no button.
+    final refreshButton = ref.watch(appModeProvider) != AppMode.touch;
+    final search = feedSpaceSearchAction(context);
     final facets = page == null ? const <FacetGroup>[] : facetGroupsOf(page, _session.url);
     return Scaffold(
       backgroundColor: colors['bg_main'],
@@ -387,6 +389,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             loading: _session.fetchingPages > 0 || _session.status == FeedSessionStatus.loading),
         actions: foldHeaderActions(context)
             ? [
+                ?search,
                 HeaderOverflowMenu(
                   items: (anchor) => [
                     MenuItemButton(
@@ -405,15 +408,17 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                       onPressed: () => _showViewOptions(anchor()),
                       child: const Text('View options'),
                     ),
-                    MenuItemButton(
-                      leadingIcon: const Icon(Icons.refresh),
-                      onPressed: () => _session.load(refresh: true),
-                      child: const Text('Refresh'),
-                    ),
+                    if (refreshButton)
+                      MenuItemButton(
+                        leadingIcon: const Icon(Icons.refresh),
+                        onPressed: () => _session.load(refresh: true),
+                        child: const Text(kRefreshLabel),
+                      ),
                   ],
                 ),
               ]
             : [
+          ?search,
           if (facets.isNotEmpty)
             Builder(
               builder: (anchor) => IconButton(
@@ -437,12 +442,16 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               onPressed: () => _showViewOptions(anchor),
             ),
           ),
-          // With breadcrumbs, refresh ends the crumb row as in Python.
-          if (!crumbs) refresh,
+          if (refreshButton)
+            IconButton(
+              tooltip: kRefreshLabel,
+              icon: const Icon(Icons.refresh),
+              onPressed: () => _session.load(refresh: true),
+            ),
               ],
       ),
       body: BrowseScope(trail: trail, child: Column(children: [
-        if (crumbs) BreadcrumbBar(crumbs: trail.crumbs, colors: colors, trailing: refresh),
+        if (crumbs) BreadcrumbBar(crumbs: trail.crumbs, colors: colors),
         if (_selection.on)
           SelectionBar(
             count: _selection.count,

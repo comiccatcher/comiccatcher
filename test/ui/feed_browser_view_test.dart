@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
 import 'package:comiccatcher_flutter/data/feed/feed_session.dart';
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
@@ -154,7 +155,7 @@ List<String> _crumbs(WidgetTester tester) => tester
 late AppDatabase _db;
 
 /// [appKeys]: with the app-wide keys (Esc, F5), as the app has them.
-Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false}) async {
+Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false, AppMode? mode}) async {
   final navigator = GlobalKey<NavigatorState>();
   SharedPreferences.setMockInitialValues({});
   _db = AppDatabase(NativeDatabase.memory());
@@ -173,6 +174,7 @@ Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
       if (windowTitle != null) windowTitleProvider.overrideWithValue(windowTitle),
       if (downloads != null) downloadManagerProvider.overrideWithValue(downloads),
+      if (mode != null) appModeProvider.overrideWithValue(mode),
     ],
     child: MaterialApp(
       navigatorKey: navigator,
@@ -196,6 +198,28 @@ Future<void> _headerAction(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('refresh: a header button in desktop mode (not in the crumb row); none on touch', (tester) async {
+    final server = await _pump(tester, const Size(1600, 1000), _feed(_root, 'Home'), mode: AppMode.desktop);
+    final refresh = find.byTooltip(kRefreshLabel);
+    expect(find.descendant(of: find.byType(AppBar), matching: refresh), findsOneWidget);
+    expect(find.descendant(of: find.byType(BreadcrumbBar), matching: refresh), findsNothing);
+    final before = server.requested.length;
+    await tester.tap(refresh);
+    await tester.pumpAndSettle();
+    expect(server.requested.length, greaterThan(before));
+
+    await _pump(tester, const Size(1600, 1000), _feed(_root, 'Home'), mode: AppMode.touch);
+    expect(refresh, findsNothing, reason: 'touch pulls the page down instead');
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+  });
+
+  testWidgets('refresh on a phone: in the More menu in desktop mode, not on touch', (tester) async {
+    await _pump(tester, const Size(390, 844), _feed(_root, 'Home'), mode: AppMode.touch);
+    await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+    await tester.pumpAndSettle();
+    expect(find.text(kRefreshLabel), findsNothing);
+  });
+
   const sizes = {'phone': Size(390, 844), 'tablet': Size(1024, 768), 'desktop': Size(1600, 1000)};
 
   for (final entry in sizes.entries) {

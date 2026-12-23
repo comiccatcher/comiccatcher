@@ -136,6 +136,15 @@ Future<_Server> _pump(WidgetTester tester, {Size size = const Size(1600, 1000), 
 /// The tab button labelled [label].
 Finder _tab(String label) => find.descendant(of: find.byType(FeedTabs), matching: find.text(label));
 
+/// To Search: its tab, or (before the tabs show) the header's search icon,
+/// else /.
+Future<void> _toSearch(WidgetTester tester) async {
+  if (_tab(kSearchTabLabel).evaluate().isNotEmpty) return _tap(tester, _tab(kSearchTabLabel));
+  final icon = find.byTooltip(kSearchActionTooltip).hitTestable();
+  if (icon.evaluate().isNotEmpty) return _tap(tester, icon.first);
+  return _key(tester, LogicalKeyboardKey.slash);
+}
+
 Future<void> _tap(WidgetTester tester, Finder f) async {
   await tester.tap(f);
   await tester.pumpAndSettle();
@@ -173,12 +182,13 @@ void main() {
   const sizes = {'phone': Size(390, 844), 'desktop': Size(1600, 1000)};
 
   for (final e in sizes.entries) {
-    testWidgets('a catalog has Browse and Search tabs; Search shows its page (${e.key})', (tester) async {
+    testWidgets("a catalog's search icon shows the Browse and Search tabs, on Search (${e.key})", (tester) async {
       await _pump(tester, size: e.value);
+      expect(find.byType(FeedTabs), findsNothing, reason: 'no tabs until Search is opened');
+      expect(find.text('Go to Sub'), findsOneWidget);
+      await _tap(tester, find.byTooltip(kSearchActionTooltip));
       expect(_tab(kBrowseTabLabel), findsOneWidget);
       expect(_tab(kSearchTabLabel), findsOneWidget);
-      expect(find.text('Go to Sub'), findsOneWidget);
-      await _tap(tester, _tab(kSearchTabLabel));
       expect(find.text(kSearchPageTitle), findsOneWidget);
       expect(find.text(kHistoryTitle), findsOneWidget);
       expect(find.text(kFavoritesTitle), findsOneWidget);
@@ -186,12 +196,34 @@ void main() {
       expect(find.descendant(of: find.byType(ElevatedButton), matching: find.byType(Text)), findsNothing);
       expect(find.byTooltip(kSearchButtonLabel), findsOneWidget);
       expect(tester.takeException(), isNull);
+      // The tabs stay, back on Browse; the icon has made way for them.
+      await _tap(tester, _tab(kBrowseTabLabel));
+      expect(_tab(kBrowseTabLabel).hitTestable(), findsOneWidget);
+      expect(find.byTooltip(kSearchActionTooltip).hitTestable(), findsNothing);
     });
   }
 
+  testWidgets('the tabs go when the catalog is left', (tester) async {
+    await _pump(tester);
+    await _toSearch(tester);
+    await _key(tester, LogicalKeyboardKey.escape);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _tap(tester, find.text(_feedsTitle));
+    expect(find.byType(FeedTabs), findsNothing);
+    expect(find.byTooltip(kSearchActionTooltip), findsOneWidget);
+  });
+
+  testWidgets('a catalog without search has no search icon', (tester) async {
+    await _pump(tester, searchable: false);
+    expect(find.text('Go to Sub'), findsOneWidget);
+    expect(find.byTooltip(kSearchActionTooltip), findsNothing);
+  });
+
   testWidgets('a search opens its results in Search, and goes into the history first', (tester) async {
     final server = await _pump(tester);
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     await _searchFor(tester, 'old');
     expect(server.requested, contains('$_search?query=old'));
     await _key(tester, LogicalKeyboardKey.escape);
@@ -209,11 +241,11 @@ void main() {
     await _pump(tester);
     await _tap(tester, find.text('Go to Sub'));
     expect(find.text('Back home'), findsOneWidget);
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     await _searchFor(tester, _query);
     await _tap(tester, _tab(kBrowseTabLabel));
     expect(find.text('Back home'), findsOneWidget, reason: 'Browse is still on Sub');
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     expect(find.text('Found $_query'), findsOneWidget, reason: 'Search is still on the results');
   });
 
@@ -221,7 +253,7 @@ void main() {
     await _pump(tester);
     expect(_crumbIcons(tester).first, kCrumbHomeIcon);
     expect(_crumbTexts(tester), [kCrumbHomeLabel]);
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     expect(_crumbIcons(tester), [kSearchTabIcon]);
     expect(_crumbTexts(tester), [kSearchTabLabel]);
     await _searchFor(tester, _query);
@@ -234,6 +266,9 @@ void main() {
   testWidgets('tapping the tab shown returns it to its start', (tester) async {
     await _pump(tester);
     await _tap(tester, find.text('Go to Sub'));
+    await _toSearch(tester);
+    await _tap(tester, _tab(kBrowseTabLabel));
+    expect(find.text('Back home'), findsOneWidget, reason: 'switching keeps the page');
     await _tap(tester, _tab(kBrowseTabLabel));
     expect(find.text('Go to Sub'), findsOneWidget);
     expect(find.text('Back home'), findsNothing);
@@ -241,7 +276,7 @@ void main() {
 
   testWidgets('Esc: back within the tab, then from Search to Browse, then out of the catalog', (tester) async {
     await _pump(tester);
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     await _searchFor(tester, _query);
     await _key(tester, LogicalKeyboardKey.escape);
     expect(find.text(kSearchPageTitle), findsOneWidget);
@@ -261,7 +296,7 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Go to Sub'), findsOneWidget, reason: 'back to the first page, still in the catalog');
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Go to Sub'), findsOneWidget, reason: 'from Search to Browse');
@@ -272,7 +307,7 @@ void main() {
 
   testWidgets("the first page's back arrow leaves the catalog; Search's goes to Browse", (tester) async {
     await _pump(tester);
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     await _tap(tester, find.byTooltip('Back'));
     expect(find.text('Go to Sub'), findsOneWidget);
     await _tap(tester, find.byTooltip('Back'));
@@ -290,19 +325,19 @@ void main() {
   testWidgets("the header from Search: Browse's first page, Search back to its start", (tester) async {
     final server = await _pump(tester);
     await _tap(tester, find.text('Go to Sub'));
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     await _searchFor(tester, _query);
     final before = server.requested.where((u) => u == _root).length;
     await _tap(tester, find.byKey(const Key('catalog-header')).hitTestable().first);
     expect(find.text('Go to Sub'), findsOneWidget);
     expect(server.requested.where((u) => u == _root).length, before + 1, reason: 'reloaded, as Python');
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     expect(find.text(kSearchPageTitle), findsOneWidget);
   });
 
   testWidgets('a catalog without search says so; the query is still kept', (tester) async {
     await _pump(tester, searchable: false);
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     await _searchFor(tester, _query);
     expect(find.text(kSearchUnsupported), findsOneWidget);
     expect(await tester.runAsync(_history), [_query]);
@@ -311,7 +346,7 @@ void main() {
   testWidgets('History: pin, remove, clear; the lists are the feed\'s', (tester) async {
     await _pump(tester);
     await tester.runAsync(() => _db.setSearchLists(_feed.id, history: ['a', 'b'], pinned: ['p']));
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     expect(find.text('a'), findsOneWidget);
@@ -333,7 +368,7 @@ void main() {
   testWidgets('keys: Down into History, P pins, Right to Favorites, D removes, Up to the box', (tester) async {
     await _pump(tester);
     await tester.runAsync(() => _db.setSearchLists(_feed.id, history: ['a', 'b']));
-    await _tap(tester, _tab(kSearchTabLabel));
+    await _toSearch(tester);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     await tester.pumpAndSettle();
     await _tap(tester, find.byType(TextField));

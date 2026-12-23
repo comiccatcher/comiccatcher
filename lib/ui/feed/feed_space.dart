@@ -2,6 +2,10 @@
 // pages (its own navigator), so a search and its results stay put while
 // browsing, and the other way round.
 //
+// The tabs are hidden until Search is first opened (the header's search
+// icon, or /): a catalog never searched shows no second row. They then stay
+// until the catalog is left.
+//
 // Back (the arrow, Esc, Android's back gesture) goes back within the tab;
 // from the start of Search it returns to Browse, from the start of Browse
 // it leaves the catalog. Tapping the tab you are on returns to its start.
@@ -10,6 +14,7 @@
 //       _on_tab_clicked, search_histories, _on_server_pill_clicked) and the
 //       tab_button style in ui/theme_manager.py
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -54,6 +59,9 @@ const HelpSection kFeedControlsHelp = (
   ],
 );
 
+/// The header's search icon, shown until the tabs are.
+const String kSearchActionTooltip = 'Search';
+
 /// The loading bar under the tabs.
 const double kFeedTabProgressHeight = 2;
 
@@ -71,18 +79,28 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
   final GlobalKey<NavigatorState> _searchNav = GlobalKey(debugLabel: 'search');
   FeedTab _tab = FeedTab.browse;
 
-  /// Search is built the first time it is shown.
-  bool _searchBuilt = false;
+  /// The tabs, and Search, once Search has been opened.
+  bool _tabsShown = false;
 
   /// The catalog's search template: the last one a page gave (Python
-  /// _sticky_search_templates), so searching works from any page.
-  String? searchTemplate;
+  /// _sticky_search_templates), so searching works from any page. The
+  /// header's search icon shows once there is one.
+  final ValueNotifier<String?> _searchTemplate = ValueNotifier(null);
+  String? get searchTemplate => _searchTemplate.value;
+  ValueListenable<String?> get searchTemplateListenable => _searchTemplate;
 
   /// Reloads the Browse tab's first page (it registers this).
   VoidCallback? browseRootReload;
 
   FeedTab get tab => _tab;
+  bool get tabsShown => _tabsShown;
   Feed get feed => widget.feed;
+
+  @override
+  void dispose() {
+    _searchTemplate.dispose();
+    super.dispose();
+  }
 
   NavigatorState? _navOf(FeedTab t) => (t == FeedTab.browse ? _browseNav : _searchNav).currentState;
 
@@ -94,7 +112,7 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
     }
     setState(() {
       _tab = t;
-      if (t == FeedTab.search) _searchBuilt = true;
+      if (t == FeedTab.search) _tabsShown = true;
     });
   }
 
@@ -122,7 +140,7 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
 
   /// A page's search template, kept as the catalog's.
   void noteSearchTemplate(String? template) {
-    if (template != null && template.isNotEmpty) searchTemplate = template;
+    if (template != null && template.isNotEmpty) _searchTemplate.value = template;
   }
 
   /// Opens the results of [query] in the Search tab, after its start page.
@@ -148,6 +166,7 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
   Widget build(BuildContext context) => FeedSpaceScope(
         space: this,
         tab: _tab,
+        tabsShown: _tabsShown,
         // Ctrl+B: Browse, from anywhere in the catalog (/ for Search is the
         // browser's: here it would take the / typed into the search box).
         child: CallbackShortcuts(
@@ -162,7 +181,7 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
             index: _tab.index,
             children: [
               _navigator(_browseNav, (_) => FeedBrowserView(feed: widget.feed)),
-              if (_searchBuilt)
+              if (_tabsShown)
                 _navigator(_searchNav, (_) => SearchRootView(feed: widget.feed))
               else
                 const SizedBox.shrink(),
@@ -177,8 +196,9 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
 class FeedSpaceScope extends InheritedWidget {
   final FeedSpaceState space;
   final FeedTab tab;
+  final bool tabsShown;
 
-  const FeedSpaceScope({super.key, required this.space, required this.tab, required super.child});
+  const FeedSpaceScope({super.key, required this.space, required this.tab, required this.tabsShown, required super.child});
 
   static FeedSpaceState? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<FeedSpaceScope>()?.space;
@@ -187,7 +207,7 @@ class FeedSpaceScope extends InheritedWidget {
   static FeedSpaceState? read(BuildContext context) => context.getInheritedWidgetOfExactType<FeedSpaceScope>()?.space;
 
   @override
-  bool updateShouldNotify(FeedSpaceScope old) => old.tab != tab || old.space != space;
+  bool updateShouldNotify(FeedSpaceScope old) => old.tab != tab || old.tabsShown != tabsShown || old.space != space;
 }
 
 /// Back from a page: within its catalog's tab (see [FeedSpaceState.back]),
@@ -223,13 +243,31 @@ Widget? feedSpaceLeading(BuildContext context) {
   );
 }
 
-/// An AppBar's bottom inside a catalog: the tabs, with the loading bar
-/// ([loading]) under them; outside one, just the loading bar.
+/// The header's search icon, in a catalog that can search whose tabs are
+/// not shown yet: it shows them, on Search (null elsewhere).
+Widget? feedSpaceSearchAction(BuildContext context) {
+  final space = FeedSpaceScope.maybeOf(context);
+  if (space == null || space.tabsShown) return null;
+  return ValueListenableBuilder<String?>(
+    valueListenable: space.searchTemplateListenable,
+    builder: (context, template, _) => template == null
+        ? const SizedBox.shrink()
+        : IconButton(
+            tooltip: kSearchActionTooltip,
+            icon: const AppIcon(kSearchTabIcon),
+            onPressed: () => space.select(FeedTab.search),
+          ),
+  );
+}
+
+/// An AppBar's bottom inside a catalog: the tabs (once shown), with the
+/// loading bar ([loading]) under them; else just the loading bar.
 PreferredSizeWidget? feedSpaceAppBarBottom(BuildContext context, Map<String, Color> colors, {required bool loading}) {
   final progress = loading
       ? LinearProgressIndicator(minHeight: kFeedTabProgressHeight, color: colors['brand_primary'])
       : null;
-  if (FeedSpaceScope.maybeOf(context) == null) {
+  final space = FeedSpaceScope.maybeOf(context);
+  if (space == null || !space.tabsShown) {
     return progress == null
         ? null
         : PreferredSize(preferredSize: const Size.fromHeight(kFeedTabProgressHeight), child: progress);

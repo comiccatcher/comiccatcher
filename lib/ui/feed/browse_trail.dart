@@ -194,14 +194,13 @@ class CatalogHeaderTitle extends StatelessWidget {
 }
 
 /// The breadcrumb row: the start (Home or Search), then each page's title;
-/// earlier ones jump back.
-/// [trailing] sits at the row's end (Python: the refresh button).
+/// earlier ones jump back. (Python ends the row with its refresh button;
+/// here that is in the header.)
 class BreadcrumbBar extends StatelessWidget {
   final List<Crumb> crumbs;
   final Map<String, Color> colors;
-  final Widget? trailing;
 
-  const BreadcrumbBar({super.key, required this.crumbs, required this.colors, this.trailing});
+  const BreadcrumbBar({super.key, required this.crumbs, required this.colors});
 
   @override
   Widget build(BuildContext context) {
@@ -257,7 +256,6 @@ class BreadcrumbBar extends StatelessWidget {
               children: items,
             ),
           ),
-          ?trailing,
         ],
       ),
     );

@@ -27,7 +27,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | PyQt | Flutter |
 |---|---|
 | Card size, labels, scrolled/paged mode, facets | ✓ |
-| Header subtitle and breadcrumbs | ✓ |
+| Header subtitle and breadcrumbs | ✓ the refresh button is in the header (Python: the crumb row's end), in desktop mode only: touch pulls the page down |
 | Right-click a card: quick details popup (Details, Select, Download) | ✓ filled in from the manifest; plus a long press on touch |
 | Select mode, bulk Download (S, D) | ✓ Select Mode button (in ⋮ on phones), click or Space selects, selection bar, Download asks first, Esc leaves it |
 | Keys P / T / Z (paging mode / labels / card size) | ✓ |
@@ -83,7 +83,7 @@ Audited 2026-12-22 at commit e5bd70b.
 |---|---|
 | Add / edit / delete / test feeds | ✓ |
 | Feed list keys: arrows, Enter, A adds | ✗ |
-| Browse and Search tabs in a catalog, each with its own pages | ✓ the same on every size; back goes within the tab, from Search's start to Browse, then out of the catalog; tapping the tab shown returns it to its start |
+| Browse and Search tabs in a catalog, each with its own pages | ✓ the same on every size; the tabs show once Search is opened (the header's search icon, shown when the catalog can search, or `/`) and stay until the catalog is left; back goes within the tab, from Search's start to Browse, then out of the catalog; tapping the tab shown returns it to its start |
 | Search history and favourites | ✓ kept per catalog, as Python's feed profile |
 | Search keys: `/`, arrows between lists, D deletes, P pins | ✓ |
 | Downloads view | ◐ still the old v1 download manager |

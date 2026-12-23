@@ -1376,6 +1376,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                       icon: const Icon(Icons.arrow_back),
                       onPressed: _goBack,
                     ),
+                    actions: [?feedSpaceSearchAction(context)],
                     bottom: feedSpaceAppBarBottom(context, colors, loading: false),
                   )
                 : null,
