@@ -1,0 +1,139 @@
+// A catalog book's quick details: right-click a card (a long press on a
+// touch screen; Menu or Shift+F10 on the keyboard cursor's card). Its
+// details beside the card, filled in from the book's manifest once that
+// has loaded, with Details and Download.
+//
+// port: views/feed_browser.py (_show_mini_detail, _on_mini_detail_download),
+//       ui/view_helpers.py (ViewportHelper.enrich_popover_for_item,
+//       trigger_manifest_enrichment, position_popover)
+
+import 'package:flutter/material.dart';
+
+import '../../core/feed/feed_page.dart';
+import '../../core/feed/feed_reconciler.dart';
+import '../../core/feed/publication_detail.dart';
+import '../../core/metadata/publication_summary.dart';
+import '../../core/opds/models.dart';
+import '../../data/opds/feed_loader.dart';
+import '../../utils/logger.dart';
+import '../components/mini_detail_popover.dart';
+import '../style/ui_constants.dart';
+
+final _log = getLogger('net');
+
+/// Whether [item] has quick details (Python: books, not folders).
+bool hasQuickDetails(FeedItem? item) => item != null && item.type != ItemType.folder && item.rawPub != null;
+
+/// Shows [item]'s quick details beside [target] (the card, a global rect).
+/// [baseUrl]: the page its links are relative to. [onDownload] gets the
+/// best download link, which the manifest may change.
+Future<void> showQuickDetails({
+  required BuildContext context,
+  required Rect target,
+  required FeedItem item,
+  required String baseUrl,
+  required FeedLoader loader,
+  required Map<String, Color> colors,
+  required VoidCallback onDetails,
+  required void Function(String url) onDownload,
+}) {
+  final s = UIConstants.scale(1.0);
+  return showAnchoredPopover(
+    context: context,
+    target: target,
+    width: (kPopoverWidth + kPopoverArrowWidth) * s,
+    height: kPopoverHeight * s,
+    builder: (context, arrowSide, arrowPos, close) => QuickDetails(
+      item: item,
+      baseUrl: baseUrl,
+      loader: loader,
+      colors: colors,
+      arrowSide: arrowSide,
+      arrowPos: arrowPos,
+      close: close,
+      onDetails: onDetails,
+      onDownload: onDownload,
+    ),
+  );
+}
+
+class QuickDetails extends StatefulWidget {
+  final FeedItem item;
+  final String baseUrl;
+  final FeedLoader loader;
+  final Map<String, Color> colors;
+  final String arrowSide;
+  final double arrowPos;
+  final VoidCallback close;
+  final VoidCallback onDetails;
+  final void Function(String url) onDownload;
+
+  const QuickDetails({
+    super.key,
+    required this.item,
+    required this.baseUrl,
+    required this.loader,
+    required this.colors,
+    required this.arrowSide,
+    required this.arrowPos,
+    required this.close,
+    required this.onDetails,
+    required this.onDownload,
+  });
+
+  @override
+  State<QuickDetails> createState() => _QuickDetailsState();
+}
+
+class _QuickDetailsState extends State<QuickDetails> {
+  late Publication _pub = widget.item.rawPub!;
+  late String? _download = widget.item.downloadUrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _enrich();
+  }
+
+  /// Python trigger_manifest_enrichment: the manifest's fuller metadata,
+  /// and its download link when it has one.
+  Future<void> _enrich() async {
+    final url = manifestUrl(_pub, widget.baseUrl);
+    if (url == null) return;
+    try {
+      final full = mergeManifest(_pub, await widget.loader.getPublication(url));
+      if (!mounted) return;
+      setState(() {
+        _pub = full;
+        _download = FeedReconciler.findAcquisition(full, url)?.url ?? _download;
+      });
+    } catch (e) {
+      _log.fine('Quick details: loading $url failed: $e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = formatOpdsPublication(_pub);
+    final download = _download;
+    return miniDetailFromData(
+      data,
+      colors: widget.colors,
+      // Python: no cover in the browser's popover.
+      showCover: false,
+      title: data['title'] as String?,
+      subtitle: data['subtitle'] as String?,
+      arrowSide: widget.arrowSide,
+      arrowPos: widget.arrowPos,
+      actions: closingActions([
+        PopoverAction(iconName: 'eye', tooltip: 'Details', onPressed: widget.onDetails),
+        PopoverAction(
+          iconName: 'download',
+          tooltip: 'Download',
+          enabled: download != null,
+          onPressed: () => widget.onDownload(download!),
+        ),
+      ], widget.close),
+    );
+  }
+}

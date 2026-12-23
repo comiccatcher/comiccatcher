@@ -37,6 +37,7 @@ import '../reader/reader_screen.dart';
 import '../style/window_size.dart';
 import '../keys/view_help.dart';
 import '../platform/open_link.dart';
+import '../feed/book_download.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
   final Comic? localComic;
@@ -443,21 +444,13 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     Link acqLink,
     String libraryDir,
   ) async {
-    final manager = ref.read(downloadManagerProvider);
-    final downloadUrl = _urlJoin(_baseUrl, acqLink.href ?? '');
-    manager.startDownload(
-      pub.identifier ?? pub.metadata?.title ?? 'unknown',
-      pub.metadata?.title ?? 'Unknown Book',
-      downloadUrl,
-      _getHeaders(),
-    );
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Started download of "${pub.metadata?.title ?? 'Unknown Book'}"',
-        ),
-        duration: const Duration(seconds: 2),
-      ),
+    startBookDownload(
+      context,
+      ref,
+      id: pub.identifier ?? pub.metadata?.title ?? 'unknown',
+      title: pub.metadata?.title ?? 'Unknown Book',
+      url: _urlJoin(_baseUrl, acqLink.href ?? ''),
+      headers: _getHeaders(),
     );
   }
 

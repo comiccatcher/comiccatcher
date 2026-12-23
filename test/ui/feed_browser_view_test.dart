@@ -33,6 +33,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:comiccatcher_flutter/ui/components/header_overflow_menu.dart';
 import 'package:comiccatcher_flutter/ui/feed/card_cursor_controller.dart';
 import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
+import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
+import 'package:comiccatcher_flutter/data/api/download_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -45,8 +47,13 @@ Map<String, dynamic> _pub(int i) => {
       'metadata': {'title': 'Book $i', 'identifier': 'b$i'},
       'links': [
         {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/$i', 'type': 'application/vnd.comicbook+zip'},
+        // Book 11 has a manifest, with more to say.
+        if (i == _withManifest) {'rel': 'alternate', 'href': '/pub/$i', 'type': 'application/opds-publication+json'},
       ],
     };
+
+const _withManifest = 11;
+const _manifestSummary = 'Told by the manifest.';
 
 /// A dashboard (navigation + a ribbon group) and a 500-book paged catalog.
 String _respond(Uri uri) {
@@ -104,6 +111,13 @@ class FakeServer implements HttpClientAdapter {
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
     requested.add(o.uri.toString());
     if (o.uri.path.startsWith('/dl') || o.uri.path.startsWith('/cover')) return ResponseBody.fromString('', 404);
+    if (o.uri.path.startsWith('/pub/')) {
+      final manifest = _pub(_withManifest);
+      (manifest['metadata'] as Map)['description'] = _manifestSummary;
+      return ResponseBody.fromString(jsonEncode(manifest), 200, headers: {
+        Headers.contentTypeHeader: ['application/opds-publication+json'],
+      });
+    }
     return ResponseBody.fromString(_respond(o.uri), 200, headers: {
       Headers.contentTypeHeader: ['application/opds+json'],
     });
@@ -136,7 +150,7 @@ List<String> _crumbs(WidgetTester tester) => tester
 /// The database used by the last [_pump] (in memory, holding [feed]).
 late AppDatabase _db;
 
-Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle}) async {
+Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads}) async {
   SharedPreferences.setMockInitialValues({});
   _db = AppDatabase(NativeDatabase.memory());
   addTearDown(_db.close);
@@ -153,6 +167,7 @@ Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
       if (windowTitle != null) windowTitleProvider.overrideWithValue(windowTitle),
+      if (downloads != null) downloadManagerProvider.overrideWithValue(downloads),
     ],
     child: MaterialApp(home: FeedBrowserView(feed: feed)),
   ));
@@ -707,4 +722,99 @@ void main() {
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget, reason: 'the second goes back');
     });
   });
+
+  group('quick details', () {
+    MiniDetailPopover? popover(WidgetTester tester) {
+      final f = find.byType(MiniDetailPopover);
+      return f.evaluate().isEmpty ? null : tester.widget<MiniDetailPopover>(f);
+    }
+
+    Future<void> rightClick(WidgetTester tester, Finder target) async {
+      await tester.tapAt(tester.getCenter(target), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets("right-click a book: its details beside the card, no cover; Esc closes it and nothing else", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      await rightClick(tester, find.text('Book 3'));
+      final p = popover(tester)!;
+      expect(p.title, 'Book 3');
+      expect(p.showCover, isFalse);
+      expect([for (final a in p.actions) a.tooltip], ['Details', 'Download']);
+      expect(p.actions.last.enabled, isTrue, reason: 'it has a download link');
+      final card = tester.getRect(find.ancestor(of: find.text('Book 3').first, matching: find.byType(FeedCard)));
+      expect(tester.getRect(find.byType(MiniDetailPopover)).left, moreOrLessEquals(card.right), reason: 'beside the card, on its right');
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(popover(tester), isNull);
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: 'Esc only closed it');
+    });
+
+    testWidgets('a folder has none; a long press shows a book\'s', (tester) async {
+      await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
+      await rightClick(tester, find.text('All Books'));
+      expect(popover(tester), isNull);
+      await tester.longPress(find.text('Book 0'));
+      await tester.pumpAndSettle();
+      expect(popover(tester)?.title, 'Book 0');
+    });
+
+    testWidgets("the manifest's fuller details fill it in", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+      await rightClick(tester, find.text('Book $_withManifest'));
+      await tester.pumpAndSettle();
+      expect(popover(tester)?.description, _manifestSummary);
+    });
+
+    testWidgets('Details opens the book; Download starts its download', (tester) async {
+      final downloads = _FakeDownloads();
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'), downloads: downloads);
+      await rightClick(tester, find.text('Book 2'));
+      await tester.tap(find.byTooltip('Download'));
+      await tester.pumpAndSettle();
+      expect(popover(tester), isNull);
+      expect(downloads.started, [('b2', 'Book 2', 'http://s/dl/2')]);
+      expect(find.text('Started download of "Book 2"'), findsOneWidget);
+
+      await rightClick(tester, find.text('Book 2'));
+      await tester.tap(find.byTooltip('Details'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<ComicDetailView>(find.byType(ComicDetailView)).catalogPublication?.metadata?.title, 'Book 2');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets("Menu or Shift+F10 shows the keyboard cursor's card's", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+      await tester.pumpAndSettle();
+      expect(popover(tester)?.title, 'Book 1');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(popover(tester), isNull);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(popover(tester)?.title, 'Book 1');
+    });
+  });
+}
+
+/// Records the downloads started.
+class _FakeDownloads extends DownloadManager {
+  final List<(String, String, String)> started = [];
+
+  @override
+  Future<void> startDownload(String bookId, String title, String url, [Map<String, String>? headers]) async =>
+      started.add((bookId, title, url));
 }

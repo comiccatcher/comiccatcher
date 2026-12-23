@@ -10,12 +10,19 @@ class PopoverAction {
   final String tooltip;
   final VoidCallback onPressed;
 
+  /// Off: shown dimmed and not tappable (Python setEnabled(False)).
+  final bool enabled;
+
   const PopoverAction({
     required this.iconName,
     required this.tooltip,
     required this.onPressed,
+    this.enabled = true,
   });
 }
+
+/// A disabled action's icon opacity.
+const double kPopoverActionDisabledOpacity = 0.35;
 
 /// Touch screens are read closer to small text: the popover's text grows
 /// by this much there (its layout does not).
@@ -90,8 +97,8 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
 
     // Stacked, the cover sits above the details and needs no width of its
     // own: as narrow as without one (fits a phone unshrunk).
-    final popoverWidth = widget.showCover && !widget.stacked ? 460 * s : 320 * s;
-    final double arrowW = 15 * s;
+    final popoverWidth = (widget.showCover && !widget.stacked ? kPopoverWidthWithCover : kPopoverWidth) * s;
+    final double arrowW = kPopoverArrowWidth * s;
     // The arrow adds to the side it points from.
     final sideArrow = widget.arrowSide == 'left' || widget.arrowSide == 'right';
     final endArrow = widget.arrowSide == 'top' || widget.arrowSide == 'bottom';
@@ -118,7 +125,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
         child: Container(
           width: totalWidth,
           // Stacked, the cover and its gap come on top of the details.
-          height: 340 * s + (widget.stacked && widget.showCover ? (210 + 20) * s : 0) + (endArrow ? arrowW : 0),
+          height: kPopoverHeight * s + (widget.stacked && widget.showCover ? (210 + 20) * s : 0) + (endArrow ? arrowW : 0),
           padding: EdgeInsets.only(
             left: 12 * s + (widget.arrowSide == 'left' ? arrowW : 0),
             right: 12 * s + (widget.arrowSide == 'right' ? arrowW : 0),
@@ -304,14 +311,17 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                         return Tooltip(
                           message: action.tooltip,
                           child: InkWell(
-                            onTap: action.onPressed,
+                            onTap: action.enabled ? action.onPressed : null,
                             borderRadius: BorderRadius.circular(4 * s),
                             child: Container(
                               padding: EdgeInsets.all(4 * s),
-                              child: AppIcon(
-                                action.iconName,
-                                size: 24 * s,
-                                color: colors['brand_primary'],
+                              child: Opacity(
+                                opacity: action.enabled ? 1 : kPopoverActionDisabledOpacity,
+                                child: AppIcon(
+                                  action.iconName,
+                                  size: 24 * s,
+                                  color: colors['brand_primary'],
+                                ),
                               ),
                             ),
                           ),
@@ -329,6 +339,90 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
     );
   }
 }
+
+/// The popover's size (Python MiniDetailPopover): wider with a cover.
+const double kPopoverWidth = 320;
+const double kPopoverWidthWithCover = 460;
+const double kPopoverHeight = 340;
+const double kPopoverArrowWidth = 15;
+
+/// Python ViewportHelper.position_popover: a popover beside [target] (a
+/// global rect), on its right, or its left where the right has no room;
+/// kept on screen, its arrow pointing at the target's middle. It is a
+/// route over the app, so Esc or a click outside closes it. [builder]
+/// gets the arrow's side and place, and a function that closes it.
+Future<void> showAnchoredPopover({
+  required BuildContext context,
+  required Rect target,
+  required double width,
+  required double height,
+  required Widget Function(BuildContext context, String arrowSide, double arrowPos, VoidCallback close) builder,
+}) {
+  return Navigator.of(context, rootNavigator: true).push(PageRouteBuilder<void>(
+    opaque: false,
+    barrierDismissible: true,
+    barrierColor: Colors.transparent,
+    // Shown and closed at once (Python's popover), not a page sliding in.
+    transitionDuration: Duration.zero,
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (context, _, __) {
+      void close() => Navigator.of(context).pop();
+      final screen = MediaQuery.sizeOf(context);
+      var arrowSide = 'left';
+      var left = target.right;
+      var top = target.center.dy - height / 2;
+      if (left + width > screen.width) {
+        arrowSide = 'right';
+        left = target.left - width;
+      }
+      if (left < 0) left = 0;
+      var arrowPos = 0.5;
+      if (top + height > screen.height) {
+        final overflow = top + height - screen.height;
+        top -= overflow;
+        arrowPos = (height / 2 + overflow) / height;
+      } else if (top < 0) {
+        final overflow = -top;
+        top += overflow;
+        arrowPos = (height / 2 - overflow) / height;
+      }
+      return Stack(
+        children: [
+          // A click outside, either button, closes it.
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: close,
+              onSecondaryTap: close,
+            ),
+          ),
+          Positioned(
+            left: left,
+            top: top,
+            child: Material(
+              color: Colors.transparent,
+              child: builder(context, arrowSide, arrowPos.clamp(0.1, 0.9), close),
+            ),
+          ),
+        ],
+      );
+    },
+  ));
+}
+
+/// Actions that close the popover before acting.
+List<PopoverAction> closingActions(List<PopoverAction> actions, VoidCallback close) => [
+      for (final a in actions)
+        PopoverAction(
+          iconName: a.iconName,
+          tooltip: a.tooltip,
+          enabled: a.enabled,
+          onPressed: () {
+            close();
+            a.onPressed();
+          },
+        ),
+    ];
 
 void showMiniDetailPopover({
   required BuildContext context,
@@ -349,98 +443,31 @@ void showMiniDetailPopover({
   List<PopoverAction> actions = const [],
   required Map<String, Color> colors,
 }) {
-  final overlayState = Overlay.of(context);
-  late OverlayEntry overlayEntry;
-
-  overlayEntry = OverlayEntry(
-    builder: (context) {
-      final double s = UIConstants.scale(1.0);
-      final double arrowW = 15 * s;
-      final double popoverWidth = (showCover ? 460 * s : 320 * s) + arrowW;
-      final double popoverHeight = 340 * s;
-      
-      final screenSize = MediaQuery.of(context).size;
-      
-      String arrowSide = 'left';
-      double left = targetOffset.dx + targetSize.width;
-      double top = targetOffset.dy - (popoverHeight / 2) + (targetSize.height / 2);
-
-      if (left + popoverWidth > screenSize.width) {
-        arrowSide = 'right';
-        left = targetOffset.dx - popoverWidth;
-      }
-      if (left < 0) left = 0;
-      
-      double arrowPos = 0.5;
-      if (top + popoverHeight > screenSize.height) {
-        double overflow = (top + popoverHeight) - screenSize.height;
-        top -= overflow;
-        arrowPos = (popoverHeight / 2 + overflow) / popoverHeight;
-      } else if (top < 0) {
-        double overflow = -top;
-        top += overflow;
-        arrowPos = (popoverHeight / 2 - overflow) / popoverHeight;
-      }
-      arrowPos = arrowPos.clamp(0.1, 0.9);
-
-      // Wrap actions so they close the popover
-      final wrappedActions = actions.map((a) => PopoverAction(
-        iconName: a.iconName,
-        tooltip: a.tooltip,
-        onPressed: () {
-          overlayEntry.remove();
-          a.onPressed();
-        },
-      )).toList();
-
-      return Stack(
-        children: [
-          // Invisible dismiss background
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: () {
-                overlayEntry.remove();
-              },
-              onSecondaryTap: () {
-                overlayEntry.remove();
-              },
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                color: Colors.transparent,
-              ),
-            ),
-          ),
-          Positioned(
-            left: left,
-            top: top,
-            child: Material(
-              color: Colors.transparent,
-              child: MiniDetailPopover(
-                arrowSide: arrowSide,
-                arrowPos: arrowPos,
-                colors: colors,
-                showCover: showCover,
-                coverWidget: coverWidget,
-                title: title,
-                subtitle: subtitle,
-                series: series,
-                credits: credits,
-                publisher: publisher,
-                published: published,
-                pages: pages,
-                bytes: bytes,
-                description: description,
-                webUrl: webUrl,
-                actions: wrappedActions,
-              ),
-            ),
-          ),
-        ],
-      );
-    },
+  final s = UIConstants.scale(1.0);
+  showAnchoredPopover(
+    context: context,
+    target: targetOffset & targetSize,
+    width: ((showCover ? kPopoverWidthWithCover : kPopoverWidth) + kPopoverArrowWidth) * s,
+    height: kPopoverHeight * s,
+    builder: (context, arrowSide, arrowPos, close) => MiniDetailPopover(
+      arrowSide: arrowSide,
+      arrowPos: arrowPos,
+      colors: colors,
+      showCover: showCover,
+      coverWidget: coverWidget,
+      title: title,
+      subtitle: subtitle,
+      series: series,
+      credits: credits,
+      publisher: publisher,
+      published: published,
+      pages: pages,
+      bytes: bytes,
+      description: description,
+      webUrl: webUrl,
+      actions: closingActions(actions, close),
+    ),
   );
-
-  overlayState.insert(overlayEntry);
 }
 
 /// Python MiniDetailPopover.populate from its data dict
@@ -458,6 +485,7 @@ MiniDetailPopover miniDetailFromData(
   double arrowPos = 0.5,
   bool stacked = false,
   double textScale = 1.0,
+  List<PopoverAction> actions = const [],
 }) {
   String? text(String k) {
     final v = data[k];
@@ -492,5 +520,6 @@ MiniDetailPopover miniDetailFromData(
     arrowPos: arrowPos,
     stacked: stacked,
     textScale: textScale,
+    actions: actions,
   );
 }

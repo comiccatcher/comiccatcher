@@ -42,6 +42,9 @@ class CardCursorController extends ChangeNotifier {
 
   bool get active => _spot != null;
 
+  /// Where [spot]'s card is on screen (a global rect), when built.
+  Rect? rectOf(CardSpot spot) => _rectOf(_built[spot]);
+
   /// Leave cursor mode (Esc, a click, the wheel, another key).
   void clear() {
     if (_spot == null) return;

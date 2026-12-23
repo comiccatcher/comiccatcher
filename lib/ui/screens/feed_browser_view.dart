@@ -42,6 +42,8 @@ import '../window_title.dart';
 import 'comic_detail_view.dart';
 import '../keys/view_help.dart';
 import '../components/header_overflow_menu.dart';
+import '../feed/quick_details.dart';
+import '../feed/book_download.dart';
 
 /// Python LoadingOverlay: the catalog icon while a feed loads.
 const double kLoadingFeedIconSize = 256;
@@ -327,6 +329,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             [
               ('Ctrl + Arrows', 'Enter cursor mode and move across visible cards'),
               ('Enter', 'Open focused card'),
+              ('Menu / Shift+F10', 'Open focused card menu'),
               ('Esc / Mouse / Other key', 'Exit cursor mode'),
             ],
           ),
@@ -541,8 +544,33 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         covers: _covers,
         colors: colors,
         onTap: item == null ? null : () => _open(item, () => _shelfOf(spot.section)),
+        onMenu: hasQuickDetails(item) ? () => _quickDetails(spot) : null,
         brandingUrl: widget.feed.iconUrl,
         atCursor: atCursor,
+      ),
+    );
+  }
+
+  /// Python _show_mini_detail: a book's quick details beside its card.
+  void _quickDetails(CardSpot spot) {
+    final item = _itemAt(spot);
+    final target = _cursor.rectOf(spot);
+    if (!hasQuickDetails(item) || target == null) return;
+    showQuickDetails(
+      context: context,
+      target: target,
+      item: item!,
+      baseUrl: _session.url,
+      loader: ref.read(feedLoaderProvider(_auth)),
+      colors: ref.read(themeProvider).colors,
+      onDetails: () => _open(item, () => _shelfOf(spot.section)),
+      onDownload: (url) => startBookDownload(
+        context,
+        ref,
+        id: item.identifier,
+        title: item.title,
+        url: url,
+        headers: authHeaders(_auth),
       ),
     );
   }
@@ -589,8 +617,9 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   /// Python KeyboardBrowserNavigator._handle_key_event, the cursor's keys:
-  /// Ctrl + arrows move it, Enter opens its card, Esc leaves cursor mode
-  /// (then goes back, as before); any other key leaves it too.
+  /// Ctrl + arrows move it, Enter opens its card, Menu or Shift+F10 shows
+  /// its quick details, Esc leaves cursor mode (then goes back, as
+  /// before); any other key leaves it too.
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
     final key = event.logicalKey;
@@ -605,6 +634,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
       final item = _itemAt(spot);
       if (item != null) _open(item, () => _shelfOf(spot.section));
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.contextMenu || (key == LogicalKeyboardKey.f10 && keys.isShiftPressed)) {
+      _quickDetails(spot);
       return KeyEventResult.handled;
     }
     _cursor.clear();

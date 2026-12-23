@@ -69,6 +69,9 @@ class FeedCard extends StatelessWidget {
   final Map<String, Color> colors;
   final VoidCallback? onTap;
 
+  /// A right-click or long press: the card's quick details.
+  final VoidCallback? onMenu;
+
   /// The catalog's icon, drawn inside folders that have no thumbnail
   /// (Python's branding logo); the generic catalog icon when null.
   final String? brandingUrl;
@@ -83,6 +86,7 @@ class FeedCard extends StatelessWidget {
     required this.covers,
     required this.colors,
     this.onTap,
+    this.onMenu,
     this.brandingUrl,
     this.atCursor = false,
   });
@@ -178,7 +182,13 @@ class FeedCard extends StatelessWidget {
         height: metrics.height,
         child: Material(
           type: MaterialType.transparency,
-          child: InkWell(onTap: loading ? null : onTap, borderRadius: radius, child: card),
+          child: InkWell(
+            onTap: loading ? null : onTap,
+            onSecondaryTap: loading ? null : onMenu,
+            onLongPress: loading ? null : onMenu,
+            borderRadius: radius,
+            child: card,
+          ),
         ),
       ),
     );
