@@ -28,6 +28,7 @@ import '../window_title.dart' show kLibrarySection;
 import '../feed/card_cursor_controller.dart';
 import '../feed/card_keyboard.dart';
 import '../feed/view_options.dart';
+import '../components/downloads_button.dart';
 
 class LibraryTab extends ConsumerStatefulWidget {
   const LibraryTab({super.key});
@@ -175,6 +176,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
         ),
         actions: [
+          const DownloadsButton(),
           if (foldHeaderActions(context)) ...[
             HeaderOverflowMenu(
               items: (_) => [

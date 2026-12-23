@@ -18,9 +18,7 @@ import '../../data/providers.dart';
 import '../../core/platform/app_mode.dart';
 import '../../data/opds/opds_providers.dart';
 import '../../data/images/image_providers.dart';
-import '../../data/api/download_manager.dart';
 import 'feeds_tab.dart';
-import 'downloads_tab.dart';
 import 'library_tab.dart';
 
 import 'feed_browser_view.dart';
@@ -31,7 +29,8 @@ import '../components/library_folder_field.dart';
 
 // Providers for navigation index tracking
 final navIndexProvider = StateProvider<int>((ref) {
-  return ref.read(settingsProvider).lastNavIndex;
+  final last = ref.read(settingsProvider).lastNavIndex;
+  return last >= 0 && last < kNavSectionNames.length ? last : kCatalogsSection;
 });
 
 /// The phone layout's bottom bar, icons only.
@@ -60,7 +59,6 @@ class _AppShellState extends ConsumerState<AppShell> {
     final pages = [
       const FeedsTab(),
       const LibraryTab(),
-      const DownloadsTab(),
       // Python SettingsView: only the common keys.
       ViewHelp(title: 'Settings', child: _buildSettingsView(context, ref)),
     ];
@@ -72,7 +70,6 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (mounted) ref.read(windowTitleProvider).setSection(kNavSectionNames[navIndex]);
     });
 
-    final activeCount = ref.watch(downloadTasksProvider).values.where((t) => t.status == kStatusDownloading || t.status == kStatusPending).length;
 
     // The app-wide keys (Ctrl+F / L, F, H, F5...) are in keys/app_keys.dart,
     // above every page, so they work wherever the keyboard focus is.
@@ -114,23 +111,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                   destinations: [
                     NavigationRailDestination(
                       icon: AppIcon('feeds'),
-                      label: Text(kNavSectionNames[0]),
+                      label: Text(kNavSectionNames[kCatalogsSection]),
                     ),
                     NavigationRailDestination(
                       icon: AppIcon('library'),
-                      label: Text(kNavSectionNames[1]),
-                    ),
-                    NavigationRailDestination(
-                      icon: Badge(
-                        isLabelVisible: activeCount > 0,
-                        label: Text(activeCount.toString()),
-                        child: AppIcon('download'),
-                      ),
-                      label: Text(kNavSectionNames[2]),
+                      label: Text(kNavSectionNames[kLibrarySection]),
                     ),
                     NavigationRailDestination(
                       icon: AppIcon('settings'),
-                      label: Text(kNavSectionNames[3]),
+                      label: Text(kNavSectionNames[kSettingsSection]),
                     ),
                   ],
                 ),
@@ -183,23 +172,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                   destinations: [
                     NavigationDestination(
                       icon: AppIcon('feeds', size: s(24.0)),
-                      label: kNavSectionNames[0],
+                      label: kNavSectionNames[kCatalogsSection],
                     ),
                     NavigationDestination(
                       icon: AppIcon('library', size: s(24.0)),
-                      label: kNavSectionNames[1],
-                    ),
-                    NavigationDestination(
-                      icon: Badge(
-                        isLabelVisible: activeCount > 0,
-                        label: Text(activeCount.toString()),
-                        child: AppIcon('download', size: s(24.0)),
-                      ),
-                      label: kNavSectionNames[2],
+                      label: kNavSectionNames[kLibrarySection],
                     ),
                     NavigationDestination(
                       icon: AppIcon('settings', size: s(24.0)),
-                      label: kNavSectionNames[3],
+                      label: kNavSectionNames[kSettingsSection],
                     ),
                   ],
                 ),

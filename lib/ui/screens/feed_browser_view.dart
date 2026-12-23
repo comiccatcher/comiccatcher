@@ -50,6 +50,7 @@ import '../components/app_icon.dart';
 import '../../core/feed/card_selection.dart';
 import '../components/selection_bar.dart';
 import '../feed/card_keyboard.dart';
+import '../components/downloads_button.dart';
 
 /// Python LoadingOverlay: the catalog icon while a feed loads.
 const double kLoadingFeedIconSize = 256;
@@ -391,6 +392,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         actions: foldHeaderActions(context)
             ? [
                 ?search,
+                const DownloadsButton(),
                 HeaderOverflowMenu(
                   items: (anchor) => [
                     MenuItemButton(
@@ -420,6 +422,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               ]
             : [
           ?search,
+          const DownloadsButton(),
           if (facets.isNotEmpty)
             Builder(
               builder: (anchor) => IconButton(

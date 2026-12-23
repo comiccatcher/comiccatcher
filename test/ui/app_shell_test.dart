@@ -48,6 +48,29 @@ void main() {
     });
   }
 
+  testWidgets('three tabs, no Downloads; a saved tab out of range opens Catalogs', (tester) async {
+    SharedPreferences.setMockInitialValues({kSettingLastNavIndex: kNavSectionNames.length});
+    final prefs = await SharedPreferences.getInstance();
+    final shown = <String>[];
+    tester.view.physicalSize = const Size(WindowSizeClass.mediumMinWidth + 200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        windowTitleProvider.overrideWithValue(WindowTitle(shown.add)),
+      ],
+      child: const ComicCatcherApp(),
+    ));
+    await tester.pump();
+    expect(kNavSectionNames, ['Catalogs', 'Library', 'Settings']);
+    expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations, hasLength(3));
+    expect(find.text('Downloads'), findsNothing);
+    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[kCatalogsSection]}');
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
   testWidgets('the window title follows the tab', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
@@ -63,10 +86,10 @@ void main() {
       child: const ComicCatcherApp(),
     ));
     await tester.pump();
-    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[0]}');
-    await tester.tap(find.text(kNavSectionNames[3]));
+    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[kCatalogsSection]}');
+    await tester.tap(find.text(kNavSectionNames[kSettingsSection]));
     await tester.pump(const Duration(seconds: 1));
-    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[3]}');
+    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[kSettingsSection]}');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
@@ -82,7 +105,7 @@ void main() {
       child: const ComicCatcherApp(),
     ));
     await tester.pump();
-    await tester.tap(find.text(kNavSectionNames[3]));
+    await tester.tap(find.text(kNavSectionNames[kSettingsSection]));
     await tester.pump(const Duration(seconds: 1));
     await tester.scrollUntilVisible(find.text(kDevelopmentBuild), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text(kDevelopmentBuild), findsOneWidget, reason: 'tests run unstamped');

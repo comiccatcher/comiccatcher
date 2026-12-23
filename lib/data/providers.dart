@@ -29,7 +29,9 @@ const String kSettingLabelFocus = 'library_label_focus';
 const String kSettingViewMode = 'view_mode';
 const String kSettingShowMiscGroup = 'show_misc_group';
 const String kSettingOpdsPagingMode = 'opds_paging_mode';
-const String kSettingLastNavIndex = 'last_nav_index';
+/// The tab last shown. A new key since the Downloads tab went (its indices
+/// changed): the old 'last_nav_index' is ignored.
+const String kSettingLastNavIndex = 'last_nav_tab';
 const String kSettingLastFeedId = 'last_feed_id';
 
 /// The library's sort (Python config library_sort_order and

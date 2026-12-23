@@ -20,6 +20,7 @@ import '../window_title.dart' show kCatalogsSection;
 import '../../utils/logger.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
+import '../components/downloads_button.dart';
 
 final _logger = getLogger('nav');
 
@@ -98,6 +99,7 @@ class FeedsListScreen extends ConsumerWidget {
           ),
         ),
         actions: [
+          const DownloadsButton(),
           IconButton(
             icon: Icon(
               getIconData('plus'),

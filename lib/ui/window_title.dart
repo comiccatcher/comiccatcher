@@ -14,9 +14,10 @@ const String kAppName = 'ComicCatcher';
 const String kWindowTitleSeparator = ' - ';
 
 /// The tabs' names, in order: the navigation labels and the window title.
-const List<String> kNavSectionNames = ['Catalogs', 'Library', 'Downloads', 'Settings'];
+const List<String> kNavSectionNames = ['Catalogs', 'Library', 'Settings'];
 const int kCatalogsSection = 0;
 const int kLibrarySection = 1;
+const int kSettingsSection = 2;
 
 bool _blank(String? s) => s == null || s.trim().isEmpty;
 

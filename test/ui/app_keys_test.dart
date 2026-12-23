@@ -72,7 +72,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(_helpTitle(tester), isNull);
 
-    await tester.tap(find.text(kNavSectionNames[3]));
+    await tester.tap(find.text(kNavSectionNames[kSettingsSection]));
     await tester.pump(const Duration(seconds: 1));
     await _key(tester, LogicalKeyboardKey.keyH);
     expect(_helpTitle(tester), 'Settings');
@@ -144,7 +144,7 @@ void main() {
   });
 
   testWidgets('a saved scale applies at start; Settings has the same controls', (tester) async {
-    final prefs = await _app(tester, prefs: {kSettingUiScale: 1.5, kSettingLastNavIndex: 3});
+    final prefs = await _app(tester, prefs: {kSettingUiScale: 1.5, kSettingLastNavIndex: kSettingsSection});
     expect(UIConstants.s(10), closeTo(15, 1e-9));
     expect(find.text('150 %'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('ui-scale-up')));

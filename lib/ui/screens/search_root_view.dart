@@ -22,6 +22,7 @@ import '../keys/view_help.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
+import '../components/downloads_button.dart';
 
 /// Python's texts.
 const String kSearchPageTitle = 'Search Feed Catalog';
@@ -277,6 +278,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
           onTap: () => catalogHeaderTapped(context, _trail, (_) {}),
         ),
         leading: feedSpaceLeading(context),
+        actions: const [DownloadsButton()],
         backgroundColor: colors['bg_sidebar'],
         foregroundColor: colors['content_primary'],
         elevation: 0,

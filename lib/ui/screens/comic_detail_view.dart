@@ -39,6 +39,7 @@ import '../style/window_size.dart';
 import '../keys/view_help.dart';
 import '../platform/open_link.dart';
 import '../feed/book_download.dart';
+import '../components/downloads_button.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
   final Comic? localComic;
@@ -1376,7 +1377,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                       icon: const Icon(Icons.arrow_back),
                       onPressed: _goBack,
                     ),
-                    actions: [?feedSpaceSearchAction(context)],
+                    actions: [?feedSpaceSearchAction(context), const DownloadsButton()],
                     bottom: feedSpaceAppBarBottom(context, colors, loading: false),
                   )
                 : null,
