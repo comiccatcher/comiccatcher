@@ -109,3 +109,14 @@ Not parity items: things to settle once the pieces are in place.
 - A teal theme to match the icon and launch animation (`#0a667f`).
 - Reader info popover: its text size in Touch mode.
 - Detail page: the cover-on-top layout question.
+
+## To do (later)
+
+Noted 2026-12-23.
+
+- Library: series section headers show the issue numbers they hold.
+- Network activity indicators: check they work.
+- Catalog icon fetching: check it matches Python (`icon_candidates`, the probe paths).
+- Android: choose the library folder with the system folder picker.
+- Library: after changing to another folder that already holds comics, they weren't added (no scan of the new folder?).
+- Tablets: keep the tab bar at the bottom (now only the compact layout has it).
