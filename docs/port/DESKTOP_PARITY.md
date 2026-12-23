@@ -123,3 +123,4 @@ Noted 2026-12-23.
 - macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark); and the sandbox lacks the `com.apple.security.network.client` entitlement, so feeds can't load in a sandboxed build. Both before macOS packaging.
 - iOS: show the app's library folder in the Files app (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), so comics can be added and found there.
 - Tablets: keep the tab bar at the bottom (now only the compact layout has it).
+- Android: handle the system back gesture better in the reader and the detail page.
