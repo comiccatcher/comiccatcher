@@ -31,6 +31,7 @@ Future<PopoverAction> _download(WidgetTester tester, FeedItem item) async {
         arrowPos: 0.5,
         close: () {},
         onDetails: () {},
+        onSelect: () {},
         onDownload: (_) {},
       ),
     ),

@@ -61,6 +61,15 @@ class CardMetrics {
 /// than a selected card's border, in the accent colour.
 const double kCursorRingExtra = 2;
 
+/// Python draw_selection_badge: a selected card's accent check badge, its
+/// size, its inset from the box's top right corner, and its outline.
+const double kSelectionBadgeSize = 20;
+const double kSelectionBadgeInset = 6;
+const double kSelectionBadgeOutline = 2;
+
+/// The check's share of the badge.
+const double kSelectionCheckShare = 0.7;
+
 /// A card for [item], or a skeleton while [item] is null.
 class FeedCard extends StatelessWidget {
   final FeedItem? item;
@@ -79,6 +88,9 @@ class FeedCard extends StatelessWidget {
   /// The keyboard cursor is on it: an accent ring.
   final bool atCursor;
 
+  /// Selected (select mode): a check badge.
+  final bool selected;
+
   const FeedCard({
     super.key,
     required this.item,
@@ -89,6 +101,7 @@ class FeedCard extends StatelessWidget {
     this.onMenu,
     this.brandingUrl,
     this.atCursor = false,
+    this.selected = false,
   });
 
   @override
@@ -187,10 +200,42 @@ class FeedCard extends StatelessWidget {
             onSecondaryTap: loading ? null : onMenu,
             onLongPress: loading ? null : onMenu,
             borderRadius: radius,
-            child: card,
+            child: selected
+                ? Stack(children: [
+                    card,
+                    Positioned(
+                      top: metrics.boxInsets.top + UIConstants.s(kSelectionBadgeInset),
+                      right: metrics.boxInsets.right + UIConstants.s(kSelectionBadgeInset),
+                      child: SelectionBadge(colors: colors),
+                    ),
+                  ])
+                : card,
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Python draw_selection_badge: an accent circle, outlined, with a check.
+class SelectionBadge extends StatelessWidget {
+  final Map<String, Color> colors;
+  const SelectionBadge({super.key, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = UIConstants.s(kSelectionBadgeSize);
+    final onAccent = colors['text_on_accent']!;
+    return Container(
+      key: const ValueKey('selection-badge'),
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: colors['brand_primary'],
+        border: Border.all(color: onAccent, width: UIConstants.s(kSelectionBadgeOutline)),
+      ),
+      child: Icon(Icons.check, size: size * kSelectionCheckShare, color: onAccent),
     );
   }
 }

@@ -150,7 +150,9 @@ List<String> _crumbs(WidgetTester tester) => tester
 /// The database used by the last [_pump] (in memory, holding [feed]).
 late AppDatabase _db;
 
-Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads}) async {
+/// [appKeys]: with the app-wide keys (Esc, F5), as the app has them.
+Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false}) async {
+  final navigator = GlobalKey<NavigatorState>();
   SharedPreferences.setMockInitialValues({});
   _db = AppDatabase(NativeDatabase.memory());
   addTearDown(_db.close);
@@ -169,7 +171,14 @@ Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle
       if (windowTitle != null) windowTitleProvider.overrideWithValue(windowTitle),
       if (downloads != null) downloadManagerProvider.overrideWithValue(downloads),
     ],
-    child: MaterialApp(home: FeedBrowserView(feed: feed)),
+    child: MaterialApp(
+      navigatorKey: navigator,
+      builder: appKeys ? (context, child) => AppKeys(navigatorKey: navigator, child: child!) : null,
+      // The catalog in a tab's navigator, as the shell has it.
+      home: appKeys
+          ? Navigator(onGenerateRoute: (_) => MaterialPageRoute(builder: (_) => FeedBrowserView(feed: feed)))
+          : FeedBrowserView(feed: feed),
+    ),
   ));
   await tester.pumpAndSettle();
   return server;
@@ -742,7 +751,7 @@ void main() {
       final p = popover(tester)!;
       expect(p.title, 'Book 3');
       expect(p.showCover, isFalse);
-      expect([for (final a in p.actions) a.tooltip], ['Details', 'Download']);
+      expect([for (final a in p.actions) a.tooltip], ['Details', 'Select', 'Download']);
       expect(p.actions.last.enabled, isTrue, reason: 'it has a download link');
       final card = tester.getRect(find.ancestor(of: find.text('Book 3').first, matching: find.byType(FeedCard)));
       expect(tester.getRect(find.byType(MiniDetailPopover)).left, moreOrLessEquals(card.right), reason: 'beside the card, on its right');
@@ -806,6 +815,121 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
       await tester.pumpAndSettle();
       expect(popover(tester)?.title, 'Book 1');
+    });
+  });
+
+  group('select mode', () {
+    Finder badge(String title) => find.descendant(
+        of: find.ancestor(of: find.text(title), matching: find.byType(FeedCard)),
+        matching: find.byKey(const ValueKey('selection-badge')));
+    Finder bar() => find.byKey(const ValueKey('selection-bar'));
+
+    testWidgets('the Select Mode button: clicks select, the bar counts; Cancel ends it', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+      expect(bar(), findsNothing);
+      await tester.tap(find.byTooltip(kSelectModeLabel));
+      await tester.pumpAndSettle();
+      expect(bar(), findsOneWidget);
+      expect(find.text('0 items'), findsOneWidget);
+      await tester.tap(find.text('Book 2'));
+      await tester.tap(find.text('Book 3'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ComicDetailView), findsNothing, reason: 'a click selects, not opens');
+      expect(badge('Book 2'), findsOneWidget);
+      expect(badge('Book 1'), findsNothing);
+      expect(find.text('2 items'), findsOneWidget);
+      await tester.tap(find.text('Book 2'));
+      await tester.pumpAndSettle();
+      expect(badge('Book 2'), findsNothing);
+      expect(find.text('1 item'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(bar(), findsNothing);
+      expect(badge('Book 3'), findsNothing, reason: 'leaving drops the selection');
+    });
+
+    testWidgets("on a phone it's in the More menu", (tester) async {
+      await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
+      await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(kSelectModeLabel));
+      await tester.pumpAndSettle();
+      expect(bar(), findsOneWidget);
+    });
+
+    testWidgets("keys: S toggles it, Space selects the cursor's card, Esc leaves it before going back", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'), appKeys: true);
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+      await tester.pumpAndSettle();
+      expect(bar(), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+      await tester.pumpAndSettle();
+      expect(bar(), findsNothing);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.space);
+      await tester.pumpAndSettle();
+      expect(bar(), findsOneWidget, reason: 'Space turns select mode on');
+      expect(badge('Book 0'), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape); // the cursor
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape); // select mode
+      await tester.pumpAndSettle();
+      expect(bar(), findsNothing);
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: 'not back yet');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget);
+    });
+
+    testWidgets("quick details' Select starts it with that book", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
+      await tester.tapAt(tester.getCenter(find.text('Book 4')), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('Select'));
+      await tester.pumpAndSettle();
+      expect(bar(), findsOneWidget);
+      expect(badge('Book 4'), findsOneWidget);
+    });
+
+    testWidgets('Download (or D) asks, downloads the selection, and ends select mode', (tester) async {
+      final downloads = _FakeDownloads();
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'), downloads: downloads);
+      await tester.tap(find.byTooltip(kSelectModeLabel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book 1'));
+      await tester.tap(find.text('Book 2'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(of: bar(), matching: find.text('Download')));
+      await tester.pumpAndSettle();
+      expect(find.text('Are you sure you want to download 2 items?'), findsOneWidget);
+      await tester.tap(find.text('No'));
+      await tester.pumpAndSettle();
+      expect(downloads.started, isEmpty);
+      expect(bar(), findsOneWidget);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Yes'));
+      await tester.pumpAndSettle();
+      expect(downloads.started, [('b1', 'Book 1', 'http://s/dl/1'), ('b2', 'Book 2', 'http://s/dl/2')]);
+      expect(bar(), findsNothing);
+    });
+
+    testWidgets('a new page drops the selection', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'), appKeys: true);
+      await tester.tap(find.byTooltip(kSelectModeLabel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book 1'));
+      await tester.pumpAndSettle();
+      await tester.sendKeyEvent(LogicalKeyboardKey.f5);
+      await tester.pumpAndSettle();
+      expect(badge('Book 1'), findsNothing);
     });
   });
 }

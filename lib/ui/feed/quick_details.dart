@@ -1,7 +1,7 @@
 // A catalog book's quick details: right-click a card (a long press on a
 // touch screen; Menu or Shift+F10 on the keyboard cursor's card). Its
 // details beside the card, filled in from the book's manifest once that
-// has loaded, with Details and Download.
+// has loaded, with Details, Select and Download.
 //
 // port: views/feed_browser.py (_show_mini_detail, _on_mini_detail_download),
 //       ui/view_helpers.py (ViewportHelper.enrich_popover_for_item,
@@ -35,6 +35,7 @@ Future<void> showQuickDetails({
   required FeedLoader loader,
   required Map<String, Color> colors,
   required VoidCallback onDetails,
+  required VoidCallback onSelect,
   required void Function(String url) onDownload,
 }) {
   final s = UIConstants.scale(1.0);
@@ -52,6 +53,7 @@ Future<void> showQuickDetails({
       arrowPos: arrowPos,
       close: close,
       onDetails: onDetails,
+      onSelect: onSelect,
       onDownload: onDownload,
     ),
   );
@@ -66,6 +68,9 @@ class QuickDetails extends StatefulWidget {
   final double arrowPos;
   final VoidCallback close;
   final VoidCallback onDetails;
+
+  /// Python do_select: select mode on, with this book selected.
+  final VoidCallback onSelect;
   final void Function(String url) onDownload;
 
   const QuickDetails({
@@ -78,6 +83,7 @@ class QuickDetails extends StatefulWidget {
     required this.arrowPos,
     required this.close,
     required this.onDetails,
+    required this.onSelect,
     required this.onDownload,
   });
 
@@ -127,6 +133,7 @@ class _QuickDetailsState extends State<QuickDetails> {
       arrowPos: widget.arrowPos,
       actions: closingActions([
         PopoverAction(iconName: 'eye', tooltip: 'Details', onPressed: widget.onDetails),
+        PopoverAction(iconName: 'select', tooltip: 'Select', onPressed: widget.onSelect),
         PopoverAction(
           iconName: 'download',
           tooltip: 'Download',

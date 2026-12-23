@@ -28,11 +28,11 @@ Audited 2026-12-22 at commit e5bd70b.
 |---|---|
 | Card size, labels, scrolled/paged mode, facets | ✓ |
 | Header subtitle and breadcrumbs | ✓ |
-| Right-click a card: quick details popup (Details, Select, Download) | ◐ Details and Download, filled in from the manifest; a long press on touch; Select comes with select mode |
-| Select mode, bulk Download (S, D) | ✗ |
+| Right-click a card: quick details popup (Details, Select, Download) | ✓ filled in from the manifest; plus a long press on touch |
+| Select mode, bulk Download (S, D) | ✓ Select Mode button (in ⋮ on phones), click or Space selects, selection bar, Download asks first, Esc leaves it |
 | Keys P / T / Z (paging mode / labels / card size) | ✗ |
 | Keys `\` / `[` / `]` (all sections / this section / follow its link) | ✗ |
-| Keyboard cursor: Ctrl+arrows across cards, Enter opens, Menu or Shift+F10 opens its menu, Space selects | ◐ Ctrl+arrows (grids, ribbons, across sections), Enter, Menu / Shift+F10, Esc / click / other key; Space comes with select mode |
+| Keyboard cursor: Ctrl+arrows across cards, Enter opens, Menu or Shift+F10 opens its menu, Space selects | ✓ |
 | Plain arrows / PgUp / PgDn / Home / End scroll | ? |
 | Ctrl+B browse tab, `/` search tab | ✗ |
 | Mouse wheel over a carousel scrolls the page | ? |
