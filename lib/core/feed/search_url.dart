@@ -32,8 +32,9 @@ String searchUrl(String template, String query) {
   return '$clean${clean.contains('?') ? '&' : '?'}query=$q';
 }
 
-/// The header title of a search's results (Python "Search: 'q'").
-String searchTitle(String query) => "Search: '$query'";
+/// A search's results, as their crumb names them: the query, quoted. Python
+/// has "Search: 'q'"; here the crumb's search icon says "Search".
+String searchTitle(String query) => "'$query'";
 
 /// [history] after searching [query]: it moves to the front, the oldest past
 /// [kSearchHistoryMax] dropped.

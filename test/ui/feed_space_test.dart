@@ -197,7 +197,7 @@ void main() {
     await _key(tester, LogicalKeyboardKey.escape);
     await _searchFor(tester, _query);
     expect(find.text('Found $_query'), findsOneWidget);
-    expect(find.textContaining("Search: '$_query'"), findsWidgets, reason: 'the results page is titled as Python');
+    expect(find.text("'$_query'"), findsWidgets, reason: 'the results crumb');
     expect(await tester.runAsync(_history), [_query, 'old']);
     // Back on the search page, the history lists both (a star each).
     await _key(tester, LogicalKeyboardKey.escape);
@@ -223,10 +223,10 @@ void main() {
     expect(_crumbTexts(tester), [kCrumbHomeLabel]);
     await _tap(tester, _tab(kSearchTabLabel));
     expect(_crumbIcons(tester), [kSearchTabIcon]);
-    expect(_crumbTexts(tester), isEmpty, reason: 'the icon alone');
+    expect(_crumbTexts(tester), [kSearchTabLabel]);
     await _searchFor(tester, _query);
     expect(_crumbIcons(tester), [kSearchTabIcon, kSearchTabIcon], reason: 'the root, then the results');
-    expect(_crumbTexts(tester), [">", "Search: '$_query'"]);
+    expect(_crumbTexts(tester), [">", "'$_query'"], reason: 'the search icon, then the query');
     await _tap(tester, find.byTooltip('Jump back to Start'));
     expect(find.text(kSearchPageTitle), findsOneWidget, reason: 'the root crumb goes to Search, not Browse');
   });

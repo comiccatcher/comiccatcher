@@ -220,16 +220,13 @@ class BreadcrumbBar extends StatelessWidget {
       final current = i == last;
       if (i == 0) {
         // Python: the tree's start, Home (Browse) or Search, as its crumb
-        // names it (a crumb without an icon is Browse's). Search's is its
-        // icon alone, its own label: the tab above already says Search.
+        // names it (a crumb without an icon is Browse's).
         final icon = AppIcon(c.icon ?? kCrumbHomeIcon, size: s(kCrumbHomeIconSize), color: iconColor);
         items.add(current
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 icon,
-                if (c.icon == null) ...[
-                  SizedBox(width: s(kCrumbIconGap)),
-                  Text(kCrumbHomeLabel, style: active),
-                ],
+                SizedBox(width: s(kCrumbIconGap)),
+                Text(c.icon == null ? kCrumbHomeLabel : c.title, style: active),
               ])
             : _Jump(tooltip: 'Jump back to Start', onTap: () => jumpToCrumb(context, c.route), child: icon));
       } else {

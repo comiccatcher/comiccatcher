@@ -39,5 +39,5 @@ void main() {
     expect(withPinToggled(['a', 'b'], 'a'), ['b']);
   });
 
-  test('the results title', () => expect(searchTitle('batman'), "Search: 'batman'"));
+  test('the results title', () => expect(searchTitle('batman'), "'batman'"));
 }
