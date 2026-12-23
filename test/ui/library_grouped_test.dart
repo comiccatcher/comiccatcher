@@ -10,6 +10,7 @@ import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -115,6 +116,99 @@ void main() {
     }
     final detail = tester.widget<ComicDetailView>(find.byType(ComicDetailView));
     expect(detail.localShelf!.map((c) => c.issue), ['3', '4', '5']);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets("right-click a group's header: its menu; Mark Group as Read marks its comics", (tester) async {
+    SharedPreferences.setMockInitialValues({
+      kSettingLibraryDir: '/books',
+      kSettingViewMode: kViewModeGroup,
+      kSettingGroupBy: kDefaultGroupBy,
+      kSettingShowMiscGroup: false,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      var n = 0;
+      for (final series in ['Alpha', 'Alpha', 'Zeta', 'Zeta']) {
+        await db.into(db.comics).insert(ComicsCompanion.insert(
+              filePath: '/books/${n++}.cbz',
+              fileMtime: 0,
+              series: Value(series),
+              issue: Value('$n'),
+              pageCount: const Value(10),
+            ));
+      }
+    });
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        databaseProvider.overrideWithValue(db),
+        appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+      ],
+      child: const MaterialApp(home: LibraryTab()),
+    ));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final header = find.descendant(of: _section('Zeta'), matching: find.byType(SectionHeaderRow));
+    await tester.tapAt(tester.getCenter(header), buttons: kSecondaryButton);
+    await tester.pump();
+    for (final item in ['Mark Group as Read', 'Mark Group as Unread', 'Expand All', 'Collapse All', 'Delete Group']) {
+      expect(find.text(item), findsOneWidget, reason: item);
+    }
+    await tester.tap(find.text('Mark Group as Read'));
+    for (var i = 0; i < 10; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    final read = await tester.runAsync(() => db.select(db.comics).get());
+    expect({for (final c in read!) c.series: c.currentPage}, {'Alpha': isNot(10), 'Zeta': 10});
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('the grid follows the saved sort', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      kSettingLibraryDir: '/books',
+      kSettingViewMode: kViewModeGrid,
+      kSettingLibrarySortDirection: kSortDescending,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await tester.runAsync(() async {
+      for (final (i, series) in ['Alpha', 'Beta'].indexed) {
+        await db.into(db.comics).insert(ComicsCompanion.insert(
+              filePath: '/books/$i.cbz',
+              fileMtime: 0,
+              series: Value(series),
+              issue: const Value('1'),
+            ));
+      }
+    });
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        databaseProvider.overrideWithValue(db),
+        appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+      ],
+      child: const MaterialApp(home: LibraryTab()),
+    ));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(tester.getTopLeft(find.text('Beta #1')).dx, lessThan(tester.getTopLeft(find.text('Alpha #1')).dx));
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));

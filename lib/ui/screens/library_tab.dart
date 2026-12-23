@@ -53,8 +53,9 @@ class LibraryScreen extends ConsumerStatefulWidget {
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   bool _isSelectionMode = false;
   final Set<String> _selectedFilePaths = {};
-  String _sortBy = 'title'; // 'title', 'added_date', 'pub_date'
-  bool _sortAscending = true;
+  // Python: the sort is kept in the settings.
+  String get _sortBy => ref.read(settingsProvider).librarySortOrder;
+  bool get _sortAscending => ref.read(settingsProvider).librarySortAscending;
 
   String? _currentDirPath;
   final FocusNode _focusNode = FocusNode();
@@ -1086,9 +1087,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final sorted = List<Comic>.from(list);
     sorted.sort((a, b) {
       int cmp = 0;
-      if (_sortBy == 'added_date') {
+      if (_sortBy == kSortAddedDate) {
         cmp = a.fileMtime.compareTo(b.fileMtime);
-      } else if (_sortBy == 'pub_date') {
+      } else if (_sortBy == kSortPubDate) {
         final yearA = int.tryParse(a.year ?? '') ?? 0;
         final yearB = int.tryParse(b.year ?? '') ?? 0;
         if (yearA != yearB) {
@@ -1209,25 +1210,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           MenuItemButton(
             leadingIcon: SizedBox(
               width: s(24.0),
-              child: _sortBy == 'title' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+              child: _sortBy == kSortAlpha ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
-            onPressed: () => setState(() => _sortBy = 'title'),
+            onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortAlpha),
             child: Text('Title', style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: SizedBox(
               width: s(24.0),
-              child: _sortBy == 'added_date' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+              child: _sortBy == kSortAddedDate ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
-            onPressed: () => setState(() => _sortBy = 'added_date'),
+            onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortAddedDate),
             child: Text('Date Added', style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: SizedBox(
               width: s(24.0),
-              child: _sortBy == 'pub_date' ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+              child: _sortBy == kSortPubDate ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
-            onPressed: () => setState(() => _sortBy = 'pub_date'),
+            onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortPubDate),
             child: Text('Publication Date', style: TextStyle(fontSize: s(14.0))),
           ),
         ],
@@ -1240,7 +1241,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               width: s(24.0),
               child: _sortAscending ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
-            onPressed: () => setState(() => _sortAscending = true),
+            onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortAscending(true),
             child: Text('Ascending', style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
@@ -1248,7 +1249,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               width: s(24.0),
               child: !_sortAscending ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
-            onPressed: () => setState(() => _sortAscending = false),
+            onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortAscending(false),
             child: Text('Descending', style: TextStyle(fontSize: s(14.0))),
           ),
         ],

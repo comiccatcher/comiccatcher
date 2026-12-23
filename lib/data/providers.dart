@@ -27,6 +27,16 @@ const String kSettingOpdsPagingMode = 'opds_paging_mode';
 const String kSettingLastNavIndex = 'last_nav_index';
 const String kSettingLastFeedId = 'last_feed_id';
 
+/// The library's sort (Python config library_sort_order and
+/// library_sort_direction, with Python's values).
+const String kSettingLibrarySortOrder = 'library_sort_order';
+const String kSettingLibrarySortDirection = 'library_sort_direction';
+const String kSortAlpha = 'alpha';
+const String kSortPubDate = 'pub_date';
+const String kSortAddedDate = 'added_date';
+const String kSortDescending = 'desc';
+const String kSortAscending = 'asc';
+
 /// Interface mode: kAppModeAuto or an AppMode value.
 const String kSettingAppMode = 'app_mode';
 
@@ -123,6 +133,10 @@ class SettingsState {
   /// The UI scale (Ctrl + / - / 0, Settings).
   final double uiScale;
 
+  /// kSortAlpha, kSortPubDate or kSortAddedDate; and its direction.
+  final String librarySortOrder;
+  final bool librarySortAscending;
+
   SettingsState({
     required this.libraryDir,
     required this.theme,
@@ -138,6 +152,8 @@ class SettingsState {
     required this.lastFeedId,
     this.appMode = kAppModeAuto,
     this.uiScale = kUiScaleDefault,
+    this.librarySortOrder = kSortAlpha,
+    this.librarySortAscending = true,
   });
 
   SettingsState copyWith({
@@ -155,6 +171,8 @@ class SettingsState {
     String? lastFeedId,
     String? appMode,
     double? uiScale,
+    String? librarySortOrder,
+    bool? librarySortAscending,
   }) {
     return SettingsState(
       libraryDir: libraryDir ?? this.libraryDir,
@@ -171,6 +189,8 @@ class SettingsState {
       lastFeedId: lastFeedId ?? this.lastFeedId,
       appMode: appMode ?? this.appMode,
       uiScale: uiScale ?? this.uiScale,
+      librarySortOrder: librarySortOrder ?? this.librarySortOrder,
+      librarySortAscending: librarySortAscending ?? this.librarySortAscending,
     );
   }
 }
@@ -194,6 +214,8 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           lastFeedId: _prefs.getString(kSettingLastFeedId) ?? '',
           appMode: _prefs.getString(kSettingAppMode) ?? kAppModeAuto,
           uiScale: clampUiScale(_prefs.getDouble(kSettingUiScale)),
+          librarySortOrder: _prefs.getString(kSettingLibrarySortOrder) ?? kSortAlpha,
+          librarySortAscending: _prefs.getString(kSettingLibrarySortDirection) != kSortDescending,
         )) {
     if (state.libraryDir.isEmpty) {
       _initDefaultLibraryDir();
@@ -259,6 +281,16 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setShowLabels(bool show) async {
     state = state.copyWith(showLabels: show);
     await _prefs.setBool(kSettingShowLabels, show);
+  }
+
+  Future<void> setLibrarySortOrder(String order) async {
+    state = state.copyWith(librarySortOrder: order);
+    await _prefs.setString(kSettingLibrarySortOrder, order);
+  }
+
+  Future<void> setLibrarySortAscending(bool ascending) async {
+    state = state.copyWith(librarySortAscending: ascending);
+    await _prefs.setString(kSettingLibrarySortDirection, ascending ? kSortAscending : kSortDescending);
   }
 
   Future<void> setGroupBy(String groupByVal) async {
