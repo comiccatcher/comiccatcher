@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
 import '../../utils/logger.dart';
+import '../library/library_store.dart';
 
 final _logger = getLogger('net');
 
@@ -123,24 +124,6 @@ String _sanitizeFilename(String name, String? mimeType) {
   return finalName;
 }
 
-File _collisionFreePath(Directory dir, String filename) {
-  var file = File(p.join(dir.path, filename));
-  if (!file.existsSync()) {
-    return file;
-  }
-
-  final stem = p.basenameWithoutExtension(filename);
-  final ext = p.extension(filename);
-  var n = 2;
-  while (true) {
-    final candidate = File(p.join(dir.path, '$stem ($n)$ext'));
-    if (!candidate.existsSync()) {
-      return candidate;
-    }
-    n++;
-  }
-}
-
 String _simpleHash(String input) {
   var hash = 0;
   for (var i = 0; i < input.length; i++) {
@@ -173,9 +156,17 @@ class DownloadTask {
   });
 }
 
+/// The staging folder's name, in the system temp folder.
+const String kDownloadStagingFolder = 'comiccatcher-downloads';
+
 class DownloadManager {
   final Dio _dio;
-  late Directory downloadDir;
+  /// Where downloads go: the library.
+  late LibraryStore _store;
+
+  /// Where a download is written first when the library isn't a plain
+  /// folder (then copied in).
+  Directory get _staging => Directory(p.join(Directory.systemTemp.path, kDownloadStagingFolder));
   
   final Map<String, DownloadTask> tasks = {};
   final List<DownloadTask> _queue = [];
@@ -203,21 +194,30 @@ class DownloadManager {
       ),
     );
     if (downloadDirectory != null) {
-      downloadDir = Directory(downloadDirectory);
+      _store = libraryStoreFor(downloadDirectory);
     } else {
       if (Platform.isAndroid || Platform.isIOS) {
-        downloadDir = Directory(p.join(Directory.systemTemp.path, 'ComicCatcher'));
+        _store = libraryStoreFor(p.join(Directory.systemTemp.path, 'ComicCatcher'));
       } else {
         final homeDir = Platform.isWindows 
             ? Platform.environment['USERPROFILE'] 
             : Platform.environment['HOME'];
-        downloadDir = Directory(p.join(homeDir ?? '', 'ComicCatcher'));
+        _store = libraryStoreFor(p.join(homeDir ?? '', 'ComicCatcher'));
       }
     }
   }
 
   void setDownloadDir(String path) {
-    downloadDir = Directory(path);
+    _store = libraryStoreFor(path);
+  }
+
+  /// A free file for [name]: in the library when it is a plain folder,
+  /// else in the staging folder.
+  File _targetFor(String name) {
+    final inPlace = _store.downloadTarget(name);
+    if (inPlace != null) return inPlace;
+    _staging.createSync(recursive: true);
+    return freeFileIn(_staging, name);
   }
   
   void addListener(void Function() listener) {
@@ -306,12 +306,8 @@ class DownloadManager {
     task.cancelToken = CancelToken();
     _notify();
     
-    try {
-      await downloadDir.create(recursive: true);
-    } catch (_) {}
-    
     var sanitizedName = _sanitizeFilename(task.title, null);
-    var targetFile = _collisionFreePath(downloadDir, sanitizedName);
+    var targetFile = _targetFor(sanitizedName);
     task.filePath = targetFile.path;
     
     try {
@@ -333,7 +329,7 @@ class DownloadManager {
           task.title;
           
       sanitizedName = _sanitizeFilename(suggested, mime);
-      targetFile = _collisionFreePath(downloadDir, sanitizedName);
+      targetFile = _targetFor(sanitizedName);
       task.filePath = targetFile.path;
       _notify();
       
@@ -369,6 +365,10 @@ class DownloadManager {
       }
       
       await sink.close();
+      // Written to the staging folder: into the library now.
+      if (p.isWithin(_staging.path, targetFile.path)) {
+        task.filePath = await _store.add(targetFile, sanitizedName);
+      }
       task.status = kStatusCompleted;
       task.progress = 1.0;
       _logger.fine('Completed download: ${task.title} to ${task.filePath}');

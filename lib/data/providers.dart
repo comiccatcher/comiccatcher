@@ -13,6 +13,7 @@ import 'local/library_scanner.dart';
 import 'api/download_manager.dart';
 import 'api/opds_client.dart';
 import 'api/progression_sync.dart';
+import 'library/library_store.dart';
 
 // Named constants for settings keys and defaults
 const String kSettingLibraryDir = 'library_dir';
@@ -382,6 +383,18 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
   return manager;
 });
 
+/// Where the library's comics are (the library setting).
+final libraryStoreProvider = Provider<LibraryStore>(
+    (ref) => libraryStoreFor(ref.watch(settingsProvider.select((s) => s.libraryDir))));
+
+/// A library comic's size in bytes (null when it can't be told).
+final comicSizeProvider = FutureProvider.autoDispose.family<int?, String>(
+    (ref, id) => ref.watch(libraryStoreProvider).sizeOf(id));
+
+/// The library's folders (relative paths), as the last scan found them:
+/// the Folders view's folders.
+final libraryFoldersProvider = StateProvider<List<String>>((ref) => const []);
+
 // Library scanner provider
 final libraryScannerProvider = Provider<LibraryScanner>((ref) {
   final db = ref.watch(databaseProvider);
@@ -521,6 +534,7 @@ class ScanNotifier extends StateNotifier<ScanState> {
 final scanStateProvider = StateNotifierProvider<ScanNotifier, ScanState>((ref) {
   final scanner = ref.watch(libraryScannerProvider);
   final notifier = ScanNotifier(scanner);
+  scanner.onFolders = (folders) => ref.read(libraryFoldersProvider.notifier).state = folders;
   // Python _on_library_path_changed -> set_dirty -> refresh_and_scan: a new
   // folder is scanned (its comics in, the old folder's out).
   ref.listen<String>(settingsProvider.select((s) => s.libraryDir), (previous, next) {

@@ -4,7 +4,9 @@ import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:comiccatcher_flutter/data/library/library_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 const _fixture = 'test/fixtures/reader_book.cbz';
 
@@ -32,7 +34,7 @@ Future<(AppDatabase, Comic)> _comic() async {
 void main() {
   test("a library book's info: the library fields, not what the header shows", () async {
     final (db, comic) = await _comic();
-    final info = LocalReaderBook(comic, db).info;
+    final info = LocalReaderBook(comic, db, _store(comic)).info;
     expect(info.data['credits'], 'Writer: W. Riter\nPenciller: Ann Artist\nInker: Ann Artist');
     expect(info.data['publisher'], 'Pub Co');
     expect(info.data['published'], 'May 2020');
@@ -45,7 +47,7 @@ void main() {
 
   test('a library book opens at the page saved now, not when it was made', () async {
     final (db, comic) = await _comic();
-    final book = LocalReaderBook(comic, db); // currentPage 0
+    final book = LocalReaderBook(comic, db, _store(comic)); // currentPage 0
     await (db.update(db.comics)..where((c) => c.id.equals(comic.id))).write(const ComicsCompanion(currentPage: Value(4)));
     final opened = await book.open();
     addTearDown(opened.source.close);
@@ -60,3 +62,6 @@ void main() {
     expect(shelf.neighbour(0, -1), isNull);
   });
 }
+
+/// The comic's folder as the library.
+LibraryStore _store(Comic comic) => DirectoryStore(p.dirname(comic.filePath));

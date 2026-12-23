@@ -20,7 +20,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:comiccatcher_flutter/data/library/library_store.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Lets real time pass (the archive isolate) between frames. pumpAndSettle
@@ -66,7 +68,7 @@ Future<_Reader> _open(WidgetTester tester, {Map<String, Object> prefs = const {}
       sharedPreferencesProvider.overrideWithValue(sp),
       if (windowTitle != null) windowTitleProvider.overrideWithValue(windowTitle),
     ],
-    child: MaterialApp(home: ReaderScreen(book: LocalReaderBook(comic!, db))),
+    child: MaterialApp(home: ReaderScreen(book: LocalReaderBook(comic!, db, _store(comic)))),
   ));
   // Opening runs in an isolate: let real time pass.
   for (var i = 0; i < 50 && find.byType(ReaderViewport).evaluate().isEmpty; i++) {
@@ -126,7 +128,7 @@ Future<void> _openShelf(
     return (db.select(db.comics)..where((c) => c.id.equals(id))).getSingle();
   }))!;
   ReaderBook book(int i) =>
-      _Named(LocalReaderBook(comic, db), _shelfTitles[i], {'summary': 'About ${_shelfTitles[i]}', 'publisher': 'Pub Co'});
+      _Named(LocalReaderBook(comic, db, _store(comic)), _shelfTitles[i], {'summary': 'About ${_shelfTitles[i]}', 'publisher': 'Pub Co'});
   final shelf = ReaderShelf(
     length: _shelfTitles.length,
     bookAt: (i) => ShelfBook(title: _shelfTitles[i], cover: null, book: () => book(i)),
@@ -757,3 +759,6 @@ void main() {
     });
   });
 }
+
+/// The comic's folder as the library.
+LibraryStore _store(Comic comic) => DirectoryStore(p.dirname(comic.filePath));

@@ -5,7 +5,8 @@ import 'package:archive/archive.dart';
 import 'package:drift/native.dart';
 import 'package:path/path.dart' as p;
 import 'package:comiccatcher_flutter/data/local/database.dart';
-import 'package:comiccatcher_flutter/data/local/archive_reader.dart';
+import 'package:comiccatcher_flutter/data/library/library_store.dart';
+import 'package:comiccatcher_flutter/data/local/comicbox.dart';
 import 'package:comiccatcher_flutter/data/local/library_scanner.dart';
 
 void createMockCbz(String path, {String? xmlContent}) {
@@ -16,16 +17,18 @@ void createMockCbz(String path, {String? xmlContent}) {
     archive.addFile(ArchiveFile('ComicInfo.xml', xmlBytes.length, xmlBytes));
   }
   
-  // Add a dummy image page
-  final dummyImgBytes = [0, 1, 2, 3];
-  archive.addFile(ArchiveFile('page_01.jpg', dummyImgBytes.length, dummyImgBytes));
-  archive.addFile(ArchiveFile('page_02.jpg', dummyImgBytes.length, dummyImgBytes));
+  // Two dummy image pages
+  archive.addFile(ArchiveFile('page_01.jpg', kMockPage1.length, kMockPage1));
+  archive.addFile(ArchiveFile('page_02.jpg', kMockPage2.length, kMockPage2));
   
   final zipData = ZipEncoder().encode(archive);
   if (zipData != null) {
     File(path).writeAsBytesSync(zipData);
   }
 }
+
+const List<int> kMockPage1 = [0, 1, 2, 3];
+const List<int> kMockPage2 = [4, 5, 6, 7];
 
 const String kMockComicInfo = '''<?xml version="1.0" encoding="utf-8"?>
 <ComicInfo>
@@ -61,27 +64,26 @@ void main() {
     }
   });
 
-  group('ArchiveReader Tests', () {
-    test('Lists files and extracts bytes and xml metadata from CBZ', () async {
+  group('readComic', () {
+    test('a CBZ: page count, ComicInfo.xml, and the first page as the cover', () async {
       final cbzPath = p.join(tempDir.path, 'test_comic.cbz');
       createMockCbz(cbzPath, xmlContent: kMockComicInfo);
 
-      // List pages
-      final pages = await ArchiveReader.listPages(cbzPath);
-      expect(pages.length, equals(2));
-      expect(pages[0], equals('page_01.jpg'));
-      expect(pages[1], equals('page_02.jpg'));
-
-      // Read page bytes
-      final bytes = await ArchiveReader.readPageBytes(cbzPath, 'page_02.jpg');
-      expect(bytes, isNotNull);
-      expect(bytes!.length, equals(4));
-
-      // Read ComicInfo
-      final xmlText = await ArchiveReader.readComicInfo(cbzPath);
-      expect(xmlText, isNotNull);
-      expect(xmlText, contains('Swamp Thing #57'));
+      final readout = await readComic(PathSourceRef(cbzPath));
+      expect(readout.pageCount, equals(2));
+      expect(readout.cover, equals(kMockPage1));
+      expect(readout.comicInfoXml, contains('Swamp Thing #57'));
     });
+
+    // Read natively: no unrar or 7z needed (Android has neither).
+    for (final f in Directory('test/fixtures/archives').listSync().whereType<File>()) {
+      test('${p.basename(f.path)}: pages, cover and ComicInfo.xml', () async {
+        final readout = await readComic(PathSourceRef(f.path));
+        expect(readout.pageCount, greaterThan(0));
+        expect(readout.cover, isNotEmpty);
+        expect(readout.comicInfoXml, contains('<Title>Fixture</Title>'));
+      });
+    }
   });
 
   group('LibraryScanner Tests', () {

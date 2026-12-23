@@ -14,6 +14,7 @@ import '../components/grouped_section.dart';
 import '../components/mini_detail_popover.dart';
 import 'comic_detail_view.dart';
 import '../../data/local/comicbox.dart';
+import '../../data/library/library_store.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
 import '../components/header_overflow_menu.dart';
@@ -63,7 +64,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   String get _sortBy => ref.read(settingsProvider).librarySortOrder;
   bool get _sortAscending => ref.read(settingsProvider).librarySortAscending;
 
-  String? _currentDirPath;
+  /// The Folders view's folder, relative to the library ('' its root).
+  String _currentDir = '';
   final FocusNode _focusNode = FocusNode();
   final Map<String, bool> _collapsedSections = {};
 
@@ -110,17 +112,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   /// Esc: leave selection, or go up a folder (Python go_up).
   void _goBack() {
-    final rootDir = ref.read(settingsProvider).libraryDir;
-    final effectiveDirPath = (_currentDirPath != null && (p.isWithin(rootDir, _currentDirPath!) || _currentDirPath == rootDir)) ? _currentDirPath! : rootDir;
-    
+    final dir = _effectiveDir();
     if (_selection.on) {
       _setSelecting(false);
-    } else if (ref.read(settingsProvider).viewMode == kViewModeFile && effectiveDirPath != rootDir) {
-      setState(() {
-        _currentDirPath = p.dirname(effectiveDirPath);
-      });
-      _focusNode.requestFocus();
+    } else if (ref.read(settingsProvider).viewMode == kViewModeFile && dir.isNotEmpty) {
+      _goUp(dir);
     }
+  }
+
+  void _goUp(String dir) {
+    setState(() => _currentDir = parentOf(dir));
+    _focusNode.requestFocus();
   }
 
   Widget _buildView(BuildContext context) {
@@ -130,6 +132,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;
     final settings = ref.watch(settingsProvider);
+    ref.watch(libraryFoldersProvider);
 
     double s(double val) => UIConstants.s(val);
 
@@ -155,15 +158,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           child: Scaffold(
             backgroundColor: colors['bg_main'],
             appBar: AppBar(
-        leading: (settings.viewMode == kViewModeFile && (_currentDirPath != null && _currentDirPath != settings.libraryDir)
+        leading: (settings.viewMode == kViewModeFile && _effectiveDir().isNotEmpty
                 ? IconButton(
                     icon: AppIcon('back', size: headerIconSize(context, 24.0)),
-                    onPressed: () {
-                      setState(() {
-                        _currentDirPath = p.dirname(_currentDirPath!);
-                      });
-                      _focusNode.requestFocus();
-                    },
+                    onPressed: () => _goUp(_effectiveDir()),
                   )
                 : null),
         title: Text(
@@ -266,7 +264,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                       SizedBox(height: s(8.0)),
                       Text(
-                        'Directory: ${settings.libraryDir}',
+                        'Directory: ${ref.read(libraryStoreProvider).displayRoot}',
                         style: TextStyle(
                           fontSize: s(12.0),
                           fontStyle: FontStyle.italic,
@@ -291,7 +289,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   children: [
                     Padding(
                       padding: EdgeInsets.all(s(12.0)),
-                      child: Text('> ${_effectiveDir(settings)}', style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
+                      child: Text('> ${ref.read(libraryStoreProvider).displayPathOf(_effectiveDir())}', style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
                     ),
                     Expanded(
                       child: items.isEmpty
@@ -385,18 +383,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               ),
                             );
                             if (confirm == true) {
-                              final db = ref.read(databaseProvider);
-                              for (final comic in groupComics) {
-                                try {
-                                  final file = File(comic.filePath);
-                                  if (file.existsSync()) {
-                                    file.deleteSync();
-                                  }
-                                  await db.deleteComic(comic.filePath);
-                                } catch (e) {
-                                  debugPrint('Failed to delete file: ${comic.filePath}');
-                                }
-                              }
+                              await _deleteComics([for (final c in groupComics) c.filePath]);
                               ref.read(scanStateProvider.notifier).scan();
                             }
                           },
@@ -511,10 +498,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       builder: (context, atCursor) => item is Comic
           ? _buildComicCard(context, item, docsDir, colors, settings, shelf.comics, atCursor)
           : ComicCard(
-              title: p.basename((item as Directory).path),
+              title: p.posix.basename(item as String),
               isFolder: true,
               atCursor: atCursor,
-              onTap: () => _openFolder(item.path),
+              onTap: () => _openFolder(item),
             ),
     );
   }
@@ -590,7 +577,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   /// Python _on_item_context_menu: a comic's quick details beside its card
   /// ([target], a global rect).
-  void _showComicMenu(Comic comic, Rect target, List<Comic> shelf) {
+  Future<void> _showComicMenu(Comic comic, Rect target, List<Comic> shelf) async {
+    final bytes = await ref.read(comicSizeProvider(comic.filePath).future) ?? 0;
+    if (!mounted) return;
     final colors = ref.read(themeProvider).colors;
     final (labelTitle, subtitle) = _labelsOf(comic, ref.read(settingsProvider));
     final targetOffset = target.topLeft;
@@ -608,14 +597,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         if (comic.year != null && comic.year!.isNotEmpty) comic.year,
       ].join(' ');
       
-      int bytes = 0;
-      try {
-        final file = File(comic.filePath);
-        if (file.existsSync()) {
-          bytes = file.lengthSync();
-        }
-      } catch (_) {}
-
       final String seriesText = [
         if (comic.series != null && comic.series!.isNotEmpty) comic.series,
         if (comic.issue != null && comic.issue!.isNotEmpty) '#${comic.issue}',
@@ -683,10 +664,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     TextButton(
                       onPressed: () async {
                         Navigator.pop(context);
-                        try {
-                          File(comic.filePath).deleteSync();
-                        } catch (_) {}
-                        await ref.read(databaseProvider).deleteComic(comic.filePath);
+                        await _deleteComics([comic.filePath]);
                       },
                       child: const Text('Delete', style: TextStyle(color: Colors.red)),
                     ),
@@ -921,34 +899,34 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
     if (confirmed != true || !mounted) return;
     _setSelecting(false);
-    final db = ref.read(databaseProvider);
-    for (final filePath in paths) {
-      final file = File(filePath);
-      if (file.existsSync()) {
-        try {
-          file.deleteSync();
-        } catch (_) {}
-      }
-      await db.deleteComic(filePath);
-    }
+    await _deleteComics(paths);
     _scan();
   }
 
-  /// The folder shown in Folders: the one gone into, while it is inside
-  /// the library; else the library's.
-  String _effectiveDir(SettingsState settings) {
-    final rootDir = settings.libraryDir;
-    final dir = _currentDirPath;
-    return dir != null && (p.isWithin(rootDir, dir) || dir == rootDir) ? dir : rootDir;
+  /// Deletes the comics [ids] from the library's folder and the library
+  /// (a file that won't delete is logged; its row goes all the same).
+  Future<void> _deleteComics(Iterable<String> ids) async {
+    final store = ref.read(libraryStoreProvider);
+    final db = ref.read(databaseProvider);
+    for (final id in ids) {
+      try {
+        await store.delete(id);
+      } catch (e) {
+        debugPrint('Failed to delete file: $id ($e)');
+      }
+      await db.deleteComic(id);
+    }
   }
 
-  /// [dir]'s folders, hidden ones left out, by name.
-  List<Directory> _foldersIn(String dir) {
-    final d = Directory(dir);
-    if (!d.existsSync()) return [];
-    return d.listSync().whereType<Directory>().where((f) => !p.basename(f.path).startsWith('.')).toList()
-      ..sort((a, b) => p.basename(a.path).toLowerCase().compareTo(p.basename(b.path).toLowerCase()));
-  }
+  /// The Folders view's folder: the one gone into, or the root once that
+  /// is gone (deleted, or another library).
+  String _effectiveDir() =>
+      ref.read(libraryFoldersProvider).contains(_currentDir) ? _currentDir : '';
+
+  /// [dir]'s folders (relative paths), by name.
+  List<String> _foldersIn(String dir) =>
+      [for (final f in ref.read(libraryFoldersProvider)) if (parentOf(f) == dir) f]
+        ..sort((a, b) => p.posix.basename(a).toLowerCase().compareTo(p.posix.basename(b).toLowerCase()));
 
   /// The groups in order: by name in the sort's direction, Miscellaneous
   /// last.
@@ -965,9 +943,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// rest carousels.
   List<_Shelf> _shelves(List<Comic> sorted, SettingsState settings) {
     if (settings.viewMode == kViewModeFile) {
-      final dir = _effectiveDir(settings);
+      final dir = _effectiveDir();
+      final store = ref.read(libraryStoreProvider);
       return [
-        _Shelf([..._foldersIn(dir), ...sorted.where((c) => p.dirname(c.filePath) == dir)], grid: true),
+        _Shelf([..._foldersIn(dir), ...sorted.where((c) => parentOf(store.relPathOf(c.filePath)) == dir)], grid: true),
       ];
     }
     if (settings.viewMode == kViewModeGrid) return [_Shelf(sorted, grid: true)];
@@ -1028,7 +1007,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   void _openFolder(String path) {
     _cursor.clear();
-    setState(() => _currentDirPath = path);
+    setState(() => _currentDir = path);
     _focusNode.requestFocus();
   }
 
@@ -1040,8 +1019,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// Enter on the cursor's card: into a folder, or a comic's page.
   void _openSpot(CardSpot spot) {
     switch (_shelfItem(spot)) {
-      case final Directory folder:
-        _openFolder(folder.path);
+      case final String folder:
+        _openFolder(folder);
       case final Comic comic:
         _openComic(comic, _currentShelves()[spot.section].comics);
     }

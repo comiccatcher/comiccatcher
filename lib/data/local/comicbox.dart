@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 import 'archive_reader.dart';
+import '../archive/comic_archive.dart';
+import '../library/library_store.dart';
 import '../../core/metadata/comic_labels.dart' as core_labels;
 import '../../core/metadata/comicbox_flatten.dart' as core_flatten;
 import '../../core/metadata/formatting.dart' as core_format;
@@ -22,117 +25,165 @@ const String kRoleCoverArtist = 'CoverArtist';
 final RegExp kFilenameRegex = RegExp(r'^(.*?)\s*#(\d+)\s*(?:\((\d{4})\))?');
 final RegExp kFilenameYearRegex = RegExp(r'^(.*?)\s*\((\d{4})\)');
 
+/// What the scanner reads from a comic: its page count, its ComicInfo.xml
+/// and its cover (the first page).
+class ComicReadout {
+  final int pageCount;
+  final String? comicInfoXml;
+  final Uint8List? cover;
+  const ComicReadout({required this.pageCount, this.comicInfoXml, this.cover});
+}
+
+/// Reads [ref]'s page count, ComicInfo.xml and cover. Archives are read
+/// natively (koni_archive, as the reader does), in a worker isolate.
+///
+/// port: api/library_scanner.py (comicbox to_dict, get_page_filenames,
+///       get_page_by_filename)
+Future<ComicReadout> readComic(ComicSourceRef ref, {Future<void> Function()? release}) async {
+  if (p.extension(ref.name).toLowerCase() == ArchiveReader.kPdfExtension) {
+    try {
+      return switch (ref) {
+        PathSourceRef(:final path) => await _readPdf(path),
+      };
+    } finally {
+      await release?.call();
+    }
+  }
+  final archive = await openComicArchiveFrom(ref, release: release);
+  try {
+    final infoName = archive.entryNames
+        .where((n) => p.posix.basename(n).toLowerCase() == ArchiveReader.kComicInfoXml.toLowerCase())
+        .firstOrNull;
+    final info = infoName == null ? null : await archive.entry(infoName);
+    return ComicReadout(
+      pageCount: archive.pages.length,
+      comicInfoXml: info == null ? null : utf8.decode(info, allowMalformed: true),
+      cover: archive.pages.isEmpty ? null : await archive.page(0),
+    );
+  } finally {
+    await archive.close();
+  }
+}
+
+Future<ComicReadout> _readPdf(String path) async {
+  final pages = await ArchiveReader.listPages(path);
+  return ComicReadout(
+    pageCount: pages.length,
+    cover: pages.isEmpty ? null : await ArchiveReader.readPageBytes(path, pages.first),
+  );
+}
+
 class Comicbox {
+  /// The comic's file name or path (its name is the fallback metadata).
   final String filePath;
 
   Comicbox(this.filePath);
 
-  /// Mimics Python cb.to_dict() -> nested {"comicbox": {...}} structure.
-  Future<Map<String, dynamic>> toDict() async {
-    final ext = p.extension(filePath).toLowerCase();
-    final pages = await getPageFilenames();
-    
+  /// Mimics Python cb.to_dict() for the comic file at [filePath].
+  Future<Map<String, dynamic>> toDict() async => dictFrom(await readComic(PathSourceRef(filePath)));
+
+  /// Mimics Python cb.to_dict() -> nested {"comicbox": {...}} structure,
+  /// from what [readComic] read.
+  Map<String, dynamic> dictFrom(ComicReadout readout) {
     final meta = <String, dynamic>{};
-    meta['page_count'] = pages.length;
+    meta['page_count'] = readout.pageCount;
 
-    if (ext == '.cbz') {
-      try {
-        final xmlText = await ArchiveReader.readComicInfo(filePath);
-        if (xmlText != null) {
-          final document = XmlDocument.parse(xmlText);
-          final root = document.rootElement;
+    try {
+      final xmlText = readout.comicInfoXml;
+      if (xmlText != null) {
+        final document = XmlDocument.parse(xmlText);
+        final root = document.rootElement;
 
-          String? getVal(String tag) {
-            for (final child in root.childElements) {
-              if (child.name.local.toLowerCase() == tag.toLowerCase()) {
-                return child.innerText.trim();
-              }
-            }
-            return null;
-          }
-
-          final inner = <String, dynamic>{};
-          inner['title'] = getVal('Title');
-          
-          final seriesName = getVal('Series');
-          if (seriesName != null) {
-            inner['series'] = {'name': seriesName};
-          }
-
-          final number = getVal('Number');
-          if (number != null) {
-            inner['issue'] = {'number': number};
-          }
-
-          final volume = getVal('Volume');
-          if (volume != null) {
-            inner['volume'] = volume;
-          }
-
-          final year = getVal('Year');
-          final month = getVal('Month');
-          if (year != null || month != null) {
-            inner['date'] = {
-              'year': ?year,
-              'month': ?month,
-            };
-          }
-
-          final publisher = getVal('Publisher');
-          if (publisher != null) {
-            inner['publisher'] = {'name': publisher};
-          }
-
-          inner['summary'] = getVal('Summary');
-          inner['manga'] = getVal('Manga');
-          inner['notes'] = getVal('Notes');
-
-          final imprint = getVal('Imprint');
-          if (imprint != null) {
-            inner['imprint'] = {'name': imprint};
-          }
-
-          final genre = getVal('Genre');
-          if (genre != null) {
-            inner['genres'] = genre
-                .split(',')
-                .map((g) => g.trim())
-                .where((g) => g.isNotEmpty)
-                .toList();
-          }
-
-          inner['web'] = getVal('Web');
-
-          final credits = <String, Map<String, dynamic>>{};
-          void addCredits(String? namesStr, String role) {
-            if (namesStr == null || namesStr.isEmpty) return;
-            final names = namesStr.split(',').map((n) => n.trim()).where((n) => n.isNotEmpty);
-            for (final name in names) {
-              credits.putIfAbsent(name, () => {'roles': <String, dynamic>{}});
-              credits[name]!['roles'][role] = <String, dynamic>{};
+        String? getVal(String tag) {
+          for (final child in root.childElements) {
+            if (child.name.local.toLowerCase() == tag.toLowerCase()) {
+              return child.innerText.trim();
             }
           }
-
-          addCredits(getVal('Writer'), kRoleWriter);
-          addCredits(getVal('Penciller'), kRolePenciller);
-          addCredits(getVal('Inker'), kRoleInker);
-          addCredits(getVal('Colorist'), kRoleColorist);
-          addCredits(getVal('Letterer'), kRoleLetterer);
-          addCredits(getVal('Editor'), kRoleEditor);
-          addCredits(getVal('CoverArtist'), kRoleCoverArtist);
-
-          if (credits.isNotEmpty) {
-            inner['credits'] = credits;
-          }
-
-          meta['comicbox'] = inner;
+          return null;
         }
-      } catch (e) {
-        return {
-          '_comicbox_status': kComicboxStatusError,
-          '_comicbox_error': e.toString(),
-        };
+
+        final inner = <String, dynamic>{};
+        inner['title'] = getVal('Title');
+        
+        final seriesName = getVal('Series');
+        if (seriesName != null) {
+          inner['series'] = {'name': seriesName};
+        }
+
+        final number = getVal('Number');
+        if (number != null) {
+          inner['issue'] = {'number': number};
+        }
+
+        final volume = getVal('Volume');
+        if (volume != null) {
+          inner['volume'] = volume;
+        }
+
+        final year = getVal('Year');
+        final month = getVal('Month');
+        if (year != null || month != null) {
+          inner['date'] = {
+            'year': ?year,
+            'month': ?month,
+          };
+        }
+
+        final publisher = getVal('Publisher');
+        if (publisher != null) {
+          inner['publisher'] = {'name': publisher};
+        }
+
+        inner['summary'] = getVal('Summary');
+        inner['manga'] = getVal('Manga');
+        inner['notes'] = getVal('Notes');
+
+        final imprint = getVal('Imprint');
+        if (imprint != null) {
+          inner['imprint'] = {'name': imprint};
+        }
+
+        final genre = getVal('Genre');
+        if (genre != null) {
+          inner['genres'] = genre
+              .split(',')
+              .map((g) => g.trim())
+              .where((g) => g.isNotEmpty)
+              .toList();
+        }
+
+        inner['web'] = getVal('Web');
+
+        final credits = <String, Map<String, dynamic>>{};
+        void addCredits(String? namesStr, String role) {
+          if (namesStr == null || namesStr.isEmpty) return;
+          final names = namesStr.split(',').map((n) => n.trim()).where((n) => n.isNotEmpty);
+          for (final name in names) {
+            credits.putIfAbsent(name, () => {'roles': <String, dynamic>{}});
+            credits[name]!['roles'][role] = <String, dynamic>{};
+          }
+        }
+
+        addCredits(getVal('Writer'), kRoleWriter);
+        addCredits(getVal('Penciller'), kRolePenciller);
+        addCredits(getVal('Inker'), kRoleInker);
+        addCredits(getVal('Colorist'), kRoleColorist);
+        addCredits(getVal('Letterer'), kRoleLetterer);
+        addCredits(getVal('Editor'), kRoleEditor);
+        addCredits(getVal('CoverArtist'), kRoleCoverArtist);
+
+        if (credits.isNotEmpty) {
+          inner['credits'] = credits;
+        }
+
+        meta['comicbox'] = inner;
       }
+    } catch (e) {
+      return {
+        '_comicbox_status': kComicboxStatusError,
+        '_comicbox_error': e.toString(),
+      };
     }
 
     // Fallback if metadata has no title/series info
@@ -158,16 +209,6 @@ class Comicbox {
 
     meta['_comicbox_status'] = kComicboxStatusOk;
     return meta;
-  }
-
-  /// Mimics Python cb.get_page_filenames() -> list of sorted image file names.
-  Future<List<String>> getPageFilenames() async {
-    return ArchiveReader.listPages(filePath);
-  }
-
-  /// Mimics Python cb.get_page_by_filename(name) -> image bytes.
-  Future<Uint8List?> getPageByFilename(String name) async {
-    return ArchiveReader.readPageBytes(filePath, name);
   }
 
   /// Flattens a [toDict] result into flat database fields.

@@ -170,6 +170,10 @@ void main() {
   testWidgets('Folders: Enter goes into a folder; Esc back up', (tester) async {
     final dir = _dir();
     await _pump(tester, viewMode: kViewModeFile, dir: dir);
+    // Folders come from the scan when the library opens.
+    for (var i = 0; i < 20 && find.text('Sub').evaluate().isEmpty; i++) {
+      await _settle(tester);
+    }
     await _ctrl(tester, LogicalKeyboardKey.arrowRight);
     expect(_atCursor(tester), ['Sub']);
     await _key(tester, LogicalKeyboardKey.enter);

@@ -23,6 +23,7 @@ import '../models/opds.dart';
 import '../opds/opds_http.dart';
 import 'page_source.dart';
 import 'stream_page_source.dart';
+import '../library/library_store.dart';
 
 /// Where a book's cover comes from, for the reader's book info and the
 /// next-book card.
@@ -132,10 +133,13 @@ class LocalReaderBook implements ReaderBook {
   final Comic comic;
   final AppDatabase db;
 
+  /// Where the comic is.
+  final LibraryStore store;
+
   /// The library's label focus (which of series or title leads).
   final LabelFocus labelFocus;
 
-  LocalReaderBook(this.comic, this.db, {this.labelFocus = LabelFocus.series});
+  LocalReaderBook(this.comic, this.db, this.store, {this.labelFocus = LabelFocus.series});
 
   // port: local_reader.py _fetch_and_load: the detail view's labels when
   // the comic has a series or title, else the file name without extension.
@@ -184,7 +188,8 @@ class LocalReaderBook implements ReaderBook {
 
   @override
   Future<OpenedBook> open() async {
-    final archive = await openComicArchive(comic.filePath);
+    final opened = await store.open(comic.filePath);
+    final archive = await openComicArchiveFrom(opened.ref, release: opened.release);
     if (archive.pages.isEmpty) {
       await archive.close();
       throw const ReaderBookException('This archive has no pages.');

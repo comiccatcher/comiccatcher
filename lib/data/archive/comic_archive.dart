@@ -18,6 +18,8 @@ import 'package:koni_archive/io.dart' as koni;
 
 import '../../core/archive/page_order.dart';
 
+import '../library/library_store.dart';
+
 class ComicArchiveException implements Exception {
   final String message;
   const ComicArchiveException(this.message);
@@ -26,7 +28,8 @@ class ComicArchiveException implements Exception {
 }
 
 abstract interface class ComicArchive {
-  String get path;
+  /// The comic's file name (for messages).
+  String get name;
 
   /// Page entry names in reading order.
   List<String> get pages;
@@ -45,7 +48,18 @@ abstract interface class ComicArchive {
 }
 
 /// Opens the archive at [path] in a background isolate.
-Future<ComicArchive> openComicArchive(String path) => _IsolateComicArchive.open(path);
+Future<ComicArchive> openComicArchive(String path) => openComicArchiveFrom(PathSourceRef(path));
+
+/// Opens the archive [ref] reaches in a background isolate; [release] runs
+/// once it is closed (or fails to open).
+Future<ComicArchive> openComicArchiveFrom(ComicSourceRef ref, {Future<void> Function()? release}) async {
+  try {
+    return await _IsolateComicArchive.open(ref, release ?? () async {});
+  } catch (_) {
+    await release?.call();
+    rethrow;
+  }
+}
 
 // ---- Main-isolate side -------------------------------------------------
 
@@ -57,7 +71,8 @@ class _Request {
 
 class _IsolateComicArchive implements ComicArchive {
   @override
-  final String path;
+  final String name;
+  final Future<void> Function() _release;
   @override
   final List<String> entryNames;
   @override
@@ -75,17 +90,17 @@ class _IsolateComicArchive implements ComicArchive {
   _Request? _current;
   bool _closed = false;
 
-  _IsolateComicArchive._(this.path, this.entryNames, this._isolate, this._toWorker, this._fromWorker, this._exitPort)
+  _IsolateComicArchive._(this.name, this._release, this.entryNames, this._isolate, this._toWorker, this._fromWorker, this._exitPort)
       : pages = comicPageNames(entryNames) {
     _fromWorker.listen(_onMessage);
     _exitPort.listen((_) => _failAll('The archive reader stopped unexpectedly.'));
   }
 
-  static Future<ComicArchive> open(String path) async {
+  static Future<ComicArchive> open(ComicSourceRef ref, Future<void> Function() release) async {
     final fromWorker = ReceivePort();
     final exitPort = ReceivePort();
     final errors = ReceivePort();
-    final isolate = await Isolate.spawn(_workerMain, (fromWorker.sendPort, path),
+    final isolate = await Isolate.spawn(_workerMain, (fromWorker.sendPort, ref),
         onExit: exitPort.sendPort, onError: errors.sendPort, debugName: 'archive');
     final first = Completer<Object?>();
     final sub = fromWorker.listen(first.complete);
@@ -102,7 +117,7 @@ class _IsolateComicArchive implements ComicArchive {
         final messages = ReceivePort();
         port.send(('port', messages.sendPort));
         fromWorker.close();
-        return _IsolateComicArchive._(path, names, isolate, port, messages, exitPort);
+        return _IsolateComicArchive._(ref.name, release, names, isolate, port, messages, exitPort);
       case ('error', String message):
         fromWorker.close();
         exitPort.close();
@@ -122,7 +137,7 @@ class _IsolateComicArchive implements ComicArchive {
       throw RangeError.range(index, 0, pages.length - 1, 'index');
     }
     final bytes = await entry(pages[index], prefetch: prefetch);
-    if (bytes == null) throw ComicArchiveException('Page ${pages[index]} is missing from $path');
+    if (bytes == null) throw ComicArchiveException('Page ${pages[index]} is missing from $name');
     return bytes;
   }
 
@@ -185,18 +200,22 @@ class _IsolateComicArchive implements ComicArchive {
     // The worker exits after closing its file; kill it if it is stuck in a
     // long decode.
     _isolate.kill(priority: Isolate.beforeNextEvent);
+    await _release();
   }
 }
 
 // ---- Worker isolate ----------------------------------------------------
 
-Future<void> _workerMain((SendPort, String) args) async {
-  final (toMain, path) = args;
+Future<void> _workerMain((SendPort, ComicSourceRef) args) async {
+  final (toMain, ref) = args;
   final koni.Archive archive;
+  koni.ByteSource? source;
   try {
-    archive = await koni.openArchiveFile(path);
+    source = await ref.open();
+    archive = await koni.Archive.open(source);
   } catch (e) {
-    toMain.send(('error', _describe(e, path)));
+    await source?.close();
+    toMain.send(('error', _describe(e, ref.name)));
     return;
   }
   final inbox = ReceivePort();
@@ -227,8 +246,7 @@ Future<void> _workerMain((SendPort, String) args) async {
   }
 }
 
-String _describe(Object e, String path) {
-  final name = path.split(RegExp(r'[/\\]')).last;
+String _describe(Object e, String name) {
   final text = e.toString();
   if (text.contains('UnsupportedFormat')) return '$name is not a comic archive this app can read.';
   return 'Could not open $name: $text';

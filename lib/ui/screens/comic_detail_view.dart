@@ -475,7 +475,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     if (mounted && _catalogPub != null) await _loadProgression();
   }
 
-  void _readLocal(Comic comic) => _read(LocalReaderBook(comic, ref.read(databaseProvider),
+  void _readLocal(Comic comic) => _read(LocalReaderBook(comic, ref.read(databaseProvider), ref.read(libraryStoreProvider),
       labelFocus: LabelFocus.parse(ref.read(settingsProvider).labelFocus)));
 
   /// Python on_reader_transition_*: this page follows the reader to the
@@ -502,10 +502,11 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     if (_openedLocal != null && comics != null) {
       final db = ref.read(databaseProvider);
       final focus = LabelFocus.parse(ref.read(settingsProvider).labelFocus);
+      final store = ref.read(libraryStoreProvider);
       return ReaderShelf(
         length: comics.length,
         bookAt: (i) {
-          final book = LocalReaderBook(comics[i], db, labelFocus: focus);
+          final book = LocalReaderBook(comics[i], db, store, labelFocus: focus);
           return ShelfBook(title: book.title, cover: LocalBookCover(comics[i].filePath), book: () => book);
         },
       );
@@ -856,9 +857,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     String? fileSizeStr;
     if (activeLocalComic != null) {
-      final file = File(activeLocalComic.filePath);
-      if (file.existsSync()) {
-        final bytes = file.lengthSync();
+      final bytes = ref.watch(comicSizeProvider(activeLocalComic.filePath)).value;
+      if (bytes != null) {
         if (bytes < 1024) {
           fileSizeStr = '$bytes B';
         } else if (bytes < 1024 * 1024) {
