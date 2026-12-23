@@ -1604,6 +1604,30 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _searchHistoryMeta = const VerificationMeta(
+    'searchHistory',
+  );
+  @override
+  late final GeneratedColumn<String> searchHistory = GeneratedColumn<String>(
+    'search_history',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(kEmptyJsonList),
+  );
+  static const VerificationMeta _pinnedSearchesMeta = const VerificationMeta(
+    'pinnedSearches',
+  );
+  @override
+  late final GeneratedColumn<String> pinnedSearches = GeneratedColumn<String>(
+    'pinned_searches',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(kEmptyJsonList),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1618,6 +1642,8 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
     verifySsl,
     pagingMode,
     skipDetailView,
+    searchHistory,
+    pinnedSearches,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1712,6 +1738,24 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         ),
       );
     }
+    if (data.containsKey('search_history')) {
+      context.handle(
+        _searchHistoryMeta,
+        searchHistory.isAcceptableOrUnknown(
+          data['search_history']!,
+          _searchHistoryMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pinned_searches')) {
+      context.handle(
+        _pinnedSearchesMeta,
+        pinnedSearches.isAcceptableOrUnknown(
+          data['pinned_searches']!,
+          _pinnedSearchesMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1769,6 +1813,14 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         DriftSqlType.bool,
         data['${effectivePrefix}skip_detail_view'],
       )!,
+      searchHistory: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}search_history'],
+      )!,
+      pinnedSearches: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pinned_searches'],
+      )!,
     );
   }
 
@@ -1791,6 +1843,11 @@ class Feed extends DataClass implements Insertable<Feed> {
   final bool verifySsl;
   final String pagingMode;
   final bool skipDetailView;
+
+  /// Python search_history and pinned_searches: JSON lists of queries,
+  /// newest search first (schema 2).
+  final String searchHistory;
+  final String pinnedSearches;
   const Feed({
     required this.id,
     required this.name,
@@ -1804,6 +1861,8 @@ class Feed extends DataClass implements Insertable<Feed> {
     required this.verifySsl,
     required this.pagingMode,
     required this.skipDetailView,
+    required this.searchHistory,
+    required this.pinnedSearches,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1830,6 +1889,8 @@ class Feed extends DataClass implements Insertable<Feed> {
     map['verify_ssl'] = Variable<bool>(verifySsl);
     map['paging_mode'] = Variable<String>(pagingMode);
     map['skip_detail_view'] = Variable<bool>(skipDetailView);
+    map['search_history'] = Variable<String>(searchHistory);
+    map['pinned_searches'] = Variable<String>(pinnedSearches);
     return map;
   }
 
@@ -1857,6 +1918,8 @@ class Feed extends DataClass implements Insertable<Feed> {
       verifySsl: Value(verifySsl),
       pagingMode: Value(pagingMode),
       skipDetailView: Value(skipDetailView),
+      searchHistory: Value(searchHistory),
+      pinnedSearches: Value(pinnedSearches),
     );
   }
 
@@ -1878,6 +1941,8 @@ class Feed extends DataClass implements Insertable<Feed> {
       verifySsl: serializer.fromJson<bool>(json['verifySsl']),
       pagingMode: serializer.fromJson<String>(json['pagingMode']),
       skipDetailView: serializer.fromJson<bool>(json['skipDetailView']),
+      searchHistory: serializer.fromJson<String>(json['searchHistory']),
+      pinnedSearches: serializer.fromJson<String>(json['pinnedSearches']),
     );
   }
   @override
@@ -1896,6 +1961,8 @@ class Feed extends DataClass implements Insertable<Feed> {
       'verifySsl': serializer.toJson<bool>(verifySsl),
       'pagingMode': serializer.toJson<String>(pagingMode),
       'skipDetailView': serializer.toJson<bool>(skipDetailView),
+      'searchHistory': serializer.toJson<String>(searchHistory),
+      'pinnedSearches': serializer.toJson<String>(pinnedSearches),
     };
   }
 
@@ -1912,6 +1979,8 @@ class Feed extends DataClass implements Insertable<Feed> {
     bool? verifySsl,
     String? pagingMode,
     bool? skipDetailView,
+    String? searchHistory,
+    String? pinnedSearches,
   }) => Feed(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1925,6 +1994,8 @@ class Feed extends DataClass implements Insertable<Feed> {
     verifySsl: verifySsl ?? this.verifySsl,
     pagingMode: pagingMode ?? this.pagingMode,
     skipDetailView: skipDetailView ?? this.skipDetailView,
+    searchHistory: searchHistory ?? this.searchHistory,
+    pinnedSearches: pinnedSearches ?? this.pinnedSearches,
   );
   Feed copyWithCompanion(FeedsCompanion data) {
     return Feed(
@@ -1946,6 +2017,12 @@ class Feed extends DataClass implements Insertable<Feed> {
       skipDetailView: data.skipDetailView.present
           ? data.skipDetailView.value
           : this.skipDetailView,
+      searchHistory: data.searchHistory.present
+          ? data.searchHistory.value
+          : this.searchHistory,
+      pinnedSearches: data.pinnedSearches.present
+          ? data.pinnedSearches.value
+          : this.pinnedSearches,
     );
   }
 
@@ -1963,7 +2040,9 @@ class Feed extends DataClass implements Insertable<Feed> {
           ..write('iconUrl: $iconUrl, ')
           ..write('verifySsl: $verifySsl, ')
           ..write('pagingMode: $pagingMode, ')
-          ..write('skipDetailView: $skipDetailView')
+          ..write('skipDetailView: $skipDetailView, ')
+          ..write('searchHistory: $searchHistory, ')
+          ..write('pinnedSearches: $pinnedSearches')
           ..write(')'))
         .toString();
   }
@@ -1982,6 +2061,8 @@ class Feed extends DataClass implements Insertable<Feed> {
     verifySsl,
     pagingMode,
     skipDetailView,
+    searchHistory,
+    pinnedSearches,
   );
   @override
   bool operator ==(Object other) =>
@@ -1998,7 +2079,9 @@ class Feed extends DataClass implements Insertable<Feed> {
           other.iconUrl == this.iconUrl &&
           other.verifySsl == this.verifySsl &&
           other.pagingMode == this.pagingMode &&
-          other.skipDetailView == this.skipDetailView);
+          other.skipDetailView == this.skipDetailView &&
+          other.searchHistory == this.searchHistory &&
+          other.pinnedSearches == this.pinnedSearches);
 }
 
 class FeedsCompanion extends UpdateCompanion<Feed> {
@@ -2014,6 +2097,8 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
   final Value<bool> verifySsl;
   final Value<String> pagingMode;
   final Value<bool> skipDetailView;
+  final Value<String> searchHistory;
+  final Value<String> pinnedSearches;
   final Value<int> rowid;
   const FeedsCompanion({
     this.id = const Value.absent(),
@@ -2028,6 +2113,8 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.verifySsl = const Value.absent(),
     this.pagingMode = const Value.absent(),
     this.skipDetailView = const Value.absent(),
+    this.searchHistory = const Value.absent(),
+    this.pinnedSearches = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FeedsCompanion.insert({
@@ -2043,6 +2130,8 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.verifySsl = const Value.absent(),
     this.pagingMode = const Value.absent(),
     this.skipDetailView = const Value.absent(),
+    this.searchHistory = const Value.absent(),
+    this.pinnedSearches = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -2060,6 +2149,8 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Expression<bool>? verifySsl,
     Expression<String>? pagingMode,
     Expression<bool>? skipDetailView,
+    Expression<String>? searchHistory,
+    Expression<String>? pinnedSearches,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2075,6 +2166,8 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       if (verifySsl != null) 'verify_ssl': verifySsl,
       if (pagingMode != null) 'paging_mode': pagingMode,
       if (skipDetailView != null) 'skip_detail_view': skipDetailView,
+      if (searchHistory != null) 'search_history': searchHistory,
+      if (pinnedSearches != null) 'pinned_searches': pinnedSearches,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2092,6 +2185,8 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Value<bool>? verifySsl,
     Value<String>? pagingMode,
     Value<bool>? skipDetailView,
+    Value<String>? searchHistory,
+    Value<String>? pinnedSearches,
     Value<int>? rowid,
   }) {
     return FeedsCompanion(
@@ -2107,6 +2202,8 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       verifySsl: verifySsl ?? this.verifySsl,
       pagingMode: pagingMode ?? this.pagingMode,
       skipDetailView: skipDetailView ?? this.skipDetailView,
+      searchHistory: searchHistory ?? this.searchHistory,
+      pinnedSearches: pinnedSearches ?? this.pinnedSearches,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2150,6 +2247,12 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     if (skipDetailView.present) {
       map['skip_detail_view'] = Variable<bool>(skipDetailView.value);
     }
+    if (searchHistory.present) {
+      map['search_history'] = Variable<String>(searchHistory.value);
+    }
+    if (pinnedSearches.present) {
+      map['pinned_searches'] = Variable<String>(pinnedSearches.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2171,6 +2274,8 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
           ..write('verifySsl: $verifySsl, ')
           ..write('pagingMode: $pagingMode, ')
           ..write('skipDetailView: $skipDetailView, ')
+          ..write('searchHistory: $searchHistory, ')
+          ..write('pinnedSearches: $pinnedSearches, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2832,6 +2937,8 @@ typedef $$FeedsTableCreateCompanionBuilder =
       Value<bool> verifySsl,
       Value<String> pagingMode,
       Value<bool> skipDetailView,
+      Value<String> searchHistory,
+      Value<String> pinnedSearches,
       Value<int> rowid,
     });
 typedef $$FeedsTableUpdateCompanionBuilder =
@@ -2848,6 +2955,8 @@ typedef $$FeedsTableUpdateCompanionBuilder =
       Value<bool> verifySsl,
       Value<String> pagingMode,
       Value<bool> skipDetailView,
+      Value<String> searchHistory,
+      Value<String> pinnedSearches,
       Value<int> rowid,
     });
 
@@ -2916,6 +3025,16 @@ class $$FeedsTableFilterComposer extends Composer<_$AppDatabase, $FeedsTable> {
 
   ColumnFilters<bool> get skipDetailView => $composableBuilder(
     column: $table.skipDetailView,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get searchHistory => $composableBuilder(
+    column: $table.searchHistory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pinnedSearches => $composableBuilder(
+    column: $table.pinnedSearches,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -2988,6 +3107,16 @@ class $$FeedsTableOrderingComposer
     column: $table.skipDetailView,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get searchHistory => $composableBuilder(
+    column: $table.searchHistory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pinnedSearches => $composableBuilder(
+    column: $table.pinnedSearches,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FeedsTableAnnotationComposer
@@ -3040,6 +3169,16 @@ class $$FeedsTableAnnotationComposer
     column: $table.skipDetailView,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get searchHistory => $composableBuilder(
+    column: $table.searchHistory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pinnedSearches => $composableBuilder(
+    column: $table.pinnedSearches,
+    builder: (column) => column,
+  );
 }
 
 class $$FeedsTableTableManager
@@ -3082,6 +3221,8 @@ class $$FeedsTableTableManager
                 Value<bool> verifySsl = const Value.absent(),
                 Value<String> pagingMode = const Value.absent(),
                 Value<bool> skipDetailView = const Value.absent(),
+                Value<String> searchHistory = const Value.absent(),
+                Value<String> pinnedSearches = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FeedsCompanion(
                 id: id,
@@ -3096,6 +3237,8 @@ class $$FeedsTableTableManager
                 verifySsl: verifySsl,
                 pagingMode: pagingMode,
                 skipDetailView: skipDetailView,
+                searchHistory: searchHistory,
+                pinnedSearches: pinnedSearches,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3112,6 +3255,8 @@ class $$FeedsTableTableManager
                 Value<bool> verifySsl = const Value.absent(),
                 Value<String> pagingMode = const Value.absent(),
                 Value<bool> skipDetailView = const Value.absent(),
+                Value<String> searchHistory = const Value.absent(),
+                Value<String> pinnedSearches = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FeedsCompanion.insert(
                 id: id,
@@ -3126,6 +3271,8 @@ class $$FeedsTableTableManager
                 verifySsl: verifySsl,
                 pagingMode: pagingMode,
                 skipDetailView: skipDetailView,
+                searchHistory: searchHistory,
+                pinnedSearches: pinnedSearches,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

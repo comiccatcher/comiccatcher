@@ -183,6 +183,23 @@ String urlparseQuery(String url) => urlSplit(url).query ?? '';
 
 final RegExp _hexPair = RegExp(r'^[0-9A-Fa-f]{2}$');
 
+/// Python `urllib.parse.quote(s)`: UTF-8, every byte but letters, digits,
+/// `_.-~` and `/` percent-encoded (upper-case hex).
+String pyQuote(String s) {
+  final out = StringBuffer();
+  for (final b in utf8.encode(s)) {
+    final c = String.fromCharCode(b);
+    if (_quoteSafe.hasMatch(c)) {
+      out.write(c);
+    } else {
+      out.write('%${b.toRadixString(16).toUpperCase().padLeft(2, '0')}');
+    }
+  }
+  return out.toString();
+}
+
+final RegExp _quoteSafe = RegExp(r'^[A-Za-z0-9_.\-~/]$');
+
 /// Python `urllib.parse.unquote_plus` (UTF-8, malformed bytes replaced).
 /// A "%" not followed by two hex digits is kept literally.
 String unquotePlus(String s) {

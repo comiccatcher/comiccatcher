@@ -56,6 +56,8 @@ void main() {
     final url = '${site.origin}${site.site['catalog']}';
     await db.upsertFeed(Feed(
       id: 'f1',
+      searchHistory: kEmptyJsonList,
+      pinnedSearches: kEmptyJsonList,
       name: 'Codex',
       url: url,
       authType: kAuthBasic,
@@ -89,6 +91,8 @@ void main() {
     addTearDown(dio.close);
     final feed = Feed(
       id: 'f2',
+      searchHistory: kEmptyJsonList,
+      pinnedSearches: kEmptyJsonList,
       name: 'Gone',
       url: 'http://127.0.0.1:9/opds',
       authType: kAuthNone,

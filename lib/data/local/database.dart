@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -9,6 +10,9 @@ part 'database.g.dart';
 /// Now, as last_read holds it: seconds since the epoch (Python
 /// time.time()).
 double _nowSeconds() => DateTime.now().millisecondsSinceEpoch / Duration.millisecondsPerSecond;
+
+/// An empty list, as a JSON column holds it.
+const String kEmptyJsonList = '[]';
 
 /// Python mark_as_read's page for a comic whose page count is not known.
 const int kUnknownPageCount = 9999;
@@ -58,6 +62,11 @@ class Feeds extends Table {
   TextColumn get pagingMode => text().withDefault(const Constant('scrolled'))();
   BoolColumn get skipDetailView => boolean().withDefault(const Constant(false))();
 
+  /// Python search_history and pinned_searches: JSON lists of queries,
+  /// newest search first (schema 2).
+  TextColumn get searchHistory => text().withDefault(const Constant(kEmptyJsonList))();
+  TextColumn get pinnedSearches => text().withDefault(const Constant(kEmptyJsonList))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -67,7 +76,40 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          // 2: a feed's search history and pinned searches.
+          if (from < 2) {
+            await m.addColumn(feeds, feeds.searchHistory);
+            await m.addColumn(feeds, feeds.pinnedSearches);
+          }
+        },
+      );
+
+  /// [feedId]'s recent searches (newest first) and pinned ones.
+  Future<({List<String> history, List<String> pinned})> searchListsOf(String feedId) async {
+    final f = await getFeedById(feedId);
+    return (history: _queries(f?.searchHistory), pinned: _queries(f?.pinnedSearches));
+  }
+
+  /// Stores [feedId]'s search lists.
+  Future<void> setSearchLists(String feedId, {List<String>? history, List<String>? pinned}) =>
+      (update(feeds)..where((f) => f.id.equals(feedId))).write(FeedsCompanion(
+        searchHistory: history == null ? const Value.absent() : Value(jsonEncode(history)),
+        pinnedSearches: pinned == null ? const Value.absent() : Value(jsonEncode(pinned)),
+      ));
+
+  static List<String> _queries(String? json) {
+    if (json == null || json.isEmpty) return [];
+    try {
+      return [for (final q in jsonDecode(json) as List) if (q is String) q];
+    } catch (_) {
+      return [];
+    }
+  }
 
   // Query helpers for scanning and database updates
   Future<List<Comic>> getAllComics() {

@@ -100,6 +100,8 @@ class _Server implements HttpClientAdapter {
 
 final _feed = Feed(
   id: 'f1',
+  searchHistory: kEmptyJsonList,
+  pinnedSearches: kEmptyJsonList,
   name: 'My Server',
   url: _feedPage,
   authType: 'none',
