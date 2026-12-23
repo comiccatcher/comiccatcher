@@ -522,11 +522,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     
     final String labelTitle;
     if (viewMode == kViewModeFile) {
-      labelTitle = p.basename(comic.filePath);
+      labelTitle = ref.read(libraryStoreProvider).fileNameOf(comic.filePath);
     } else {
       labelTitle = labels['primary'] != null && labels['primary']!.isNotEmpty
           ? labels['primary']!
-          : p.basenameWithoutExtension(comic.filePath);
+          : ref.read(libraryStoreProvider).stemOf(comic.filePath);
     }
     
     final subtitle = labels['secondary'] ?? '';
@@ -678,6 +678,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   List<Comic> _sortComics(List<Comic> list) {
+    final store = ref.read(libraryStoreProvider);
     final sorted = List<Comic>.from(list);
     sorted.sort((a, b) {
       int cmp = 0;
@@ -695,8 +696,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         }
       }
       if (cmp == 0) {
-        final titleA = a.title ?? p.basenameWithoutExtension(a.filePath);
-        final titleB = b.title ?? p.basenameWithoutExtension(b.filePath);
+        final titleA = a.title ?? store.stemOf(a.filePath);
+        final titleB = b.title ?? store.stemOf(b.filePath);
         cmp = titleA.toLowerCase().compareTo(titleB.toLowerCase());
       }
       return _sortAscending ? cmp : -cmp;
@@ -1144,8 +1145,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   int _compareComicsGeneric(Comic a, Comic b) {
-    final titleA = a.title ?? p.basenameWithoutExtension(a.filePath);
-    final titleB = b.title ?? p.basenameWithoutExtension(b.filePath);
+    final store = ref.read(libraryStoreProvider);
+    final titleA = a.title ?? store.stemOf(a.filePath);
+    final titleB = b.title ?? store.stemOf(b.filePath);
     return titleA.toLowerCase().compareTo(titleB.toLowerCase());
   }
 }

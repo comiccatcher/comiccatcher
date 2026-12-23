@@ -8,13 +8,17 @@
 // Folders view) is its relative path.
 //
 // port: api/library_scanner.py (the walk), ui/views/local_library.py
-//       (folders, deletes); Android's granted folders are new.
+//       (folders, deletes); Android's granted folders are new
+//       (granted_folder_store.dart).
 
 import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:koni_archive/io.dart' as koni;
 import 'package:path/path.dart' as p;
+
+import 'fd_byte_source.dart';
+import 'granted_folder_store.dart';
 
 /// One file or folder of the library.
 class StoreEntry {
@@ -108,6 +112,18 @@ abstract interface class LibraryStore {
   File? downloadTarget(String name);
 }
 
+extension LibraryStoreNames on LibraryStore {
+  /// The comic [id]'s file name ('A.cbz').
+  String fileNameOf(String id) => p.posix.basename(relPathOf(id));
+
+  /// The comic [id]'s file name without its extension ('A').
+  String stemOf(String id) => p.posix.basenameWithoutExtension(relPathOf(id));
+
+  /// Where the comic [id] is, for people to read ('/home/me/Comics/Sub/A.cbz';
+  /// 'Comics/Sub/A.cbz' in a granted folder).
+  String displayPathOfComic(String id) => displayPathOf(relPathOf(id));
+}
+
 /// A folder on disk.
 class DirectoryStore implements LibraryStore {
   @override
@@ -162,7 +178,7 @@ class DirectoryStore implements LibraryStore {
   String relPathOf(String id) => p.relative(id, from: root).replaceAll(r'\', '/');
 
   @override
-  String displayPathOf(String relPath) => relPath.isEmpty ? root : p.joinAll([root, ...relPath.split('/')]);
+  String displayPathOf(String relPath) => relPath.isEmpty ? root : p.normalize(p.joinAll([root, ...relPath.split('/')]));
 
   @override
   Future<OpenedComic> open(String id) async => OpenedComic(PathSourceRef(id), () async {});
@@ -226,8 +242,19 @@ String parentOf(String relPath) {
   return i < 0 ? '' : relPath.substring(0, i);
 }
 
+/// A document open as a file handle (Android's granted folders).
+final class FdSourceRef extends ComicSourceRef {
+  final int fd;
+  @override
+  final String name;
+  const FdSourceRef(this.fd, this.name);
+
+  @override
+  Future<koni.ByteSource> open() async => FdByteSource(fd, name: name);
+}
+
 /// The store for the library setting [root].
-LibraryStore libraryStoreFor(String root) => DirectoryStore(root);
+LibraryStore libraryStoreFor(String root) => isGrantedFolder(root) ? GrantedFolderStore(root) : DirectoryStore(root);
 
 /// A comic's bytes read whole (small files: PDFs for a reader that wants
 /// them in memory).

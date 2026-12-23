@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
@@ -46,6 +46,46 @@ void main() {
       // We can use a trick to test private/helper functions by mapping through a task setup if they aren't exported,
       // or we can test them via the download worker behavior. Let's do that!
     });
+  });
+
+  test('into an Android granted folder: written to staging, then copied in', () async {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const tree = 'content://com.android.externalstorage.documents/tree/primary%3AComics';
+    const doc = '$tree/document/primary%3AComics%2Fswamp_thing_57.cbz';
+    const channel = MethodChannel('comiccatcher/library');
+    final copied = <Map>[];
+    List<int>? stagedBytes;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      final args = call.arguments as Map;
+      copied.add(args);
+      stagedBytes = File(args['path'] as String).readAsBytesSync();
+      return doc;
+    });
+    addTearDown(() => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null));
+    dio.httpClientAdapter = MockAdapter((options) async => ResponseBody(
+          Stream.value(Uint8List.fromList([1, 2, 3])),
+          200,
+          headers: {
+            'content-disposition': ['attachment; filename="swamp_thing_57.cbz"'],
+          },
+        ));
+    final completed = <String>[];
+    manager = DownloadManager(dio: dio, downloadDirectory: tree)..onDownloadCompleted = completed.add;
+
+    await manager.startDownload('book1', 'Swamp Thing', 'http://example.com/swamp.cbz');
+    while (manager.tasks['book1']?.status == kStatusPending || manager.tasks['book1']?.status == kStatusDownloading) {
+      await Future.delayed(const Duration(milliseconds: 5));
+    }
+
+    final task = manager.tasks['book1']!;
+    expect(task.status, kStatusCompleted, reason: '${task.error}');
+    expect(copied.single['tree'], tree);
+    expect(copied.single['name'], 'swamp_thing_57.cbz');
+    expect(p.isWithin(Directory.systemTemp.path, copied.single['path'] as String), isTrue);
+    expect(stagedBytes, [1, 2, 3]);
+    expect(File(copied.single['path'] as String).existsSync(), isFalse, reason: 'the staged file removed');
+    expect(task.filePath, doc);
+    expect(completed, [doc]);
   });
 
   group('DownloadManager Queue and Download Tests', () {

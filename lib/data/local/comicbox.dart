@@ -44,6 +44,7 @@ Future<ComicReadout> readComic(ComicSourceRef ref, {Future<void> Function()? rel
     try {
       return switch (ref) {
         PathSourceRef(:final path) => await _readPdf(path),
+        FdSourceRef() => await _readPdfData(ref),
       };
     } finally {
       await release?.call();
@@ -71,6 +72,13 @@ Future<ComicReadout> _readPdf(String path) async {
     pageCount: pages.length,
     cover: pages.isEmpty ? null : await ArchiveReader.readPageBytes(path, pages.first),
   );
+}
+
+/// A PDF reached only by its handle: read whole (pdfx opens PDFs by path or
+/// from memory).
+Future<ComicReadout> _readPdfData(FdSourceRef ref) async {
+  final (count, cover) = await ArchiveReader.readPdfData(await readAll(ref));
+  return ComicReadout(pageCount: count, cover: cover);
 }
 
 class Comicbox {

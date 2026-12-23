@@ -1,6 +1,6 @@
 // Settings: the library folder. Where the system's folder dialog is
-// available, as Python: the path (read-only) and Change Folder...; where it
-// isn't, the path to type.
+// available, as Python: the folder (read-only; an Android granted folder by
+// its name) and Change Folder...; where it isn't, the path to type.
 //
 // port: ui/views/settings.py (library_path_input, btn_browse_path,
 //       _on_browse_clicked)
@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../data/library/library_store.dart';
 import '../../data/providers.dart';
 import '../platform/pick_folder.dart';
 import '../style/ui_constants.dart';
@@ -30,7 +31,10 @@ class LibraryFolderField extends ConsumerStatefulWidget {
 }
 
 class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
-  late final TextEditingController _text = TextEditingController(text: ref.read(settingsProvider).libraryDir);
+  late final TextEditingController _text = TextEditingController(text: _shown(ref.read(settingsProvider).libraryDir));
+
+  /// The library setting [dir] as shown.
+  String _shown(String dir) => libraryStoreFor(dir).displayRoot;
 
   @override
   void dispose() {
@@ -41,7 +45,7 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
   void _set(String dir) {
     if (dir.isEmpty) return;
     ref.read(settingsProvider.notifier).setLibraryDir(dir);
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Library directory updated to: $dir')));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text('Library directory updated to: ${_shown(dir)}')));
   }
 
   Future<void> _change() async {
@@ -55,7 +59,7 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
     final s = UIConstants.s;
     // The field follows the setting (a folder chosen, or set elsewhere).
     ref.listen<String>(settingsProvider.select((st) => st.libraryDir), (_, dir) {
-      if (_text.text != dir) _text.text = dir;
+      if (_text.text != _shown(dir)) _text.text = _shown(dir);
     });
     final field = TextField(
       controller: _text,

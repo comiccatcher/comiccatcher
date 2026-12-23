@@ -7,6 +7,9 @@ import 'package:pdfx/pdfx.dart';
 /// koni_archive (data/archive/comic_archive.dart).
 class ArchiveReader {
   static const String kPdfExtension = '.pdf';
+
+  /// PDF pages are rendered at this multiple of their size.
+  static const double kPdfRenderScale = 2;
   static const String kComicInfoXml = 'ComicInfo.xml';
 
   /// A PDF's pages, named page_1.png ... (empty for anything else).
@@ -70,20 +73,46 @@ class ArchiveReader {
 
       try {
         final document = await PdfDocument.openFile(filePath);
-        final page = await document.getPage(pageNum);
-        final pageImage = await page.render(
-          width: page.width * 2,
-          height: page.height * 2,
-          format: PdfPageImageFormat.jpeg,
-        );
-        final bytes = pageImage?.bytes;
-        await page.close();
-        await document.close();
-        return bytes;
+        try {
+          return await _render(document, pageNum);
+        } finally {
+          await document.close();
+        }
       } catch (_) {
         return null;
       }
     }
     return null;
+  }
+
+  /// A PDF held in memory ([data]): its page count and first page's image
+  /// (a document in an Android granted folder, read whole).
+  static Future<(int, Uint8List?)> readPdfData(Uint8List data) async {
+    try {
+      final document = await PdfDocument.openData(data);
+      try {
+        final count = document.pagesCount;
+        return (count, count == 0 ? null : await _render(document, 1));
+      } finally {
+        await document.close();
+      }
+    } catch (_) {
+      return (0, null);
+    }
+  }
+
+  /// Page [pageNum] (from 1) of [document] as a JPEG, at twice its size.
+  static Future<Uint8List?> _render(PdfDocument document, int pageNum) async {
+    final page = await document.getPage(pageNum);
+    try {
+      final image = await page.render(
+        width: page.width * kPdfRenderScale,
+        height: page.height * kPdfRenderScale,
+        format: PdfPageImageFormat.jpeg,
+      );
+      return image?.bytes;
+    } finally {
+      await page.close();
+    }
   }
 }

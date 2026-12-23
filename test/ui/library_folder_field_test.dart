@@ -57,4 +57,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).libraryDir, '/typed');
   });
+
+  testWidgets('an Android granted folder: the setting holds its reference, the field its name', (tester) async {
+    const tree = 'content://com.android.externalstorage.documents/tree/primary%3AComics';
+    final container = await _pump(tester, LibraryFolderField(colors: _colors, canPick: true, pick: (_) async => tree));
+    await tester.tap(find.text(kChangeFolderLabel));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).libraryDir, tree);
+    expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Comics');
+    expect(find.text('Library directory updated to: Comics'), findsOneWidget);
+  });
 }

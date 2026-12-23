@@ -1,5 +1,175 @@
 package com.comiccatcher.comiccatcher_flutter
 
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.provider.DocumentsContract
+import android.provider.DocumentsContract.Document
 import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.io.File
+import java.util.concurrent.Executors
 
-class MainActivity : FlutterActivity()
+// The library in a folder the user granted (Storage Access Framework):
+// Android lets an app read another app's files only through such a grant.
+// Dart's side is lib/data/library/granted_folder_store.dart.
+class MainActivity : FlutterActivity() {
+    private val io = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+    private var pending: MethodChannel.Result? = null
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler(::onCall)
+    }
+
+    private fun onCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "pick" -> pick(call.argument<String>("initial"), result)
+            "available" -> result.success(available(Uri.parse(call.argument<String>("tree")!!)))
+            "list" -> background(result) { list(Uri.parse(call.argument<String>("tree")!!)) }
+            "size" -> background(result) { size(Uri.parse(call.argument<String>("uri")!!)) }
+            "openFd" -> background(result) {
+                contentResolver.openFileDescriptor(Uri.parse(call.argument<String>("uri")!!), "r")!!.detachFd()
+            }
+            "closeFd" -> {
+                ParcelFileDescriptor.adoptFd(call.argument<Int>("fd")!!).close()
+                result.success(null)
+            }
+            "delete" -> background(result) {
+                DocumentsContract.deleteDocument(contentResolver, Uri.parse(call.argument<String>("uri")!!))
+            }
+            "copyIn" -> background(result) {
+                copyIn(Uri.parse(call.argument<String>("tree")!!), call.argument<String>("path")!!, call.argument<String>("name")!!)
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    /** Runs [work] off the main thread; its value (or error) goes back on it. */
+    private fun background(result: MethodChannel.Result, work: () -> Any?) {
+        io.execute {
+            try {
+                val value = work()
+                main.post { result.success(value) }
+            } catch (e: Exception) {
+                main.post { result.error("io", e.message ?: e.toString(), null) }
+            }
+        }
+    }
+
+    // ---- Picking: Android's folder chooser, then a grant that lasts ----
+
+    private fun pick(initial: String?, result: MethodChannel.Result) {
+        pending?.success(null)
+        pending = result
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).addFlags(GRANT_FLAGS or Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION)
+        if (initial != null) intent.putExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.parse(initial))
+        startActivityForResult(intent, PICK_REQUEST)
+    }
+
+    @Deprecated("The Activity Result API needs a ComponentActivity; FlutterActivity is not one.")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != PICK_REQUEST) return
+        val result = pending ?: return
+        pending = null
+        val tree = data?.data
+        if (resultCode != Activity.RESULT_OK || tree == null) {
+            result.success(null)
+            return
+        }
+        contentResolver.takePersistableUriPermission(tree, GRANT_FLAGS)
+        // One library: grants for folders no longer used are given back
+        // (Android caps how many an app may hold).
+        for (p in contentResolver.persistedUriPermissions) {
+            if (p.uri != tree) contentResolver.releasePersistableUriPermission(p.uri, GRANT_FLAGS)
+        }
+        result.success(tree.toString())
+    }
+
+    private fun available(tree: Uri): Boolean =
+        contentResolver.persistedUriPermissions.any { it.uri == tree && it.isReadPermission } &&
+            try {
+                contentResolver.query(rootDocument(tree), arrayOf(Document.COLUMN_DOCUMENT_ID), null, null, null)
+                    ?.use { it.moveToFirst() } ?: false
+            } catch (e: Exception) {
+                false
+            }
+
+    // ---- Reading the folder ----
+
+    /** Everything under [tree], recursively; hidden entries and their contents left out. */
+    private fun list(tree: Uri): List<Map<String, Any>> {
+        val out = mutableListOf<Map<String, Any>>()
+        fun walk(docId: String, prefix: String) {
+            val children = DocumentsContract.buildChildDocumentsUriUsingTree(tree, docId)
+            contentResolver.query(children, COLUMNS, null, null, null)?.use { c ->
+                while (c.moveToNext()) {
+                    val id = c.getString(0)
+                    val name = c.getString(1) ?: continue
+                    if (name.startsWith(".")) continue
+                    val isDir = c.getString(2) == Document.MIME_TYPE_DIR
+                    val rel = prefix + name
+                    out.add(mapOf(
+                        "id" to DocumentsContract.buildDocumentUriUsingTree(tree, id).toString(),
+                        "relPath" to rel,
+                        "isDir" to isDir,
+                        "size" to (if (c.isNull(3)) 0L else c.getLong(3)),
+                        "modifiedMs" to (if (c.isNull(4)) 0L else c.getLong(4)),
+                    ))
+                    if (isDir) walk(id, "$rel/")
+                }
+            }
+        }
+        walk(DocumentsContract.getTreeDocumentId(tree), "")
+        return out
+    }
+
+    private fun size(uri: Uri): Long? =
+        contentResolver.query(uri, arrayOf(Document.COLUMN_SIZE), null, null, null)?.use {
+            if (it.moveToFirst() && !it.isNull(0)) it.getLong(0) else null
+        }
+
+    // ---- Writing: a finished download copied in ----
+
+    /** Copies the file at [path] into [tree]'s top as [name] (Android picks a free name); returns the new document. */
+    private fun copyIn(tree: Uri, path: String, name: String): String {
+        val doc = DocumentsContract.createDocument(contentResolver, rootDocument(tree), BINARY_MIME, name)
+            ?: throw IllegalStateException("Could not create $name")
+        try {
+            File(path).inputStream().use { input ->
+                contentResolver.openOutputStream(doc)!!.use { input.copyTo(it) }
+            }
+        } catch (e: Exception) {
+            DocumentsContract.deleteDocument(contentResolver, doc)
+            throw e
+        }
+        return doc.toString()
+    }
+
+    private fun rootDocument(tree: Uri): Uri =
+        DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
+
+    companion object {
+        private const val CHANNEL = "comiccatcher/library"
+        private const val PICK_REQUEST = 4711
+        private const val GRANT_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+
+        // Any bytes: the provider keeps the name as given (a known type
+        // could get an extension added).
+        private const val BINARY_MIME = "application/octet-stream"
+        private val COLUMNS = arrayOf(
+            Document.COLUMN_DOCUMENT_ID,
+            Document.COLUMN_DISPLAY_NAME,
+            Document.COLUMN_MIME_TYPE,
+            Document.COLUMN_SIZE,
+            Document.COLUMN_LAST_MODIFIED,
+        )
+    }
+}

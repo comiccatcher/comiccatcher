@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
+import '../../data/library/library_store.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../../data/local/local_covers.dart';
@@ -689,7 +689,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       final labels = Comicbox.generateComicLabels(meta, settings.labelFocus);
       activeTitle = labels['primary'] != null && labels['primary']!.isNotEmpty
           ? labels['primary']!
-          : p.basenameWithoutExtension(activeLocalComic.filePath);
+          : ref.read(libraryStoreProvider).stemOf(activeLocalComic.filePath);
       subtitle = labels['secondary'] ?? '';
     }
 
@@ -1345,7 +1345,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         _buildWebLinksRow(activeLocalComic, colors, s),
 
         if (activeLocalComic != null) ...[
-          metadataRow('File Path', activeLocalComic.filePath),
+          metadataRow('File Path', ref.read(libraryStoreProvider).displayPathOfComic(activeLocalComic.filePath)),
         ],
         SizedBox(height: s(16.0)),
         summaryWidget,

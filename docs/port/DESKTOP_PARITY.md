@@ -47,6 +47,8 @@ Audited 2026-12-22 at commit e5bd70b.
 | Select mode and bulk delete | ✓ shared with the catalog browser: Select Mode button, the bar under the header (Mark Read, Mark Unread, Delete Selected), check badge; Esc leaves it |
 | Sort choice remembered | ✓ under Python's setting names and values |
 | Keys P / T / Z / S / D / G / `\` / `[` / `]` and the keyboard cursor | ✓ shared with the catalog browser (`]` does nothing: library groups have no link, as in Python) |
+| Scan: CBZ, CBR, CB7, CBT, PDF; ComicInfo.xml; the cover | ✓ archives read natively (no `unrar` or `7z` needed), ComicInfo read in every archive format; PDFs through `pdfinfo` / `pdftoppm` on Linux, pdfx elsewhere |
+| A new library folder is scanned | ✓ on choosing it, and when the Library opens |
 
 ## Detail page
 
@@ -83,7 +85,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Search history and favourites | ✓ |
 | Search keys: `/`, arrows between lists, D deletes, P pins | ✗ |
 | Downloads view | ◐ still the old v1 download manager |
-| Theme, library folder, clear caches, wipe database | ✓ |
+| Theme, library folder, clear caches, wipe database | ✓ Change Folder... opens the system's folder dialog (desktop) or Android's folder chooser, which grants the app that folder (it lasts across restarts); iOS keeps the app's own folder |
 | Allow non-comic downloads | ✗ no setting; always off |
 | About section | ◐ icon, text and link as Python (the link opens on phones too); the version is hard-coded "1.0.0" |
 
@@ -117,6 +119,6 @@ Noted 2026-12-23.
 - Library: series section headers show the issue numbers they hold.
 - Network activity indicators: check they work.
 - Catalog icon fetching: check it matches Python (`icon_candidates`, the probe paths).
-- Android: choose the library folder with the system folder picker.
-- Library: after changing to another folder that already holds comics, they weren't added (no scan of the new folder?).
+- macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark); and the sandbox lacks the `com.apple.security.network.client` entitlement, so feeds can't load in a sandboxed build. Both before macOS packaging.
+- iOS: show the app's library folder in the Files app (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), so comics can be added and found there.
 - Tablets: keep the tab bar at the bottom (now only the compact layout has it).
