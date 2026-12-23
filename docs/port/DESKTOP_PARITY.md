@@ -44,9 +44,9 @@ Audited 2026-12-22 at commit e5bd70b.
 | Folder / grid / group views, group-by options, misc group, label focus, sort | ✓ |
 | Right-click popup (Details, Select, Mark Read, Mark Unread, Delete) | ✓ |
 | Group menu (Mark Group Read / Unread, Expand / Collapse All, Delete Group) | ✓ right-click the group's header |
-| Select mode and bulk delete | ✓ |
+| Select mode and bulk delete | ✓ shared with the catalog browser: Select Mode button, the bar under the header (Mark Read, Mark Unread, Delete Selected), check badge; Esc leaves it |
 | Sort choice remembered | ✓ under Python's setting names and values |
-| Keys P / T / Z / S / D / G / `\` / `[` / `]` and the keyboard cursor | ✗ |
+| Keys P / T / Z / S / D / G / `\` / `[` / `]` and the keyboard cursor | ✓ shared with the catalog browser (`]` does nothing: library groups have no link, as in Python) |
 
 ## Detail page
 

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
-import 'package:drift/drift.dart' show Value;
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../../data/local/local_covers.dart';
@@ -18,7 +17,12 @@ import '../../data/local/comicbox.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
 import '../components/header_overflow_menu.dart';
-import '../style/window_size.dart';
+import '../../core/feed/card_cursor.dart';
+import '../../core/feed/card_selection.dart';
+import '../components/selection_bar.dart';
+import '../feed/card_cursor_controller.dart';
+import '../feed/card_keyboard.dart';
+import '../feed/view_options.dart';
 
 class LibraryTab extends ConsumerStatefulWidget {
   const LibraryTab({super.key});
@@ -51,8 +55,10 @@ class LibraryScreen extends ConsumerStatefulWidget {
 }
 
 class _LibraryScreenState extends ConsumerState<LibraryScreen> {
-  bool _isSelectionMode = false;
-  final Set<String> _selectedFilePaths = {};
+  /// Select mode and the comics selected, by file path.
+  final CardSelection<String> _selection = CardSelection();
+  final ScrollController _scroll = ScrollController();
+  late final CardCursorController _cursor = CardCursorController(_scroll);
   // Python: the sort is kept in the settings.
   String get _sortBy => ref.read(settingsProvider).librarySortOrder;
   bool get _sortAscending => ref.read(settingsProvider).librarySortAscending;
@@ -64,101 +70,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   @override
   void dispose() {
     _focusNode.dispose();
+    _cursor.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
-  void _showGroupContextMenu(Offset position, String groupName, List<Comic> comics, List<MapEntry<String, List<Comic>>> sortedEntries) {
-    final theme = ref.read(themeProvider);
-    showMenu<String>(
-      context: context,
-      position: RelativeRect.fromLTRB(position.dx, position.dy, position.dx, position.dy),
-      color: theme.colors['bg_main'],
-      items: [
-        PopupMenuItem(
-          value: 'read',
-          child: Text('Mark Group as Read', style: TextStyle(color: theme.colors['content_primary'])),
-        ),
-        PopupMenuItem(
-          value: 'unread',
-          child: Text('Mark Group as Unread', style: TextStyle(color: theme.colors['content_primary'])),
-        ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'expand',
-          child: Text('Expand All', style: TextStyle(color: theme.colors['content_primary'])),
-        ),
-        PopupMenuItem(
-          value: 'collapse',
-          child: Text('Collapse All', style: TextStyle(color: theme.colors['content_primary'])),
-        ),
-        const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'delete',
-          child: Text('Delete Group', style: TextStyle(color: theme.colors['status_danger'])),
-        ),
-      ],
-    ).then((value) async {
-      if (value == null) return;
-      if (value == 'expand' || value == 'collapse') {
-        final isCollapsed = value == 'collapse';
-        setState(() {
-          for (final entry in sortedEntries) {
-            _collapsedSections[entry.key] = isCollapsed;
-          }
-        });
-      } else if (value == 'read' || value == 'unread') {
-        final db = ref.read(databaseProvider);
-        final now = DateTime.now().millisecondsSinceEpoch.toDouble();
-        for (final comic in comics) {
-          final targetPage = value == 'read' ? (comic.pageCount ?? 1) : 0;
-          await db.updateComicProgress(comic.id, targetPage, now);
-        }
-      } else if (value == 'delete') {
-        final confirm = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            backgroundColor: theme.colors['bg_main'],
-            title: Text('Delete Group', style: TextStyle(color: theme.colors['content_primary'], fontWeight: FontWeight.bold)),
-            content: Text('Are you sure you want to delete ${comics.length} files in "$groupName" from disk? This cannot be undone.', style: TextStyle(color: theme.colors['content_primary'])),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text('Cancel', style: TextStyle(color: theme.colors['content_secondary'])),
-              ),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: theme.colors['status_danger'], foregroundColor: Colors.white),
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Delete'),
-              ),
-            ],
-          ),
-        );
-        if (confirm == true) {
-          final db = ref.read(databaseProvider);
-          for (final comic in comics) {
-            try {
-              final file = File(comic.filePath);
-              if (file.existsSync()) {
-                file.deleteSync();
-              }
-              await db.deleteComic(comic.filePath);
-            } catch (e) {
-              debugPrint('Failed to delete file: ${comic.filePath}');
-            }
-          }
-          ref.read(scanStateProvider.notifier).scan();
-        }
-      }
-    });
-  }
-
-  /// Python LocalLibraryView get_help_popover_*: the keys handled so far.
+  /// Python LocalLibraryView get_help_popover_*.
   @override
   Widget build(BuildContext context) => ViewHelp(
         title: 'Library Controls',
-        sections: const [
-          ('VIEW CONTROLS', [('Esc', 'Leave selection, or go up a folder')]),
-        ],
+        sections: cardKeysHelp(
+          layout: 'Cycle layout (Folders, Grouped, Grid)',
+          bulk: 'Perform bulk action (Delete)',
+          followLink: false,
+          extra: const [
+            ('G', 'Cycle grouping mode (Series, Publisher, Writer, Artist)'),
+            ('Esc', 'Leave selection, or go up a folder'),
+          ],
+        ),
         onBack: _goBack,
         // Python refresh_and_scan.
         onRefresh: () {
@@ -172,12 +101,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final rootDir = ref.read(settingsProvider).libraryDir;
     final effectiveDirPath = (_currentDirPath != null && (p.isWithin(rootDir, _currentDirPath!) || _currentDirPath == rootDir)) ? _currentDirPath! : rootDir;
     
-    if (_isSelectionMode) {
-      setState(() {
-        _isSelectionMode = false;
-        _selectedFilePaths.clear();
-      });
-      _focusNode.requestFocus();
+    if (_selection.on) {
+      _setSelecting(false);
     } else if (ref.read(settingsProvider).viewMode == kViewModeFile && effectiveDirPath != rootDir) {
       setState(() {
         _currentDirPath = p.dirname(effectiveDirPath);
@@ -196,23 +121,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
     double s(double val) => UIConstants.s(val);
 
-    return Focus(
+    return CardKeyboard(
           focusNode: _focusNode,
-          autofocus: true,
+          cursor: _cursor,
+          actions: CardKeyActions(
+            shapes: _cursorShapes,
+            open: _openSpot,
+            menu: _menuSpot,
+            toggleSelected: (spot) {
+              if (_shelfItem(spot) case final Comic comic) _toggleSelected(comic.filePath);
+            },
+            selecting: _selection.on,
+            toggleSelecting: () => _setSelecting(!_selection.on),
+            bulkAction: _bulkDelete,
+            viewKeys: _viewKeys,
+          ),
           child: Scaffold(
             backgroundColor: colors['bg_main'],
             appBar: AppBar(
-        leading: _isSelectionMode
-            ? IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: () {
-                  setState(() {
-                    _selectedFilePaths.clear();
-                    _isSelectionMode = false;
-                  });
-                },
-              )
-            : (settings.viewMode == kViewModeFile && (_currentDirPath != null && _currentDirPath != settings.libraryDir)
+        leading: (settings.viewMode == kViewModeFile && (_currentDirPath != null && _currentDirPath != settings.libraryDir)
                 ? IconButton(
                     icon: AppIcon('back', size: headerIconSize(context, 24.0)),
                     onPressed: () {
@@ -224,7 +151,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   )
                 : null),
         title: Text(
-          _isSelectionMode ? '${_selectedFilePaths.length} Selected' : 'Library',
+          'Library',
           style: TextStyle(
             fontSize: headerTitleSize(context),
             fontWeight: FontWeight.bold,
@@ -232,49 +159,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
         ),
         actions: [
-          if (_isSelectionMode) ...[
-            IconButton(
-              icon: const Icon(Icons.select_all),
-              tooltip: 'Select All',
-              onPressed: () {
-                final allComics = comicsAsync.value ?? [];
-                setState(() {
-                  _selectedFilePaths.addAll(allComics.map((c) => c.filePath));
-                });
-              },
-            ),
-                        MenuAnchor(
-              builder: (context, controller, child) => IconButton(
-                icon: Icon(Icons.more_vert, size: s(24.0)),
-                tooltip: 'Bulk Actions',
-                onPressed: () {
-                  if (controller.isOpen) controller.close();
-                  else controller.open();
-                },
-              ),
-              menuChildren: [
-                MenuItemButton(
-                  onPressed: () => _bulkMarkRead(true),
-                  child: Text('Mark Read', style: TextStyle(fontSize: s(14.0))),
-                ),
-                MenuItemButton(
-                  onPressed: () => _bulkMarkRead(false),
-                  child: Text('Mark Unread', style: TextStyle(fontSize: s(14.0))),
-                ),
-                const Divider(),
-                MenuItemButton(
-                  onPressed: () => _bulkDelete(),
-                  child: Text('Delete Selected', style: TextStyle(color: colors['status_danger'], fontSize: s(14.0))),
-                ),
-              ],
-            ),
-          ] else if (foldHeaderActions(context)) ...[
+          if (foldHeaderActions(context)) ...[
             HeaderOverflowMenu(
               items: (_) => [
                 MenuItemButton(
-                  leadingIcon: Icon(Icons.check_box_outline_blank, size: s(18.0)),
-                  onPressed: _enterSelectionMode,
-                  child: Text('Select Mode', style: TextStyle(fontSize: s(14.0))),
+                  leadingIcon: _selection.on ? Icon(Icons.check, size: s(18.0)) : AppIcon('select', size: s(18.0)),
+                  onPressed: () => _setSelecting(!_selection.on),
+                  child: Text(kSelectModeLabel, style: TextStyle(fontSize: s(14.0))),
                 ),
                 MenuItemButton(
                   leadingIcon: AppIcon('refresh', size: s(18.0)),
@@ -286,10 +177,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               ],
             ),
           ] else ...[
+            // Python btn_select: checkable.
             IconButton(
-              icon: Icon(Icons.check_box_outline_blank, size: s(24.0)),
-              tooltip: 'Select Mode',
-              onPressed: _enterSelectionMode,
+              tooltip: kSelectModeLabel,
+              isSelected: _selection.on,
+              icon: AppIcon('select', size: headerIconSize(context, 24.0), color: colors['content_primary']),
+              selectedIcon: AppIcon('select', size: headerIconSize(context, 24.0), color: colors['brand_primary']),
+              onPressed: () => _setSelecting(!_selection.on),
             ),
 
             MenuAnchor(
@@ -311,7 +205,19 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ],
         ],
       ),
-      body: Stack(
+      body: Column(children: [
+        if (_selection.on)
+          SelectionBar(
+            count: _selection.count,
+            colors: colors,
+            onCancel: () => _setSelecting(false),
+            actions: [
+              SelectionBarAction(label: 'Mark Read', iconName: 'action_read', onPressed: () => _bulkMarkRead(true)),
+              SelectionBarAction(label: 'Mark Unread', iconName: 'action_unread', onPressed: () => _bulkMarkRead(false)),
+              SelectionBarAction(label: 'Delete Selected', iconName: 'action_delete', onPressed: _bulkDelete),
+            ],
+          ),
+        Expanded(child: Stack(
         children: [
           comicsAsync.when(
             data: (rawComicsList) {
@@ -357,183 +263,35 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               }
 
               final comicsList = _sortComics(rawComicsList);
+              final shelves = _shelves(comicsList, settings);
+              final docsDir = docsDirAsync.value;
+              Widget card(int section, int index) =>
+                  _card((section: section, index: index), shelves[section], settings, colors, docsDir);
 
               if (settings.viewMode == kViewModeFile) {
-                final rootDir = settings.libraryDir;
-                final effectiveDirPath = (_currentDirPath != null && (p.isWithin(rootDir, _currentDirPath!) || _currentDirPath == rootDir))
-                    ? _currentDirPath!
-                    : rootDir;
-
-                final dir = Directory(effectiveDirPath);
-                List<FileSystemEntity> entries = [];
-                if (dir.existsSync()) {
-                  entries = dir.listSync().toList();
-                }
-                
-                final folders = entries.whereType<Directory>().where((d) => !p.basename(d.path).startsWith('.')).toList();
-                folders.sort((a, b) => p.basename(a.path).toLowerCase().compareTo(p.basename(b.path).toLowerCase()));
-                
-                final comicsInDir = comicsList.where((c) => p.dirname(c.filePath) == effectiveDirPath).toList();
-                final totalItems = folders.length + comicsInDir.length;
-
+                final items = shelves.single.items;
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Padding(
                       padding: EdgeInsets.all(s(12.0)),
-                      child: Text('> $effectiveDirPath', style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
+                      child: Text('> ${_effectiveDir(settings)}', style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
                     ),
                     Expanded(
-                      child: LayoutBuilder(
-                        builder: (context, constraints) {
-                          final cardWidth = settings.cardSize == kCardSizeSmall ? UIConstants.cardWidthSmall : settings.cardSize == kCardSizeLarge ? UIConstants.cardWidthLarge : UIConstants.cardWidthMedium;
-                          final gridSpacing = UIConstants.cardSpacing;
-                          final crossAxisCount = (constraints.maxWidth / (cardWidth + gridSpacing)).floor().clamp(1, 10);
-                          final rowCount = (totalItems / crossAxisCount).ceil();
-
-                          if (totalItems == 0) {
-                            return Center(child: Text('This folder is empty', style: TextStyle(color: colors['content_secondary'])));
-                          }
-
-                          return ListView.builder(
-                            padding: EdgeInsets.all(s(16.0)),
-                            itemCount: rowCount,
-                            itemBuilder: (context, rowIndex) {
-                              final startIndex = rowIndex * crossAxisCount;
-                              final rowItems = <Widget>[];
-                              for (var i = 0; i < crossAxisCount; i++) {
-                                final itemIndex = startIndex + i;
-                                if (itemIndex < totalItems) {
-                                  if (itemIndex < folders.length) {
-                                    final folder = folders[itemIndex];
-                                    rowItems.add(SizedBox(
-                                      width: cardWidth,
-                                      child: ComicCard(
-                                        title: p.basename(folder.path),
-                                        isFolder: true,
-                                        isDimmed: _isSelectionMode,
-                                        onTap: () {
-                                          if (_isSelectionMode) return;
-                                          setState(() {
-                                            _currentDirPath = folder.path;
-                                          });
-                                          _focusNode.requestFocus();
-                                        },
-                                      ),
-                                    ));
-                                  } else {
-                                    final comic = comicsInDir[itemIndex - folders.length];
-                                    rowItems.add(SizedBox(
-                                      width: cardWidth,
-                                      child: _buildComicCardWithSelection(
-                                        context,
-                                        comic,
-                                        cardWidth,
-                                        docsDirAsync.value,
-                                        s,
-                                        colors,
-                                        settings.showLabels,
-                                        settings.labelFocus,
-                                        settings.viewMode,
-                                        comicsInDir,
-                                      ),
-                                    ));
-                                  }
-                                } else {
-                                  rowItems.add(SizedBox(width: cardWidth));
-                                }
-                                if (i < crossAxisCount - 1) {
-                                  rowItems.add(SizedBox(width: gridSpacing));
-                                }
-                              }
-                              return Padding(
-                                padding: EdgeInsets.only(bottom: gridSpacing),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: rowItems,
-                                ),
-                              );
-                            },
-                          );
-                        },
-                      ),
+                      child: items.isEmpty
+                          ? Center(child: Text('This folder is empty', style: TextStyle(color: colors['content_secondary'])))
+                          : _grid(items.length, settings, (index) => card(0, index)),
                     ),
                   ],
                 );
               } else if (settings.viewMode == kViewModeGrid) {
-                return LayoutBuilder(
-                  builder: (context, constraints) {
-                    final cardWidth = settings.cardSize == kCardSizeSmall
-                        ? UIConstants.cardWidthSmall
-                        : settings.cardSize == kCardSizeLarge
-                            ? UIConstants.cardWidthLarge
-                            : UIConstants.cardWidthMedium;
-
-                    final gridSpacing = UIConstants.cardSpacing;
-                    final crossAxisCount = (constraints.maxWidth / (cardWidth + gridSpacing)).floor().clamp(1, 10);
-
-                    final rowCount = (comicsList.length / crossAxisCount).ceil();
-
-                    return ListView.builder(
-                      padding: EdgeInsets.all(s(16.0)),
-                      itemCount: rowCount,
-                      itemBuilder: (context, rowIndex) {
-                        final startIndex = rowIndex * crossAxisCount;
-                        final rowItems = <Widget>[];
-                        for (var i = 0; i < crossAxisCount; i++) {
-                          final itemIndex = startIndex + i;
-                          if (itemIndex < comicsList.length) {
-                            final comic = comicsList[itemIndex];
-                            rowItems.add(SizedBox(
-                              width: cardWidth,
-                              child: _buildComicCardWithSelection(
-                                context,
-                                comic,
-                                cardWidth,
-                                docsDirAsync.value,
-                                s,
-                                colors,
-                                settings.showLabels,
-                                settings.labelFocus,
-                                settings.viewMode,
-                                comicsList,
-                              ),
-                            ));
-                          } else {
-                            rowItems.add(SizedBox(width: cardWidth));
-                          }
-                          if (i < crossAxisCount - 1) {
-                            rowItems.add(SizedBox(width: gridSpacing));
-                          }
-                        }
-                        return Padding(
-                          padding: EdgeInsets.only(bottom: gridSpacing),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: rowItems,
-                          ),
-                        );
-                      },
-                    );
-                  },
-                );
+                return _grid(shelves.single.items.length, settings, (index) => card(0, index));
               } else {
-                final groupedMap = _groupComics(comicsList, settings.groupBy, settings.libraryDir, settings.showMiscGroup);
-                final sortedEntries = groupedMap.entries.toList()
-                  ..sort((a, b) {
-                    if (a.key == 'Miscellaneous') return 1;
-                    if (b.key == 'Miscellaneous') return -1;
-                    return (_sortAscending ? 1 : -1) * a.key.toLowerCase().compareTo(b.key.toLowerCase());
-                  });
-
-                final cardWidth = settings.cardSize == kCardSizeSmall
-                    ? UIConstants.cardWidthSmall
-                    : settings.cardSize == kCardSizeLarge
-                        ? UIConstants.cardWidthLarge
-                        : UIConstants.cardWidthMedium;
-
+                final sortedEntries = _sortedGroups(comicsList, settings);
                 return ListView.builder(
-                  padding: EdgeInsets.all(s(16.0)),
+                  key: _cursor.viewportKey,
+                  controller: _scroll,
+                  padding: EdgeInsets.all(s(kLibraryListPadding)),
                   itemCount: sortedEntries.length,
                   itemBuilder: (context, groupIndex) {
                     final entry = sortedEntries[groupIndex];
@@ -553,16 +311,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         _collapsedSections[groupName] = val;
                       },
                       itemCount: groupComics.length,
-                      initialGridView: groupName == 'Miscellaneous',
+                      initialGridView: groupName == kMiscGroup,
                       contextMenuItems: [
                         MenuItemButton(
                           child: Text('Mark Group as Read', style: TextStyle(fontSize: s(14.0))),
                           onPressed: () async {
                             final db = ref.read(databaseProvider);
-                            final now = DateTime.now().millisecondsSinceEpoch.toDouble();
                             for (final comic in groupComics) {
-                              final targetPage = comic.pageCount ?? 1;
-                              await db.updateComicProgress(comic.id, targetPage, now);
+                              await db.markRead(comic);
                             }
                           },
                         ),
@@ -570,9 +326,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           child: Text('Mark Group as Unread', style: TextStyle(fontSize: s(14.0))),
                           onPressed: () async {
                             final db = ref.read(databaseProvider);
-                            final now = DateTime.now().millisecondsSinceEpoch.toDouble();
                             for (final comic in groupComics) {
-                              await db.updateComicProgress(comic.id, 0, now);
+                              await db.markUnread(comic);
                             }
                           },
                         ),
@@ -631,21 +386,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           },
                         ),
                       ],
-                      itemBuilder: (context, index) {
-                        final comic = groupComics[index];
-                        return _buildComicCardWithSelection(
-                          context,
-                          comic,
-                          cardWidth,
-                          docsDirAsync.value,
-                          s,
-                          colors,
-                          settings.showLabels,
-                          settings.labelFocus,
-                          settings.viewMode,
-                          groupComics,
-                        );
-                      },
+                      itemBuilder: (context, index) => card(groupIndex, index),
                     );
                   },
                 );
@@ -662,67 +403,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           if (scanState.isScanning)
             _buildScanOverlay(context, scanState, s, colors),
         ],
-      ),
-      bottomNavigationBar: _isSelectionMode
-          ? Container(
-              color: colors['bg_header'],
-              padding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(12.0)),
-              child: Row(
-                children: [
-                  Text(
-                    '${_selectedFilePaths.length} selected',
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: colors['content_primary'],
-                      fontSize: s(14.0),
-                    ),
-                  ),
-                  const Spacer(),
-                  // On a phone the actions are icons (their names as
-                  // tooltips): the labelled buttons don't fit.
-                  if (WindowSizeClass.of(context).isCompact) ...[
-                    IconButton(
-                      tooltip: 'Mark Read',
-                      onPressed: () => _bulkMarkRead(true),
-                      icon: AppIcon('action_read', size: s(20.0), color: colors['brand_primary']),
-                    ),
-                    IconButton(
-                      tooltip: 'Mark Unread',
-                      onPressed: () => _bulkMarkRead(false),
-                      icon: AppIcon('action_unread', size: s(20.0), color: colors['content_secondary']),
-                    ),
-                    IconButton(
-                      tooltip: 'Delete',
-                      onPressed: _bulkDelete,
-                      icon: AppIcon('action_delete', size: s(20.0), color: colors['status_danger']),
-                    ),
-                  ] else ...[
-                    TextButton.icon(
-                      onPressed: () => _bulkMarkRead(true),
-                      icon: AppIcon('action_read', size: s(18.0), color: colors['brand_primary']),
-                      label: Text('Mark Read', style: TextStyle(color: colors['brand_primary'], fontSize: s(13.0))),
-                    ),
-                    SizedBox(width: s(8.0)),
-                    TextButton.icon(
-                      onPressed: () => _bulkMarkRead(false),
-                      icon: AppIcon('action_unread', size: s(18.0), color: colors['content_secondary']),
-                      label: Text('Mark Unread', style: TextStyle(color: colors['content_secondary'], fontSize: s(13.0))),
-                    ),
-                    SizedBox(width: s(8.0)),
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: colors['status_danger'],
-                        foregroundColor: Colors.white,
-                      ),
-                      onPressed: _bulkDelete,
-                      icon: AppIcon('action_delete', size: s(18.0)),
-                      label: Text('Delete', style: TextStyle(fontSize: s(13.0))),
-                    ),
-                  ],
-                ],
-              ),
-            )
-          : null,
+      )),
+      ]),
     ));
   }
 
@@ -803,28 +485,29 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
-  Widget _buildComicCard(
-    BuildContext context,
-    Comic comic,
-    double cardWidth,
-    String? docsDir,
-    double Function(double) s,
-    Map<String, Color> colors,
-    bool showLabels,
-    String labelFocus,
-    String viewMode,
-    // The list the card is shown in (Python context_paths).
-    List<Comic> shelf,
-  ) {
-    File? coverFile;
-    if (docsDir != null) {
-      final coverPath = localCoverPath(docsDir, comic.filePath);
-      final file = File(coverPath);
-      if (file.existsSync()) {
-        coverFile = file;
-      }
-    }
+  /// The card at [spot] of [shelf]: a folder or a comic, the cursor's
+  /// target.
+  Widget _card(CardSpot spot, _Shelf shelf, SettingsState settings, Map<String, Color> colors, String? docsDir) {
+    final item = shelf.items[spot.index];
+    return CardCursorTarget(
+      cursor: _cursor,
+      spot: spot,
+      builder: (context, atCursor) => item is Comic
+          ? _buildComicCard(context, item, docsDir, colors, settings, shelf.comics, atCursor)
+          : ComicCard(
+              title: p.basename((item as Directory).path),
+              isFolder: true,
+              atCursor: atCursor,
+              onTap: () => _openFolder(item.path),
+            ),
+    );
+  }
 
+  /// A comic's card labels (Python generate_comic_labels; in Folders the
+  /// file's name).
+  (String, String) _labelsOf(Comic comic, SettingsState settings) {
+    final labelFocus = settings.labelFocus;
+    final viewMode = settings.viewMode;
     final meta = {
       'title': comic.title,
       'series': comic.series,
@@ -844,20 +527,58 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
     
     final subtitle = labels['secondary'] ?? '';
+    return (labelTitle, subtitle);
+  }
 
+  Widget _buildComicCard(
+    BuildContext context,
+    Comic comic,
+    String? docsDir,
+    Map<String, Color> colors,
+    SettingsState settings,
+    // The list the card is shown in (Python context_paths).
+    List<Comic> shelf,
+    bool atCursor,
+  ) {
+    File? coverFile;
+    if (docsDir != null) {
+      final file = File(localCoverPath(docsDir, comic.filePath));
+      if (file.existsSync()) coverFile = file;
+    }
+    final (labelTitle, _) = _labelsOf(comic, settings);
     final progressVal = comic.pageCount != null && comic.pageCount! > 0
         ? comic.currentPage / comic.pageCount!
         : 0.0;
 
-    final isSelected = _selectedFilePaths.contains(comic.filePath);
-
     void showMenu(BuildContext cardContext) {
-      if (_isSelectionMode) return;
-      final renderBox = cardContext.findRenderObject() as RenderBox?;
-      if (renderBox == null) return;
-      final targetOffset = renderBox.localToGlobal(Offset.zero);
-      final targetSize = renderBox.size;
+      final box = cardContext.findRenderObject();
+      if (box is RenderBox) _showComicMenu(comic, box.localToGlobal(Offset.zero) & box.size, shelf);
+    }
 
+    return Builder(
+      builder: (cardContext) => ComicCard(
+        title: labelTitle,
+        subtitle: null, // Python drops the secondary label to let the primary label wrap
+        localCoverFile: coverFile,
+        progress: progressVal,
+        atCursor: atCursor,
+        selected: _selection.contains(comic.filePath),
+        // Python: in select mode a click selects (Qt MultiSelection).
+        onTap: () => _selection.on ? _toggleSelected(comic.filePath) : _openComic(comic, shelf),
+        // As in the catalog browser: a long press is the right-click.
+        onLongPress: () => showMenu(cardContext),
+        onSecondaryTapDown: (_) => showMenu(cardContext),
+      ),
+    );
+  }
+
+  /// Python _on_item_context_menu: a comic's quick details beside its card
+  /// ([target], a global rect).
+  void _showComicMenu(Comic comic, Rect target, List<Comic> shelf) {
+    final colors = ref.read(themeProvider).colors;
+    final (labelTitle, subtitle) = _labelsOf(comic, ref.read(settingsProvider));
+    final targetOffset = target.topLeft;
+    final targetSize = target.size;
       final List<String> credits = [];
       if (comic.writer != null && comic.writer!.isNotEmpty) credits.add('Writer: ${comic.writer}');
       if (comic.penciller != null && comic.penciller!.isNotEmpty) credits.add('Penciller: ${comic.penciller}');
@@ -916,28 +637,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           PopoverAction(
             iconName: 'select',
             tooltip: 'Select',
-            onPressed: () {
-              setState(() {
-                _isSelectionMode = true;
-                _selectedFilePaths.add(comic.filePath);
-              });
-            },
+            onPressed: () => setState(() => _selection.add(comic.filePath)),
           ),
           PopoverAction(
             iconName: 'action_read',
             tooltip: 'Mark Read',
-            onPressed: () async {
-              final db = ref.read(databaseProvider);
-              await db.updateComicProgress(comic.id, comic.pageCount ?? 0, DateTime.now().millisecondsSinceEpoch / 1000.0);
-            },
+            onPressed: () => ref.read(databaseProvider).markRead(comic),
           ),
           PopoverAction(
             iconName: 'action_unread',
             tooltip: 'Mark Unread',
-            onPressed: () async {
-              final db = ref.read(databaseProvider);
-              await db.updateComicProgress(comic.id, 0, 0.0);
-            },
+            onPressed: () => ref.read(databaseProvider).markUnread(comic),
           ),
           PopoverAction(
             iconName: 'action_delete',
@@ -971,116 +681,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
         ],
       );
-    }
-
-    return Builder(
-      builder: (cardContext) => ComicCard(
-        title: labelTitle,
-        subtitle: null, // Python drops the secondary label to let the primary label wrap
-        localCoverFile: coverFile,
-        progress: progressVal,
-        isDimmed: _isSelectionMode && !isSelected,
-        onTap: () {
-          if (_isSelectionMode) {
-            setState(() {
-              if (isSelected) {
-                _selectedFilePaths.remove(comic.filePath);
-                if (_selectedFilePaths.isEmpty) {
-                  _isSelectionMode = false;
-                }
-              } else {
-                _selectedFilePaths.add(comic.filePath);
-              }
-            });
-          } else {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (context) => ComicDetailView(localComic: comic, localShelf: shelf),
-              ),
-            );
-          }
-        },
-        onLongPress: () {
-          if (_isSelectionMode) {
-            setState(() {
-              if (isSelected) {
-                _selectedFilePaths.remove(comic.filePath);
-                if (_selectedFilePaths.isEmpty) {
-                  _isSelectionMode = false;
-                }
-              } else {
-                _selectedFilePaths.add(comic.filePath);
-              }
-            });
-          } else {
-            showMenu(cardContext);
-          }
-        },
-        onSecondaryTapDown: (details) => showMenu(cardContext),
-      ),
-    );
-  }
-
-  Widget _buildComicCardWithSelection(
-    BuildContext context,
-    Comic comic,
-    double cardWidth,
-    String? docsDir,
-    double Function(double) s,
-    Map<String, Color> colors,
-    bool showLabels,
-    String labelFocus,
-    String viewMode,
-    // The list the card is shown in (Python context_paths).
-    List<Comic> shelf,
-  ) {
-    Widget card =
-        _buildComicCard(context, comic, cardWidth, docsDir, s, colors, showLabels, labelFocus, viewMode, shelf);
-    if (_isSelectionMode) {
-      final isSelected = _selectedFilePaths.contains(comic.filePath);
-      card = Stack(
-        children: [
-          card,
-          Positioned.fill(
-            child: IgnorePointer(
-              child: Container(
-                decoration: BoxDecoration(
-                  color: isSelected ? colors['brand_primary']!.withOpacity(0.15) : Colors.transparent,
-                  border: isSelected ? Border.all(color: colors['brand_primary']!, width: s(3.0)) : null,
-                  borderRadius: BorderRadius.circular(s(6.0)),
-                ),
-              ),
-            ),
-          ),
-          if (isSelected)
-            Positioned(
-              top: s(8.0),
-              right: s(8.0),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: colors['brand_primary'],
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black26,
-                      blurRadius: s(4.0),
-                      offset: Offset(0, s(2.0)),
-                    ),
-                  ],
-                ),
-                padding: EdgeInsets.all(s(4.0)),
-                child: Icon(
-                  Icons.check,
-                  color: Colors.white,
-                  size: s(16.0),
-                ),
-              ),
-            ),
-        ],
-      );
-    }
-    return card;
   }
 
   List<Comic> _sortComics(List<Comic> list) {
@@ -1258,55 +858,55 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     ];
   }
 
-  void _enterSelectionMode() {
-    setState(() => _isSelectionMode = true);
+  void _scan() => ref.read(scanStateProvider.notifier).scan();
+
+  /// Python toggle_bulk_selection: leaving select mode drops the selection.
+  void _setSelecting(bool on) {
+    setState(() => _selection.setOn(on));
     _focusNode.requestFocus();
   }
 
-  void _scan() => ref.read(scanStateProvider.notifier).scan();
+  /// Python keyboard_toggle_bulk_item: select mode on, the comic in or out.
+  void _toggleSelected(String filePath) => setState(() => _selection.toggle(filePath));
 
+  List<Comic> _selectedComics() =>
+      [...?ref.read(comicsStreamProvider).value?.where((c) => _selection.contains(c.filePath))];
+
+  /// Python _on_bulk_mark_read / _unread; then select mode ends.
   Future<void> _bulkMarkRead(bool read) async {
     final db = ref.read(databaseProvider);
-    final selectedComics = ref.read(comicsStreamProvider).value?.where((c) => _selectedFilePaths.contains(c.filePath)) ?? [];
-    for (final comic in selectedComics) {
-      final targetPage = read ? (comic.pageCount ?? 0) : 0;
-      final companion = ComicsCompanion(
-        filePath: Value(comic.filePath),
-        currentPage: Value(targetPage),
-        lastRead: Value(read ? DateTime.now().millisecondsSinceEpoch.toDouble() / 1000 : null),
-      );
-      await db.upsertComic(companion);
+    for (final comic in _selectedComics()) {
+      await (read ? db.markRead(comic) : db.markUnread(comic));
     }
-    setState(() {
-      _selectedFilePaths.clear();
-      _isSelectionMode = false;
-    });
+    if (mounted) _setSelecting(false);
   }
 
+  /// Python _on_bulk_delete: asks; then select mode ends, the files go,
+  /// and the library is scanned again.
   Future<void> _bulkDelete() async {
+    final paths = _selection.items.toList();
+    if (paths.isEmpty) return;
+    final n = paths.length;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete Comics'),
-        content: Text('Are you sure you want to delete ${_selectedFilePaths.length} selected comic(s) from disk and library?'),
+        title: const Text('Confirm Bulk Delete'),
+        content: Text('Are you sure you want to permanently delete $n comic${n == 1 ? '' : 's'}?\n'
+            'This action cannot be undone and will delete the files from your disk.'),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No')),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-            child: const Text('Delete'),
+            child: const Text('Yes'),
           ),
         ],
       ),
     );
-
-    if (confirmed != true) return;
-
+    if (confirmed != true || !mounted) return;
+    _setSelecting(false);
     final db = ref.read(databaseProvider);
-    for (final filePath in _selectedFilePaths) {
+    for (final filePath in paths) {
       final file = File(filePath);
       if (file.existsSync()) {
         try {
@@ -1315,10 +915,165 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       }
       await db.deleteComic(filePath);
     }
+    _scan();
+  }
 
+  /// The folder shown in Folders: the one gone into, while it is inside
+  /// the library; else the library's.
+  String _effectiveDir(SettingsState settings) {
+    final rootDir = settings.libraryDir;
+    final dir = _currentDirPath;
+    return dir != null && (p.isWithin(rootDir, dir) || dir == rootDir) ? dir : rootDir;
+  }
+
+  /// [dir]'s folders, hidden ones left out, by name.
+  List<Directory> _foldersIn(String dir) {
+    final d = Directory(dir);
+    if (!d.existsSync()) return [];
+    return d.listSync().whereType<Directory>().where((f) => !p.basename(f.path).startsWith('.')).toList()
+      ..sort((a, b) => p.basename(a.path).toLowerCase().compareTo(p.basename(b.path).toLowerCase()));
+  }
+
+  /// The groups in order: by name in the sort's direction, Miscellaneous
+  /// last.
+  List<MapEntry<String, List<Comic>>> _sortedGroups(List<Comic> sorted, SettingsState settings) =>
+      _groupComics(sorted, settings.groupBy, settings.libraryDir, settings.showMiscGroup).entries.toList()
+        ..sort((a, b) {
+          if (a.key == kMiscGroup) return 1;
+          if (b.key == kMiscGroup) return -1;
+          return (_sortAscending ? 1 : -1) * a.key.toLowerCase().compareTo(b.key.toLowerCase());
+        });
+
+  /// The library as shown (Python: the stack's views): Folders and Grid
+  /// one grid; Grouped a section per group, Miscellaneous a grid and the
+  /// rest carousels.
+  List<_Shelf> _shelves(List<Comic> sorted, SettingsState settings) {
+    if (settings.viewMode == kViewModeFile) {
+      final dir = _effectiveDir(settings);
+      return [
+        _Shelf([..._foldersIn(dir), ...sorted.where((c) => p.dirname(c.filePath) == dir)], grid: true),
+      ];
+    }
+    if (settings.viewMode == kViewModeGrid) return [_Shelf(sorted, grid: true)];
+    return [
+      for (final e in _sortedGroups(sorted, settings))
+        _Shelf(e.value, grid: e.key == kMiscGroup, collapsed: _collapsedSections[e.key] ?? false),
+    ];
+  }
+
+  /// The shelves now, for the keys.
+  List<_Shelf> _currentShelves() =>
+      _shelves(_sortComics(ref.read(comicsStreamProvider).value ?? const []), ref.read(settingsProvider));
+
+  Object? _shelfItem(CardSpot spot) {
+    final shelves = _currentShelves();
+    if (spot.section >= shelves.length) return null;
+    final items = shelves[spot.section].items;
+    return spot.index < items.length ? items[spot.index] : null;
+  }
+
+  /// A one-grid layout (Folders, Grid): [count] cards in rows.
+  Widget _grid(int count, SettingsState settings, Widget Function(int index) card) => LayoutBuilder(
+        builder: (context, constraints) {
+          final columns = libraryColumns(constraints.maxWidth, settings.cardSize);
+          return ListView.builder(
+            key: _cursor.viewportKey,
+            controller: _scroll,
+            padding: EdgeInsets.all(UIConstants.s(kLibraryListPadding)),
+            itemCount: (count / columns).ceil(),
+            itemBuilder: (context, row) => CardGridRow(
+              row: row,
+              columns: columns,
+              count: count,
+              cardWidth: ComicCard.getCardWidth(settings.cardSize),
+              builder: (context, index) => card(index),
+            ),
+          );
+        },
+      );
+
+  /// The shelves as the keyboard cursor sees them (collapsed ones empty).
+  List<CardSectionShape> _cursorShapes() {
+    final settings = ref.read(settingsProvider);
+    final width = _cursor.viewportKey.currentContext?.size?.width ?? 0;
+    // Grouped: a group's grid is inside the list's padding.
+    final inner = settings.viewMode == kViewModeGroup ? width - 2 * UIConstants.s(kLibraryListPadding) : width;
+    final columns = libraryColumns(inner, settings.cardSize);
+    return [
+      for (final shelf in _currentShelves())
+        if (shelf.collapsed)
+          CardSectionShape.grid(0, columns)
+        else if (shelf.grid)
+          CardSectionShape.grid(shelf.items.length, columns)
+        else
+          CardSectionShape.ribbon(shelf.items.length),
+    ];
+  }
+
+  void _openFolder(String path) {
+    _cursor.clear();
+    setState(() => _currentDirPath = path);
+    _focusNode.requestFocus();
+  }
+
+  void _openComic(Comic comic, List<Comic> shelf) => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => ComicDetailView(localComic: comic, localShelf: shelf)),
+      );
+
+  /// Enter on the cursor's card: into a folder, or a comic's page.
+  void _openSpot(CardSpot spot) {
+    switch (_shelfItem(spot)) {
+      case final Directory folder:
+        _openFolder(folder.path);
+      case final Comic comic:
+        _openComic(comic, _currentShelves()[spot.section].comics);
+    }
+  }
+
+  /// Menu or Shift+F10: the cursor's comic's quick details.
+  void _menuSpot(CardSpot spot) {
+    final target = _cursor.rectOf(spot);
+    if (_shelfItem(spot) case final Comic comic when target != null) {
+      _showComicMenu(comic, target, _currentShelves()[spot.section].comics);
+    }
+  }
+
+  /// Python's view keys: P layout, G grouping, T labels, Z card size;
+  /// in Grouped \ all groups and [ the active one.
+  late final Map<LogicalKeyboardKey, ViewKeyAction> _viewKeys = {
+    LogicalKeyboardKey.keyP: (_) => _cycle(kLibraryLayouts, ref.read(settingsProvider).viewMode, ref.read(settingsProvider.notifier).setViewMode),
+    LogicalKeyboardKey.keyG: (_) => _cycle(kLibraryGroupings, ref.read(settingsProvider).groupBy, ref.read(settingsProvider.notifier).setGroupBy),
+    LogicalKeyboardKey.keyT: (_) => toggleCardLabels(ref),
+    LogicalKeyboardKey.keyZ: (_) => cycleCardSize(ref),
+    LogicalKeyboardKey.backslash: (_) => _toggleAllGroups(),
+    LogicalKeyboardKey.bracketLeft: (section) {
+      if (section == null || ref.read(settingsProvider).viewMode != kViewModeGroup) return;
+      final groups = _sortedGroups(_sortComics(ref.read(comicsStreamProvider).value ?? const []), ref.read(settingsProvider));
+      if (section >= groups.length) return;
+      final name = groups[section].key;
+      setState(() => _collapsedSections[name] = !(_collapsedSections[name] ?? false));
+    },
+  };
+
+  /// The value after [current] in [values], round again.
+  void _cycle(List<String> values, String current, void Function(String) set) {
+    _cursor.clear();
+    set(values[(values.indexOf(current) + 1) % values.length]);
+  }
+
+  /// Python toggle_all_sections: by the first group's state, all expanded
+  /// or all collapsed.
+  void _toggleAllGroups() {
+    final settings = ref.read(settingsProvider);
+    if (settings.viewMode != kViewModeGroup) return;
+    final groups = _sortedGroups(_sortComics(ref.read(comicsStreamProvider).value ?? const []), settings);
+    if (groups.isEmpty) return;
+    final collapse = !(_collapsedSections[groups.first.key] ?? false);
     setState(() {
-      _selectedFilePaths.clear();
-      _isSelectionMode = false;
+      for (final g in groups) {
+        _collapsedSections[g.key] = collapse;
+      }
     });
   }
 
@@ -1363,12 +1118,12 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         for (final key in keysToRemove) {
           groups.remove(key);
         }
-        groups['Miscellaneous'] = miscGroup;
+        groups[kMiscGroup] = miscGroup;
       }
     }
 
     for (final entry in groups.entries) {
-      if (groupBy == kGroupBySeries && entry.key != 'Miscellaneous') {
+      if (groupBy == kGroupBySeries && entry.key != kMiscGroup) {
         entry.value.sort(_compareComicsInSeries);
       } else {
         entry.value.sort(_compareComicsGeneric);
@@ -1400,3 +1155,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 }
 
+/// The group of comics that fit no other (Python's Miscellaneous).
+const String kMiscGroup = 'Miscellaneous';
+
+/// The library list's padding.
+const double kLibraryListPadding = 16;
+
+/// Python cycle_display_mode (P): Folders, Grouped, Grid.
+const List<String> kLibraryLayouts = [kViewModeFile, kViewModeGroup, kViewModeGrid];
+
+/// Python cycle_group_by (G).
+const List<String> kLibraryGroupings = [kGroupBySeries, kGroupByPublisher, kGroupByWriter, kGroupByArtist];
+
+/// A section of the library: its folders and comics, as a grid or a
+/// carousel, maybe collapsed.
+class _Shelf {
+  final List<Object> items;
+  final bool grid;
+  final bool collapsed;
+
+  _Shelf(this.items, {required this.grid, this.collapsed = false});
+
+  /// Its comics (a comic's page pages through these).
+  List<Comic> get comics => items.whereType<Comic>().toList();
+}

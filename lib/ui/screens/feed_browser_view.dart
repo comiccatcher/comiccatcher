@@ -45,6 +45,9 @@ import '../components/header_overflow_menu.dart';
 import '../feed/quick_details.dart';
 import '../feed/book_download.dart';
 import '../components/app_icon.dart';
+import '../../core/feed/card_selection.dart';
+import '../components/selection_bar.dart';
+import '../feed/card_keyboard.dart';
 
 /// Python LoadingOverlay: the catalog icon while a feed loads.
 const double kLoadingFeedIconSize = 256;
@@ -88,8 +91,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   final FocusNode _focus = FocusNode(debugLabel: 'feed browser');
 
   /// Select mode (Python _bulk_selection_mode) and the cards selected.
-  bool _selecting = false;
-  final Set<CardSpot> _selected = {};
+  final CardSelection<CardSpot> _selection = CardSelection();
   Set<String> _collapsed = {};
   String? _positionLabel;
 
@@ -138,7 +140,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     // A page loading, or another page (paged mode): its cards are new.
     if (_session.status == FeedSessionStatus.loading || _session.url != _shownUrl) {
       _cursor.clear();
-      _selected.clear();
+      _selection.clearItems();
     }
     setState(() {});
     final jump = _session.takeJumpIndex();
@@ -331,35 +333,11 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         title: 'Browser Controls',
         // Python BaseBrowserView get_help_popover_sections: the keys
         // handled so far.
-        sections: const [
-          (
-            'KEYBOARD CURSOR',
-            [
-              ('Ctrl + Arrows', 'Enter cursor mode and move across visible cards'),
-              ('Enter', 'Open focused card'),
-              ('Menu / Shift+F10', 'Open focused card menu'),
-              ('Space', 'Toggle bulk-selection on focused card'),
-              ('Esc / Mouse / Other key', 'Exit cursor mode'),
-            ],
-          ),
-          (
-            'VIEW CONTROLS',
-            [
-              ('P', 'Cycle layout / paging mode'),
-              ('T', 'Toggle item labels'),
-              ('Z', 'Cycle card size (S, M, L)'),
-              ('S', 'Toggle bulk-selection mode'),
-              ('D', 'Perform bulk action (Download)'),
-              ('\\', 'Toggle all sections (expand/collapse)'),
-              ('[', 'Toggle active section'),
-              (']', 'Follow section link (e.g. See All)'),
-            ],
-          ),
-        ],
+        sections: cardKeysHelp(layout: 'Cycle layout / paging mode', bulk: 'Perform bulk action (Download)'),
         // Python: leave select mode first; then the page before, or (from
         // a catalog's first page) the catalog list.
         onBack: () {
-          if (_selecting) {
+          if (_selection.on) {
             _setSelecting(false);
           } else {
             Navigator.of(context).maybePop();
@@ -402,8 +380,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                 HeaderOverflowMenu(
                   items: (anchor) => [
                     MenuItemButton(
-                      leadingIcon: _selecting ? const Icon(Icons.check) : const AppIcon('select'),
-                      onPressed: () => _setSelecting(!_selecting),
+                      leadingIcon: _selection.on ? const Icon(Icons.check) : const AppIcon('select'),
+                      onPressed: () => _setSelecting(!_selection.on),
                       child: const Text(kSelectModeLabel),
                     ),
                     if (facets.isNotEmpty)
@@ -437,10 +415,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           // Python btn_select: checkable.
           IconButton(
             tooltip: kSelectModeLabel,
-            isSelected: _selecting,
+            isSelected: _selection.on,
             icon: AppIcon('select', color: colors['content_primary']),
             selectedIcon: AppIcon('select', color: colors['brand_primary']),
-            onPressed: () => _setSelecting(!_selecting),
+            onPressed: () => _setSelecting(!_selection.on),
           ),
           Builder(
             builder: (anchor) => IconButton(
@@ -455,12 +433,12 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       ),
       body: BrowseScope(trail: trail, child: Column(children: [
         if (crumbs) BreadcrumbBar(crumbs: trail.crumbs, colors: colors, trailing: refresh),
-        if (_selecting)
+        if (_selection.on)
           SelectionBar(
-            count: _selected.length,
+            count: _selection.count,
             colors: colors,
             onCancel: () => _setSelecting(false),
-            onDownload: _bulkDownload,
+            actions: [SelectionBarAction(label: 'Download', iconName: 'download', onPressed: _bulkDownload)],
           ),
         Expanded(child: switch (_session.status) {
         // Python LoadingOverlay: the catalog's icon, large and faint.
@@ -538,13 +516,22 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
     // The keyboard cursor's keys; a click or the wheel leaves cursor mode
     // (Python eventFilter).
-    return Focus(
+    return CardKeyboard(
       focusNode: _focus,
-      autofocus: true,
-      onKeyEvent: _onKey,
-      child: Listener(
-        onPointerDown: (_) => _cursor.clear(),
-        onPointerSignal: (_) => _cursor.clear(),
+      cursor: _cursor,
+      actions: CardKeyActions(
+        shapes: _cursorShapes,
+        open: (spot) {
+          final item = _itemAt(spot);
+          if (item != null) _open(item, () => _shelfOf(spot.section));
+        },
+        menu: _quickDetails,
+        toggleSelected: _toggleSelected,
+        selecting: _selection.on,
+        toggleSelecting: () => _setSelecting(!_selection.on),
+        bulkAction: _bulkDownload,
+        viewKeys: _viewKeys,
+      ),
         child: CardSizeGestures(
       onStep: _stepCardSize,
       child: RefreshIndicator(
@@ -574,7 +561,6 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           ),
         ),
       ),
-        ),
       ),
     );
   }
@@ -592,24 +578,21 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         covers: _covers,
         colors: colors,
         // Python: in select mode a click selects (Qt MultiSelection).
-        onTap: item == null ? null : () => _selecting ? _toggleSelected(spot) : _open(item, () => _shelfOf(spot.section)),
+        onTap: item == null ? null : () => _selection.on ? _toggleSelected(spot) : _open(item, () => _shelfOf(spot.section)),
         onMenu: hasQuickDetails(item) ? () => _quickDetails(spot) : null,
         brandingUrl: widget.feed.iconUrl,
         atCursor: atCursor,
-        selected: _selected.contains(spot),
+        selected: _selection.contains(spot),
       ),
     );
   }
 
   /// Python's view keys: P paging, T labels, Z card size, \ all sections,
   /// [ the active section, ] its See All. Each gets the active section.
-  late final Map<LogicalKeyboardKey, void Function(int? section)> _viewKeys = {
+  late final Map<LogicalKeyboardKey, ViewKeyAction> _viewKeys = {
     LogicalKeyboardKey.keyP: (_) => _setPaged(!_session.paged),
-    LogicalKeyboardKey.keyT: (_) {
-      final settings = ref.read(settingsProvider);
-      ref.read(settingsProvider.notifier).setShowLabels(!settings.showLabels);
-    },
-    LogicalKeyboardKey.keyZ: (_) => _cycleCardSize(),
+    LogicalKeyboardKey.keyT: (_) => toggleCardLabels(ref),
+    LogicalKeyboardKey.keyZ: (_) => cycleCardSize(ref),
     LogicalKeyboardKey.backslash: (_) => _toggleAllSections(),
     LogicalKeyboardKey.bracketLeft: (section) {
       if (section != null && _session.sections.length > 1) _toggleSection(_session.sections[section].sectionId);
@@ -621,13 +604,6 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     },
   };
 
-  /// Python cycle_card_size: S, M, L, then S again.
-  void _cycleCardSize() {
-    final settings = ref.read(settingsProvider);
-    final i = kCardSizes.indexOf(settings.cardSize);
-    ref.read(settingsProvider.notifier).setCardSize(kCardSizes[(i + 1) % kCardSizes.length]);
-  }
-
   /// Python toggle_all_sections: by the first section's state, all
   /// expanded or all collapsed.
   void _toggleAllSections() {
@@ -637,22 +613,16 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   /// Python toggle_bulk_selection: leaving select mode drops the selection.
-  void _setSelecting(bool on) => setState(() {
-        _selecting = on;
-        if (!on) _selected.clear();
-      });
+  void _setSelecting(bool on) => setState(() => _selection.setOn(on));
 
   /// Python keyboard_toggle_bulk_item: select mode on, the card in or out.
-  void _toggleSelected(CardSpot spot) => setState(() {
-        _selecting = true;
-        if (!_selected.remove(spot)) _selected.add(spot);
-      });
+  void _toggleSelected(CardSpot spot) => setState(() => _selection.toggle(spot));
 
   /// Python _on_bulk_download: the selected books with a download link,
   /// after asking; then select mode ends.
   Future<void> _bulkDownload() async {
     final books = [
-      for (final spot in _selected)
+      for (final spot in _selection.items)
         if (_itemAt(spot) case final item? when item.downloadUrl != null && item.rawPub != null) item,
     ];
     if (books.isEmpty) {
@@ -699,8 +669,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       colors: ref.read(themeProvider).colors,
       onDetails: () => _open(item, () => _shelfOf(spot.section)),
       onSelect: () => setState(() {
-        _selecting = true;
-        _selected.add(spot);
+        _selection.add(spot);
       }),
       onDownload: (url) => startBookDownload(
         context,
@@ -753,81 +722,9 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           },
     ];
   }
-
-  /// Python KeyboardBrowserNavigator._handle_key_event, the cursor's keys:
-  /// Ctrl + arrows move it, Enter opens its card, Menu or Shift+F10 shows
-  /// its quick details, Space selects it, Esc leaves cursor mode (then
-  /// select mode, then goes back); any other key leaves it too. And S
-  /// (select mode) and D (download the selection).
-  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
-    final key = event.logicalKey;
-    final keys = HardwareKeyboard.instance;
-    final move = _kCursorMoves[key];
-    if (move != null && keys.isControlPressed && !keys.isShiftPressed && !keys.isAltPressed) {
-      _cursor.move(move, _cursorShapes());
-      return KeyEventResult.handled;
-    }
-    final plain = !keys.isControlPressed && !keys.isShiftPressed && !keys.isAltPressed && !keys.isMetaPressed;
-    // Python KeyboardBrowserNavigator: the view keys, each leaving cursor
-    // mode. [ and ] act on the cursor's section, else the first on screen.
-    final act = plain ? _viewKeys[key] : null;
-    if (act != null) {
-      final section = (_cursor.spot ?? _cursor.firstVisible())?.section;
-      _cursor.clear();
-      act(section);
-      return KeyEventResult.handled;
-    }
-    if (plain && key == LogicalKeyboardKey.keyS) {
-      _cursor.clear();
-      _setSelecting(!_selecting);
-      return KeyEventResult.handled;
-    }
-    if (plain && key == LogicalKeyboardKey.keyD && _selecting) {
-      _cursor.clear();
-      _bulkDownload();
-      return KeyEventResult.handled;
-    }
-    final spot = _cursor.spot;
-    if (spot == null || _kModifierKeys.contains(key)) return KeyEventResult.ignored;
-    if (key == LogicalKeyboardKey.space) {
-      _toggleSelected(spot);
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
-      final item = _itemAt(spot);
-      if (item != null) _open(item, () => _shelfOf(spot.section));
-      return KeyEventResult.handled;
-    }
-    if (key == LogicalKeyboardKey.contextMenu || (key == LogicalKeyboardKey.f10 && keys.isShiftPressed)) {
-      _quickDetails(spot);
-      return KeyEventResult.handled;
-    }
-    _cursor.clear();
-    return key == LogicalKeyboardKey.escape ? KeyEventResult.handled : KeyEventResult.ignored;
-  }
 }
 
 enum _SectionKind { main, ribbon, grid }
-
-final Map<LogicalKeyboardKey, CardMove> _kCursorMoves = {
-  LogicalKeyboardKey.arrowLeft: CardMove.left,
-  LogicalKeyboardKey.arrowRight: CardMove.right,
-  LogicalKeyboardKey.arrowUp: CardMove.up,
-  LogicalKeyboardKey.arrowDown: CardMove.down,
-};
-
-/// Keys that alone leave the cursor where it is.
-final Set<LogicalKeyboardKey> _kModifierKeys = {
-  LogicalKeyboardKey.controlLeft,
-  LogicalKeyboardKey.controlRight,
-  LogicalKeyboardKey.shiftLeft,
-  LogicalKeyboardKey.shiftRight,
-  LogicalKeyboardKey.altLeft,
-  LogicalKeyboardKey.altRight,
-  LogicalKeyboardKey.metaLeft,
-  LogicalKeyboardKey.metaRight,
-};
 
 /// Columns that fit [width] for cards of [metrics].
 int _columnsFor(double width, CardMetrics metrics) =>
@@ -1076,55 +973,6 @@ class _PagingBar extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// Python btn_select's tooltip.
-const String kSelectModeLabel = 'Select Mode';
-
-/// The selection bar's button icons.
-const double kSelectionBarIconSize = 16;
-
-/// Python's "N item(s)".
-String itemCount(int n) => '$n item${n == 1 ? '' : 's'}';
-
-/// Python selection_bar: under the header while select mode is on:
-/// Cancel, how many are selected, Download (on once some are).
-class SelectionBar extends StatelessWidget {
-  final int count;
-  final Map<String, Color> colors;
-  final VoidCallback onCancel;
-  final VoidCallback onDownload;
-
-  const SelectionBar({super.key, required this.count, required this.colors, required this.onCancel, required this.onDownload});
-
-  @override
-  Widget build(BuildContext context) {
-    final s = UIConstants.s;
-    final active = count > 0;
-    return Container(
-      key: const ValueKey('selection-bar'),
-      color: colors['bg_header'],
-      padding: EdgeInsets.symmetric(horizontal: s(kCrumbRowMargin)),
-      child: Row(
-        children: [
-          TextButton.icon(
-            onPressed: onCancel,
-            icon: AppIcon('close', size: s(kSelectionBarIconSize), color: colors['content_primary']),
-            label: Text('Cancel', style: TextStyle(color: colors['content_primary'])),
-          ),
-          SizedBox(width: s(kCrumbRowMargin)),
-          Expanded(
-            child: Text(itemCount(count), style: TextStyle(color: colors['content_secondary'])),
-          ),
-          TextButton.icon(
-            onPressed: active ? onDownload : null,
-            icon: AppIcon('download', size: s(kSelectionBarIconSize), color: colors[active ? 'brand_primary' : 'content_secondary']),
-            label: Text('Download', style: TextStyle(color: colors[active ? 'brand_primary' : 'content_secondary'])),
-          ),
-        ],
       ),
     );
   }

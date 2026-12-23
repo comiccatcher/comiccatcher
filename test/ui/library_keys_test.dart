@@ -1,0 +1,260 @@
+// The library's keys and select mode: the catalog browser's, shared
+// (Python's BaseBrowserView and KeyboardBrowserNavigator), with the
+// library's own actions.
+
+import 'dart:io';
+
+import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/components/comic_card.dart';
+import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
+import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
+import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
+import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
+import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
+import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const List<String> _series = ['Alpha', 'Alpha', 'Alpha', 'Zeta', 'Zeta'];
+
+/// A comic per [series] entry ('Alpha #1', 'Alpha #2' ...), in [dir],
+/// which has a sub-folder Sub. [misc]: Misc grouping on.
+Future<(ProviderContainer, AppDatabase)> _pump(
+  WidgetTester tester, {
+  required String viewMode,
+  required Directory dir,
+  List<String> series = _series,
+  double width = 1200,
+  bool misc = false,
+}) async {
+  SharedPreferences.setMockInitialValues({
+    kSettingLibraryDir: dir.path,
+    kSettingViewMode: viewMode,
+    kSettingGroupBy: kGroupBySeries,
+    kSettingShowMiscGroup: misc,
+    kSettingShowLabels: true,
+  });
+  final prefs = await SharedPreferences.getInstance();
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  await tester.runAsync(() async {
+    var n = 0;
+    for (final series in series) {
+      n++;
+      await db.into(db.comics).insert(ComicsCompanion.insert(
+            filePath: '${dir.path}/$n.cbz',
+            fileMtime: 0,
+            series: Value(series),
+            issue: Value('$n'),
+            title: Value('$series #$n'),
+            pageCount: const Value(10),
+          ));
+    }
+  });
+  tester.view.physicalSize = Size(width, 1600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final container = ProviderContainer(overrides: [
+    sharedPreferencesProvider.overrideWithValue(prefs),
+    databaseProvider.overrideWithValue(db),
+    appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+  ]);
+  addTearDown(container.dispose);
+  // With the app-wide keys (Esc), as the app has them.
+  final navigator = GlobalKey<NavigatorState>();
+  await tester.pumpWidget(UncontrolledProviderScope(
+    container: container,
+    child: MaterialApp(
+      navigatorKey: navigator,
+      builder: (context, child) => AppKeys(navigatorKey: navigator, child: child!),
+      home: const LibraryTab(),
+    ),
+  ));
+  await _settle(tester);
+  return (container, db);
+}
+
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+Future<void> _end(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+Directory _dir() {
+  final dir = Directory.systemTemp.createTempSync('cc_library_keys');
+  Directory('${dir.path}/Sub').createSync();
+  addTearDown(() => dir.deleteSync(recursive: true));
+  return dir;
+}
+
+Finder _card(String title) => find.ancestor(of: find.text(title), matching: find.byType(ComicCard));
+ComicCard _cardOf(WidgetTester tester, String title) => tester.widget<ComicCard>(_card(title));
+List<String> _atCursor(WidgetTester tester) =>
+    [for (final c in tester.widgetList<ComicCard>(find.byType(ComicCard))) if (c.atCursor) c.title];
+
+Future<void> _ctrl(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+  await tester.sendKeyEvent(key);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+  await tester.pump();
+}
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await _settle(tester);
+}
+
+void main() {
+  testWidgets('Grid: Ctrl + arrows move the cursor; Enter opens its comic', (tester) async {
+    await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    expect(_atCursor(tester), ['Alpha #1']);
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    expect(_atCursor(tester), ['Alpha #2']);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(tester.widget<ComicDetailView>(find.byType(ComicDetailView)).localComic?.title, 'Alpha #2');
+    await _end(tester);
+  });
+
+  testWidgets('Grouped: the cursor goes from group to group; \\ and [ collapse', (tester) async {
+    await _pump(tester, viewMode: kViewModeGroup, dir: _dir());
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    await _ctrl(tester, LogicalKeyboardKey.arrowDown);
+    expect(_atCursor(tester), ['Zeta #4']);
+
+    await _key(tester, LogicalKeyboardKey.backslash);
+    expect(find.text('Alpha #1'), findsNothing);
+    expect(find.text('Zeta #4'), findsNothing);
+    await _key(tester, LogicalKeyboardKey.backslash);
+    expect(find.text('Zeta #4'), findsOneWidget);
+
+    await _key(tester, LogicalKeyboardKey.bracketLeft);
+    expect(find.text('Alpha #1'), findsNothing, reason: 'the first group on screen');
+    expect(find.text('Zeta #4'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets("Grouped: in Miscellaneous's grid a row is the grid's columns, inside the list's padding", (tester) async {
+    // 1290 wide: 8 cards across the window, 7 inside the padding.
+    await _pump(tester,
+        viewMode: kViewModeGroup,
+        dir: _dir(),
+        misc: true,
+        width: 1290,
+        series: ['Alpha', 'Alpha', for (var i = 1; i <= 9; i++) 'S0$i']);
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    await _ctrl(tester, LogicalKeyboardKey.arrowDown);
+    expect(_atCursor(tester), ['S01 #3']);
+    await _ctrl(tester, LogicalKeyboardKey.arrowDown);
+    expect(_atCursor(tester), ['S08 #10']);
+    await _end(tester);
+  });
+
+  testWidgets('Folders: Enter goes into a folder; Esc back up', (tester) async {
+    final dir = _dir();
+    await _pump(tester, viewMode: kViewModeFile, dir: dir);
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    expect(_atCursor(tester), ['Sub']);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.text('> ${dir.path}/Sub'), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.text('> ${dir.path}'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('P, G, T, Z change the view', (tester) async {
+    final (container, _) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    SettingsState settings() => container.read(settingsProvider);
+    await _key(tester, LogicalKeyboardKey.keyP);
+    expect(settings().viewMode, kViewModeFile, reason: 'Folders, Grouped, Grid, round again');
+    await _key(tester, LogicalKeyboardKey.keyP);
+    expect(settings().viewMode, kViewModeGroup);
+    await _key(tester, LogicalKeyboardKey.keyG);
+    expect(settings().groupBy, kGroupByPublisher);
+    await _key(tester, LogicalKeyboardKey.keyT);
+    expect(settings().showLabels, isFalse);
+    await _key(tester, LogicalKeyboardKey.keyZ);
+    expect(settings().cardSize, kCardSizeLarge);
+    await _end(tester);
+  });
+
+  testWidgets("select mode: the browser's bar and badge; a click selects; Esc leaves it", (tester) async {
+    await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    await tester.tap(find.byTooltip(kSelectModeLabel));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget);
+    await tester.tap(find.text('Alpha #2'));
+    await _settle(tester);
+    expect(find.byType(ComicDetailView), findsNothing);
+    expect(_cardOf(tester, 'Alpha #2').selected, isTrue);
+    expect(find.descendant(of: _card('Alpha #2'), matching: find.byKey(const ValueKey('selection-badge'))), findsOneWidget);
+    expect(find.text('1 item'), findsOneWidget);
+
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
+    expect(_cardOf(tester, 'Alpha #2').selected, isFalse);
+    await _end(tester);
+  });
+
+  testWidgets('S, Space on the cursor, Mark Read: marks them and ends select mode', (tester) async {
+    final (_, db) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.space);
+    expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget, reason: 'Space turns select mode on');
+    expect(_cardOf(tester, 'Alpha #1').selected, isTrue);
+    await tester.tap(find.text('Mark Read'));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
+    final comics = await tester.runAsync(() => db.select(db.comics).get());
+    expect({for (final c in comics!) c.title: c.currentPage}, {'Alpha #1': 10, 'Alpha #2': 0, 'Alpha #3': 0, 'Zeta #4': 0, 'Zeta #5': 0});
+
+    await _key(tester, LogicalKeyboardKey.keyS);
+    expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.keyS);
+    expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
+    await _end(tester);
+  });
+
+  testWidgets('D asks before deleting the selection', (tester) async {
+    final (_, db) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    await tester.tap(find.byTooltip(kSelectModeLabel));
+    await _settle(tester);
+    await tester.tap(find.text('Zeta #5'));
+    await _settle(tester);
+    await _key(tester, LogicalKeyboardKey.keyD);
+    expect(find.text('Confirm Bulk Delete'), findsOneWidget);
+    await tester.tap(find.text('No'));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget);
+
+    await _key(tester, LogicalKeyboardKey.keyD);
+    await tester.tap(find.text('Yes'));
+    await _settle(tester);
+    final comics = await tester.runAsync(() => db.select(db.comics).get());
+    expect([for (final c in comics!) c.title], isNot(contains('Zeta #5')));
+    expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
+    await _end(tester);
+  });
+
+  testWidgets("Menu shows the cursor's comic's quick details; its Select starts select mode", (tester) async {
+    await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.contextMenu);
+    expect(tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover)).title, 'Alpha #1');
+    await tester.tap(find.byTooltip('Select'));
+    await _settle(tester);
+    expect(_cardOf(tester, 'Alpha #1').selected, isTrue);
+    await _end(tester);
+  });
+}

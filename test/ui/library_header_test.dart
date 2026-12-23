@@ -70,8 +70,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select Mode'));
     await tester.pumpAndSettle();
-    expect(find.text('0 Selected'), findsOneWidget);
-    for (final action in ['Mark Read', 'Mark Unread', 'Delete']) {
+    // The bar the catalog browser has, under the header.
+    expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget);
+    expect(find.text('0 items'), findsOneWidget);
+    for (final action in ['Cancel', 'Mark Read', 'Mark Unread', 'Delete Selected']) {
       expect(find.byTooltip(action), findsOneWidget, reason: action);
     }
     expect(tester.takeException(), isNull, reason: 'no overflow');
@@ -82,7 +84,7 @@ void main() {
     await _pump(tester, const Size(1200, 900));
     await tester.tap(find.byTooltip('Select Mode'));
     await tester.pumpAndSettle();
-    for (final action in ['Mark Read', 'Mark Unread', 'Delete']) {
+    for (final action in ['Cancel', 'Mark Read', 'Mark Unread', 'Delete Selected']) {
       expect(find.text(action), findsOneWidget, reason: action);
     }
     await _end(tester);

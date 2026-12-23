@@ -87,6 +87,9 @@ class UIConstants {
   static double get ribbonScrollbarHeight => s(6.0);
   static double get largeSectionThreshold => s(200.0);
   static double get viewportMargin => s(20.0);
+
+  /// Python LAYOUT_MARGIN_DEFAULT: bars' side margins and spacing.
+  static double get layoutMarginDefault => s(10.0);
   
   static double get skeletonPadding => s(10.0);
   static double get skeletonRounding => s(3.0);

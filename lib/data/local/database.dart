@@ -6,6 +6,9 @@ import 'package:path/path.dart' as p;
 
 part 'database.g.dart';
 
+/// Python mark_as_read's page for a comic whose page count is not known.
+const int kUnknownPageCount = 9999;
+
 class Comics extends Table {
   IntColumn get id => integer().autoIncrement()();
   TextColumn get filePath => text().unique()();
@@ -83,6 +86,19 @@ class AppDatabase extends _$AppDatabase {
       ),
     );
   }
+
+  /// Python mark_as_read: at its last page (kUnknownPageCount when that
+  /// is not known), read now (seconds, as Python's time.time()).
+  Future<int> markRead(Comic comic) => (update(comics)..where((c) => c.id.equals(comic.id))).write(
+        ComicsCompanion(
+          currentPage: Value(comic.pageCount ?? kUnknownPageCount),
+          lastRead: Value(DateTime.now().millisecondsSinceEpoch / Duration.millisecondsPerSecond),
+        ),
+      );
+
+  /// Python mark_as_unread: back to the start.
+  Future<int> markUnread(Comic comic) =>
+      (update(comics)..where((c) => c.id.equals(comic.id))).write(const ComicsCompanion(currentPage: Value(0)));
 
   Future<int> removeMissingComics(List<String> currentPaths) {
     return (delete(comics)..where((t) => t.filePath.isNotIn(currentPaths))).go();

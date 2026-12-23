@@ -1,10 +1,10 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../data/providers.dart';
+import '../feed/feed_card.dart';
 
 class ComicCard extends ConsumerStatefulWidget {
   final String title;
@@ -21,6 +21,12 @@ class ComicCard extends ConsumerStatefulWidget {
   final IconData? folderBadgeIcon;
   final String? folderBadgeImageUrl;
 
+  /// The keyboard cursor is on it: an accent ring.
+  final bool atCursor;
+
+  /// Selected (select mode): a check badge.
+  final bool selected;
+
   const ComicCard({
     super.key,
     required this.title,
@@ -36,6 +42,8 @@ class ComicCard extends ConsumerStatefulWidget {
     this.onSecondaryTapDown,
     this.folderBadgeIcon,
     this.folderBadgeImageUrl,
+    this.atCursor = false,
+    this.selected = false,
   });
 
   static double getCardWidth(String size) {
@@ -75,8 +83,6 @@ class ComicCard extends ConsumerStatefulWidget {
 }
 
 class _ComicCardState extends ConsumerState<ComicCard> {
-  bool _isFocused = false;
-
   @override
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
@@ -176,38 +182,7 @@ class _ComicCardState extends ConsumerState<ComicCard> {
       );
     }
 
-    final borderCol = _isFocused 
-        ? colors['brand_primary']! 
-        : colors['card_border']!;
-    final borderWidth = _isFocused 
-        ? UIConstants.cardBorderWidthSelected + s(1.0) 
-        : UIConstants.cardBorderWidth;
-
-    return Focus(
-      onKeyEvent: (node, event) {
-        if (event is KeyDownEvent) {
-          if (event.logicalKey == LogicalKeyboardKey.enter || 
-              event.logicalKey == LogicalKeyboardKey.space) {
-            widget.onTap();
-            return KeyEventResult.handled;
-          }
-        }
-        return KeyEventResult.ignored;
-      },
-      onFocusChange: (focused) {
-        setState(() {
-          _isFocused = focused;
-        });
-        if (focused) {
-          Scrollable.ensureVisible(
-            context,
-            alignment: 0.5,
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeInOut,
-          );
-        }
-      },
-      child: Container(
+    return Container(
         width: width,
         height: height,
         margin: EdgeInsets.symmetric(vertical: s(2.0)),
@@ -217,7 +192,7 @@ class _ComicCardState extends ConsumerState<ComicCard> {
           clipBehavior: Clip.antiAlias,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(UIConstants.cardRounding),
-            side: BorderSide(color: borderCol, width: borderWidth),
+            side: cardOutline(colors, atCursor: widget.atCursor),
           ),
           child: GestureDetector(
             onSecondaryTapDown: widget.onSecondaryTapDown,
@@ -228,9 +203,10 @@ class _ComicCardState extends ConsumerState<ComicCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Cover Area
-                Container(
-                  height: coverHeight,
+                  // Cover Area: without labels, all the card has (its
+                  // margin comes out of it).
+                _fillIf(!showLabels, Container(
+                  height: showLabels ? coverHeight : null,
                   color: colors['bg_item_hover'],
                   child: Stack(
                     children: [
@@ -262,8 +238,14 @@ class _ComicCardState extends ConsumerState<ComicCard> {
                             ),
                           ),
                         ),
+                      if (widget.selected)
+                        Positioned(
+                          top: s(kSelectionBadgeInset),
+                          right: s(kSelectionBadgeInset),
+                          child: SelectionBadge(colors: colors),
+                        ),
                       // Read check badge
-                      if (widget.progress >= 1.0)
+                      if (widget.progress >= 1.0 && !widget.selected)
                         Positioned(
                           top: s(6.0),
                           right: s(6.0),
@@ -282,7 +264,7 @@ class _ComicCardState extends ConsumerState<ComicCard> {
                         ),
                     ],
                   ),
-                ),
+                )),
                 // Label Area
                 if (showLabels)
                   Expanded(
@@ -324,8 +306,7 @@ class _ComicCardState extends ConsumerState<ComicCard> {
             ), // InkWell
           ), // GestureDetector
         ), // Card
-      ), // Container
-    ); // Focus
+    ); // Container
   }
 }
 
@@ -387,3 +368,5 @@ class MiddleElidedText extends StatelessWidget {
     );
   }
 }
+
+Widget _fillIf(bool fill, Widget child) => fill ? Expanded(child: child) : child;

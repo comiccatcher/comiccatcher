@@ -17,6 +17,16 @@ import '../style/ui_constants.dart';
 /// Card sizes in cycle order (Python `cycle_card_size`).
 const List<String> kCardSizes = [kCardSizeSmall, kCardSizeMedium, kCardSizeLarge];
 
+/// Python cycle_card_size (Z): S, M, L, then S again.
+void cycleCardSize(WidgetRef ref) {
+  final i = kCardSizes.indexOf(ref.read(settingsProvider).cardSize);
+  ref.read(settingsProvider.notifier).setCardSize(kCardSizes[(i + 1) % kCardSizes.length]);
+}
+
+/// Python toggle_labels (T).
+void toggleCardLabels(WidgetRef ref) =>
+    ref.read(settingsProvider.notifier).setShowLabels(!ref.read(settingsProvider).showLabels);
+
 /// Shows the view options for the browser. [anchorContext] is the context
 /// of the button that opened them.
 /// [paged] and [onPagedChanged] add the scrolled / paged switch (Python

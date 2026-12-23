@@ -70,6 +70,11 @@ const double kSelectionBadgeOutline = 2;
 /// The check's share of the badge.
 const double kSelectionCheckShare = 0.7;
 
+/// A card's outline: an accent ring while the keyboard cursor is on it.
+BorderSide cardOutline(Map<String, Color> colors, {required bool atCursor}) => atCursor
+    ? BorderSide(color: colors['brand_primary']!, width: UIConstants.cardBorderWidthSelected + UIConstants.s(kCursorRingExtra))
+    : BorderSide(color: colors['card_border']!, width: UIConstants.cardBorderWidth);
+
 /// A card for [item], or a skeleton while [item] is null.
 class FeedCard extends StatelessWidget {
   final FeedItem? item;
@@ -153,9 +158,7 @@ class FeedCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: colors['card_bg'],
           borderRadius: radius,
-          border: atCursor
-              ? Border.all(color: colors['brand_primary']!, width: UIConstants.cardBorderWidthSelected + UIConstants.s(kCursorRingExtra))
-              : Border.all(color: colors['card_border']!, width: UIConstants.cardBorderWidth),
+          border: Border.fromBorderSide(cardOutline(colors, atCursor: atCursor)),
         ),
         child: Padding(
           padding: EdgeInsets.only(top: p),

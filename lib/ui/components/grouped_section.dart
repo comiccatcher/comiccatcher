@@ -124,41 +124,18 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
             builder: (context, constraints) {
               if (_isGridView) {
                 // Vertical Grid Mode
-                final cardWidth = ComicCard.getCardWidth(settings.cardSize);
-                final gridSpacing = UIConstants.cardSpacing;
-                final crossAxisCount =
-                    (constraints.maxWidth / (cardWidth + gridSpacing)).floor().clamp(1, 10);
-
-                final rowCount = (widget.itemCount / crossAxisCount).ceil();
+                final columns = libraryColumns(constraints.maxWidth, settings.cardSize);
                 return ListView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  itemCount: rowCount,
-                  itemBuilder: (context, rowIndex) {
-                    final startIndex = rowIndex * crossAxisCount;
-                    final rowItems = <Widget>[];
-                    for (var i = 0; i < crossAxisCount; i++) {
-                      final itemIndex = startIndex + i;
-                      if (itemIndex < widget.itemCount) {
-                        rowItems.add(SizedBox(
-                          width: cardWidth,
-                          child: widget.itemBuilder(context, itemIndex),
-                        ));
-                      } else {
-                        rowItems.add(SizedBox(width: cardWidth));
-                      }
-                      if (i < crossAxisCount - 1) {
-                        rowItems.add(SizedBox(width: gridSpacing));
-                      }
-                    }
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: gridSpacing),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: rowItems,
-                      ),
-                    );
-                  },
+                  itemCount: (widget.itemCount / columns).ceil(),
+                  itemBuilder: (context, row) => CardGridRow(
+                    row: row,
+                    columns: columns,
+                    count: widget.itemCount,
+                    cardWidth: ComicCard.getCardWidth(settings.cardSize),
+                    builder: widget.itemBuilder,
+                  ),
                 );
               } else {
                 // Horizontal Ribbon Mode
@@ -172,6 +149,43 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
           SizedBox(height: s(16.0)),
         ],
       ],
+    );
+  }
+}
+
+/// The most columns a library grid has.
+const int kLibraryMaxColumns = 10;
+
+/// The columns of library cards of [cardSize] that fit [width].
+int libraryColumns(double width, String cardSize) =>
+    (width / (ComicCard.getCardWidth(cardSize) + UIConstants.cardSpacing)).floor().clamp(1, kLibraryMaxColumns);
+
+/// Row [row] of a library grid: [columns] cards of [count], spaced (the
+/// last row's gaps kept).
+class CardGridRow extends StatelessWidget {
+  final int row;
+  final int columns;
+  final int count;
+  final double cardWidth;
+  final IndexedWidgetBuilder builder;
+
+  const CardGridRow({super.key, required this.row, required this.columns, required this.count, required this.cardWidth, required this.builder});
+
+  @override
+  Widget build(BuildContext context) {
+    final spacing = UIConstants.cardSpacing;
+    final start = row * columns;
+    return Padding(
+      padding: EdgeInsets.only(bottom: spacing),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (var i = 0; i < columns; i++) ...[
+            if (i > 0) SizedBox(width: spacing),
+            SizedBox(width: cardWidth, child: start + i < count ? builder(context, start + i) : null),
+          ],
+        ],
+      ),
     );
   }
 }

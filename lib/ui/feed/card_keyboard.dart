@@ -1,0 +1,173 @@
+// The keys of a card view (the catalog browser, the library): the
+// keyboard cursor (Ctrl + arrows, Enter, Menu / Shift+F10, Space), select
+// mode (S, D) and the view keys; a click or wheel leaves cursor mode.
+// Each view gives what these do there.
+//
+// port: ui/components/keyboard_nav.py (KeyboardBrowserNavigator._handle_key_event),
+//       ui/views/base_browser.py (get_help_popover_sections)
+
+import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
+
+import '../../core/feed/card_cursor.dart';
+import '../components/help_popover.dart';
+import 'card_cursor_controller.dart';
+
+/// A view key's action; [section] is the active one: the cursor's, else
+/// the first on screen.
+typedef ViewKeyAction = void Function(int? section);
+
+/// What the keys do in a view.
+class CardKeyActions {
+  /// The sections as the cursor sees them.
+  final List<CardSectionShape> Function() shapes;
+
+  /// Enter, Menu / Shift+F10 and Space on the cursor's card.
+  final void Function(CardSpot spot) open;
+  final void Function(CardSpot spot) menu;
+  final void Function(CardSpot spot) toggleSelected;
+
+  /// S; and D while select mode is on.
+  final bool selecting;
+  final VoidCallback toggleSelecting;
+  final VoidCallback bulkAction;
+
+  /// Plain keys (P, T, Z, \, [ ...), each leaving cursor mode.
+  final Map<LogicalKeyboardKey, ViewKeyAction> viewKeys;
+
+  const CardKeyActions({
+    required this.shapes,
+    required this.open,
+    required this.menu,
+    required this.toggleSelected,
+    required this.selecting,
+    required this.toggleSelecting,
+    required this.bulkAction,
+    this.viewKeys = const {},
+  });
+}
+
+/// Takes a view's keys (focused at once) and leaves cursor mode on a
+/// click or wheel.
+class CardKeyboard extends StatelessWidget {
+  final FocusNode focusNode;
+  final CardCursorController cursor;
+  final CardKeyActions actions;
+  final Widget child;
+
+  const CardKeyboard({super.key, required this.focusNode, required this.cursor, required this.actions, required this.child});
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        focusNode: focusNode,
+        autofocus: true,
+        onKeyEvent: (_, event) => handleCardKey(event, cursor, actions),
+        child: Listener(
+          onPointerDown: (_) => cursor.clear(),
+          onPointerSignal: (_) => cursor.clear(),
+          child: child,
+        ),
+      );
+}
+
+/// Python _handle_key_event: Ctrl + arrows move the cursor; the view keys,
+/// S and D act (leaving cursor mode); on the cursor's card Enter opens,
+/// Menu or Shift+F10 shows its menu and Space selects; Esc leaves cursor
+/// mode (then the view's own Esc: select mode, back); any other key
+/// leaves it too.
+KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKeyActions a) {
+  if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+  final key = event.logicalKey;
+  final keys = HardwareKeyboard.instance;
+  final move = _kCursorMoves[key];
+  if (move != null && keys.isControlPressed && !keys.isShiftPressed && !keys.isAltPressed) {
+    cursor.move(move, a.shapes());
+    return KeyEventResult.handled;
+  }
+  final plain = !keys.isControlPressed && !keys.isShiftPressed && !keys.isAltPressed && !keys.isMetaPressed;
+  if (plain) {
+    final act = a.viewKeys[key];
+    if (act != null) {
+      final section = (cursor.spot ?? cursor.firstVisible())?.section;
+      cursor.clear();
+      act(section);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.keyS || (key == LogicalKeyboardKey.keyD && a.selecting)) {
+      cursor.clear();
+      key == LogicalKeyboardKey.keyS ? a.toggleSelecting() : a.bulkAction();
+      return KeyEventResult.handled;
+    }
+  }
+  final spot = cursor.spot;
+  if (spot == null || _kModifierKeys.contains(key)) return KeyEventResult.ignored;
+  if (key == LogicalKeyboardKey.space) {
+    a.toggleSelected(spot);
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+    a.open(spot);
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.contextMenu || (key == LogicalKeyboardKey.f10 && keys.isShiftPressed)) {
+    a.menu(spot);
+    return KeyEventResult.handled;
+  }
+  cursor.clear();
+  return key == LogicalKeyboardKey.escape ? KeyEventResult.handled : KeyEventResult.ignored;
+}
+
+final Map<LogicalKeyboardKey, CardMove> _kCursorMoves = {
+  LogicalKeyboardKey.arrowLeft: CardMove.left,
+  LogicalKeyboardKey.arrowRight: CardMove.right,
+  LogicalKeyboardKey.arrowUp: CardMove.up,
+  LogicalKeyboardKey.arrowDown: CardMove.down,
+};
+
+/// Keys that alone leave the cursor where it is.
+final Set<LogicalKeyboardKey> _kModifierKeys = {
+  LogicalKeyboardKey.controlLeft,
+  LogicalKeyboardKey.controlRight,
+  LogicalKeyboardKey.shiftLeft,
+  LogicalKeyboardKey.shiftRight,
+  LogicalKeyboardKey.altLeft,
+  LogicalKeyboardKey.altRight,
+  LogicalKeyboardKey.metaLeft,
+  LogicalKeyboardKey.metaRight,
+};
+
+/// Python get_help_popover_sections: the cursor's keys and the view keys.
+/// [layout]: what P does here; [bulk]: what D does; [followLink]: whether
+/// ] does anything; [extra]: the view's own keys.
+List<HelpSection> cardKeysHelp({
+  required String layout,
+  required String bulk,
+  bool followLink = true,
+  List<HelpRow> extra = const [],
+}) =>
+    [
+      (
+        'KEYBOARD CURSOR',
+        [
+          ('Ctrl + Arrows', 'Enter cursor mode and move across visible cards'),
+          ('Enter', 'Open focused card'),
+          ('Menu / Shift+F10', 'Open focused card menu'),
+          ('Space', 'Toggle bulk-selection on focused card'),
+          ('Esc / Mouse / Other key', 'Exit cursor mode'),
+        ],
+      ),
+      (
+        'VIEW CONTROLS',
+        [
+          ('P', layout),
+          ('T', 'Toggle item labels'),
+          ('Z', 'Cycle card size (S, M, L)'),
+          ('S', 'Toggle bulk-selection mode'),
+          ('D', bulk),
+          ('\\', 'Toggle all sections (expand/collapse)'),
+          ('[', 'Toggle active section'),
+          if (followLink) (']', 'Follow section link (e.g. See All)'),
+          ...extra,
+        ],
+      ),
+    ];
