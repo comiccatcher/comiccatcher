@@ -67,4 +67,27 @@ void main() {
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Comics');
     expect(find.text('Library directory updated to: Comics'), findsOneWidget);
   });
+
+  testWidgets('as a label (Android): the folder by name, wrapping, the button under it; follows the choice', (tester) async {
+    const tree = 'content://com.android.externalstorage.documents/tree/primary%3AComics';
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await _pump(tester, LibraryFolderField(colors: _colors, canPick: true, asLabel: true, pick: (_) async => tree));
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text('/comics'), findsOneWidget);
+    final label = tester.getRect(find.text('/comics'));
+    final button = tester.getRect(find.text(kChangeFolderLabel));
+    expect(button.top, greaterThan(label.bottom), reason: 'the button under the folder');
+    await tester.tap(find.text(kChangeFolderLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('Comics'), findsOneWidget);
+  });
+
+  testWidgets('as a field (desktop): the button beside it, as Python', (tester) async {
+    await _pump(tester, LibraryFolderField(colors: _colors, canPick: true, asLabel: false, pick: (_) async => null));
+    final field = tester.getRect(find.byType(TextField));
+    final button = tester.getRect(find.text(kChangeFolderLabel));
+    expect(button.left, greaterThan(field.right));
+  });
 }

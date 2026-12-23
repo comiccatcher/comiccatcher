@@ -1,9 +1,13 @@
 // Settings: the library folder. Where the system's folder dialog is
-// available, as Python: the folder (read-only; an Android granted folder by
-// its name) and Change Folder...; where it isn't, the path to type.
+// available: on desktop as Python, the folder in a read-only field with
+// Change Folder... beside it; on Android (a phone's width) the folder as a
+// label, wrapping, with the button under it (an Android granted folder by
+// its name). Where there is no dialog, the path to type.
 //
 // port: ui/views/settings.py (library_path_input, btn_browse_path,
 //       _on_browse_clicked)
+
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -23,8 +27,13 @@ class LibraryFolderField extends ConsumerStatefulWidget {
   final bool canPick;
   final Future<String?> Function(String current) pick;
 
-  LibraryFolderField({super.key, required this.colors, bool? canPick, this.pick = pickFolder})
-      : canPick = canPick ?? canPickFolder;
+  /// With the dialog: the folder as a label with the button under it,
+  /// rather than a field with the button beside it.
+  final bool asLabel;
+
+  LibraryFolderField({super.key, required this.colors, bool? canPick, this.pick = pickFolder, bool? asLabel})
+      : canPick = canPick ?? canPickFolder,
+        asLabel = asLabel ?? Platform.isAndroid;
 
   @override
   ConsumerState<LibraryFolderField> createState() => _LibraryFolderFieldState();
@@ -76,11 +85,23 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
       onSubmitted: widget.canPick ? null : (val) => _set(val.trim()),
     );
     if (!widget.canPick) return field;
+    final button =
+        OutlinedButton(onPressed: _change, child: Text(kChangeFolderLabel, style: TextStyle(color: colors['content_primary'])));
+    if (widget.asLabel) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SelectableText(_shown(ref.watch(settingsProvider.select((st) => st.libraryDir))), style: TextStyle(color: colors['content_primary'], fontSize: s(14.0))),
+          SizedBox(height: UIConstants.layoutMarginDefault),
+          button,
+        ],
+      );
+    }
     return Row(
       children: [
         Expanded(child: field),
         SizedBox(width: UIConstants.layoutMarginDefault),
-        OutlinedButton(onPressed: _change, child: Text(kChangeFolderLabel, style: TextStyle(color: colors['content_primary']))),
+        button,
       ],
     );
   }
