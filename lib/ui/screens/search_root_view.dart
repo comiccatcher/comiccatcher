@@ -284,7 +284,9 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
         bottom: feedSpaceAppBarBottom(context, colors, loading: false),
       ),
       // Python keyPressEvent: / anywhere on the page goes to the box.
-      body: Focus(
+      body: Column(children: [
+        if (showBreadcrumbs(context)) BreadcrumbBar(crumbs: _trail.crumbs, colors: colors),
+        Expanded(child: Focus(
         onKeyEvent: (node, e) {
           if (e is KeyUpEvent || e.logicalKey != LogicalKeyboardKey.slash || _inputFocus.hasFocus) {
             return KeyEventResult.ignored;
@@ -326,7 +328,8 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
           ),
         ),
       ),
-      ),
+      )),
+      ]),
     );
   }
 

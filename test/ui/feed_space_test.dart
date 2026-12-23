@@ -6,7 +6,9 @@ import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/components/tab_navigator.dart';
+import 'package:comiccatcher_flutter/ui/feed/browse_trail.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_space.dart';
 import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show navIndexProvider;
@@ -159,6 +161,12 @@ Future<void> _searchFor(WidgetTester tester, String q) async {
 String? _focused() => FocusManager.instance.primaryFocus?.debugLabel;
 const _searchBox = 'search box';
 
+/// The breadcrumb row shown (the hidden tab's takes no taps): its icons'
+/// names, and its texts.
+Finder _inCrumbs(Type t) => find.descendant(of: find.byType(BreadcrumbBar), matching: find.byType(t)).hitTestable();
+List<String> _crumbIcons(WidgetTester tester) => tester.widgetList<AppIcon>(_inCrumbs(AppIcon)).map((i) => i.name).toList();
+List<String> _crumbTexts(WidgetTester tester) => tester.widgetList<Text>(_inCrumbs(Text)).map((t) => t.data ?? '').toList();
+
 Future<List<String>> _history() async => (await _db.searchListsOf(_feed.id)).history;
 
 void main() {
@@ -204,6 +212,20 @@ void main() {
     expect(find.text('Back home'), findsOneWidget, reason: 'Browse is still on Sub');
     await _tap(tester, _tab(kSearchTabLabel));
     expect(find.text('Found $_query'), findsOneWidget, reason: 'Search is still on the results');
+  });
+
+  testWidgets("each tree's crumbs start at its own root: Home in Browse, Search in Search", (tester) async {
+    await _pump(tester);
+    expect(_crumbIcons(tester).first, kCrumbHomeIcon);
+    expect(_crumbTexts(tester), [kCrumbHomeLabel]);
+    await _tap(tester, _tab(kSearchTabLabel));
+    expect(_crumbIcons(tester), [kSearchTabIcon]);
+    expect(_crumbTexts(tester), [kSearchTabLabel]);
+    await _searchFor(tester, _query);
+    expect(_crumbIcons(tester), [kSearchTabIcon, kSearchTabIcon], reason: 'the root, then the results');
+    expect(_crumbTexts(tester), [">", "Search: '$_query'"]);
+    await _tap(tester, find.byTooltip('Jump back to Start'));
+    expect(find.text(kSearchPageTitle), findsOneWidget, reason: 'the root crumb goes to Search, not Browse');
   });
 
   testWidgets('tapping the tab shown returns it to its start', (tester) async {

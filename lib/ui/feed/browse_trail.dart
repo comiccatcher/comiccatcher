@@ -50,6 +50,7 @@ const double kHeaderDetailOpacity = 0.7;
 
 const String kCrumbSeparator = '>';
 const String kCrumbHomeLabel = 'Home';
+const String kCrumbHomeIcon = 'home';
 
 /// Python: the title of the start link's page when the header opens it.
 const String kStartCrumbTitle = 'Home';
@@ -192,7 +193,8 @@ class CatalogHeaderTitle extends StatelessWidget {
   }
 }
 
-/// The breadcrumb row: home, then each page's title; earlier ones jump back.
+/// The breadcrumb row: the start (Home or Search), then each page's title;
+/// earlier ones jump back.
 /// [trailing] sits at the row's end (Python: the refresh button).
 class BreadcrumbBar extends StatelessWidget {
   final List<Crumb> crumbs;
@@ -217,12 +219,14 @@ class BreadcrumbBar extends StatelessWidget {
       final c = crumbs[i];
       final current = i == last;
       if (i == 0) {
-        final icon = AppIcon('home', size: s(kCrumbHomeIconSize), color: iconColor);
+        // Python: the tree's start, Home (Browse) or Search, as its crumb
+        // names it (a crumb without an icon is Browse's).
+        final icon = AppIcon(c.icon ?? kCrumbHomeIcon, size: s(kCrumbHomeIconSize), color: iconColor);
         items.add(current
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 icon,
                 SizedBox(width: s(kCrumbIconGap)),
-                Text(kCrumbHomeLabel, style: active),
+                Text(c.icon == null ? kCrumbHomeLabel : c.title, style: active),
               ])
             : _Jump(tooltip: 'Jump back to Start', onTap: () => jumpToCrumb(context, c.route), child: icon));
       } else {
