@@ -7,6 +7,11 @@ void main() {
     expect(buildString(commit: 'e53dee3-dirty', date: ''), 'Build e53dee3-dirty');
   });
 
+  test("the title: pubspec's version when stamped", () {
+    expect(appTitle(version: '1.0.0'), 'ComicCatcher v1.0.0');
+    expect(appTitle(), 'ComicCatcher', reason: 'tests run unstamped');
+  });
+
   test('not stamped: a development build', () {
     expect(buildString(commit: '', date: '2026-12-23'), kDevelopmentBuild);
     expect(buildString(), kDevelopmentBuild, reason: 'tests run unstamped');

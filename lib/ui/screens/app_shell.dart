@@ -465,7 +465,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'ComicCatcher v1.0.0',
+                      appTitle(),
                       style: TextStyle(
                         fontSize: s(18.0),
                         fontWeight: FontWeight.bold,
