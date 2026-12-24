@@ -14,7 +14,6 @@ class GroupedSection extends ConsumerStatefulWidget {
   final bool initialCollapsed;
   final bool initialGridView;
   final String? displayCount;
-  final void Function(Offset)? onContextMenu;
   final ValueChanged<bool>? onToggleCollapsed;
   final List<Widget>? contextMenuItems;
 
@@ -26,7 +25,6 @@ class GroupedSection extends ConsumerStatefulWidget {
     this.initialCollapsed = false,
     this.initialGridView = false,
     this.displayCount,
-    this.onContextMenu,
     this.onToggleCollapsed,
     this.contextMenuItems,
   });
@@ -38,7 +36,6 @@ class GroupedSection extends ConsumerStatefulWidget {
 class GroupedSectionState extends ConsumerState<GroupedSection> {
   late bool _isCollapsed;
   late bool _isGridView;
-  final MenuController _menuController = MenuController();
 
   @override
   void initState() {
@@ -88,30 +85,14 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
     final settings = ref.watch(settingsProvider);
     double s(double val) => UIConstants.s(val);
 
-    Widget header = GestureDetector(
-      onSecondaryTapDown: (details) {
-        if (widget.contextMenuItems != null && widget.contextMenuItems!.isNotEmpty) {
-          _menuController.open(position: details.localPosition);
-        } else if (widget.onContextMenu != null) {
-          widget.onContextMenu!(details.globalPosition);
-        }
-      },
-      child: SectionHeaderRow(
-        title: widget.title,
-        collapsed: _isCollapsed,
-        colors: colors,
-        onToggle: _toggleCollapsed,
-        trailingText: widget.displayCount,
-      ),
+    final header = SectionHeaderRow(
+      title: widget.title,
+      collapsed: _isCollapsed,
+      colors: colors,
+      onToggle: _toggleCollapsed,
+      trailingText: widget.displayCount,
+      menuItems: widget.contextMenuItems,
     );
-
-    if (widget.contextMenuItems != null && widget.contextMenuItems!.isNotEmpty) {
-      header = MenuAnchor(
-        controller: _menuController,
-        menuChildren: widget.contextMenuItems!,
-        child: header,
-      );
-    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -274,6 +274,21 @@ void main() {
     expect(prefs.getKeys().where((k) => k.startsWith(kCollapsedSectionsPrefKey)), isNotEmpty);
   });
 
+  testWidgets("a section header's menu (right-click or long press): Collapse All, Expand All", (tester) async {
+    await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+    await tester.longPress(find.text('Latest'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(kCollapseAllLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('Book 0'), findsNothing);
+    expect(find.text('All Books'), findsNothing, reason: 'every section');
+    await tester.tap(find.text('Latest'), buttons: kSecondaryButton);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(kExpandAllLabel));
+    await tester.pumpAndSettle();
+    expect(find.text('Book 0'), findsOneWidget);
+  });
+
   testWidgets('More sits after the section title and opens its feed', (tester) async {
     await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
     final seeAll = find.text('More ($_total)');

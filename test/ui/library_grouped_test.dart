@@ -163,6 +163,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
     final header = find.descendant(of: _section('Zeta'), matching: find.byType(SectionHeaderRow));
+    // Touch: a long press opens the same menu.
+    await tester.longPressAt(tester.getCenter(header));
+    await tester.pump();
+    expect(find.text('Mark Group as Read'), findsOneWidget);
+    // And a right-click (it moves the menu to where it was pressed).
     await tester.tapAt(tester.getCenter(header), buttons: kSecondaryButton);
     await tester.pump();
     for (final item in ['Mark Group as Read', 'Mark Group as Unread', 'Expand All', 'Collapse All', 'Delete Group']) {

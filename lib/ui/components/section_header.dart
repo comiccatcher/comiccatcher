@@ -1,9 +1,11 @@
 // The header of a collapsible section: chevron, title, an optional button
 // right after the title, and optional trailing text. Shared by the feed
 // browser's sections and the library's groups, in the library's style.
+// Its menu, when it has one, opens with a right-click or a long press, where
+// it was pressed.
 //
 // port: ui/components/section_header.py (SectionHeader: toggle button,
-//       title, action widget). Python draws the chevron in another colour;
+//       title, action widget, on_context_menu). Python draws the chevron in another colour;
 //       v2 follows the Flutter library's style for now.
 
 import 'package:flutter/material.dart';
@@ -18,7 +20,7 @@ const double _kPadV = 8;
 const double _kAfterTitleGap = 8;
 const double _kTrailingFont = 12;
 
-class SectionHeaderRow extends StatelessWidget {
+class SectionHeaderRow extends StatefulWidget {
   final String title;
   final bool collapsed;
   final Map<String, Color> colors;
@@ -30,6 +32,9 @@ class SectionHeaderRow extends StatelessWidget {
   /// At the far end (the library's item count).
   final String? trailingText;
 
+  /// The header's menu (right-click or long press); none when null or empty.
+  final List<Widget>? menuItems;
+
   const SectionHeaderRow({
     super.key,
     required this.title,
@@ -38,16 +43,50 @@ class SectionHeaderRow extends StatelessWidget {
     required this.onToggle,
     this.afterTitle,
     this.trailingText,
+    this.menuItems,
   });
 
   @override
+  State<SectionHeaderRow> createState() => _SectionHeaderRowState();
+}
+
+class _SectionHeaderRowState extends State<SectionHeaderRow> {
+  final MenuController _menu = MenuController();
+
+  bool get _hasMenu => widget.menuItems?.isNotEmpty ?? false;
+
+  void _openMenu(Offset at) => _menu.open(position: at);
+
+  @override
   Widget build(BuildContext context) {
+    final row = _row(context);
+    if (!_hasMenu) return row;
+    return MenuAnchor(
+      controller: _menu,
+      menuChildren: widget.menuItems!,
+      child: GestureDetector(
+        onSecondaryTapDown: (d) => _openMenu(d.localPosition),
+        onLongPressStart: (d) {
+          Feedback.forLongPress(context);
+          _openMenu(d.localPosition);
+        },
+        child: row,
+      ),
+    );
+  }
+
+  Widget _row(BuildContext context) {
     final s = UIConstants.s;
+    final title = widget.title;
+    final collapsed = widget.collapsed;
+    final colors = widget.colors;
+    final afterTitle = widget.afterTitle;
+    final trailingText = widget.trailingText;
     return Semantics(
       button: true,
       expanded: !collapsed,
       child: InkWell(
-        onTap: onToggle,
+        onTap: widget.onToggle,
         child: Padding(
           padding: EdgeInsets.symmetric(vertical: s(_kPadV)),
           child: Row(
@@ -72,12 +111,12 @@ class SectionHeaderRow extends StatelessWidget {
               ),
               if (afterTitle != null) ...[
                 SizedBox(width: s(_kAfterTitleGap)),
-                afterTitle!,
+                afterTitle,
               ],
               const Spacer(),
               if (trailingText != null)
                 Text(
-                  trailingText!,
+                  trailingText,
                   style: TextStyle(fontSize: s(_kTrailingFont), color: colors['content_secondary']),
                 ),
             ],

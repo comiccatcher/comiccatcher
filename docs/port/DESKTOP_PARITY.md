@@ -29,6 +29,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Card size, labels, scrolled/paged mode, facets | ✓ |
 | Header subtitle and breadcrumbs | ✓ the breadcrumb row is a band of its own, and View options' "Show path bar" hides it (on by default; Python has no switch); the refresh button is in the header (Python: the crumb row's end), in desktop mode only: touch pulls the page down |
 | Right-click a card: quick details popup (Details, Select, Download) | ✓ filled in from the manifest; plus a long press on touch |
+| Section header menu (Expand All, Collapse All) | ✓ right-click the header, or a long press on touch |
 | Select mode, bulk Download (S, D) | ✓ Select Mode button (in ⋮ on phones), click or Space selects, selection bar, Download asks first, Esc leaves it |
 | Keys P / T / Z (paging mode / labels / card size) | ✓ |
 | Keys `\` / `[` / `]` (all sections / this section / follow its link) | ✓ the cursor's section, else the first on screen |
@@ -43,7 +44,7 @@ Audited 2026-12-22 at commit e5bd70b.
 |---|---|
 | Folder / grid / group views, group-by options, misc group, label focus, sort | ✓ |
 | Right-click popup (Details, Select, Mark Read, Mark Unread, Delete) | ✓ |
-| Group menu (Mark Group Read / Unread, Expand / Collapse All, Delete Group) | ✓ right-click the group's header |
+| Group menu (Mark Group Read / Unread, Expand / Collapse All, Delete Group) | ✓ right-click the group's header, or a long press on touch |
 | Select mode and bulk delete | ✓ shared with the catalog browser: Select Mode button, the bar under the header (Mark Read, Mark Unread, Delete Selected), check badge; Esc leaves it |
 | Sort choice remembered | ✓ under Python's setting names and values |
 | Keys P / T / Z / S / D / G / `\` / `[` / `]` and the keyboard cursor | ✓ shared with the catalog browser (`]` does nothing: library groups have no link, as in Python) |

@@ -63,6 +63,10 @@ const String kCollapsedSectionsPrefKey = 'v2.collapsed_sections.';
 const Duration kPositionLabelLinger = Duration(milliseconds: 900);
 
 
+/// Python's section header menu.
+const String kExpandAllLabel = 'Expand All';
+const String kCollapseAllLabel = 'Collapse All';
+
 /// The header's refresh button (desktop mode; touch pulls the page down).
 const String kRefreshLabel = 'Refresh';
 class FeedBrowserView extends ConsumerStatefulWidget {
@@ -505,6 +509,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               onToggle: () => _toggleSection(s.sectionId),
               seeAllLabel: s.selfUrl == null ? null : seeAllLabel(s.totalItems, shown: s.items.length),
               onSeeAll: s.selfUrl == null ? null : () => _openSection(s),
+              // Python _show_header_context_menu.
+              menuItems: [
+                MenuItemButton(onPressed: () => _setCollapsed({}), child: const Text(kExpandAllLabel)),
+                MenuItemButton(
+                  onPressed: () => _setCollapsed({for (final s in _session.sections) s.sectionId}),
+                  child: const Text(kCollapseAllLabel),
+                ),
+              ],
             ),
           ),
         );
@@ -836,6 +848,9 @@ class _SectionHeader extends StatelessWidget {
   final String? seeAllLabel;
   final VoidCallback? onSeeAll;
 
+  /// Its menu (right-click or long press).
+  final List<Widget>? menuItems;
+
   const _SectionHeader({
     required this.title,
     required this.collapsed,
@@ -843,6 +858,7 @@ class _SectionHeader extends StatelessWidget {
     required this.onToggle,
     this.seeAllLabel,
     this.onSeeAll,
+    this.menuItems,
   });
 
   @override
@@ -855,6 +871,7 @@ class _SectionHeader extends StatelessWidget {
           colors: colors,
           onToggle: onToggle,
           afterTitle: onSeeAll == null ? null : SeeAllButton(label: seeAllLabel!, onPressed: onSeeAll!, colors: colors),
+          menuItems: menuItems,
         ),
       );
 }
