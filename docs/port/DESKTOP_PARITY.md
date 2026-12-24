@@ -21,6 +21,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | H / Ctrl+H: help listing the current view's keys | ✓ each view's title and the keys it handles so far (views add theirs as their keys land), then the common keys |
 | Ctrl + / - / 0: UI scaling, saved | ✓ everywhere, the reader included; plus a Settings control for touch screens. F5 here rescans the library (Python: refresh the current view) |
 | Window title follows the content | ✓ |
+| (not in Python) Sections' navigation: bottom bar or side rail | Bottom bar on phones in portrait and, in Touch mode, in any window taller than wide (tablets in portrait); the side rail otherwise. Headers still go by width alone |
 
 ## Feed browser
 
@@ -124,7 +125,6 @@ Noted 2026-12-23.
 - Catalog icon fetching: check it matches Python (`icon_candidates`, the probe paths).
 - macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark); and the sandbox lacks the `com.apple.security.network.client` entitlement, so feeds can't load in a sandboxed build. Both before macOS packaging.
 - iOS: show the app's library folder in the Files app (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), so comics can be added and found there.
-- Tablets: keep the tab bar at the bottom (now only the compact layout has it).
 - Android: the system back gesture now goes back a page in the Catalogs and Library tabs (the detail page included); check the reader.
 - Metadata: read MetronInfo.xml too (comicbox reads it; we read only ComicInfo.xml), as comicbox merges them.
 - PDFs can't be read: the library lists them (page count and cover: pdfinfo / pdftoppm on Linux, pdfx elsewhere) but the reader opens every book through koni_archive, which has no PDF. Python reads them through comicbox (PyMuPDF). Needs a PDF renderer for every platform (pdfx has no Linux) behind ComicArchive. Seen with Traveling to Mars #005 (2023).pdf.

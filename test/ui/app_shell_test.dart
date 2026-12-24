@@ -3,6 +3,7 @@
 // resized or a phone rotated across the breakpoint.
 
 import 'package:comiccatcher_flutter/core/build_info.dart';
+import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
@@ -111,5 +112,46 @@ void main() {
     expect(find.text(kDevelopmentBuild), findsOneWidget, reason: 'tests run unstamped');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  group('navigation: bottom bar or side rail', () {
+    // A tablet's window, in logical pixels.
+    const portrait = Size(800, 1280);
+    const landscape = Size(1280, 800);
+    const phone = Size(WindowSizeClass.mediumMinWidth - 200, 800);
+
+    test('touch: the bottom bar when taller than wide; else by width', () {
+      expect(navBarAtBottom(portrait, AppMode.touch), isTrue);
+      expect(navBarAtBottom(landscape, AppMode.touch), isFalse);
+      expect(navBarAtBottom(phone, AppMode.touch), isTrue);
+      expect(navBarAtBottom(const Size(800, 400), AppMode.touch), isFalse, reason: 'a phone in landscape');
+    });
+
+    test('desktop: by width alone (a tall window keeps its rail)', () {
+      expect(navBarAtBottom(portrait, AppMode.desktop), isFalse);
+      expect(navBarAtBottom(phone, AppMode.desktop), isTrue);
+    });
+
+    for (final (size, bottom) in [(portrait, true), (landscape, false)]) {
+      testWidgets('a touch tablet ${size.width}x${size.height}: ${bottom ? 'bottom bar' : 'side rail'}', (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.reset);
+        await tester.pumpWidget(ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appModeProvider.overrideWithValue(AppMode.touch),
+          ],
+          child: const ComicCatcherApp(),
+        ));
+        await tester.pump();
+        expect(find.byType(NavigationBar), bottom ? findsOneWidget : findsNothing);
+        expect(find.byType(NavigationRail), bottom ? findsNothing : findsOneWidget);
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump(const Duration(seconds: 1));
+      });
+    }
   });
 }

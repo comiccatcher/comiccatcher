@@ -36,6 +36,16 @@ final navIndexProvider = StateProvider<int>((ref) {
 /// The phone layout's bottom bar, icons only.
 const double kBottomBarHeight = 56;
 
+/// Where the sections' navigation goes: a bottom bar for a compact window
+/// (phones in portrait); in touch mode also for any window taller than
+/// wide (tablets in portrait, a tall split-screen pane), where height is
+/// spare and the bar is in thumbs' reach. Otherwise the side rail, which
+/// spends width instead (landscape, desktop windows). Only the navigation
+/// follows the orientation: headers and the like go by width alone.
+bool navBarAtBottom(Size window, AppMode mode) =>
+    WindowSizeClass.forWidth(window.width).isCompact ||
+    (mode == AppMode.touch && window.height > window.width);
+
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
@@ -64,6 +74,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     ];
 
     double s(double val) => UIConstants.s(val);
+    final bottomBar = navBarAtBottom(MediaQuery.sizeOf(context), ref.watch(appModeProvider));
 
     // Desktop window title: "ComicCatcher - <tab>" (the reader overrides it).
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -79,8 +90,8 @@ class _AppShellState extends ConsumerState<AppShell> {
             backgroundColor: colors['bg_main'],
       body: LayoutBuilder(
         builder: (context, constraints) {
-          if (!WindowSizeClass.forWidth(constraints.maxWidth).isCompact) {
-            // Medium and expanded: sidebar navigation rail
+          if (!bottomBar) {
+            // The side rail
             return Row(
               children: [
                 NavigationRail(
@@ -138,7 +149,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               ],
             );
           } else {
-            // Mobile Layout: Bottom navigation bar
+            // The bottom bar
             return IndexedStack(
               key: _pagesKey,
               index: navIndex,
@@ -149,7 +160,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
       bottomNavigationBar: LayoutBuilder(
         builder: (context, constraints) {
-          if (WindowSizeClass.forWidth(constraints.maxWidth).isCompact) {
+          if (bottomBar) {
             return Column(
               mainAxisSize: MainAxisSize.min,
               children: [
