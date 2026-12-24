@@ -13,6 +13,7 @@ import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
+import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
@@ -131,6 +132,7 @@ Future<_Server> _pump(
   double width = 1200,
   double height = 2400,
   DownloadManager? downloads,
+  Feed? feed,
 }) async {
   _serverProgress = 0.5;
   SharedPreferences.setMockInitialValues({});
@@ -155,7 +157,7 @@ Future<_Server> _pump(
     child: MaterialApp(
       home: local != null
           ? ComicDetailView(localComic: local, localShelf: localShelf)
-          : ComicDetailView(catalogPublication: pub, baseUrl: _feedPage, feed: _feed, catalogShelf: catalogShelf),
+          : ComicDetailView(catalogPublication: pub, baseUrl: _feedPage, feed: feed ?? _feed, catalogShelf: catalogShelf),
     ),
   ));
   for (var i = 0; i < 20; i++) {
@@ -226,6 +228,21 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
       await _settle(tester);
       expect(downloads.tasks, hasLength(1));
+      await _leave(tester);
+    });
+
+    testWidgets("Download sends the feed's auth headers, as its other requests (stored credentials on a no-auth feed too)", (tester) async {
+      final dir = Directory.systemTemp.createTempSync('cc_detail_dl');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final downloads = DownloadManager(dio: Dio()..httpClientAdapter = _Server(), downloadDirectory: dir.path);
+      // Not real credentials: a test value.
+      final feed = _feed.copyWith(username: const Value('reader'), password: const Value('test-pass'));
+      await _pump(tester, _plainBook(), downloads: downloads, feed: feed);
+      await tester.tap(find.text('Download'));
+      await _settle(tester);
+      final task = downloads.tasks.values.single;
+      expect(task.headers, authHeaders(FeedAuth.fromFeed(feed)));
+      expect(task.headers?[kHeaderAuthorization], startsWith('Basic '));
       await _leave(tester);
     });
 

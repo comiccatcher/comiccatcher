@@ -1,5 +1,4 @@
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -481,22 +480,6 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     return null;
   }
 
-  Map<String, String> _getHeaders() {
-    final Map<String, String> headers = {};
-    final f = widget.feed;
-    if (f == null) return headers;
-    if (f.authType == 'basic' && f.username != null && f.password != null) {
-      final creds = '${f.username}:${f.password}';
-      final base64Creds = base64.encode(utf8.encode(creds));
-      headers['Authorization'] = 'Basic $base64Creds';
-    } else if (f.authType == 'bearer' && f.bearerToken != null) {
-      headers['Authorization'] = 'Bearer ${f.bearerToken}';
-    } else if (f.authType == 'apikey' && f.apiKey != null) {
-      headers['X-API-Key'] = f.apiKey!;
-    }
-    return headers;
-  }
-
   Future<void> _startDownload(
     Publication pub,
     Link acqLink,
@@ -508,7 +491,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       id: pub.identifier ?? pub.metadata?.title ?? 'unknown',
       title: pub.metadata?.title ?? 'Unknown Book',
       url: _urlJoin(_baseUrl, acqLink.href ?? ''),
-      headers: _getHeaders(),
+      // The feed's headers, as every other request (opds_http authHeaders).
+      headers: widget.feed == null ? const {} : authHeaders(FeedAuth.fromFeed(widget.feed!)),
     );
   }
 
