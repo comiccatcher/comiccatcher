@@ -12,6 +12,7 @@
 // scrolls away releases it, which cancels the download if nobody else
 // wants it.
 
+import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -177,5 +178,31 @@ class _CoverImageState extends State<CoverImage> {
         ),
       );
     });
+  }
+}
+
+/// A cover from a file (the library's cover cache), decoded at the size
+/// [CoverImage] decodes at, aspect-fit and centred (Python
+/// draw_cover_pixmap); [placeholder] until it shows, or if it fails.
+class FileCoverImage extends StatelessWidget {
+  final File file;
+
+  /// Logical width of the box the cover is shown in.
+  final double displayWidth;
+  final Widget placeholder;
+
+  const FileCoverImage({super.key, required this.file, required this.displayWidth, required this.placeholder});
+
+  @override
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final width = (math.min(displayWidth * kCoverDecodeOversample, kCoverMaxDecodeLogical) * dpr).round();
+    return Image(
+      image: ResizeImage(FileImage(file), width: width, policy: ResizeImagePolicy.fit),
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.medium,
+      frameBuilder: (context, child, frame, sync) => frame == null && !sync ? placeholder : child,
+      errorBuilder: (context, error, stack) => placeholder,
+    );
   }
 }

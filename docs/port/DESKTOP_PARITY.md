@@ -45,6 +45,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | PyQt | Flutter |
 |---|---|
 | Folder / grid / group views, group-by options, misc group, label focus, sort | ✓ |
+| Cards and grids: the catalog's | ✓ one card painter (`components/book_card.dart`, as Python's BaseCardDelegate) and one grid rule (`components/card_grid.dart`) for both; the library's cards add Python's progress strip (accent bar while part read) and dim a read comic's cover; a read comic's bar is full in the success colour (not in Python). Python's extra gap between the library's cards is not kept: the library looks as the catalog |
 | Right-click popup (Details, Select, Mark Read, Mark Unread, Delete) | ✓ |
 | Section headers: a series with its issue numbers ("Saga 1-5,7"), Miscellaneous with its count | ✓ as Python's format_ranges; a section keeps its collapsed state as its issues change (Python keys it by the title shown) |
 | Group menu (Mark Group Read / Unread, Expand / Collapse All, Delete Group) | ✓ right-click the group's header, or a long press on touch |
@@ -118,6 +119,14 @@ Not parity items: things to settle once the pieces are in place.
 - Reader info popover: its text size in Touch mode.
 - Detail page: the cover-on-top layout question.
 - Detail page pills: a pill that leads nowhere uses Python's fixed neutral greys on every theme (`kStaticBadgeFill` / `kStaticBadgeEdge` in `lib/ui/components/meta_badge.dart`); maybe take them from the theme instead.
+
+## Experiments (after parity)
+
+Noted 2026-12-24.
+
+- Card painting without the borders.
+- Card sizes adjusted more continuously than small / medium / large.
+- OPDS2 browsing: a feed's top-level navigation shown as a vertical list rather than a grid.
 
 ## To do (later)
 

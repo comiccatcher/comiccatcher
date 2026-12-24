@@ -51,6 +51,7 @@ import '../../core/feed/card_selection.dart';
 import '../components/selection_bar.dart';
 import '../feed/card_keyboard.dart';
 import '../components/downloads_button.dart';
+import '../components/card_grid.dart';
 
 /// Python LoadingOverlay: the catalog icon while a feed loads.
 const double kLoadingFeedIconSize = 256;
@@ -182,7 +183,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     if (!mounted || !_scroll.hasClients || _session.sections.length != 1) return;
     final settings = ref.read(settingsProvider);
     final m = metrics ?? CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
-    final columns = _columnsFor(context.size?.width ?? 0, m);
+    final columns = cardColumns(context.size?.width ?? 0, m);
     final target = (index ~/ columns) * m.height;
     _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
   }
@@ -542,7 +543,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                 itemBuilder: (context, index) => card(index),
                 cardHeight: metrics.height,
                 itemExtent: metrics.width,
-                padding: _gridPadding,
+                padding: cardGridPadding,
               ),
             ),
           );
@@ -752,7 +753,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   List<CardSectionShape> _cursorShapes() {
     final settings = ref.read(settingsProvider);
     final metrics = CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
-    final columns = _columnsFor(_cursor.viewportKey.currentContext?.size?.width ?? 0, metrics);
+    final columns = cardColumns(_cursor.viewportKey.currentContext?.size?.width ?? 0, metrics);
     final sections = _session.sections;
     return [
       for (var i = 0; i < sections.length; i++)
@@ -770,15 +771,6 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
 enum _SectionKind { main, ribbon, grid }
 
-/// Columns that fit [width] for cards of [metrics].
-int _columnsFor(double width, CardMetrics metrics) =>
-    math.max(1, ((width - UIConstants.gridGutter * 2) / metrics.width).floor());
-
-SliverGridDelegate _gridDelegate(int columns, CardMetrics metrics) =>
-    SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisExtent: metrics.height);
-
-EdgeInsets get _gridPadding => EdgeInsets.symmetric(horizontal: UIConstants.gridGutter);
-
 /// The main grid: every slot of the feed is laid out up front (sparse mode)
 /// and reports which items are on screen so their pages can be fetched.
 class _MainGrid extends StatelessWidget {
@@ -794,7 +786,7 @@ class _MainGrid extends StatelessWidget {
     final total = session.grid?.total ?? 0;
     return SliverLayoutBuilder(
       builder: (context, constraints) {
-        final columns = _columnsFor(constraints.crossAxisExtent, metrics);
+        final columns = cardColumns(constraints.crossAxisExtent, metrics);
         if (total > 0 && constraints.remainingPaintExtent > 0) {
           final rowExtent = metrics.height;
           final firstRow = (constraints.scrollOffset / rowExtent).floor();
@@ -802,9 +794,9 @@ class _MainGrid extends StatelessWidget {
           session.reportVisibleRange(firstRow * columns, math.min(total - 1, (lastRow + 1) * columns - 1));
         }
         return SliverPadding(
-          padding: _gridPadding,
+          padding: cardGridPadding,
           sliver: SliverGrid(
-            gridDelegate: _gridDelegate(columns, metrics),
+            gridDelegate: cardGridDelegate(columns, metrics),
             delegate: SliverChildBuilderDelegate(
               (context, i) => Center(child: builder(i)),
               childCount: total,
@@ -830,9 +822,9 @@ class _StaticGrid extends StatelessWidget {
     return SliverLayoutBuilder(
       builder: (context, constraints) {
         return SliverPadding(
-          padding: _gridPadding,
+          padding: cardGridPadding,
           sliver: SliverGrid(
-            gridDelegate: _gridDelegate(_columnsFor(constraints.crossAxisExtent, metrics), metrics),
+            gridDelegate: cardGridDelegate(cardColumns(constraints.crossAxisExtent, metrics), metrics),
             delegate: SliverChildBuilderDelegate(
               (context, i) => Center(child: builder(i)),
               childCount: count,

@@ -3,8 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'section_header.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
-import '../../data/providers.dart';
-import 'comic_card.dart';
+import 'book_card.dart';
+import 'card_grid.dart';
 import 'card_ribbon.dart';
 
 class GroupedSection extends ConsumerStatefulWidget {
@@ -17,9 +17,13 @@ class GroupedSection extends ConsumerStatefulWidget {
   final ValueChanged<bool>? onToggleCollapsed;
   final List<Widget>? contextMenuItems;
 
+  /// Its cards' geometry: the same grid and ribbon as the catalog's.
+  final CardMetrics metrics;
+
   const GroupedSection({
     super.key,
     required this.title,
+    required this.metrics,
     required this.itemCount,
     required this.itemBuilder,
     this.initialCollapsed = false,
@@ -82,16 +86,19 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;
-    final settings = ref.watch(settingsProvider);
     double s(double val) => UIConstants.s(val);
 
-    final header = SectionHeaderRow(
-      title: widget.title,
-      collapsed: _isCollapsed,
-      colors: colors,
-      onToggle: _toggleCollapsed,
-      trailingText: widget.displayCount,
-      menuItems: widget.contextMenuItems,
+    // Lined up with the cards below, as the catalog's headers.
+    final header = Padding(
+      padding: cardGridPadding,
+      child: SectionHeaderRow(
+        title: widget.title,
+        collapsed: _isCollapsed,
+        colors: colors,
+        onToggle: _toggleCollapsed,
+        trailingText: widget.displayCount,
+        menuItems: widget.contextMenuItems,
+      ),
     );
 
     return Column(
@@ -101,72 +108,19 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
         header,
         if (!_isCollapsed) ...[
           SizedBox(height: s(8.0)),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (_isGridView) {
-                // Vertical Grid Mode
-                final columns = libraryColumns(constraints.maxWidth, settings.cardSize);
-                return ListView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: (widget.itemCount / columns).ceil(),
-                  itemBuilder: (context, row) => CardGridRow(
-                    row: row,
-                    columns: columns,
-                    count: widget.itemCount,
-                    cardWidth: ComicCard.getCardWidth(settings.cardSize),
-                    builder: widget.itemBuilder,
-                  ),
-                );
-              } else {
-                // Horizontal Ribbon Mode
-                return CardRibbon(
-                  itemCount: widget.itemCount,
-                  itemBuilder: widget.itemBuilder,
-                );
-              }
-            },
-          ),
+          if (_isGridView)
+            CardGrid(count: widget.itemCount, metrics: widget.metrics, builder: (i) => widget.itemBuilder(context, i))
+          else
+            CardRibbon(
+              itemCount: widget.itemCount,
+              itemBuilder: widget.itemBuilder,
+              cardHeight: widget.metrics.height,
+              itemExtent: widget.metrics.width,
+              padding: cardGridPadding,
+            ),
           SizedBox(height: s(16.0)),
         ],
       ],
-    );
-  }
-}
-
-/// The most columns a library grid has.
-const int kLibraryMaxColumns = 10;
-
-/// The columns of library cards of [cardSize] that fit [width].
-int libraryColumns(double width, String cardSize) =>
-    (width / (ComicCard.getCardWidth(cardSize) + UIConstants.cardSpacing)).floor().clamp(1, kLibraryMaxColumns);
-
-/// Row [row] of a library grid: [columns] cards of [count], spaced (the
-/// last row's gaps kept).
-class CardGridRow extends StatelessWidget {
-  final int row;
-  final int columns;
-  final int count;
-  final double cardWidth;
-  final IndexedWidgetBuilder builder;
-
-  const CardGridRow({super.key, required this.row, required this.columns, required this.count, required this.cardWidth, required this.builder});
-
-  @override
-  Widget build(BuildContext context) {
-    final spacing = UIConstants.cardSpacing;
-    final start = row * columns;
-    return Padding(
-      padding: EdgeInsets.only(bottom: spacing),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (var i = 0; i < columns; i++) ...[
-            if (i > 0) SizedBox(width: spacing),
-            SizedBox(width: cardWidth, child: start + i < count ? builder(context, start + i) : null),
-          ],
-        ],
-      ),
     );
   }
 }

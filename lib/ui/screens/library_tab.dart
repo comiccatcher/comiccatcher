@@ -9,7 +9,9 @@ import '../../data/local/database.dart';
 import '../../data/local/local_covers.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
-import '../components/comic_card.dart';
+import '../components/book_card.dart';
+import '../components/card_grid.dart';
+import '../feed/cover_image.dart' show FileCoverImage;
 import '../components/grouped_section.dart';
 import '../components/mini_detail_popover.dart';
 import 'comic_detail_view.dart';
@@ -339,7 +341,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 return ListView.builder(
                   key: _cursor.viewportKey,
                   controller: _scroll,
-                  padding: EdgeInsets.all(s(kLibraryListPadding)),
+                  // Sideways the sections keep the catalog's gutters.
+                  padding: EdgeInsets.symmetric(vertical: s(kLibraryListPadding)),
                   itemCount: sortedEntries.length,
                   itemBuilder: (context, groupIndex) {
                     final entry = sortedEntries[groupIndex];
@@ -354,6 +357,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       // Miscellaneous could come up as a carousel.
                       key: ValueKey('${settings.groupBy}/$groupName'),
                       title: librarySectionTitle(groupName, groupComics, settings.groupBy),
+                      metrics: libraryCardMetrics(settings),
                       initialCollapsed: isCollapsed,
                       onToggleCollapsed: (val) {
                         _collapsedSections[groupName] = val;
@@ -531,9 +535,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       spot: spot,
       builder: (context, atCursor) => item is Comic
           ? _buildComicCard(context, item, docsDir, colors, settings, shelf.comics, atCursor)
-          : ComicCard(
+          // Python LibraryCardDelegate: a folder is the folder drawing with
+          // the app's logo (its "generic" icon, never a thumbnail).
+          : BookCard(
               title: p.posix.basename(item as String),
+              metrics: libraryCardMetrics(settings),
+              colors: colors,
               isFolder: true,
+              branding: appIconBranding,
               atCursor: atCursor,
               onTap: () => _openFolder(item),
             ),
@@ -583,9 +592,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       if (file.existsSync()) coverFile = file;
     }
     final (labelTitle, _) = _labelsOf(comic, settings);
-    final progressVal = comic.pageCount != null && comic.pageCount! > 0
-        ? comic.currentPage / comic.pageCount!
-        : 0.0;
+    final metrics = libraryCardMetrics(settings);
 
     void showMenu(BuildContext cardContext) {
       final box = cardContext.findRenderObject();
@@ -593,18 +600,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
 
     return Builder(
-      builder: (cardContext) => ComicCard(
+      // Python drops the secondary label to let the primary label wrap.
+      builder: (cardContext) => BookCard(
         title: labelTitle,
-        subtitle: null, // Python drops the secondary label to let the primary label wrap
-        localCoverFile: coverFile,
-        progress: progressVal,
+        metrics: metrics,
+        colors: colors,
+        branding: appIconBranding,
+        cover: coverFile == null
+            ? null
+            : (placeholder) => FileCoverImage(
+                  file: coverFile!,
+                  displayWidth: metrics.width - metrics.boxInsets.horizontal,
+                  placeholder: placeholder,
+                ),
+        progress: readingProgress(comic),
+        finished: isFinished(comic),
         atCursor: atCursor,
         selected: _selection.contains(comic.filePath),
         // Python: in select mode a click selects (Qt MultiSelection).
         onTap: () => _selection.on ? _toggleSelected(comic.filePath) : _openComic(comic, shelf),
         // As in the catalog browser: a long press is the right-click.
-        onLongPress: () => showMenu(cardContext),
-        onSecondaryTapDown: (_) => showMenu(cardContext),
+        onMenu: () => showMenu(cardContext),
       ),
     );
   }
@@ -1007,33 +1023,26 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return spot.index < items.length ? items[spot.index] : null;
   }
 
-  /// A one-grid layout (Folders, Grid): [count] cards in rows.
-  Widget _grid(int count, SettingsState settings, Widget Function(int index) card) => LayoutBuilder(
-        builder: (context, constraints) {
-          final columns = libraryColumns(constraints.maxWidth, settings.cardSize);
-          return ListView.builder(
-            key: _cursor.viewportKey,
-            controller: _scroll,
-            padding: EdgeInsets.all(UIConstants.s(kLibraryListPadding)),
-            itemCount: (count / columns).ceil(),
-            itemBuilder: (context, row) => CardGridRow(
-              row: row,
-              columns: columns,
-              count: count,
-              cardWidth: ComicCard.getCardWidth(settings.cardSize),
-              builder: (context, index) => card(index),
-            ),
-          );
-        },
-      );
+  /// A one-grid layout (Folders, Grid): the catalog's grid.
+  Widget _grid(int count, SettingsState settings, Widget Function(int index) card) {
+    final metrics = libraryCardMetrics(settings);
+    return LayoutBuilder(
+      builder: (context, constraints) => GridView.builder(
+        key: _cursor.viewportKey,
+        controller: _scroll,
+        padding: cardGridPadding,
+        gridDelegate: cardGridDelegate(cardColumns(constraints.maxWidth, metrics), metrics),
+        itemCount: count,
+        itemBuilder: (context, index) => Center(child: card(index)),
+      ),
+    );
+  }
 
   /// The shelves as the keyboard cursor sees them (collapsed ones empty).
   List<CardSectionShape> _cursorShapes() {
     final settings = ref.read(settingsProvider);
     final width = _cursor.viewportKey.currentContext?.size?.width ?? 0;
-    // Grouped: a group's grid is inside the list's padding.
-    final inner = settings.viewMode == kViewModeGroup ? width - 2 * UIConstants.s(kLibraryListPadding) : width;
-    final columns = libraryColumns(inner, settings.cardSize);
+    final columns = cardColumns(width, libraryCardMetrics(settings));
     return [
       for (final shelf in _currentShelves())
         if (shelf.collapsed)
@@ -1208,6 +1217,24 @@ String librarySectionTitle(String group, List<Comic> comics, String groupBy) {
 
 /// The library list's padding.
 const double kLibraryListPadding = 16;
+
+/// The library's cards: the catalog's, with Python's progress strip
+/// (LibraryCardDelegate reserves it).
+CardMetrics libraryCardMetrics(SettingsState settings) =>
+    CardMetrics.of(settings.cardSize, showLabels: settings.showLabels, reserveProgress: true);
+
+/// How far into [comic] the reader is (Python: current page / pages, once
+/// begun).
+double readingProgress(Comic comic) {
+  final pages = comic.pageCount ?? 0;
+  return pages > 0 && comic.currentPage > 0 ? comic.currentPage / pages : 0;
+}
+
+/// Read (Python dim_cover): on its last page, or past it.
+bool isFinished(Comic comic) {
+  final pages = comic.pageCount ?? 0;
+  return pages > 0 && comic.currentPage >= pages - 1;
+}
 
 /// Python cycle_display_mode (P): Folders, Grouped, Grid.
 const List<String> kLibraryLayouts = [kViewModeFile, kViewModeGroup, kViewModeGrid];

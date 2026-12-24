@@ -6,7 +6,9 @@ import 'dart:io';
 
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
-import 'package:comiccatcher_flutter/ui/components/comic_card.dart';
+import 'package:comiccatcher_flutter/ui/components/book_card.dart';
+import 'package:comiccatcher_flutter/ui/components/card_grid.dart';
+import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
 import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
 import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
@@ -106,10 +108,10 @@ Directory _dir() {
   return dir;
 }
 
-Finder _card(String title) => find.ancestor(of: find.text(title), matching: find.byType(ComicCard));
-ComicCard _cardOf(WidgetTester tester, String title) => tester.widget<ComicCard>(_card(title));
+Finder _card(String title) => find.ancestor(of: find.text(title), matching: find.byType(BookCard));
+BookCard _cardOf(WidgetTester tester, String title) => tester.widget<BookCard>(_card(title));
 List<String> _atCursor(WidgetTester tester) =>
-    [for (final c in tester.widgetList<ComicCard>(find.byType(ComicCard))) if (c.atCursor) c.title];
+    [for (final c in tester.widgetList<BookCard>(find.byType(BookCard))) if (c.atCursor) c.title!];
 
 Future<void> _ctrl(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
@@ -153,19 +155,25 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets("Grouped: in Miscellaneous's grid a row is the grid's columns, inside the list's padding", (tester) async {
-    // 1290 wide: 8 cards across the window, 7 inside the padding.
-    await _pump(tester,
+  testWidgets("Grouped: in Miscellaneous's grid the cursor's row is the grid's row on screen", (tester) async {
+    final (container, _) = await _pump(tester,
         viewMode: kViewModeGroup,
         dir: _dir(),
         misc: true,
         width: 1290,
         series: ['Alpha', 'Alpha', for (var i = 1; i <= 9; i++) 'S0$i']);
+    // The catalog's column rule; Miscellaneous holds S01 #3 ... S09 #11.
+    final columns = cardColumns(1290, libraryCardMetrics(container.read(settingsProvider)));
+    expect(columns, lessThan(9), reason: 'a second row to go down to');
+    final below = 'S0${1 + columns} #${3 + columns}';
+    expect(tester.getTopLeft(find.text(below)).dy, greaterThan(tester.getTopLeft(find.text('S01 #3')).dy),
+        reason: 'on screen, the next row starts there');
+    expect(tester.getTopLeft(find.text('S0$columns #${2 + columns}')).dy, tester.getTopLeft(find.text('S01 #3')).dy);
     await _ctrl(tester, LogicalKeyboardKey.arrowRight);
     await _ctrl(tester, LogicalKeyboardKey.arrowDown);
     expect(_atCursor(tester), ['S01 #3']);
     await _ctrl(tester, LogicalKeyboardKey.arrowDown);
-    expect(_atCursor(tester), ['S08 #10']);
+    expect(_atCursor(tester), [below]);
     await _end(tester);
   });
 
@@ -220,6 +228,41 @@ void main() {
     expect(leftApp, 0);
     await back();
     expect(leftApp, 1, reason: 'from the top, back leaves the app');
+    await _end(tester);
+  });
+
+  testWidgets("Grid: the catalog's cards and grid (plus Python's progress strip)", (tester) async {
+    final (container, _) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    final settings = container.read(settingsProvider);
+    final metrics = libraryCardMetrics(settings);
+    final catalog = CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
+    expect(metrics.width, catalog.width);
+    expect(metrics.height, catalog.height + metrics.progressStrip);
+    expect(tester.getSize(_card('Alpha #1')), Size(metrics.width, metrics.height));
+    // The cards of a row: as many as the catalog's rule fits, in equal shares.
+    final columns = cardColumns(1200, metrics);
+    final share = (1200 - 2 * UIConstants.gridGutter) / columns;
+    final xs = [for (final t in ['Alpha #1', 'Alpha #2']) tester.getCenter(_card(t)).dx];
+    expect(xs[1] - xs[0], closeTo(share, 0.01));
+    expect(xs[0], closeTo(UIConstants.gridGutter + share / 2, 0.01));
+    await _end(tester);
+  });
+
+  testWidgets("a comic's card: a bar while part read; dimmed on its last page (Python's rules)", (tester) async {
+    final (_, db) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    // 10 pages each; currentPage counts from 0, as Python's.
+    await tester.runAsync(
+        () => (db.update(db.comics)..where((c) => c.title.equals('Alpha #1'))).write(const ComicsCompanion(currentPage: Value(4))));
+    await _settle(tester);
+    await tester.runAsync(
+        () => (db.update(db.comics)..where((c) => c.title.equals('Alpha #2'))).write(const ComicsCompanion(currentPage: Value(9))));
+    await _settle(tester);
+    expect(_cardOf(tester, 'Alpha #1').progress, 0.4);
+    expect(_cardOf(tester, 'Alpha #1').finished, isFalse);
+    expect(find.descendant(of: _card('Alpha #1'), matching: find.byKey(const ValueKey('progress-bar'))), findsOneWidget);
+    expect(_cardOf(tester, 'Alpha #2').finished, isTrue);
+    expect(_cardOf(tester, 'Zeta #4').progress, 0, reason: 'not begun');
+    expect(find.descendant(of: _card('Zeta #4'), matching: find.byKey(const ValueKey('progress-bar'))), findsNothing);
     await _end(tester);
   });
 

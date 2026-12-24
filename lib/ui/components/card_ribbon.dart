@@ -22,10 +22,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../data/providers.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
-import 'comic_card.dart';
 
 /// Qt's default QApplication.startDragDistance: a press becomes a drag once
 /// it has moved this far (logical px, not UI-scaled, as in Qt).
@@ -49,13 +47,11 @@ class CardRibbon extends ConsumerStatefulWidget {
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
 
-  /// The cards' height; by default the library card's for the current
-  /// size and label settings.
-  final double? cardHeight;
+  /// The cards' height (CardMetrics.height).
+  final double cardHeight;
 
-  /// A fixed slot width that already includes the space between cards
-  /// (feed cards). Without it, cards are spaced by UIConstants.cardSpacing.
-  final double? itemExtent;
+  /// A card's slot width, its space around included (CardMetrics.width).
+  final double itemExtent;
 
   /// Space before the first and after the last card.
   final EdgeInsets? padding;
@@ -64,8 +60,8 @@ class CardRibbon extends ConsumerStatefulWidget {
     super.key,
     required this.itemCount,
     required this.itemBuilder,
-    this.cardHeight,
-    this.itemExtent,
+    required this.cardHeight,
+    required this.itemExtent,
     this.padding,
   });
 
@@ -155,30 +151,20 @@ class _CardRibbonState extends ConsumerState<CardRibbon> with SingleTickerProvid
 
   @override
   Widget build(BuildContext context) {
-    final settings = ref.watch(settingsProvider);
     final colors = ref.watch(themeProvider).colors;
-    final cardHeight = widget.cardHeight ?? ComicCard.getCardHeight(settings.cardSize, settings.showLabels);
+    final cardHeight = widget.cardHeight;
     final gutter = UIConstants.ribbonScrollbarGutter;
     final bar = UIConstants.ribbonScrollbarHeight;
     final padding = widget.padding ?? EdgeInsets.symmetric(horizontal: UIConstants.s(2));
 
-    final Widget list = widget.itemExtent != null
-        ? ListView.builder(
-            controller: _controller,
-            scrollDirection: Axis.horizontal,
-            padding: padding,
-            itemExtent: widget.itemExtent,
-            itemCount: widget.itemCount,
-            itemBuilder: widget.itemBuilder,
-          )
-        : ListView.separated(
-            controller: _controller,
-            scrollDirection: Axis.horizontal,
-            padding: padding,
-            itemCount: widget.itemCount,
-            separatorBuilder: (context, index) => SizedBox(width: UIConstants.cardSpacing),
-            itemBuilder: widget.itemBuilder,
-          );
+    final Widget list = ListView.builder(
+      controller: _controller,
+      scrollDirection: Axis.horizontal,
+      padding: padding,
+      itemExtent: widget.itemExtent,
+      itemCount: widget.itemCount,
+      itemBuilder: widget.itemBuilder,
+    );
 
     return SizedBox(
       // Python: card + gutter + scrollbar.
