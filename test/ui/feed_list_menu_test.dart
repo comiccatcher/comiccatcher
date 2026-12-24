@@ -97,7 +97,7 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('the sign-in fields hide what is typed; the two groups are titled', (tester) async {
+  testWidgets('the sign-in fields hide what is typed; the two groups are titled; Test Connection ends the first', (tester) async {
     await _pump(tester);
     await tester.tap(find.byTooltip(kFeedMenuTooltip).first);
     await tester.pumpAndSettle();
@@ -105,6 +105,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(kConnectionSection), findsOneWidget);
     expect(find.text(kBrowsingSection), findsOneWidget);
+    // Test Connection ends the Connection group (all it tests), not the
+    // dialog's buttons.
+    final test = tester.getRect(find.byKey(const ValueKey('test-connection')));
+    expect(test.top, greaterThanOrEqualTo(tester.getRect(find.widgetWithText(TextFormField, 'Custom Headers')).bottom));
+    expect(test.bottom, lessThan(tester.getRect(find.text(kBrowsingSection)).top));
+    expect(test.bottom, lessThan(tester.getRect(find.text(kCancelLabel)).top));
     for (final (choice, label) in [('Username / Password', 'Password'), ('Bearer Token', 'Token'), ('API Key', 'API Key')]) {
       await tester.tap(find.byType(DropdownButtonFormField<String>).first);
       await tester.pumpAndSettle();

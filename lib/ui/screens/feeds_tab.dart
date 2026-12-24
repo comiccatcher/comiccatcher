@@ -536,6 +536,18 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                         ),
                         input(headersController, 'Custom Headers',
                             hint: 'Header-Name: Value (one per line)\ne.g. User-Agent: Foliate/3.3.0', lines: 3),
+                        Align(
+                          alignment: Alignment.centerRight,
+                          child: TextButton.icon(
+                            key: const ValueKey('test-connection'),
+                            onPressed: isSaving || isTesting ? null : testConnection,
+                            icon: AppIcon('refresh', size: s(18.0), color: colors['brand_primary']),
+                            label: Text(
+                              isTesting ? 'Testing...' : 'Test Connection',
+                              style: TextStyle(color: colors['brand_primary'], fontSize: s(14.0)),
+                            ),
+                          ),
+                        ),
                         SizedBox(height: s(kFeedSectionGap)),
                         // Not in Python's dialog: how this catalog is browsed.
                         _sectionTitle(kBrowsingSection, colors, s),
@@ -551,19 +563,9 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   ),
                 ),
               ),
-              // Python: Test Connection on the left, Cancel and Save on the right.
-              actionsAlignment: MainAxisAlignment.spaceBetween,
+              // Python: Test Connection on the left of these; here it ends
+              // the Connection group, which is all it tests.
               actions: [
-                TextButton.icon(
-                  key: const ValueKey('test-connection'),
-                  onPressed: isSaving || isTesting ? null : testConnection,
-                  icon: AppIcon('refresh', size: s(18.0), color: colors['brand_primary']),
-                  label: Text(
-                    isTesting ? 'Testing...' : 'Test Connection',
-                    style: TextStyle(color: colors['brand_primary'], fontSize: s(14.0)),
-                  ),
-                ),
-                Row(mainAxisSize: MainAxisSize.min, children: [
                 TextButton.icon(
                   onPressed: isSaving ? null : () => Navigator.pop(context),
                   icon: AppIcon('close', size: s(18.0), color: colors['content_secondary']),
@@ -647,7 +649,6 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                           style: TextStyle(fontSize: s(14.0), fontWeight: FontWeight.bold),
                         ),
                 ),
-                ]),
               ],
             );
           },
