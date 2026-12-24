@@ -43,6 +43,7 @@ void main() {
     await _addFeed(db);
     await db.customStatement('ALTER TABLE feeds DROP COLUMN search_history');
     await db.customStatement('ALTER TABLE feeds DROP COLUMN pinned_searches');
+    await db.customStatement('ALTER TABLE feeds DROP COLUMN custom_headers');
     await db.customStatement('PRAGMA user_version = 1');
     await db.close();
 

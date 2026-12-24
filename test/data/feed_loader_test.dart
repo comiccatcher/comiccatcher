@@ -91,7 +91,7 @@ void main() {
 
   test('defaultHeaders: user agent and language', () {
     final h = defaultHeaders(localeName: 'en_US.UTF-8', operatingSystem: 'linux');
-    expect(h[kHeaderUserAgent], '$kUserAgentProduct/$kAppVersion (Linux; Desktop)');
+    expect(h[kHeaderUserAgent], '$kUserAgentProduct/$appVersion (Linux; Desktop)');
     expect(h[kHeaderAcceptLanguage], 'en-US, *;q=0.5');
     expect(defaultHeaders(localeName: 'fr', operatingSystem: 'android')[kHeaderUserAgent], contains('(Android; Mobile)'));
   });

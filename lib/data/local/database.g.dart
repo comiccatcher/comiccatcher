@@ -1628,6 +1628,18 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
     requiredDuringInsert: false,
     defaultValue: const Constant(kEmptyJsonList),
   );
+  static const VerificationMeta _customHeadersMeta = const VerificationMeta(
+    'customHeaders',
+  );
+  @override
+  late final GeneratedColumn<String> customHeaders = GeneratedColumn<String>(
+    'custom_headers',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(kEmptyJsonObject),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1644,6 +1656,7 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
     skipDetailView,
     searchHistory,
     pinnedSearches,
+    customHeaders,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1756,6 +1769,15 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         ),
       );
     }
+    if (data.containsKey('custom_headers')) {
+      context.handle(
+        _customHeadersMeta,
+        customHeaders.isAcceptableOrUnknown(
+          data['custom_headers']!,
+          _customHeadersMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -1821,6 +1843,10 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         DriftSqlType.string,
         data['${effectivePrefix}pinned_searches'],
       )!,
+      customHeaders: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_headers'],
+      )!,
     );
   }
 
@@ -1848,6 +1874,10 @@ class Feed extends DataClass implements Insertable<Feed> {
   /// newest search first (schema 2).
   final String searchHistory;
   final String pinnedSearches;
+
+  /// Python custom_headers: a JSON object of headers sent with every
+  /// request to the catalog (schema 3).
+  final String customHeaders;
   const Feed({
     required this.id,
     required this.name,
@@ -1863,6 +1893,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     required this.skipDetailView,
     required this.searchHistory,
     required this.pinnedSearches,
+    required this.customHeaders,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1891,6 +1922,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     map['skip_detail_view'] = Variable<bool>(skipDetailView);
     map['search_history'] = Variable<String>(searchHistory);
     map['pinned_searches'] = Variable<String>(pinnedSearches);
+    map['custom_headers'] = Variable<String>(customHeaders);
     return map;
   }
 
@@ -1920,6 +1952,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       skipDetailView: Value(skipDetailView),
       searchHistory: Value(searchHistory),
       pinnedSearches: Value(pinnedSearches),
+      customHeaders: Value(customHeaders),
     );
   }
 
@@ -1943,6 +1976,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       skipDetailView: serializer.fromJson<bool>(json['skipDetailView']),
       searchHistory: serializer.fromJson<String>(json['searchHistory']),
       pinnedSearches: serializer.fromJson<String>(json['pinnedSearches']),
+      customHeaders: serializer.fromJson<String>(json['customHeaders']),
     );
   }
   @override
@@ -1963,6 +1997,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       'skipDetailView': serializer.toJson<bool>(skipDetailView),
       'searchHistory': serializer.toJson<String>(searchHistory),
       'pinnedSearches': serializer.toJson<String>(pinnedSearches),
+      'customHeaders': serializer.toJson<String>(customHeaders),
     };
   }
 
@@ -1981,6 +2016,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     bool? skipDetailView,
     String? searchHistory,
     String? pinnedSearches,
+    String? customHeaders,
   }) => Feed(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1996,6 +2032,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     skipDetailView: skipDetailView ?? this.skipDetailView,
     searchHistory: searchHistory ?? this.searchHistory,
     pinnedSearches: pinnedSearches ?? this.pinnedSearches,
+    customHeaders: customHeaders ?? this.customHeaders,
   );
   Feed copyWithCompanion(FeedsCompanion data) {
     return Feed(
@@ -2023,6 +2060,9 @@ class Feed extends DataClass implements Insertable<Feed> {
       pinnedSearches: data.pinnedSearches.present
           ? data.pinnedSearches.value
           : this.pinnedSearches,
+      customHeaders: data.customHeaders.present
+          ? data.customHeaders.value
+          : this.customHeaders,
     );
   }
 
@@ -2042,7 +2082,8 @@ class Feed extends DataClass implements Insertable<Feed> {
           ..write('pagingMode: $pagingMode, ')
           ..write('skipDetailView: $skipDetailView, ')
           ..write('searchHistory: $searchHistory, ')
-          ..write('pinnedSearches: $pinnedSearches')
+          ..write('pinnedSearches: $pinnedSearches, ')
+          ..write('customHeaders: $customHeaders')
           ..write(')'))
         .toString();
   }
@@ -2063,6 +2104,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     skipDetailView,
     searchHistory,
     pinnedSearches,
+    customHeaders,
   );
   @override
   bool operator ==(Object other) =>
@@ -2081,7 +2123,8 @@ class Feed extends DataClass implements Insertable<Feed> {
           other.pagingMode == this.pagingMode &&
           other.skipDetailView == this.skipDetailView &&
           other.searchHistory == this.searchHistory &&
-          other.pinnedSearches == this.pinnedSearches);
+          other.pinnedSearches == this.pinnedSearches &&
+          other.customHeaders == this.customHeaders);
 }
 
 class FeedsCompanion extends UpdateCompanion<Feed> {
@@ -2099,6 +2142,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
   final Value<bool> skipDetailView;
   final Value<String> searchHistory;
   final Value<String> pinnedSearches;
+  final Value<String> customHeaders;
   final Value<int> rowid;
   const FeedsCompanion({
     this.id = const Value.absent(),
@@ -2115,6 +2159,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.skipDetailView = const Value.absent(),
     this.searchHistory = const Value.absent(),
     this.pinnedSearches = const Value.absent(),
+    this.customHeaders = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FeedsCompanion.insert({
@@ -2132,6 +2177,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.skipDetailView = const Value.absent(),
     this.searchHistory = const Value.absent(),
     this.pinnedSearches = const Value.absent(),
+    this.customHeaders = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -2151,6 +2197,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Expression<bool>? skipDetailView,
     Expression<String>? searchHistory,
     Expression<String>? pinnedSearches,
+    Expression<String>? customHeaders,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2168,6 +2215,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       if (skipDetailView != null) 'skip_detail_view': skipDetailView,
       if (searchHistory != null) 'search_history': searchHistory,
       if (pinnedSearches != null) 'pinned_searches': pinnedSearches,
+      if (customHeaders != null) 'custom_headers': customHeaders,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2187,6 +2235,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Value<bool>? skipDetailView,
     Value<String>? searchHistory,
     Value<String>? pinnedSearches,
+    Value<String>? customHeaders,
     Value<int>? rowid,
   }) {
     return FeedsCompanion(
@@ -2204,6 +2253,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       skipDetailView: skipDetailView ?? this.skipDetailView,
       searchHistory: searchHistory ?? this.searchHistory,
       pinnedSearches: pinnedSearches ?? this.pinnedSearches,
+      customHeaders: customHeaders ?? this.customHeaders,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2253,6 +2303,9 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     if (pinnedSearches.present) {
       map['pinned_searches'] = Variable<String>(pinnedSearches.value);
     }
+    if (customHeaders.present) {
+      map['custom_headers'] = Variable<String>(customHeaders.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2276,6 +2329,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
           ..write('skipDetailView: $skipDetailView, ')
           ..write('searchHistory: $searchHistory, ')
           ..write('pinnedSearches: $pinnedSearches, ')
+          ..write('customHeaders: $customHeaders, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -2939,6 +2993,7 @@ typedef $$FeedsTableCreateCompanionBuilder =
       Value<bool> skipDetailView,
       Value<String> searchHistory,
       Value<String> pinnedSearches,
+      Value<String> customHeaders,
       Value<int> rowid,
     });
 typedef $$FeedsTableUpdateCompanionBuilder =
@@ -2957,6 +3012,7 @@ typedef $$FeedsTableUpdateCompanionBuilder =
       Value<bool> skipDetailView,
       Value<String> searchHistory,
       Value<String> pinnedSearches,
+      Value<String> customHeaders,
       Value<int> rowid,
     });
 
@@ -3035,6 +3091,11 @@ class $$FeedsTableFilterComposer extends Composer<_$AppDatabase, $FeedsTable> {
 
   ColumnFilters<String> get pinnedSearches => $composableBuilder(
     column: $table.pinnedSearches,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customHeaders => $composableBuilder(
+    column: $table.customHeaders,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3117,6 +3178,11 @@ class $$FeedsTableOrderingComposer
     column: $table.pinnedSearches,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get customHeaders => $composableBuilder(
+    column: $table.customHeaders,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FeedsTableAnnotationComposer
@@ -3179,6 +3245,11 @@ class $$FeedsTableAnnotationComposer
     column: $table.pinnedSearches,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get customHeaders => $composableBuilder(
+    column: $table.customHeaders,
+    builder: (column) => column,
+  );
 }
 
 class $$FeedsTableTableManager
@@ -3223,6 +3294,7 @@ class $$FeedsTableTableManager
                 Value<bool> skipDetailView = const Value.absent(),
                 Value<String> searchHistory = const Value.absent(),
                 Value<String> pinnedSearches = const Value.absent(),
+                Value<String> customHeaders = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FeedsCompanion(
                 id: id,
@@ -3239,6 +3311,7 @@ class $$FeedsTableTableManager
                 skipDetailView: skipDetailView,
                 searchHistory: searchHistory,
                 pinnedSearches: pinnedSearches,
+                customHeaders: customHeaders,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3257,6 +3330,7 @@ class $$FeedsTableTableManager
                 Value<bool> skipDetailView = const Value.absent(),
                 Value<String> searchHistory = const Value.absent(),
                 Value<String> pinnedSearches = const Value.absent(),
+                Value<String> customHeaders = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FeedsCompanion.insert(
                 id: id,
@@ -3273,6 +3347,7 @@ class $$FeedsTableTableManager
                 skipDetailView: skipDetailView,
                 searchHistory: searchHistory,
                 pinnedSearches: pinnedSearches,
+                customHeaders: customHeaders,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,8 @@ import '../../data/feed/connection_test.dart';
 import '../../data/feed/feed_icon_discovery.dart';
 import '../../data/images/image_providers.dart';
 import '../../data/opds/opds_http.dart';
+import '../../core/util/header_lines.dart';
+import '../../data/feed/feed_session.dart' show kPagingModePaged, kPagingModeScrolled;
 import '../components/connection_test_dialog.dart';
 import '../feed/feed_icon.dart';
 import '../style/ui_constants.dart';
@@ -76,6 +79,16 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
     );
   }
 }
+
+/// The feed dialog (Python FeedEditDialog): its titles, width, and its two
+/// groups, the connection (Python's fields) and the browsing settings (not
+/// in Python's dialog).
+const String kAddFeedTitle = 'Add New Feed';
+const String kEditFeedTitle = 'Edit Feed';
+const double kFeedDialogWidth = 500;
+const double kFeedSectionGap = 20;
+const String kConnectionSection = 'Connection';
+const String kBrowsingSection = 'Browsing';
 
 /// A catalog's menu and its entries.
 const String kFeedMenuTooltip = 'Catalog options';
@@ -376,6 +389,8 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     final passwordController = TextEditingController(text: existingFeed?.password ?? '');
     final tokenController = TextEditingController(text: existingFeed?.bearerToken ?? '');
     final apiKeyController = TextEditingController(text: existingFeed?.apiKey ?? '');
+    final headersController = TextEditingController(
+        text: existingFeed == null ? '' : formatHeaderLines(customHeadersOf(existingFeed)));
 
     String authType = existingFeed?.authType ?? 'none';
     bool verifySsl = existingFeed?.verifySsl ?? true;
@@ -403,6 +418,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   bearerToken: field(tokenController),
                   apiKey: field(apiKeyController),
                   verifySsl: verifySsl,
+                  customHeaders: parseHeaderLines(headersController.text),
                 );
             // Python test_connection / _run_connection_test.
             Future<void> testConnection() async {
@@ -421,6 +437,40 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
               }
             }
 
+            final gap = SizedBox(height: s(12.0));
+            final text = TextStyle(color: colors['content_primary'], fontSize: s(14.0));
+            Widget input(TextEditingController c, String label,
+                    {String? hint, bool obscure = false, int lines = 1, String? Function(String?)? validator}) =>
+                TextFormField(
+                  controller: c,
+                  obscureText: obscure,
+                  minLines: lines,
+                  maxLines: obscure ? 1 : lines,
+                  style: text,
+                  decoration: _inputDecoration(label, colors, s).copyWith(
+                    hintText: hint,
+                    hintStyle: TextStyle(color: colors['content_secondary'], fontSize: s(13.0)),
+                  ),
+                  validator: validator,
+                  enabled: !isSaving,
+                );
+            Widget dropdown(String label, String value, Map<String, String> choices, void Function(String) set) =>
+                DropdownButtonFormField<String>(
+                  initialValue: value,
+                  style: text,
+                  dropdownColor: colors['bg_header'],
+                  decoration: _inputDecoration(label, colors, s),
+                  items: [for (final e in choices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
+                  onChanged: isSaving ? null : (v) => v == null ? null : setState(() => set(v)),
+                );
+            Widget checkbox(String label, bool value, void Function(bool) set) => CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeColor: colors['brand_primary'],
+                  title: Text(label, style: text),
+                  value: value,
+                  onChanged: isSaving ? null : (v) => v == null ? null : setState(() => set(v)),
+                );
+
             return AlertDialog(
               backgroundColor: colors['bg_header'],
               shape: RoundedRectangleBorder(
@@ -428,7 +478,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                 side: BorderSide(color: colors['card_border']!, width: s(1.0)),
               ),
               title: Text(
-                existingFeed == null ? 'Add OPDS Feed' : 'Edit OPDS Feed',
+                existingFeed == null ? kAddFeedTitle : kEditFeedTitle,
                 style: TextStyle(
                   fontSize: s(18.0),
                   fontWeight: FontWeight.bold,
@@ -436,7 +486,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                 ),
               ),
               content: SizedBox(
-                width: s(450.0),
+                width: s(kFeedDialogWidth),
                 child: SingleChildScrollView(
                   child: Form(
                     key: formKey,
@@ -444,149 +494,55 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        TextFormField(
-                          controller: nameController,
-                          style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-                          decoration: _inputDecoration('Feed Name', colors, s),
-                          validator: (value) =>
-                              (value == null || value.isEmpty) ? 'Please enter a name' : null,
-                          enabled: !isSaving,
-                        ),
-                        SizedBox(height: s(12.0)),
-                        TextFormField(
-                          controller: urlController,
-                          style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-                          decoration: _inputDecoration('Feed URL (e.g. http://example.com/opds)', colors, s),
-                          validator: (value) {
-                            if (value == null || value.isEmpty) return 'Please enter a URL';
-                            final uri = Uri.tryParse(value);
-                            if (uri == null || !uri.hasScheme) return 'Please enter a valid URL';
-                            return null;
+                        // Python's dialog: the address and how to sign in.
+                        _sectionTitle(kConnectionSection, colors, s),
+                        input(nameController, 'Name',
+                            validator: (value) => (value == null || value.isEmpty) ? 'Please enter a name' : null),
+                        gap,
+                        input(urlController, 'URL',
+                            hint: 'http://example.com/opds',
+                            validator: (value) {
+                              if (value == null || value.isEmpty) return 'Please enter a URL';
+                              final uri = Uri.tryParse(value);
+                              if (uri == null || !uri.hasScheme) return 'Please enter a valid URL';
+                              return null;
+                            }),
+                        gap,
+                        dropdown(
+                          'Authentication',
+                          authType,
+                          const {
+                            kAuthNone: 'None',
+                            kAuthBasic: 'Username / Password',
+                            kAuthBearer: 'Bearer Token',
+                            kAuthApiKey: 'API Key',
                           },
-                          enabled: !isSaving,
+                          (value) => authType = value,
                         ),
-                        SizedBox(height: s(16.0)),
-                        Theme(
-                          data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-                          child: ExpansionTile(
-                            tilePadding: EdgeInsets.zero,
-                            title: Text(
-                              'Advanced Settings',
-                              style: TextStyle(
-                                fontSize: s(14.0),
-                                fontWeight: FontWeight.bold,
-                                color: colors['brand_primary'],
-                              ),
-                            ),
-                            children: [
-                              DropdownButtonFormField<String>(
-                                value: authType,
-                                style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-                                dropdownColor: colors['bg_header'],
-                                decoration: _inputDecoration('Authentication Type', colors, s),
-                                items: const [
-                                  DropdownMenuItem(value: 'none', child: Text('None')),
-                                  DropdownMenuItem(value: 'basic', child: Text('Basic HTTP Auth')),
-                                  DropdownMenuItem(value: 'bearer', child: Text('Bearer Token')),
-                                  DropdownMenuItem(value: 'apikey', child: Text('API Key')),
-                                ],
-                                onChanged: isSaving ? null : (value) {
-                                  if (value != null) {
-                                    setState(() {
-                                      authType = value;
-                                    });
-                                  }
-                                },
-                              ),
-                              if (authType == 'basic') ...[
-                                SizedBox(height: s(12.0)),
-                                TextFormField(
-                                  controller: usernameController,
-                                  style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-                                  decoration: _inputDecoration('Username', colors, s),
-                                  enabled: !isSaving,
-                                ),
-                                SizedBox(height: s(12.0)),
-                                TextFormField(
-                                  controller: passwordController,
-                                  obscureText: true,
-                                  style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-                                  decoration: _inputDecoration('Password', colors, s),
-                                  enabled: !isSaving,
-                                ),
-                              ],
-                              if (authType == 'bearer') ...[
-                                SizedBox(height: s(12.0)),
-                                TextFormField(
-                                  controller: tokenController,
-                                  style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-                                  decoration: _inputDecoration('Bearer Token', colors, s),
-                                  enabled: !isSaving,
-                                ),
-                              ],
-                              if (authType == 'apikey') ...[
-                                SizedBox(height: s(12.0)),
-                                TextFormField(
-                                  controller: apiKeyController,
-                                  style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-                                  decoration: _inputDecoration('API Key / Header Token', colors, s),
-                                  enabled: !isSaving,
-                                ),
-                              ],
-                              SizedBox(height: s(12.0)),
-                              DropdownButtonFormField<String>(
-                                value: pagingMode,
-                                style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
-                                dropdownColor: colors['bg_header'],
-                                decoration: _inputDecoration('OPDS Paging Style', colors, s),
-                                items: const [
-                                  DropdownMenuItem(value: 'scrolled', child: Text('Continuous / Scrolled')),
-                                  DropdownMenuItem(value: 'paged', child: Text('Paged Navigation')),
-                                ],
-                                onChanged: isSaving ? null : (value) {
-                                  if (value != null) {
-                                    setState(() {
-                                      pagingMode = value;
-                                    });
-                                  }
-                                },
-                              ),
-                              SizedBox(height: s(8.0)),
-                              CheckboxListTile(
-                                contentPadding: EdgeInsets.zero,
-                                activeColor: colors['brand_primary'],
-                                title: Text(
-                                  'Verify SSL Certificates',
-                                  style: TextStyle(fontSize: s(14.0), color: colors['content_primary']),
-                                ),
-                                value: verifySsl,
-                                onChanged: isSaving ? null : (val) {
-                                  if (val != null) {
-                                    setState(() {
-                                      verifySsl = val;
-                                    });
-                                  }
-                                },
-                              ),
-                              CheckboxListTile(
-                                contentPadding: EdgeInsets.zero,
-                                activeColor: colors['brand_primary'],
-                                title: Text(
-                                  'Skip View for Leaf Feeds',
-                                  style: TextStyle(fontSize: s(14.0), color: colors['content_primary']),
-                                ),
-                                value: skipDetailView,
-                                onChanged: isSaving ? null : (val) {
-                                  if (val != null) {
-                                    setState(() {
-                                      skipDetailView = val;
-                                    });
-                                  }
-                                },
-                              ),
-                            ],
-                          ),
+                        if (authType == kAuthBasic) ...[
+                          gap,
+                          input(usernameController, 'Username'),
+                          gap,
+                          input(passwordController, 'Password', obscure: true),
+                        ],
+                        if (authType == kAuthBearer) ...[gap, input(tokenController, 'Token', obscure: true)],
+                        if (authType == kAuthApiKey) ...[gap, input(apiKeyController, 'API Key', obscure: true)],
+                        Tooltip(
+                          message: 'Uncheck if the server uses a self-signed or invalid certificate.',
+                          child: checkbox('Verify SSL Certificates', verifySsl, (val) => verifySsl = val),
                         ),
+                        input(headersController, 'Custom Headers',
+                            hint: 'Header-Name: Value (one per line)\ne.g. User-Agent: Foliate/3.3.0', lines: 3),
+                        SizedBox(height: s(kFeedSectionGap)),
+                        // Not in Python's dialog: how this catalog is browsed.
+                        _sectionTitle(kBrowsingSection, colors, s),
+                        dropdown(
+                          'Paging Style',
+                          pagingMode,
+                          const {kPagingModeScrolled: 'Continuous / Scrolled', kPagingModePaged: 'Paged Navigation'},
+                          (value) => pagingMode = value,
+                        ),
+                        checkbox('Skip View for Leaf Feeds', skipDetailView, (val) => skipDetailView = val),
                       ],
                     ),
                   ),
@@ -605,15 +561,16 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   ),
                 ),
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                TextButton(
+                TextButton.icon(
                   onPressed: isSaving ? null : () => Navigator.pop(context),
-                  child: Text(
+                  icon: AppIcon('close', size: s(18.0), color: colors['content_secondary']),
+                  label: Text(
                     'Cancel',
                     style: TextStyle(color: colors['content_secondary'], fontSize: s(14.0)),
                   ),
                 ),
                 SizedBox(width: s(8.0)),
-                ElevatedButton(
+                ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
                     backgroundColor: colors['brand_primary'],
                     foregroundColor: colors['text_on_accent'],
@@ -621,6 +578,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                       borderRadius: BorderRadius.circular(s(6.0)),
                     ),
                   ),
+                  icon: AppIcon(existingFeed == null ? 'plus' : 'action_read', size: s(18.0), color: colors['text_on_accent']),
                   onPressed: isSaving ? null : () async {
                     if (formKey.currentState!.validate()) {
                       setState(() {
@@ -648,6 +606,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                         apiKey: drift.Value(apiKeyController.text.isEmpty
                             ? null
                             : apiKeyController.text.trim()),
+                        customHeaders: drift.Value(jsonEncode(parseHeaderLines(headersController.text))),
                         // Kept until the search below finds another.
                         iconUrl: drift.Value(existingFeed?.iconUrl),
                         verifySsl: drift.Value(verifySsl),
@@ -674,14 +633,14 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                       }
                     }
                   },
-                  child: isSaving
+                  label: isSaving
                       ? SizedBox(
                           width: s(14.0),
                           height: s(14.0),
-                          child: const CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                          child: CircularProgressIndicator(color: colors['text_on_accent'], strokeWidth: 2),
                         )
                       : Text(
-                          existingFeed == null ? 'Add' : 'Save',
+                          existingFeed == null ? 'Add Feed' : 'Save Feed',
                           style: TextStyle(fontSize: s(14.0), fontWeight: FontWeight.bold),
                         ),
                 ),
@@ -710,6 +669,13 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     );
     if (yes) await ref.read(databaseProvider).deleteFeed(feed.id);
   }
+
+  /// A group's title in the feed dialog.
+  Widget _sectionTitle(String title, Map<String, Color> colors, double Function(double) s) => Padding(
+        padding: EdgeInsets.only(bottom: s(4.0)),
+        child: Text(title,
+            style: TextStyle(fontSize: s(14.0), fontWeight: FontWeight.bold, color: colors['brand_primary'])),
+      );
 
   InputDecoration _inputDecoration(String labelText, Map<String, Color> colors, double Function(double) s) {
     return InputDecoration(

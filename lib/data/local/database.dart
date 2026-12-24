@@ -14,6 +14,9 @@ double _nowSeconds() => DateTime.now().millisecondsSinceEpoch / Duration.millise
 /// An empty list, as a JSON column holds it.
 const String kEmptyJsonList = '[]';
 
+/// An empty JSON object, the default custom headers.
+const String kEmptyJsonObject = '{}';
+
 /// Python mark_as_read's page for a comic whose page count is not known.
 const int kUnknownPageCount = 9999;
 
@@ -67,6 +70,10 @@ class Feeds extends Table {
   TextColumn get searchHistory => text().withDefault(const Constant(kEmptyJsonList))();
   TextColumn get pinnedSearches => text().withDefault(const Constant(kEmptyJsonList))();
 
+  /// Python custom_headers: a JSON object of headers sent with every
+  /// request to the catalog (schema 3).
+  TextColumn get customHeaders => text().withDefault(const Constant(kEmptyJsonObject))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -76,7 +83,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -86,6 +93,8 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(feeds, feeds.searchHistory);
             await m.addColumn(feeds, feeds.pinnedSearches);
           }
+          // 3: a feed's custom headers.
+          if (from < 3) await m.addColumn(feeds, feeds.customHeaders);
         },
       );
 

@@ -26,6 +26,7 @@ Feed _feed(int i) => Feed(
       id: 'f$i',
       searchHistory: kEmptyJsonList,
       pinnedSearches: kEmptyJsonList,
+      customHeaders: kEmptyJsonObject,
       name: 'Feed $i',
       url: 'http://s$i/opds',
       authType: 'none',
@@ -119,12 +120,12 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('A opens Add OPDS Feed; the help lists the keys', (tester) async {
+  testWidgets('A opens Add New Feed; the help lists the keys', (tester) async {
     await _pump(tester);
     final help = tester.widget<ViewHelp>(find.byType(ViewHelp));
     expect(help.sections, kFeedListHelp);
     await _key(tester, LogicalKeyboardKey.keyA);
-    expect(find.text('Add OPDS Feed'), findsOneWidget);
+    expect(find.text(kAddFeedTitle), findsOneWidget);
   });
 
   testWidgets('on touch no feed is marked (there is no keyboard cursor)', (tester) async {

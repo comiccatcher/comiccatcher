@@ -114,6 +114,7 @@ final _feed = Feed(
   id: 'f1',
   searchHistory: kEmptyJsonList,
   pinnedSearches: kEmptyJsonList,
+  customHeaders: kEmptyJsonObject,
   name: 'My Server',
   url: _feedPage,
   authType: 'none',
@@ -241,7 +242,7 @@ void main() {
       await tester.tap(find.text('Download'));
       await _settle(tester);
       final task = downloads.tasks.values.single;
-      expect(task.headers, authHeaders(FeedAuth.fromFeed(feed)));
+      expect(task.headers, feedHeaders(FeedAuth.fromFeed(feed)));
       expect(task.headers?[kHeaderAuthorization], startsWith('Basic '));
       await _leave(tester);
     });

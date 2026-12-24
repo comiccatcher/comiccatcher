@@ -89,6 +89,7 @@ final Feed _feed = Feed(
   skipDetailView: false,
   searchHistory: kEmptyJsonList,
   pinnedSearches: kEmptyJsonList,
+  customHeaders: kEmptyJsonObject,
 );
 
 late AppDatabase _db;

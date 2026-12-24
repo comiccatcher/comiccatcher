@@ -163,7 +163,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
         id: item.identifier,
         title: item.title,
         url: url,
-        headers: authHeaders(_auth),
+        headers: feedHeaders(_auth),
       ),
     );
   }
@@ -462,8 +462,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       id: pub.identifier,
       title: pub.metadata?.title ?? 'Unknown Book',
       url: acq.url,
-      // The feed's headers, as every other request (opds_http authHeaders).
-      headers: widget.feed == null ? const {} : authHeaders(FeedAuth.fromFeed(widget.feed!)),
+      // The feed's headers, as every other request (opds_http feedHeaders).
+      headers: widget.feed == null ? const {} : feedHeaders(FeedAuth.fromFeed(widget.feed!)),
     );
   }
 

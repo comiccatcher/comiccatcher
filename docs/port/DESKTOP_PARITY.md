@@ -91,7 +91,8 @@ Audited 2026-12-22 at commit e5bd70b.
 
 | PyQt | Flutter |
 |---|---|
-| Add / edit / delete / test feeds | ✓ |
+| Add / edit / delete / test feeds | ✓ not in Python: Edit and Delete are in each row's menu (one "more" button) rather than Settings' feed list |
+| Feed dialog (FeedEditDialog): name, URL, auth type, the sign-in fields hidden, Verify SSL, custom headers ("Name: Value" lines, sent with every request after the defaults and before the sign-in); Test Connection, Cancel, Save Feed / Add Feed | ✓ as a "Connection" group; not in Python's dialog: a "Browsing" group with the paging style and skip-detail settings |
 | Feed list keys: arrows, Enter, A adds | ✓ plus Page Up / Down; the current feed has the card cursor's ring (desktop mode) |
 | Browse and Search tabs in a catalog, each with its own pages | ✓ the same on every size; the tabs show when Search is opened (Browse's header search icon, shown when the catalog can search, or `/`) until their close button hides them (back on Browse; Search keeps its pages) or the catalog is left; back goes within the tab, from Search's start to Browse, then out of the catalog; tapping the tab shown returns it to its start |
 | Search history and favourites | ✓ kept per catalog, as Python's feed profile |

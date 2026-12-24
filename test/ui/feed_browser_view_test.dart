@@ -135,6 +135,7 @@ Feed _feed(String url, String name, {String pagingMode = 'scrolled'}) => Feed(
       id: 'f1',
       searchHistory: kEmptyJsonList,
       pinnedSearches: kEmptyJsonList,
+      customHeaders: kEmptyJsonObject,
       name: name,
       url: url,
       authType: 'none',

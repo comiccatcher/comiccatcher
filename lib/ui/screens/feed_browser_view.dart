@@ -691,7 +691,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     if (!yes || !mounted) return;
     final downloads = ref.read(downloadManagerProvider);
     for (final book in books) {
-      downloads.startDownload(book.identifier, book.title, book.downloadUrl!, authHeaders(_auth));
+      downloads.startDownload(book.identifier, book.title, book.downloadUrl!, feedHeaders(_auth));
     }
     _setSelecting(false);
   }
@@ -718,7 +718,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         id: item.identifier,
         title: item.title,
         url: url,
-        headers: authHeaders(_auth),
+        headers: feedHeaders(_auth),
       ),
     );
   }

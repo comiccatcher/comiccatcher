@@ -1,13 +1,16 @@
-// A catalog's row: one menu button holding Edit and Delete.
+// A catalog's row: one menu button holding Edit and Delete; and the Edit
+// dialog (Python FeedEditDialog).
 
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/confirm_dialog.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -70,8 +73,47 @@ void main() {
     await _menu(tester, 'Feed 2');
     await tester.tap(find.text(kEditFeedLabel));
     await tester.pumpAndSettle();
-    expect(find.text('Edit OPDS Feed'), findsOneWidget);
+    expect(find.text(kEditFeedTitle), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'http://s2/opds'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets("Edit shows the catalog's custom headers; Save stores the edited lines", (tester) async {
+    final db = await _pump(tester);
+    await tester.runAsync(() => (db.update(db.feeds)..where((f) => f.id.equals('f2')))
+        .write(const FeedsCompanion(customHeaders: Value('{"User-Agent": "Foliate/3.3.0"}'))));
+    await _menu(tester, 'Feed 2');
+    await tester.tap(find.text(kEditFeedLabel));
+    await tester.pumpAndSettle();
+    final headers = find.widgetWithText(TextFormField, 'Custom Headers');
+    expect(find.descendant(of: headers, matching: find.text('User-Agent: Foliate/3.3.0')), findsOneWidget);
+
+    await tester.enterText(headers, 'User-Agent: Foliate/3.3.0\nX-Extra: e');
+    await tester.tap(find.text('Save Feed'));
+    await _settle(tester);
+    expect(find.text(kEditFeedTitle), findsNothing);
+    final f = await tester.runAsync(() => db.getFeedById('f2'));
+    expect(customHeadersOf(f!), {'User-Agent': 'Foliate/3.3.0', 'X-Extra': 'e'});
+    await _end(tester);
+  });
+
+  testWidgets('the sign-in fields hide what is typed; the two groups are titled', (tester) async {
+    await _pump(tester);
+    await tester.tap(find.byTooltip(kFeedMenuTooltip).first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(kEditFeedLabel));
+    await tester.pumpAndSettle();
+    expect(find.text(kConnectionSection), findsOneWidget);
+    expect(find.text(kBrowsingSection), findsOneWidget);
+    for (final (choice, label) in [('Username / Password', 'Password'), ('Bearer Token', 'Token'), ('API Key', 'API Key')]) {
+      await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(choice).last);
+      await tester.pumpAndSettle();
+      final field = tester.widget<TextField>(find.descendant(
+          of: find.widgetWithText(TextFormField, label), matching: find.byType(TextField)));
+      expect(field.obscureText, isTrue, reason: label);
+    }
     await _end(tester);
   });
 
