@@ -15,9 +15,12 @@
 //   twitter:image;
 // - well-known paths on the server.
 //
-// One deliberate difference: Python sorts a manifest's icons by their
-// "sizes" text, so "96x96" comes before "512x512". Here the largest icon
-// comes first, which is what that sort means to do.
+// Deliberate differences in a web app manifest's icons: Python sorts them
+// by their "sizes" text, so "96x96" comes before "512x512"; here the
+// largest comes first, which is what that sort means to do. And icons only
+// for masking (purpose "maskable" or "monochrome": a logo padded inside a
+// background, made to be cut to a launcher's shape) come after the plain
+// ones, which suit a small square icon.
 
 import 'dart:convert';
 
@@ -301,8 +304,20 @@ int _largestSize(Object? sizes) {
   return best;
 }
 
+/// What marks a web page's content type.
+const String kHtmlTypeMarker = 'html';
+
+/// The purpose of a manifest icon drawn as it is (the default).
+const String kManifestPurposeAny = 'any';
+
+/// Whether a manifest icon may be drawn as it is: its "purpose" (space
+/// separated) is missing or includes "any".
+bool _plainIcon(Object? purpose) =>
+    purpose is! String || purpose.trim().isEmpty || purpose.toLowerCase().split(RegExp(r'\s+')).contains(kManifestPurposeAny);
+
 /// Icon URLs in a web app manifest [doc] (decoded JSON) fetched from
-/// [manifestUrl], largest first.
+/// [manifestUrl]: the plain ones, then those only for masking, each
+/// largest first.
 List<String> manifestIconUrls(Object? doc, String manifestUrl) {
   if (doc is! Map) return const [];
   final icons = doc['icons'];
@@ -310,6 +325,8 @@ List<String> manifestIconUrls(Object? doc, String manifestUrl) {
   final withSrc = icons.whereType<Map>().where((i) => i['src'] is String).toList();
   final indexed = withSrc.indexed.toList()
     ..sort((a, b) {
+      final plainA = _plainIcon(a.$2['purpose']), plainB = _plainIcon(b.$2['purpose']);
+      if (plainA != plainB) return plainA ? -1 : 1;
       final bySize = _largestSize(b.$2['sizes']).compareTo(_largestSize(a.$2['sizes']));
       return bySize != 0 ? bySize : a.$1.compareTo(b.$1);
     });
@@ -317,9 +334,12 @@ List<String> manifestIconUrls(Object? doc, String manifestUrl) {
 }
 
 /// Python is_valid_icon's test of a fetched candidate: an image type, a
-/// generic binary type (some servers), or an image file name.
+/// generic binary type (some servers), or an image file name. Not in
+/// Python: a web page never counts, whatever its name (a web app such as
+/// Stump answers every unknown path with its home page).
 bool looksLikeIcon(String contentType, String url) {
   final ct = contentType.toLowerCase();
+  if (ct.contains(kHtmlTypeMarker)) return false;
   return ct.contains('image') ||
       ct.contains('octet-stream') ||
       const ['.ico', '.png', '.jpg', '.jpeg', '.webp'].any(url.toLowerCase().endsWith);

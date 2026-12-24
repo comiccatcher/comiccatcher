@@ -92,6 +92,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | PyQt | Flutter |
 |---|---|
 | Add / edit / delete / test feeds | ✓ not in Python: Edit and Delete are in each row's menu (one "more" button) rather than Settings' feed list |
+| Catalog icon discovery (_discover_icon): the feed, its authentication document, the site's pages and manifests, well-known paths; on save and Test Connection | ✓ checked live against the Python catalogs (`test/live/live_icons_test.dart`); not in Python: a manifest's icons largest first (Python sorts their size text) and plain before maskable, and a web page never counts as an icon (Stump answers unknown paths with its home page) |
 | A catalog's skip_detail_view: opening a book goes straight to the reader if it can stream (DiViNa), reading on through its section, and back to the catalog page after; one that can't stream opens nothing, and its quick details' Details is disabled | ✓ set in the feed dialog (Python: only in the config file); Details is disabled for any book that can't stream (Python: OPDS 1.2 ones; for others it does nothing) |
 | Feed dialog (FeedEditDialog): name, URL, auth type, the sign-in fields hidden, Verify SSL, custom headers ("Name: Value" lines, sent with every request after the defaults and before the sign-in); Test Connection, Cancel, Save Feed / Add Feed | ✓ as a "Connection" group; not in Python's dialog: a "Browsing" group with the paging style and skip-detail settings |
 | Feed list keys: arrows, Enter, A adds | ✓ plus Page Up / Down; the current feed has the card cursor's ring (desktop mode) |
@@ -140,7 +141,6 @@ Noted 2026-12-24.
 Noted 2026-12-23.
 
 - Network activity indicators: check they work.
-- Catalog icon fetching: check it matches Python (`icon_candidates`, the probe paths).
 - macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark); and the sandbox lacks the `com.apple.security.network.client` entitlement, so feeds can't load in a sandboxed build. Both before macOS packaging.
 - iOS: show the app's library folder in the Files app (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), so comics can be added and found there.
 - Metadata: read MetronInfo.xml too (comicbox reads it; we read only ComicInfo.xml), as comicbox merges them.

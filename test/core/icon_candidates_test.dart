@@ -168,10 +168,27 @@ void main() {
     ]);
   });
 
+  test('manifest icons: the plain ones before those only for masking (Komga\'s manifest)', () {
+    final urls = manifestIconUrls({
+      'icons': [
+        {'src': 'favicon-32x32.png', 'sizes': '32x32'},
+        {'src': 'android-chrome-512x512.png', 'sizes': '512x512'},
+        {'purpose': 'maskable', 'sizes': '1024x1024', 'src': 'maskable_icon.png'},
+        {'purpose': 'monochrome', 'sizes': '2048x2048', 'src': 'mono.png'},
+        {'purpose': 'maskable any', 'sizes': '192x192', 'src': 'both.png'},
+        {'purpose': ' ', 'sizes': '64x64', 'src': 'blank.png'},
+      ],
+    }, 'http://h/komga/manifest.json');
+    expect(urls.map((u) => u.split('/').last),
+        ['android-chrome-512x512.png', 'both.png', 'blank.png', 'favicon-32x32.png', 'mono.png', 'maskable_icon.png']);
+  });
+
   test('what counts as an icon response', () {
     expect(looksLikeIcon('image/png', 'https://x/a'), isTrue);
     expect(looksLikeIcon('application/octet-stream', 'https://x/a'), isTrue);
     expect(looksLikeIcon('text/plain', 'https://x/favicon.ICO'), isTrue);
     expect(looksLikeIcon('text/html', 'https://x/'), isFalse);
+    expect(looksLikeIcon('text/html; charset=utf-8', 'https://x/assets/favicon-512x512.png'), isFalse,
+        reason: "a web app's home page, sent for a path it doesn't have");
   });
 }
