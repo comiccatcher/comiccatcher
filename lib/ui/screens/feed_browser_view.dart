@@ -33,6 +33,7 @@ import '../feed/browse_trail.dart';
 import '../feed/feed_space.dart';
 import '../feed/card_cursor_controller.dart';
 import '../feed/feed_card.dart';
+import '../components/confirm_dialog.dart';
 import '../feed/feed_icon.dart';
 import '../feed/feed_scrollbar.dart';
 import '../feed/facets_panel.dart';
@@ -671,28 +672,23 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         if (_itemAt(spot) case final item? when item.downloadUrl != null && item.rawPub != null) item,
     ];
     if (books.isEmpty) {
-      await showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: const Text('No Downloads Available'),
-          content: const Text('None of the selected items have acquisition links.'),
-          actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('OK'))],
-        ),
+      await messageDialog(
+        context,
+        colors: ref.read(themeProvider).colors,
+        title: 'No Downloads Available',
+        message: 'None of the selected items have acquisition links.',
       );
       return;
     }
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm Bulk Download'),
-        content: Text('Are you sure you want to download ${itemCount(books.length)}?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Yes')),
-        ],
-      ),
+    final yes = await confirmDialog(
+      context,
+      colors: ref.read(themeProvider).colors,
+      title: 'Confirm Bulk Download',
+      message: 'Are you sure you want to download ${itemCount(books.length)}?',
+      confirmLabel: 'Yes',
+      cancelLabel: 'No',
     );
-    if (yes != true || !mounted) return;
+    if (!yes || !mounted) return;
     final downloads = ref.read(downloadManagerProvider);
     for (final book in books) {
       downloads.startDownload(book.identifier, book.title, book.downloadUrl!, authHeaders(_auth));

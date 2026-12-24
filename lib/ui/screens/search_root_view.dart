@@ -16,6 +16,7 @@ import '../../data/local/database.dart';
 import '../../data/providers.dart';
 import '../components/app_icon.dart';
 import '../components/help_popover.dart';
+import '../components/confirm_dialog.dart';
 import '../feed/browse_trail.dart';
 import '../feed/feed_space.dart';
 import '../keys/view_help.dart';
@@ -144,20 +145,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
   /// Python: QMessageBox.warning(self, "Search", ...).
   Future<void> _unsupported() {
     final colors = ref.read(themeProvider).colors;
-    return showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: colors['card_bg'],
-        title: Text(kSearchButtonLabel, style: TextStyle(color: colors['content_primary'])),
-        content: Text(kSearchUnsupported, style: TextStyle(color: colors['content_secondary'])),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(MaterialLocalizations.of(context).okButtonLabel),
-          ),
-        ],
-      ),
-    );
+    return messageDialog(context, colors: colors, title: kSearchButtonLabel, message: kSearchUnsupported);
   }
 
   void _togglePin(String query) {

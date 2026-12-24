@@ -14,6 +14,7 @@ import '../components/card_grid.dart';
 import '../feed/cover_image.dart' show FileCoverImage;
 import '../components/grouped_section.dart';
 import '../components/mini_detail_popover.dart';
+import '../components/confirm_dialog.dart';
 import 'comic_detail_view.dart';
 import '../../data/local/comicbox.dart';
 import '../../data/library/library_store.dart';
@@ -31,7 +32,8 @@ import '../feed/card_cursor_controller.dart';
 import '../feed/card_keyboard.dart';
 import '../feed/view_options.dart';
 import '../components/downloads_button.dart';
-import '../../core/metadata/formatting.dart' show formatRanges, wholeIssueNumber;
+import '../../core/metadata/formatting.dart' show formatLibraryMetadata, formatRanges, wholeIssueNumber;
+import '../../data/local/comic_metadata.dart';
 
 class LibraryTab extends ConsumerStatefulWidget {
   const LibraryTab({super.key});
@@ -406,21 +408,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         MenuItemButton(
                           child: Text('Delete Group', style: TextStyle(color: colors['status_danger'], fontSize: s(14.0))),
                           onPressed: () async {
-                            final confirm = await showDialog<bool>(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                title: const Text('Confirm Deletion'),
-                                content: Text('Delete all comics in "$groupName"? This will remove the files permanently.'),
-                                actions: [
-                                  TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(context, true),
-                                    child: const Text('Delete', style: TextStyle(color: Colors.red)),
-                                  ),
-                                ],
-                              ),
+                            final confirm = await confirmDialog(
+                              context,
+                              colors: colors,
+                              title: 'Confirm Deletion',
+                              message: 'Delete all comics in "$groupName"? This will remove the files permanently.',
+                              confirmLabel: 'Delete',
+                              destructive: true,
                             );
-                            if (confirm == true) {
+                            if (confirm) {
                               await _deleteComics([for (final c in groupComics) c.filePath]);
                               ref.read(scanStateProvider.notifier).scan();
                             }
@@ -632,42 +628,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     if (!mounted) return;
     final colors = ref.read(themeProvider).colors;
     final (labelTitle, subtitle) = _labelsOf(comic, ref.read(settingsProvider));
-    final targetOffset = target.topLeft;
-    final targetSize = target.size;
-      final List<String> credits = [];
-      if (comic.writer != null && comic.writer!.isNotEmpty) credits.add('Writer: ${comic.writer}');
-      if (comic.penciller != null && comic.penciller!.isNotEmpty) credits.add('Penciller: ${comic.penciller}');
-      if (comic.inker != null && comic.inker!.isNotEmpty) credits.add('Inker: ${comic.inker}');
-      if (comic.colorist != null && comic.colorist!.isNotEmpty) credits.add('Colorist: ${comic.colorist}');
-      if (comic.letterer != null && comic.letterer!.isNotEmpty) credits.add('Letterer: ${comic.letterer}');
-      if (comic.editor != null && comic.editor!.isNotEmpty) credits.add('Editor: ${comic.editor}');
-
-      final String published = [
-        if (comic.month != null && comic.month!.isNotEmpty) comic.month,
-        if (comic.year != null && comic.year!.isNotEmpty) comic.year,
-      ].join(' ');
-      
-      final String seriesText = [
-        if (comic.series != null && comic.series!.isNotEmpty) comic.series,
-        if (comic.issue != null && comic.issue!.isNotEmpty) '#${comic.issue}',
-      ].join(' ');
-
+      // Python format_library_metadata, plus the file's size.
+      final data = formatLibraryMetadata(libraryMetaOf(comic))..['bytes'] = bytes;
       showMiniDetailPopover(
         context: context,
         colors: colors,
-        targetOffset: targetOffset,
-        targetSize: targetSize,
-        showCover: false, // The python app doesn't show covers in the grid/browser popovers
+        target: target,
+        showCover: false, // Python: no cover in the library's popover
+        data: data,
         title: labelTitle,
         subtitle: subtitle.isEmpty ? null : subtitle,
-        series: seriesText,
-        credits: credits,
-        publisher: comic.publisher,
-        published: published.isEmpty ? null : published,
-        pages: comic.pageCount,
-        bytes: bytes,
-        description: comic.summary ?? 'No description available.',
-        webUrl: comic.web,
         actions: [
           PopoverAction(
             iconName: 'eye',
@@ -700,27 +670,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             iconName: 'action_delete',
             tooltip: 'Delete',
             onPressed: () async {
-              showDialog(
-                context: context,
-                builder: (context) => AlertDialog(
-                  backgroundColor: colors['bg_header'],
-                  title: Text('Delete Comic', style: TextStyle(color: colors['content_primary'])),
-                  content: Text('Are you sure you want to delete ${comic.title ?? 'this comic'} from disk and library?', style: TextStyle(color: colors['content_primary'])),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context),
-                      child: Text('Cancel', style: TextStyle(color: colors['content_secondary'])),
-                    ),
-                    TextButton(
-                      onPressed: () async {
-                        Navigator.pop(context);
-                        await _deleteComics([comic.filePath]);
-                      },
-                      child: const Text('Delete', style: TextStyle(color: Colors.red)),
-                    ),
-                  ],
-                ),
+              final yes = await confirmDialog(
+                context,
+                colors: colors,
+                title: 'Delete Comic',
+                message: 'Are you sure you want to delete ${comic.title ?? 'this comic'} from disk and library?',
+                confirmLabel: 'Delete',
+                destructive: true,
               );
+              if (yes) await _deleteComics([comic.filePath]);
             },
           ),
         ],
@@ -932,23 +890,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final paths = _selection.items.toList();
     if (paths.isEmpty) return;
     final n = paths.length;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Confirm Bulk Delete'),
-        content: Text('Are you sure you want to permanently delete $n comic${n == 1 ? '' : 's'}?\n'
-            'This action cannot be undone and will delete the files from your disk.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('No')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
-            child: const Text('Yes'),
-          ),
-        ],
-      ),
+    final confirmed = await confirmDialog(
+      context,
+      colors: ref.read(themeProvider).colors,
+      title: 'Confirm Bulk Delete',
+      message: 'Are you sure you want to permanently delete $n comic${n == 1 ? '' : 's'}?\n'
+          'This action cannot be undone and will delete the files from your disk.',
+      confirmLabel: 'Yes',
+      cancelLabel: 'No',
+      destructive: true,
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     _setSelecting(false);
     await _deleteComics(paths);
     _scan();

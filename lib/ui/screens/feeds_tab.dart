@@ -15,6 +15,7 @@ import '../components/connection_test_dialog.dart';
 import '../feed/feed_icon.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
+import '../components/confirm_dialog.dart';
 import '../feed/feed_space.dart';
 import '../components/tab_navigator.dart';
 import '../window_title.dart' show kCatalogsSection;
@@ -345,7 +346,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
             ),
             IconButton(
               icon: AppIcon('action_delete', size: s(20.0), color: colors['status_danger']),
-              onPressed: () => _confirmDeleteFeed(context, ref, feed, s, colors),
+              onPressed: () => _confirmDeleteFeed(context, ref, feed, colors),
               tooltip: 'Delete Feed',
             ),
           ],
@@ -681,69 +682,21 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     );
   }
 
-  void _confirmDeleteFeed(
+  Future<void> _confirmDeleteFeed(
     BuildContext context,
     WidgetRef ref,
     Feed feed,
-    double Function(double) s,
     Map<String, Color> colors,
-  ) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          backgroundColor: colors['bg_header'],
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(s(12.0)),
-            side: BorderSide(color: colors['card_border']!, width: s(1.0)),
-          ),
-          title: Text(
-            'Delete Feed',
-            style: TextStyle(
-              fontSize: s(18.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_primary'],
-            ),
-          ),
-          content: Text(
-            'Are you sure you want to delete the feed "${feed.name}"?',
-            style: TextStyle(
-              fontSize: s(14.0),
-              color: colors['content_primary'],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: Text(
-                'Cancel',
-                style: TextStyle(color: colors['content_secondary'], fontSize: s(14.0)),
-              ),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(
-                backgroundColor: colors['status_danger'],
-                foregroundColor: colors['text_on_accent'],
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(s(6.0)),
-                ),
-              ),
-              onPressed: () async {
-                final db = ref.read(databaseProvider);
-                await db.deleteFeed(feed.id);
-                if (context.mounted) {
-                  Navigator.pop(context);
-                }
-              },
-              child: Text(
-                'Delete',
-                style: TextStyle(fontSize: s(14.0), fontWeight: FontWeight.bold),
-              ),
-            ),
-          ],
-        );
-      },
+  ) async {
+    final yes = await confirmDialog(
+      context,
+      colors: colors,
+      title: 'Delete Feed',
+      message: 'Are you sure you want to delete the feed "${feed.name}"?',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
+    if (yes) await ref.read(databaseProvider).deleteFeed(feed.id);
   }
 
   InputDecoration _inputDecoration(String labelText, Map<String, Color> colors, double Function(double) s) {

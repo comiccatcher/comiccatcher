@@ -424,47 +424,33 @@ List<PopoverAction> closingActions(List<PopoverAction> actions, VoidCallback clo
         ),
     ];
 
+/// Python MiniDetailPopover.populate(data, title, subtitle) and show,
+/// beside [target] (a global rect): [data] as formatLibraryMetadata or
+/// formatOpdsPublication give it.
 void showMiniDetailPopover({
   required BuildContext context,
-  required Offset targetOffset,
-  required Size targetSize,
+  required Rect target,
+  required Map<String, dynamic> data,
   bool showCover = true,
-  Widget? coverWidget,
   String? title,
   String? subtitle,
-  String? series,
-  List<String> credits = const [],
-  String? publisher,
-  String? published,
-  int? pages,
-  int? bytes,
-  String? description,
-  String? webUrl,
   List<PopoverAction> actions = const [],
   required Map<String, Color> colors,
 }) {
   final s = UIConstants.scale(1.0);
   showAnchoredPopover(
     context: context,
-    target: targetOffset & targetSize,
+    target: target,
     width: ((showCover ? kPopoverWidthWithCover : kPopoverWidth) + kPopoverArrowWidth) * s,
     height: kPopoverHeight * s,
-    builder: (context, arrowSide, arrowPos, close) => MiniDetailPopover(
+    builder: (context, arrowSide, arrowPos, close) => miniDetailFromData(
+      data,
       arrowSide: arrowSide,
       arrowPos: arrowPos,
       colors: colors,
       showCover: showCover,
-      coverWidget: coverWidget,
       title: title,
       subtitle: subtitle,
-      series: series,
-      credits: credits,
-      publisher: publisher,
-      published: published,
-      pages: pages,
-      bytes: bytes,
-      description: description,
-      webUrl: webUrl,
       actions: closingActions(actions, close),
     ),
   );

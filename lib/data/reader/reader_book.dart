@@ -19,6 +19,7 @@ import '../../core/opds/models.dart' as core;
 import '../../core/util/url.dart';
 import '../api/progression_sync.dart';
 import '../archive/comic_archive.dart';
+import '../local/comic_metadata.dart';
 import '../local/database.dart';
 import '../opds/opds_http.dart';
 import 'page_source.dart';
@@ -162,23 +163,7 @@ class LocalReaderBook implements ReaderBook {
   // without the title, series and page lines the header already gives.
   @override
   BookInfo get info {
-    final data = formatLibraryMetadata({
-      'writer': comic.writer,
-      'penciller': comic.penciller,
-      'inker': comic.inker,
-      'colorist': comic.colorist,
-      'letterer': comic.letterer,
-      'editor': comic.editor,
-      'publisher': comic.publisher,
-      'month': comic.month,
-      'year': comic.year,
-      'summary': comic.summary,
-      'web': comic.web,
-      'manga': comic.manga,
-      'notes': comic.notes,
-      'imprint': comic.imprint,
-      'genre': comic.genre,
-    })
+    final data = formatLibraryMetadata(libraryMetaOf(comic))
       ..remove('title')
       ..remove('series')
       ..remove('pages');

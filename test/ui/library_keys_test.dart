@@ -340,6 +340,22 @@ void main() {
     await _end(tester);
   });
 
+  // Python _on_item_context_menu: format_library_metadata, as the reader's
+  // info: the same artist merged into one credit, no made-up description.
+  testWidgets("a comic's quick details are Python's library metadata", (tester) async {
+    final (_, db) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    await tester.runAsync(() => (db.update(db.comics)..where((c) => c.title.equals('Alpha #1'))).write(
+        const ComicsCompanion(writer: Value('Wri Ter'), penciller: Value('Same Hand'), inker: Value('Same Hand'))));
+    await _settle(tester);
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.contextMenu);
+    final popover = tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover));
+    expect(popover.credits, ['Writer: Wri Ter', 'Artist: Same Hand']);
+    expect(popover.description, isNull);
+    expect(popover.pages, 10);
+    await _end(tester);
+  });
+
   testWidgets("Menu shows the cursor's comic's quick details; its Select starts select mode", (tester) async {
     await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
     await _ctrl(tester, LogicalKeyboardKey.arrowRight);

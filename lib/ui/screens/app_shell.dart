@@ -25,6 +25,7 @@ import 'feed_browser_view.dart';
 import '../style/header_theme.dart';
 import '../platform/open_link.dart';
 import '../components/library_folder_field.dart';
+import '../components/confirm_dialog.dart';
 
 
 // Providers for navigation index tracking
@@ -412,34 +413,23 @@ class _AppShellState extends ConsumerState<AppShell> {
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: colors['status_danger']!),
                 ),
-                onPressed: () {
-                  showDialog(
-                    context: context,
-                    builder: (context) => AlertDialog(
-                      backgroundColor: colors['card_bg'],
-                      title: Text('Wipe Library DB', style: TextStyle(color: colors['content_primary'])),
-                      content: Text('Are you sure you want to reset the local library database?\n\nWARNING: This will permanently wipe all reading progress for local comics. The database will be rebuilt automatically next time you visit the Library.', style: TextStyle(color: colors['content_secondary'])),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: Text('Cancel', style: TextStyle(color: colors['content_primary'])),
-                        ),
-                        TextButton(
-                          onPressed: () async {
-                            Navigator.pop(context);
-                            final db = ref.read(databaseProvider);
-                            await db.delete(db.comics).go();
-                            if (context.mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Local library database has been cleared.')),
-                              );
-                            }
-                          },
-                          child: Text('Wipe', style: TextStyle(color: colors['status_danger'])),
-                        ),
-                      ],
-                    ),
+                onPressed: () async {
+                  final yes = await confirmDialog(
+                    context,
+                    colors: colors,
+                    title: 'Wipe Library DB',
+                    message: 'Are you sure you want to reset the local library database?\n\nWARNING: This will permanently wipe all reading progress for local comics. The database will be rebuilt automatically next time you visit the Library.',
+                    confirmLabel: 'Wipe',
+                    destructive: true,
                   );
+                  if (!yes) return;
+                  final db = ref.read(databaseProvider);
+                  await db.delete(db.comics).go();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Local library database has been cleared.')),
+                    );
+                  }
                 },
               ),
             ],
