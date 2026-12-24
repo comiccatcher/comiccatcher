@@ -481,7 +481,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     ),
                     SizedBox(height: s(4.0)),
                     Text(
-                      'A comic browser/streamer/downloader/reader for OPDS feeds',
+                      'A comic browser/streamer/downloader/reader for OPDS catalogs',
                       style: TextStyle(
                         fontSize: s(14.0),
                         color: colors['content_secondary'],

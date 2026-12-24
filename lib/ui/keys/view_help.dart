@@ -25,7 +25,7 @@ List<HelpSection> commonHelpSections({required bool windowed}) => [
       (
         'GLOBAL NAVIGATION',
         [
-          ('Ctrl + F', 'Jump to Feeds list'),
+          ('Ctrl + F', 'Jump to Catalogs list'),
           ('Ctrl + L', 'Jump to Library'),
           ('Ctrl + +/-', 'Adjust UI scaling'),
           ('Ctrl + 0', 'Reset UI scaling'),

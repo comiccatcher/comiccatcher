@@ -509,7 +509,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             ),
           ),
         FeedSessionStatus.error => _ErrorView(
-          message: _session.errorMessage ?? 'Failed to load feed',
+          message: _session.errorMessage ?? 'Failed to load catalog page',
           colors: colors,
           onRetry: () => _session.load(refresh: true),
         ),

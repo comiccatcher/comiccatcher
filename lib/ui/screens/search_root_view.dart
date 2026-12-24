@@ -26,13 +26,13 @@ import '../style/window_size.dart';
 import '../components/downloads_button.dart';
 
 /// Python's texts.
-const String kSearchPageTitle = 'Search Feed Catalog';
+const String kSearchPageTitle = 'Search Catalog';
 const String kSearchHint = 'Enter search query...';
 const String kSearchButtonLabel = 'Search';
 const String kHistoryTitle = '🕒 History';
 const String kFavoritesTitle = '⭐ Favorites';
 const String kClearHistoryLabel = 'Clear History';
-const String kSearchUnsupported = 'Search is not supported by this feed.';
+const String kSearchUnsupported = 'Search is not supported by this catalog.';
 const String kPinTooltip = 'Pin to favorites';
 const String kRemoveTooltip = 'Remove';
 

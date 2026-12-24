@@ -195,7 +195,7 @@ class CatalogHeaderTitle extends StatelessWidget {
     final tap = onTap;
     if (tap == null) return title;
     return Tooltip(
-      message: 'Back to Server Home',
+      message: 'Back to Catalog Home',
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(onTap: tap, child: title),

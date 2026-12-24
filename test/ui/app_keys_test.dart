@@ -58,7 +58,7 @@ void main() {
   testWidgets("H shows the help of the view on screen, then the common keys; a key closes it", (tester) async {
     await _app(tester);
     await _key(tester, LogicalKeyboardKey.keyH);
-    expect(_helpTitle(tester), 'Feed Selection Controls');
+    expect(_helpTitle(tester), 'Catalog Selection Controls');
     expect(find.text('GLOBAL NAVIGATION'), findsOneWidget);
     expect(find.text('Ctrl + +/-'), findsOneWidget);
     await _key(tester, LogicalKeyboardKey.keyX);
@@ -117,7 +117,7 @@ void main() {
     expect(ViewHelp.current()?.title, 'Pushed');
     tabNavigator.pop();
     await tester.pump(const Duration(seconds: 1));
-    expect(ViewHelp.current()?.title, 'Feed Selection Controls');
+    expect(ViewHelp.current()?.title, 'Catalog Selection Controls');
     // Over the whole app (as the reader is), no view's help is on screen.
     Navigator.of(tester.element(find.byType(AppShell)), rootNavigator: true)
         .push(MaterialPageRoute<void>(builder: (_) => const Scaffold(body: Text('over all'))));

@@ -83,11 +83,14 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
 /// The feed dialog (Python FeedEditDialog): its titles, width, and its two
 /// groups, the connection (Python's fields) and the browsing settings (not
 /// in Python's dialog).
-const String kAddFeedTitle = 'Add New Feed';
-const String kEditFeedTitle = 'Edit Feed';
+const String kAddFeedTitle = 'Add New Catalog';
+const String kEditFeedTitle = 'Edit Catalog';
 const double kFeedDialogWidth = 500;
 const double kFeedSectionGap = 20;
 const String kConnectionSection = 'Connection';
+
+/// Python skip_detail_view (not in its dialog).
+const String kSkipDetailLabel = 'Skip book details screen';
 const String kBrowsingSection = 'Browsing';
 
 /// A catalog's menu and its entries.
@@ -100,9 +103,9 @@ const List<HelpSection> kFeedListHelp = [
   (
     'FEED LIST',
     [
-      ('Arrows', 'Navigate feeds'),
-      ('Enter', 'Select focused feed'),
-      ('A', 'Add a new OPDS feed'),
+      ('Arrows', 'Navigate catalogs'),
+      ('Enter', 'Open focused catalog'),
+      ('A', 'Add a new OPDS catalog'),
     ],
   ),
 ];
@@ -136,7 +139,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
 
   @override
   Widget build(BuildContext context) => ViewHelp(
-        title: 'Feed Selection Controls',
+        title: 'Catalog Selection Controls',
         sections: kFeedListHelp,
         child: Focus(
           autofocus: true,
@@ -246,7 +249,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
               color: colors['brand_primary'],
             ),
             onPressed: () => _showFeedDialog(context, ref, null),
-            tooltip: 'Add Feed',
+            tooltip: 'Add Catalog',
           ),
         ],
       ),
@@ -264,7 +267,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   ),
                   SizedBox(height: s(16.0)),
                   Text(
-                    'No feeds added yet.',
+                    'No catalogs added yet.',
                     style: TextStyle(
                       fontSize: s(18.0),
                       color: colors['content_primary'],
@@ -273,7 +276,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   ),
                   SizedBox(height: s(8.0)),
                   Text(
-                    'Tap the + button to add a new OPDS feed.',
+                    'Tap the + button to add a new OPDS catalog.',
                     style: TextStyle(
                       fontSize: s(14.0),
                       color: colors['content_secondary'],
@@ -308,7 +311,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(
           child: Text(
-            'Error loading feeds: $err',
+            'Error loading catalogs: $err',
             style: TextStyle(color: colors['status_danger']),
           ),
         ),
@@ -542,7 +545,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                           const {kPagingModeScrolled: 'Continuous / Scrolled', kPagingModePaged: 'Paged Navigation'},
                           (value) => pagingMode = value,
                         ),
-                        checkbox('Skip View for Leaf Feeds', skipDetailView, (val) => skipDetailView = val),
+                        checkbox(kSkipDetailLabel, skipDetailView, (val) => skipDetailView = val),
                       ],
                     ),
                   ),
@@ -640,7 +643,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                           child: CircularProgressIndicator(color: colors['text_on_accent'], strokeWidth: 2),
                         )
                       : Text(
-                          existingFeed == null ? 'Add Feed' : 'Save Feed',
+                          existingFeed == null ? 'Add Catalog' : 'Save Catalog',
                           style: TextStyle(fontSize: s(14.0), fontWeight: FontWeight.bold),
                         ),
                 ),
@@ -662,8 +665,8 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     final yes = await confirmDialog(
       context,
       colors: colors,
-      title: 'Delete Feed',
-      message: 'Are you sure you want to delete the feed "${feed.name}"?',
+      title: 'Delete Catalog',
+      message: 'Are you sure you want to delete the catalog "${feed.name}"?',
       confirmLabel: 'Delete',
       destructive: true,
     );

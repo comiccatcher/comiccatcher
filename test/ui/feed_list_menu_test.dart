@@ -89,7 +89,7 @@ void main() {
     expect(find.descendant(of: headers, matching: find.text('User-Agent: Foliate/3.3.0')), findsOneWidget);
 
     await tester.enterText(headers, 'User-Agent: Foliate/3.3.0\nX-Extra: e');
-    await tester.tap(find.text('Save Feed'));
+    await tester.tap(find.text('Save Catalog'));
     await _settle(tester);
     expect(find.text(kEditFeedTitle), findsNothing);
     final f = await tester.runAsync(() => db.getFeedById('f2'));

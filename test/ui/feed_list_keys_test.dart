@@ -120,7 +120,7 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('A opens Add New Feed; the help lists the keys', (tester) async {
+  testWidgets('A opens Add New Catalog; the help lists the keys', (tester) async {
     await _pump(tester);
     final help = tester.widget<ViewHelp>(find.byType(ViewHelp));
     expect(help.sections, kFeedListHelp);
