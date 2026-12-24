@@ -11,8 +11,6 @@ import 'local/database.dart';
 import 'local/local_covers.dart';
 import 'local/library_scanner.dart';
 import 'api/download_manager.dart';
-import 'api/opds_client.dart';
-import 'api/progression_sync.dart';
 import 'library/app_storage.dart';
 import 'library/library_store.dart';
 
@@ -445,18 +443,6 @@ final feedsStreamProvider = StreamProvider<List<Feed>>((ref) {
 // Stream provider for all comics in database
 final comicsStreamProvider = StreamProvider<List<Comic>>((ref) {
   return ref.watch(databaseProvider).watchAllComics();
-});
-
-// Provider for OPDS network client
-final opdsClientProvider = Provider<OPDSClient>((ref) {
-  return OPDSClient();
-});
-
-// Provider for progression sync
-final progressionSyncProvider = Provider<ProgressionSync>((ref) {
-  final dio = ref.watch(opdsClientProvider).dio; // OPDSClient wraps Dio
-  final settings = ref.watch(settingsProvider);
-  return ProgressionSync(dio, settings.deviceId);
 });
 
 // StateNotifierProvider to reactively expose DownloadManager tasks

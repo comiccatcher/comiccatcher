@@ -63,6 +63,10 @@ Audited 2026-12-22 at commit e5bd70b.
 | Read, Download, progress, carousels with More | ✓ |
 | Keys: R or Enter reads, D downloads, arrows scroll | ✓ as Python's buttons (D: a catalog book not in the library); plus Page Up / Down, Home / End |
 | Right-click a carousel card: quick details (Details, Read, Download) | ✓ Read when the book streams; a long press on touch |
+| Download: the catalog's link rule (FeedReconciler._find_acquisition_link: direct links, by preferred format; never Buy or Borrow); the size shown | ✓ the same rule as the catalog's cards; the download's size, else the book's (format_file_size) |
+| Acquisition notes ("Borrow", "Purchase", unsupported formats, "Page streaming not available") | ✗ ported (`FeedReconciler.acquisitionNote`), not shown |
+| A catalog book's library copy: found by its download URL, for its file size | ✗ found by title instead, and shown in place of the catalog book |
+| Links row: the book's identifier when it is a web address | ✗ only its alternate / related web links |
 
 ## Reader
 
@@ -137,4 +141,5 @@ Noted 2026-12-23.
 - macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark); and the sandbox lacks the `com.apple.security.network.client` entitlement, so feeds can't load in a sandboxed build. Both before macOS packaging.
 - iOS: show the app's library folder in the Files app (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), so comics can be added and found there.
 - Metadata: read MetronInfo.xml too (comicbox reads it; we read only ComicInfo.xml), as comicbox merges them.
+- Public catalogs (noted 2026-12-24): show the detail page's acquisition notes (Borrow, Purchase, unsupported formats), so a catalog that sells or lends books reads meaningfully; and the "Allow non-comic downloads" setting (e.g. EPUBs from Project Gutenberg). Not core.
 - PDFs can't be read: the library lists them (page count and cover: pdfinfo / pdftoppm on Linux, pdfx elsewhere) but the reader opens every book through koni_archive, which has no PDF. Python reads them through comicbox (PyMuPDF). Needs a PDF renderer for every platform (pdfx has no Linux) behind ComicArchive. Seen with Traveling to Mars #005 (2023).pdf.

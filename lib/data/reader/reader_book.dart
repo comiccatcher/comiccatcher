@@ -14,12 +14,12 @@ import '../../core/feed/publication_detail.dart' show mergeManifest;
 import '../../core/metadata/comic_labels.dart';
 import '../../core/metadata/formatting.dart';
 import '../../core/metadata/publication_summary.dart';
+import '../../core/opds/coerce.dart' show asList;
 import '../../core/opds/models.dart' as core;
 import '../../core/util/url.dart';
 import '../api/progression_sync.dart';
 import '../archive/comic_archive.dart';
 import '../local/database.dart';
-import '../models/opds.dart';
 import '../opds/opds_http.dart';
 import 'page_source.dart';
 import 'stream_page_source.dart';
@@ -116,8 +116,7 @@ abstract interface class ReaderBook {
 }
 
 /// Links in a manifest's JSON list; entries that are not objects are skipped.
-List<Link> _links(Object? list) =>
-    list is List ? [for (final l in list) if (l is Map<String, dynamic>) Link.fromJson(l)] : const [];
+List<core.Link> _links(Object? list) => asList(list, core.Link.fromJson) ?? const [];
 
 String _fileName(String path) => path.split(RegExp(r'[/\\]')).last;
 
@@ -223,7 +222,7 @@ const Set<String> kProgressionRels = {
 
 /// A book streamed page by page from an OPDS server.
 class StreamReaderBook implements ReaderBook {
-  final Publication publication;
+  final core.Publication publication;
   final String? manifestUrl;
 
   /// The feed's URL; hrefs resolve against it as in the Python app
@@ -254,7 +253,7 @@ class StreamReaderBook implements ReaderBook {
 
   late final Dio _dio = createOpdsDio(auth);
   late final ProgressionSync _sync = ProgressionSync(_dio, deviceId);
-  List<Link> _order = const [];
+  List<core.Link> _order = const [];
   String? _progressionUrl;
   String? _progressionRel;
 
@@ -267,11 +266,9 @@ class StreamReaderBook implements ReaderBook {
   String? get subtitle => publication.metadata?.subtitle;
 
   // port: feed_reader.py _discover_progression_url
-  (String, String)? _findProgression(List<Link>? links) {
-    for (final link in links ?? const <Link>[]) {
-      final rel = link.rel;
-      final rels = rel is String ? [rel] : (rel is List ? rel.map((r) => r.toString()) : const <String>[]);
-      for (final r in rels) {
+  (String, String)? _findProgression(List<core.Link>? links) {
+    for (final link in links ?? const <core.Link>[]) {
+      for (final r in link.rels) {
         final href = link.href;
         if (kProgressionRels.contains(r) && href != null && href.isNotEmpty) return (urljoin(_base, href), r);
       }

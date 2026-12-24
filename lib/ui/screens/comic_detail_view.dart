@@ -7,7 +7,6 @@ import '../../data/library/library_store.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../../data/local/local_covers.dart';
-import '../../data/models/opds.dart';
 import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
@@ -19,15 +18,16 @@ import '../../core/feed/feed_navigation.dart';
 import '../../core/feed/feed_page.dart';
 import '../../core/util/url.dart';
 import '../../core/metadata/publication_summary.dart';
+import '../../core/metadata/formatting.dart' show formatFileSize;
 import '../../core/feed/publication_detail.dart';
 import '../../core/feed/feed_reconciler.dart';
+import '../../core/opds/coerce.dart' show asList;
 import '../../core/opds/models.dart' as core;
 import '../../data/feed/publication_loader.dart';
 import '../../data/images/image_providers.dart';
 import '../../data/opds/opds_providers.dart';
 import '../feed/cover_image.dart';
 import '../feed/feed_card.dart';
-import '../feed/legacy_bridge.dart';
 import 'feed_browser_view.dart';
 import '../components/card_ribbon.dart';
 import '../components/see_all_button.dart';
@@ -55,7 +55,6 @@ class ComicDetailView extends ConsumerStatefulWidget {
   final bool showAppBar;
   final VoidCallback? onPopOverride;
   final void Function(String url, String title)? onNavigateToUrl;
-  final void Function(Publication pub, String? coverUrl)? onNavigateToPublication;
 
   /// The catalog trail of the page this was opened from: the detail page
   /// keeps that page's header and adds itself to the breadcrumbs.
@@ -77,7 +76,6 @@ class ComicDetailView extends ConsumerStatefulWidget {
     this.showAppBar = true,
     this.onPopOverride,
     this.onNavigateToUrl,
-    this.onNavigateToPublication,
     this.from,
     this.catalogShelf,
     this.localShelf,
@@ -150,7 +148,6 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
   void _quickDetails(BuildContext card, FeedItem item, List<FeedItem> items) {
     final box = card.findRenderObject() as RenderBox?;
     if (!hasQuickDetails(item) || box == null) return;
-    final legacy = toLegacyPublication(item.rawPub!, widget.url);
     showQuickDetails(
       context: context,
       target: box.localToGlobal(Offset.zero) & box.size,
@@ -159,7 +156,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
       loader: ref.read(feedLoaderProvider(_auth)),
       colors: ref.read(themeProvider).colors,
       onDetails: () => _open(item, items),
-      onRead: legacy != null && streamsPages(legacy) ? () => widget.onRead(item, widget.url) : null,
+      onRead: streamsPages(item.rawPub!) ? () => widget.onRead(item, widget.url) : null,
       onDownload: (url) => startBookDownload(
         context,
         ref,
@@ -267,8 +264,8 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
 
 /// Whether the reader can stream [pub]'s pages: a Divina publication, or
 /// one linking to its Divina manifest.
-bool streamsPages(Publication pub) =>
-    pub.isDivina || (pub.links ?? const <Link>[]).any((l) => l.type == kDivinaMime);
+bool streamsPages(core.Publication pub) =>
+    pub.isDivina || (pub.links ?? const <core.Link>[]).any((l) => l.type == kDivinaMime);
 
 /// A Divina manifest's type.
 const String kDivinaMime = 'application/divina+json';
@@ -318,11 +315,11 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   /// Counts book loads, so an older one finishing late is dropped.
   int _loading = 0;
 
-  /// The feed's copy of a catalog book (v1 model, for display).
-  Publication? _feedPub;
+  /// The feed's copy of a catalog book.
+  core.Publication? _feedPub;
 
-  /// The book shown: the feed's copy, then its full manifest (v1 model).
-  Publication? _activeRemotePub;
+  /// The book shown: the feed's copy, then its full manifest.
+  core.Publication? _activeRemotePub;
 
   /// What [_activeRemotePub]'s links are relative to: the feed page, then
   /// the manifest's URL once it is loaded (Python _current_base_url).
@@ -380,7 +377,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   void _showCatalogPub() {
     final pub = _catalogPub;
     _baseUrl = _pageUrl;
-    _feedPub = _activeRemotePub = pub == null ? null : toLegacyPublication(pub, _baseUrl);
+    _feedPub = _activeRemotePub = pub;
     _detail = null;
     _remoteProgressionPct = null;
     _remoteProgressionPage = null;
@@ -401,9 +398,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     final detail = await loadDetailPublication(ref.read(feedLoaderProvider(auth)), pub, _baseUrl);
     if (!mounted || loading != _loading) return;
-    final full = toLegacyPublication(detail.pub, detail.baseUrl);
+    final full = detail.pub;
     setState(() {
-      if (full != null && (full.metadata?.title?.isNotEmpty ?? false)) {
+      if (full.metadata?.title?.isNotEmpty ?? false) {
         _activeRemotePub = full;
         _baseUrl = detail.baseUrl;
       }
@@ -448,49 +445,20 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final card = _cardCover;
     if (card != null && card.isNotEmpty) return card;
     final href = _activeRemotePub?.images?.firstOrNull?.href;
-    return href == null || href.isEmpty ? null : _urlJoin(_baseUrl, href);
-  }
-
-  String _urlJoin(String base, String relative) {
-    if (relative.startsWith('http://') || relative.startsWith('https://')) {
-      return relative;
-    }
-    final baseUri = Uri.parse(base);
-    return baseUri.resolve(relative).toString();
-  }
-
-  Link? _getAcquisitionLink(Publication pub) {
-    if (pub.links == null) return null;
-    for (final link in pub.links!) {
-      final rel = link.rel;
-      bool isAcq = false;
-      if (rel is String) {
-        isAcq =
-            rel.startsWith('http://opds-spec.org/acquisition') ||
-            rel == 'http://vaemendis.net/opds-pse/stream';
-      } else if (rel is List) {
-        isAcq = rel.any(
-          (r) =>
-              r.toString().startsWith('http://opds-spec.org/acquisition') ||
-              r.toString() == 'http://vaemendis.net/opds-pse/stream',
-        );
-      }
-      if (isAcq) return link;
-    }
-    return null;
+    return href == null || href.isEmpty ? null : urljoin(_baseUrl, href);
   }
 
   Future<void> _startDownload(
-    Publication pub,
-    Link acqLink,
+    core.Publication pub,
+    Acquisition acq,
     String libraryDir,
   ) async {
     startBookDownload(
       context,
       ref,
-      id: pub.identifier ?? pub.metadata?.title ?? 'unknown',
+      id: pub.identifier,
       title: pub.metadata?.title ?? 'Unknown Book',
-      url: _urlJoin(_baseUrl, acqLink.href ?? ''),
+      url: acq.url,
       // The feed's headers, as every other request (opds_http authHeaders).
       headers: widget.feed == null ? const {} : authHeaders(FeedAuth.fromFeed(widget.feed!)),
     );
@@ -582,11 +550,11 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         break;
       }
     }
-    return _streamBook(toLegacyPublication(pub, base)!, manifestUrl(pub, base) ?? self, base, info, pub);
+    return _streamBook(pub, manifestUrl(pub, base) ?? self, base, info, pub);
   }
 
   /// The same reader as local comics, streaming this publication's pages.
-  StreamReaderBook _streamBook(Publication pub, String? manifestUrl, [String? base, BookInfo? info, core.Publication? feedCopy]) =>
+  StreamReaderBook _streamBook(core.Publication pub, String? manifestUrl, [String? base, BookInfo? info, core.Publication? feedCopy]) =>
       StreamReaderBook(
         publication: pub,
         manifestUrl: manifestUrl,
@@ -608,7 +576,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     );
   }
 
-  Future<void> _readStream(Publication pub, String? manifestUrl) => _read(_streamBook(pub, manifestUrl));
+  Future<void> _readStream(core.Publication pub, String? manifestUrl) => _read(_streamBook(pub, manifestUrl));
 
   /// A carousel's book, streamed (its quick details' Read).
   void _readCarouselBook(FeedItem item, String base) {
@@ -755,21 +723,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     // Pre-calculate streamable logic
     bool isStreamable = false;
-    String? manifestUrl;
+    String? manifest;
     if (_activeRemotePub != null && widget.feed != null) {
-      final links = _activeRemotePub!.links ?? [];
       isStreamable = streamsPages(_activeRemotePub!);
-
-      for (final link in links) {
-        if (link.type == 'application/webpub+json' ||
-            link.type == 'application/divina+json' ||
-            link.type == 'application/opds-publication+json') {
-          if (link.href != null) {
-            manifestUrl = _urlJoin(_baseUrl, link.href!);
-          }
-          break;
-        }
-      }
+      manifest = manifestUrl(_activeRemotePub!, _baseUrl);
 
       if (_activeRemotePub!.readingOrder != null &&
           _activeRemotePub!.readingOrder!.isEmpty) {
@@ -817,7 +774,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     // Aspect ratio & clickable Read trigger mapping like Python
     final bool isReadable =
         activeLocalComic != null ||
-        (isStreamable && widget.feed != null && manifestUrl != null);
+        (isStreamable && widget.feed != null && manifest != null);
     Widget coverBlock = Container(
       width: s(kDetailCoverWidth),
       height: s(kDetailCoverHeight),
@@ -834,8 +791,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   _readLocal(activeLocalComic);
                 } else if (isStreamable &&
                     widget.feed != null &&
-                    manifestUrl != null) {
-                  _readStream(_activeRemotePub!, manifestUrl);
+                    manifest != null) {
+                  _readStream(_activeRemotePub!, manifest);
                 }
               }
             : null,
@@ -912,37 +869,16 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       );
     }
 
-    String? fileSizeStr;
-    if (activeLocalComic != null) {
-      final bytes = ref.watch(comicSizeProvider(activeLocalComic.filePath)).value;
-      if (bytes != null) {
-        if (bytes < 1024) {
-          fileSizeStr = '$bytes B';
-        } else if (bytes < 1024 * 1024) {
-          fileSizeStr = '${(bytes / 1024).toStringAsFixed(1)} KB';
-        } else if (bytes < 1024 * 1024 * 1024) {
-          fileSizeStr = '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-        } else {
-          fileSizeStr =
-              '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
-        }
-      }
-    } else if (_activeRemotePub != null) {
-      Link? acqLink = _getAcquisitionLink(_activeRemotePub!);
-      final size = acqLink?.size ?? _activeRemotePub!.metadata?.numberOfBytes;
-      if (size != null) {
-        if (size < 1024) {
-          fileSizeStr = '$size B';
-        } else if (size < 1024 * 1024) {
-          fileSizeStr = '${(size / 1024).toStringAsFixed(1)} KB';
-        } else if (size < 1024 * 1024 * 1024) {
-          fileSizeStr = '${(size / (1024 * 1024)).toStringAsFixed(1)} MB';
-        } else {
-          fileSizeStr =
-              '${(size / (1024 * 1024 * 1024)).toStringAsFixed(1)} GB';
-        }
-      }
-    }
+    // The download Python's detail page offers: the catalog's rule
+    // (FeedReconciler._find_acquisition_link), so never Borrow or Buy.
+    final Acquisition? acq =
+        _activeRemotePub == null ? null : FeedReconciler.findAcquisition(_activeRemotePub!, _baseUrl);
+    // Python format_file_size: the file's size, else the download's, else
+    // the publication's.
+    final int? sizeBytes = activeLocalComic != null
+        ? ref.watch(comicSizeProvider(activeLocalComic.filePath)).value
+        : acq?.size ?? _activeRemotePub?.metadata?.numberOfBytes;
+    final String? fileSizeStr = sizeBytes == null || sizeBytes <= 0 ? null : formatFileSize(sizeBytes);
 
     Widget infoProgressText = const SizedBox.shrink();
     if ((progressText != null && progressText.isNotEmpty) ||
@@ -988,14 +924,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     }
 
     // 4. Resolve Remote Action Elements
-    Link? acqLink;
-    DownloadTask? downloadTask;
-    if (_activeRemotePub != null) {
-      acqLink = _getAcquisitionLink(_activeRemotePub!);
-      if (acqLink != null) {
-        downloadTask = downloadTasks[_activeRemotePub!.identifier];
-      }
-    }
+    final DownloadTask? downloadTask = acq == null ? null : downloadTasks[_activeRemotePub!.identifier];
 
     // The keys' actions: Python keyPressEvent clicks Read and Download when
     // they are on. Read: a library copy, else a stream; Download: a catalog
@@ -1005,10 +934,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final VoidCallback? readAction = local != null
         ? () => _readLocal(local)
         : (remote != null && isStreamable && widget.feed != null)
-            ? () => _readStream(remote, manifestUrl ?? remote.id)
+            ? () => _readStream(remote, manifest ?? remote.identifier)
             : null;
     final downloadStatus = downloadTask?.status;
-    final download = acqLink;
+    final download = acq;
     final VoidCallback? downloadAction = local == null &&
             remote != null &&
             download != null &&
@@ -1018,7 +947,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     // 5. Build Info Column
     final roles = <String, String>{};
-    final rolesOrig = <String, List<Contributor>>{};
+    final rolesOrig = <String, List<core.Contributor>>{};
 
     if (activeLocalComic != null) {
       if (activeLocalComic.writer?.isNotEmpty == true)
@@ -1038,7 +967,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     } else if (_activeRemotePub != null) {
       final meta = _activeRemotePub!.metadata;
       if (meta != null) {
-        void addRole(String label, List<Contributor>? list) {
+        void addRole(String label, core.ContributorRole role) {
+          final list = meta[role];
           if (list != null && list.isNotEmpty) {
             rolesOrig[label] = list;
             roles[label] = list.map((c) => c.name).join(', ');
@@ -1054,15 +984,15 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           }
         }
         
-        addRole(isOpds12 ? 'Author' : 'Writer', meta.authors);
-        addRole('Artist', meta.artists);
-        addRole('Penciller', meta.pencilers);
-        addRole('Inker', meta.inkers);
-        addRole('Colorist', meta.colorists);
-        addRole('Letterer', meta.letterers);
-        addRole('Cover Artist', meta.coverArtists);
-        addRole('Editor', meta.editors);
-        addRole('Contributor', meta.contributors);
+        addRole(isOpds12 ? 'Author' : 'Writer', core.ContributorRole.author);
+        addRole('Artist', core.ContributorRole.artist);
+        addRole('Penciller', core.ContributorRole.penciler);
+        addRole('Inker', core.ContributorRole.inker);
+        addRole('Colorist', core.ContributorRole.colorist);
+        addRole('Letterer', core.ContributorRole.letterer);
+        addRole('Cover Artist', core.ContributorRole.coverArtist);
+        addRole('Editor', core.ContributorRole.editor);
+        addRole('Contributor', core.ContributorRole.contributor);
       }
     }
 
@@ -1185,18 +1115,18 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             icon: AppIcon('book', size: s(18.0)),
             label: Text(readText),
             onPressed: () {
-              _readStream(pub, manifestUrl ?? pub.id);
+              _readStream(pub, manifest ?? pub.identifier);
             },
           ),
         );
       }
 
-      if (acqLink != null) {
+      if (acq != null) {
         actionButtons.add(
           _buildRemoteDownloadActions(
             downloadTask,
             pub,
-            acqLink,
+            acq,
             settings.libraryDir,
             s,
             colors,
@@ -1238,7 +1168,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       );
     }
 
-    Widget clickableMetadataRow(String label, List<Contributor> contributors) {
+    Widget clickableMetadataRow(String label, List<core.Contributor> contributors) {
       if (contributors.isEmpty) return const SizedBox.shrink();
       return Padding(
         padding: EdgeInsets.symmetric(vertical: s(4.0)),
@@ -1260,31 +1190,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
               child: Wrap(
                 spacing: s(6.0),
                 runSpacing: s(6.0),
-                children: contributors.map((c) {
-                  String? href;
-                  if (c.links != null) {
-                    for (final l in c.links!) {
-                      if ((l.type ?? '').contains('opds')) {
-                        href = l.href;
-                        break;
-                      }
-                    }
-                  }
-                  return _buildBadge(
-                    c.name,
-                    colors: colors,
-                    s: s,
-                    onTap: href != null && widget.feed != null
-                        ? () {
-                            if (widget.onNavigateToUrl != null) {
-                              widget.onNavigateToUrl!(_urlJoin(_baseUrl, href!), c.name);
-                            } else {
-                              openCatalogPage(context, widget.feed!, _urlJoin(_baseUrl, href!), c.name, _trail);
-                            }
-                          }
-                        : null,
-                  );
-                }).toList(),
+                children: [
+                  for (final c in contributors) _catalogBadge(c.name, _catalogHref(c.links), colors, s),
+                ],
               ),
             ),
           ],
@@ -1333,7 +1241,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             ),
           ),
         ],
-        if (activeLocalComic?.publisher?.isNotEmpty == true || _activeRemotePub?.metadata?.publishers?.isNotEmpty == true || pubDate.isNotEmpty) ...[
+        if (activeLocalComic?.publisher?.isNotEmpty == true || _activeRemotePub?.metadata?[core.ContributorRole.publisher]?.isNotEmpty == true || pubDate.isNotEmpty) ...[
           SizedBox(height: s(4.0)),
           Wrap(
             crossAxisAlignment: WrapCrossAlignment.center,
@@ -1348,36 +1256,13 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                     color: colors['content_secondary'],
                   ),
                 )
-              else if (_activeRemotePub?.metadata?.publishers != null)
-                ..._activeRemotePub!.metadata!.publishers!.map((p) {
-                  String? href;
-                  if (p.links != null) {
-                    for (final l in p.links!) {
-                      if ((l.type ?? '').contains('opds')) {
-                        href = l.href;
-                        break;
-                      }
-                    }
-                  }
-                  return _buildBadge(
-                    p.name,
-                    colors: colors,
-                    s: s,
-                    onTap: href != null && widget.feed != null
-                        ? () {
-                            if (widget.onNavigateToUrl != null) {
-                              widget.onNavigateToUrl!(_urlJoin(_baseUrl, href!), p.name);
-                            } else {
-                              openCatalogPage(context, widget.feed!, _urlJoin(_baseUrl, href!), p.name, _trail);
-                            }
-                          }
-                        : null,
-                  );
-                }),
+              else
+                for (final p in _activeRemotePub?.metadata?[core.ContributorRole.publisher] ?? const <core.Contributor>[])
+                  _catalogBadge(p.name, _catalogHref(p.links), colors, s),
                 
               if (pubDate.isNotEmpty)
                 Text(
-                  ((activeLocalComic?.publisher?.isNotEmpty == true || _activeRemotePub?.metadata?.publishers?.isNotEmpty == true) ? ' • ' : '') + pubDate,
+                  ((activeLocalComic?.publisher?.isNotEmpty == true || _activeRemotePub?.metadata?[core.ContributorRole.publisher]?.isNotEmpty == true) ? ' • ' : '') + pubDate,
                   style: TextStyle(
                     fontSize: s(14.0),
                     color: colors['content_secondary'],
@@ -1481,7 +1366,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                   _ComicDetailRibbon(
                                     onRead: _readCarouselBook,
                                     title: s.name ?? 'Series',
-                                    url: _urlJoin(_baseUrl, l.href!),
+                                    url: urljoin(_baseUrl, l.href),
                                     feed: widget.feed!,
                                     numberOfItems: s.numberOfItems,
                                     onNavigateToUrl: widget.onNavigateToUrl,
@@ -1500,7 +1385,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                   _ComicDetailRibbon(
                                     onRead: _readCarouselBook,
                                     title: c.name ?? 'Collection',
-                                    url: _urlJoin(_baseUrl, l.href!),
+                                    url: urljoin(_baseUrl, l.href),
                                     feed: widget.feed!,
                                     numberOfItems: c.numberOfItems,
                                     onNavigateToUrl: widget.onNavigateToUrl,
@@ -1531,7 +1416,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                               _ComicDetailRibbon(
                                 onRead: _readCarouselBook,
                                 title: link.title ?? 'Related',
-                                url: _urlJoin(_baseUrl, link.href!),
+                                url: urljoin(_baseUrl, link.href),
                                 feed: widget.feed!,
                                 onNavigateToUrl: widget.onNavigateToUrl,
                               ),
@@ -1612,8 +1497,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
   Widget _buildRemoteDownloadActions(
     DownloadTask? task,
-    Publication pub,
-    Link acqLink,
+    core.Publication pub,
+    Acquisition acq,
     String libraryDir,
     double Function(double) s,
     Map<String, Color> colors,
@@ -1630,7 +1515,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         ),
         icon: AppIcon('download', size: s(18.0)),
         label: const Text('Download'),
-        onPressed: () => _startDownload(pub, acqLink, libraryDir),
+        onPressed: () => _startDownload(pub, acq, libraryDir),
       );
     }
 
@@ -1761,7 +1646,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
               ),
               icon: AppIcon('download', size: s(18.0)),
               label: const Text('Retry Download'),
-              onPressed: () => _startDownload(pub, acqLink, libraryDir),
+              onPressed: () => _startDownload(pub, acq, libraryDir),
             ),
           ],
         );
@@ -1778,7 +1663,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           ),
           icon: AppIcon('download', size: s(18.0)),
           label: const Text('Download'),
-          onPressed: () => _startDownload(pub, acqLink, libraryDir),
+          onPressed: () => _startDownload(pub, acq, libraryDir),
         );
     }
   }
@@ -1817,19 +1702,13 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         results.add({'title': label, 'url': url});
       }
     }
-    final remoteLinks = _feedPub?.links;
+    final remoteLinks = _activeRemotePub?.links;
     if (remoteLinks != null) {
       for (final link in remoteLinks) {
         if (link.href != null && link.type == 'text/html') {
-          final rel = link.rel;
-          bool isWebLink = false;
-          if (rel is String) {
-            isWebLink = (rel == 'alternate' || rel == 'related');
-          } else if (rel is List) {
-            isWebLink = rel.contains('alternate') || rel.contains('related');
-          }
-          if (isWebLink) {
-            final resolvedUrl = _urlJoin(link.href!, '');
+          if (link.hasRel('alternate') || link.hasRel('related')) {
+            // Python: urljoin(base_url, link.href).
+            final resolvedUrl = urljoin(_baseUrl, link.href);
             String label = link.title ?? '';
             if (label.isEmpty) {
               try {
@@ -1903,25 +1782,17 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       final List<Widget> subjectBadges = [];
       if (remoteSubj is String) {
         if (remoteSubj.isNotEmpty) {
-          subjectBadges.add(_buildSubjectBadge(remoteSubj, null, colors, s));
+          subjectBadges.add(_catalogBadge(remoteSubj, null, colors, s));
         }
       } else if (remoteSubj is List) {
         for (final item in remoteSubj) {
           if (item is String && item.isNotEmpty) {
-            subjectBadges.add(_buildSubjectBadge(item, null, colors, s));
+            subjectBadges.add(_catalogBadge(item, null, colors, s));
           } else if (item is Map && item.containsKey('name')) {
             final name = item['name'] as String?;
-            String? href;
-            if (item.containsKey('links') && item['links'] is List) {
-              for (final l in item['links']) {
-                if (l is Map && (l['type'] ?? '').contains('opds')) {
-                  href = l['href'] as String?;
-                  break;
-                }
-              }
-            }
+            final href = _catalogHref(asList(item['links'], core.Link.fromJson));
             if (name != null && name.isNotEmpty) {
-              subjectBadges.add(_buildSubjectBadge(name, href, colors, s));
+              subjectBadges.add(_catalogBadge(name, href, colors, s));
             }
           }
         }
@@ -1959,7 +1830,18 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     return const SizedBox.shrink();
   }
 
-  Widget _buildSubjectBadge(
+  /// A credit's, publisher's or subject's catalog link: its first link of
+  /// an OPDS type.
+  static String? _catalogHref(List<core.Link>? links) {
+    for (final l in links ?? const <core.Link>[]) {
+      if ((l.type ?? '').contains('opds')) return l.href;
+    }
+    return null;
+  }
+
+  /// A credit, publisher or subject pill: with [href], it opens that
+  /// catalog page, titled [name].
+  Widget _catalogBadge(
     String name,
     String? href,
     Map<String, Color> colors,
@@ -1971,10 +1853,11 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       s: s,
       onTap: href != null && widget.feed != null
           ? () {
+              final url = urljoin(_baseUrl, href);
               if (widget.onNavigateToUrl != null) {
-                widget.onNavigateToUrl!(_urlJoin(_baseUrl, href), name);
+                widget.onNavigateToUrl!(url, name);
               } else {
-                openCatalogPage(context, widget.feed!, _urlJoin(_baseUrl, href), name, _trail);
+                openCatalogPage(context, widget.feed!, url, name, _trail);
               }
             }
           : null,

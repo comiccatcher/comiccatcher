@@ -246,6 +246,55 @@ void main() {
       await _leave(tester);
     });
 
+    // Python feed_detail: FeedReconciler._find_acquisition_link, the
+    // catalog's rule.
+    testWidgets('no Download for a book that can only be bought or borrowed', (tester) async {
+      final downloads = DownloadManager(dio: Dio()..httpClientAdapter = _Server(), downloadDirectory: '/nonexistent');
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {'title': 'For sale', 'identifier': 'sale-1'},
+        'links': [
+          {'rel': 'http://opds-spec.org/acquisition/buy', 'href': '/buy/1', 'type': 'application/vnd.comicbook+zip'},
+          {'rel': 'http://opds-spec.org/acquisition/borrow', 'href': '/borrow/1', 'type': 'application/vnd.comicbook+zip'},
+        ],
+      })!, downloads: downloads);
+      expect(find.text('Download'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await _settle(tester);
+      expect(downloads.tasks, isEmpty);
+      await _leave(tester);
+    });
+
+    testWidgets("Download takes the direct link of the preferred format, and shows that link's size", (tester) async {
+      final dir = Directory.systemTemp.createTempSync('cc_detail_dl');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final downloads = DownloadManager(dio: Dio()..httpClientAdapter = _Server(), downloadDirectory: dir.path);
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {'title': 'Formats', 'identifier': 'formats-1'},
+        'links': [
+          {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/1.epub', 'type': 'application/epub+zip'},
+          {'rel': 'http://opds-spec.org/acquisition/buy', 'href': '/buy/1.cbz', 'type': 'application/vnd.comicbook+zip'},
+          {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/1.cbz', 'type': 'application/vnd.comicbook+zip', 'size': 2048},
+        ],
+      })!, downloads: downloads);
+      expect(find.text('2.0 KB', findRichText: true), findsOneWidget, reason: 'Python format_file_size');
+      await tester.tap(find.text('Download'));
+      await _settle(tester);
+      expect(downloads.tasks.values.single.url, 'http://s/dl/1.cbz');
+      await _leave(tester);
+    });
+
+    testWidgets("a book's web link is resolved against the page, as Python's urljoin", (tester) async {
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {'title': 'Linked', 'identifier': 'linked-1'},
+        'links': [
+          {'rel': 'alternate', 'href': '/about/1', 'type': 'text/html'},
+        ],
+      })!);
+      // Untitled, the pill is labelled with the link's host: the catalog's.
+      expect(find.text(Uri.parse(_feedPage).host), findsOneWidget);
+      await _leave(tester);
+    });
+
     testWidgets('D does nothing for a catalog book already in the library', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);

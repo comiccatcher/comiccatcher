@@ -6,7 +6,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:comiccatcher_flutter/core/opds/models.dart' as core;
-import 'package:comiccatcher_flutter/data/models/opds.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:comiccatcher_flutter/data/reader/stream_page_source.dart';
@@ -77,9 +76,9 @@ void main() {
   });
   tearDown(() => s.stop());
 
-  StreamReaderBook book({Publication? pub, String? manifest, BookInfo info = const BookInfo({}), core.Publication? feedCopy}) =>
+  StreamReaderBook book({core.Publication? pub, String? manifest, BookInfo info = const BookInfo({}), core.Publication? feedCopy}) =>
       StreamReaderBook(
-        publication: pub ?? Publication(metadata: Metadata(title: 'Streamed')),
+        publication: pub ?? const core.Publication(metadata: core.Metadata(title: 'Streamed')),
         manifestUrl: manifest ?? '${s.base}/opds/manifest.json',
         feedUrl: '${s.base}/opds/catalog/',
         auth: const FeedAuth(),
@@ -141,10 +140,10 @@ void main() {
   });
 
   test('a reading order in the publication (OPDS 1.2 / PSE) is used as is', () async {
-    final pub = Publication(
-      metadata: Metadata(title: 'PSE'),
+    final pub = core.Publication(
+      metadata: const core.Metadata(title: 'PSE'),
       readingOrder: [
-        for (var i = 0; i < 4; i++) Link(href: '${s.base}/opds/page/$i', type: 'image/png'),
+        for (var i = 0; i < 4; i++) core.Link(href: '${s.base}/opds/page/$i', type: 'image/png'),
       ],
     );
     final opened = await book(pub: pub).open();
