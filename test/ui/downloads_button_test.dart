@@ -134,6 +134,27 @@ void main() {
     expect(_titles(tester), ['Book 4']);
   });
 
+  // The header's button goes with the last download: the panel too.
+  for (final size in {'popover': const Size(1600, 1000), 'bottom sheet': const Size(400, 800)}.entries) {
+    testWidgets('emptied by Clear Completed, the list closes (${size.key})', (tester) async {
+      await _pump(tester, [_task('1', kStatusCompleted, progress: 1)], size: size.value);
+      await _open(tester);
+      await tester.tap(find.text(kClearCompletedLabel));
+      await tester.pumpAndSettle();
+      expect(find.text(kClearCompletedLabel), findsNothing);
+      expect(find.byTooltip(kDownloadsTitle), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('the last download removed: the list closes', (tester) async {
+    await _pump(tester, [_task('1', kStatusFailed, error: 'boom')]);
+    await _open(tester);
+    await tester.tap(find.byTooltip(kRemoveDownloadTooltip));
+    await tester.pumpAndSettle();
+    expect(find.text(kClearCompletedLabel), findsNothing);
+  });
+
   testWidgets('a failure shows its error, and Retry starts it again with its headers', (tester) async {
     await _pump(tester, [_task('1', kStatusFailed, error: 'Server said no')]);
     await _open(tester);

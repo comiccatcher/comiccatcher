@@ -85,6 +85,14 @@ class DownloadsPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final s = UIConstants.s;
     final colors = ref.watch(themeProvider).colors;
+    // Emptied (Clear Completed, the last one removed): the header's button
+    // goes, and the panel with it.
+    ref.listen(downloadTasksProvider, (previous, next) {
+      final route = ModalRoute.of(context);
+      if (next.isEmpty && (previous?.isNotEmpty ?? false) && (route?.isCurrent ?? false)) {
+        Navigator.of(context).pop();
+      }
+    });
     final tasks = ref.watch(downloadTasksProvider).values.toList().reversed.toList();
     final manager = ref.read(downloadManagerProvider);
     final pad = EdgeInsets.symmetric(horizontal: UIConstants.layoutMarginDefault);
