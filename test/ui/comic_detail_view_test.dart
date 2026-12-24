@@ -2,10 +2,12 @@
 // feed_detail.py): the full manifest, the server's progress, carousels.
 
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:comiccatcher_flutter/core/feed/feed_page.dart';
 import 'package:comiccatcher_flutter/core/opds/models.dart' as core;
+import 'package:comiccatcher_flutter/data/api/download_manager.dart';
 import 'package:comiccatcher_flutter/data/api/progression_sync.dart';
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
@@ -15,12 +17,16 @@ import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
+import 'package:comiccatcher_flutter/ui/keys/page_keys.dart';
+import 'package:comiccatcher_flutter/ui/keys/view_help.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -33,6 +39,9 @@ const _manifest = 'http://s/opds/pubs/1';
 const _series = 'http://s/opds/pubs/series/9';
 const _seriesSize = 20;
 const _divina = 'application/divina+json';
+
+/// The series' book that streams.
+const _streamingSagaBook = 1;
 
 /// What the fake server reports as read (PUTs are ignored).
 double _serverProgress = 0.5;
@@ -73,6 +82,8 @@ String _respond(Uri uri) => switch (uri.toString()) {
                 'metadata': {'title': 'Saga $i', 'identifier': 'saga-$i'},
                 'links': [
                   {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/s$i.cbz', 'type': 'application/vnd.comicbook+zip'},
+                  // One book of the series streams.
+                  if (i == _streamingSagaBook) {'href': '/opds/pubs/s$i', 'type': _divina},
                 ],
               },
           ],
@@ -118,6 +129,8 @@ Future<_Server> _pump(
   List<FeedItem>? catalogShelf,
   List<Comic>? localShelf,
   double width = 1200,
+  double height = 2400,
+  DownloadManager? downloads,
 }) async {
   _serverProgress = 0.5;
   SharedPreferences.setMockInitialValues({});
@@ -125,7 +138,7 @@ Future<_Server> _pump(
   final db = database ?? AppDatabase(NativeDatabase.memory());
   if (database == null) addTearDown(db.close);
   final server = _Server();
-  tester.view.physicalSize = Size(width, 2400);
+  tester.view.physicalSize = Size(width, height);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
@@ -137,6 +150,7 @@ Future<_Server> _pump(
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
       progressionSyncForProvider.overrideWith((ref, auth) => ProgressionSync(Dio()..httpClientAdapter = server, 'test')),
+      if (downloads != null) downloadManagerProvider.overrideWithValue(downloads),
     ],
     child: MaterialApp(
       home: local != null
@@ -156,7 +170,159 @@ Future<void> _leave(WidgetTester tester) async {
   await tester.pump(const Duration(seconds: 1));
 }
 
+/// A book with a download link and no manifest to replace it.
+core.Publication _plainBook() => core.Publication.fromJson({
+      'metadata': {'title': 'Plain', 'identifier': 'plain-1'},
+      'links': [
+        {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/plain.cbz', 'type': 'application/vnd.comicbook+zip'},
+      ],
+    })!;
+
+/// Settles a few frames (the page loads over a fake network).
+Future<void> _settle(WidgetTester tester) async {
+  for (var i = 0; i < 10; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// The detail page's scroll offset.
+double _scrolled(WidgetTester tester) =>
+    tester.state<ScrollableState>(find.byType(Scrollable).first).position.pixels;
+
+Future<Comic> _libraryComic(WidgetTester tester, AppDatabase db) async => (await tester.runAsync(() async {
+      final id = await db.into(db.comics).insert(ComicsCompanion.insert(
+            filePath: '/books/a.cbz',
+            fileMtime: 0,
+            title: const Value('A'),
+            pageCount: const Value(10),
+          ));
+      return (db.select(db.comics)..where((c) => c.id.equals(id))).getSingle();
+    }))!;
+
 void main() {
+  group('keys', () {
+    for (final key in [LogicalKeyboardKey.keyR, LogicalKeyboardKey.enter]) {
+      testWidgets('${key.keyLabel} reads a catalog book that streams', (tester) async {
+        await _pump(tester, core.Publication.fromJson(_feedCopy())!);
+        await tester.sendKeyEvent(key);
+        await _settle(tester);
+        expect(find.byType(ReaderScreen), findsOneWidget);
+        Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+        await _leave(tester);
+      });
+    }
+
+    testWidgets('D downloads a catalog book, once', (tester) async {
+      final dir = Directory.systemTemp.createTempSync('cc_detail_dl');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final dio = Dio()..httpClientAdapter = _Server();
+      final downloads = DownloadManager(dio: dio, downloadDirectory: dir.path);
+      await _pump(tester, _plainBook(), downloads: downloads);
+      expect(find.text('Download'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await _settle(tester);
+      expect(downloads.tasks.values.single.url, 'http://s/dl/plain.cbz');
+      // D again: still the one download (a book is downloaded once).
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await _settle(tester);
+      expect(downloads.tasks, hasLength(1));
+      await _leave(tester);
+    });
+
+    testWidgets('D does nothing for a catalog book already in the library', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await tester.runAsync(() => db.into(db.comics).insert(ComicsCompanion.insert(
+            filePath: '/books/plain.cbz',
+            fileMtime: 0,
+            title: const Value('Plain'),
+          )));
+      final dir = Directory.systemTemp.createTempSync('cc_detail_dl');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final downloads = DownloadManager(dio: Dio()..httpClientAdapter = _Server(), downloadDirectory: dir.path);
+      await _pump(tester, _plainBook(), database: db, downloads: downloads);
+      await _settle(tester);
+      expect(find.text('Download'), findsNothing, reason: 'the library copy is shown');
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await _settle(tester);
+      expect(downloads.tasks, isEmpty);
+      await _leave(tester);
+    });
+
+    testWidgets('a library book: R reads it, D does nothing; the help says so', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final dir = Directory.systemTemp.createTempSync('cc_detail_dl');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final downloads = DownloadManager(dio: Dio()..httpClientAdapter = _Server(), downloadDirectory: dir.path);
+      await _pump(tester, null, database: db, local: await _libraryComic(tester, db), downloads: downloads);
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
+      await _settle(tester);
+      expect(downloads.tasks, isEmpty);
+      final help = tester.widget<ViewHelp>(find.byType(ViewHelp).first);
+      expect(help.sections.single.$2.map((r) => r.$1), isNot(contains('D')));
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+      await _settle(tester);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+      await _leave(tester);
+    });
+
+    testWidgets('arrows, Page Down, End and Home scroll the page', (tester) async {
+      await _pump(tester, core.Publication.fromJson(_feedCopy())!, height: 300);
+      final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+      final page = pos.viewportDimension * kScrollPageShare;
+      expect(pos.maxScrollExtent, greaterThan(page + kScrollLineStep), reason: 'room for each key to show');
+      Future<void> key(LogicalKeyboardKey k) async {
+        await tester.sendKeyEvent(k);
+        await tester.pumpAndSettle();
+      }
+
+      await key(LogicalKeyboardKey.arrowDown);
+      expect(_scrolled(tester), kScrollLineStep);
+      await key(LogicalKeyboardKey.arrowUp);
+      expect(_scrolled(tester), 0);
+      await key(LogicalKeyboardKey.pageDown);
+      expect(_scrolled(tester), page);
+      await key(LogicalKeyboardKey.end);
+      expect(_scrolled(tester), pos.maxScrollExtent);
+      await key(LogicalKeyboardKey.pageUp);
+      expect(_scrolled(tester), pos.maxScrollExtent - page);
+      await key(LogicalKeyboardKey.home);
+      expect(_scrolled(tester), 0);
+      await _leave(tester);
+    });
+  });
+
+  group("a carousel card's quick details", () {
+    Future<void> openFor(WidgetTester tester, String title, {bool longPress = false}) async {
+      if (longPress) {
+        await tester.longPress(find.text(title));
+      } else {
+        await tester.tap(find.text(title), buttons: kSecondaryButton);
+      }
+      await _settle(tester);
+    }
+
+    testWidgets('right-click: Details and Download, no Select; Read only for a book that streams', (tester) async {
+      await _pump(tester, core.Publication.fromJson(_feedCopy())!);
+      await openFor(tester, 'Saga 0');
+      expect(find.byTooltip('Details'), findsOneWidget);
+      expect(find.byTooltip('Download'), findsOneWidget);
+      expect(find.byTooltip('Select'), findsNothing);
+      expect(find.byTooltip('Read'), findsNothing);
+      await tester.tapAt(Offset.zero);
+      await _settle(tester);
+      await openFor(tester, 'Saga $_streamingSagaBook', longPress: true);
+      expect(find.byTooltip('Read'), findsOneWidget, reason: 'a long press opens it too');
+      await tester.tap(find.byTooltip('Read'));
+      await _settle(tester);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+      await _leave(tester);
+    });
+  });
+
   testWidgets("loads the full manifest, keeping the feed's description", (tester) async {
     final server = await _pump(tester, core.Publication.fromJson(_feedCopy())!);
     expect(server.requested, contains(_manifest));

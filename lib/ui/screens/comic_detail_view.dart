@@ -34,11 +34,13 @@ import '../components/card_ribbon.dart';
 import '../components/see_all_button.dart';
 import '../feed/browse_trail.dart';
 import '../feed/feed_space.dart';
+import '../keys/page_keys.dart';
 import '../reader/reader_screen.dart';
 import '../style/window_size.dart';
 import '../keys/view_help.dart';
 import '../platform/open_link.dart';
 import '../feed/book_download.dart';
+import '../feed/quick_details.dart';
 import '../components/downloads_button.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
@@ -100,10 +102,15 @@ class _ComicDetailRibbon extends ConsumerStatefulWidget {
   final int? numberOfItems;
   final void Function(String url, String title)? onNavigateToUrl;
 
+  /// Reads one of its books (streamed): [base] is what its links are
+  /// relative to.
+  final void Function(FeedItem item, String base) onRead;
+
   const _ComicDetailRibbon({
     required this.title,
     required this.url,
     required this.feed,
+    required this.onRead,
     this.numberOfItems,
     this.onNavigateToUrl,
   });
@@ -135,6 +142,33 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
     } else {
       openCatalogPage(context, widget.feed, widget.url, widget.title, BrowseScope.maybeOf(context));
     }
+  }
+
+  /// Python _on_mini_detail_requested: a book's quick details beside its
+  /// card ([card]'s context), with Details, Read (when it streams) and
+  /// Download; no Select, the detail page selects nothing.
+  void _quickDetails(BuildContext card, FeedItem item, List<FeedItem> items) {
+    final box = card.findRenderObject() as RenderBox?;
+    if (!hasQuickDetails(item) || box == null) return;
+    final legacy = toLegacyPublication(item.rawPub!, widget.url);
+    showQuickDetails(
+      context: context,
+      target: box.localToGlobal(Offset.zero) & box.size,
+      item: item,
+      baseUrl: widget.url,
+      loader: ref.read(feedLoaderProvider(_auth)),
+      colors: ref.read(themeProvider).colors,
+      onDetails: () => _open(item, items),
+      onRead: legacy != null && streamsPages(legacy) ? () => widget.onRead(item, widget.url) : null,
+      onDownload: (url) => startBookDownload(
+        context,
+        ref,
+        id: item.identifier,
+        title: item.title,
+        url: url,
+        headers: authHeaders(_auth),
+      ),
+    );
   }
 
   void _open(FeedItem item, List<FeedItem> items) {
@@ -211,13 +245,17 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
               itemCount: items.length,
               cardHeight: metrics.height,
               itemExtent: metrics.width,
-              itemBuilder: (context, index) => FeedCard(
-                item: items[index],
-                metrics: metrics,
-                covers: covers,
-                colors: colors,
-                onTap: () => _open(items[index], items),
-                brandingUrl: widget.feed.iconUrl,
+              itemBuilder: (context, index) => Builder(
+                builder: (card) => FeedCard(
+                  item: items[index],
+                  metrics: metrics,
+                  covers: covers,
+                  colors: colors,
+                  onTap: () => _open(items[index], items),
+                  // Right-click, or a long press on touch.
+                  onMenu: () => _quickDetails(card, items[index], items),
+                  brandingUrl: widget.feed.iconUrl,
+                ),
               ),
             ),
           ],
@@ -226,6 +264,14 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
     );
   }
 }
+
+/// Whether the reader can stream [pub]'s pages: a Divina publication, or
+/// one linking to its Divina manifest.
+bool streamsPages(Publication pub) =>
+    pub.isDivina || (pub.links ?? const <Link>[]).any((l) => l.type == kDivinaMime);
+
+/// A Divina manifest's type.
+const String kDivinaMime = 'application/divina+json';
 
 /// The detail page's cover box.
 const double kDetailCoverWidth = 200;
@@ -292,6 +338,15 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
   /// What the feed page's links are relative to (the shelf's too).
   String get _pageUrl => widget.baseUrl ?? widget.feed?.url ?? '';
+
+  /// The page's scroll, for the arrow and page keys.
+  final ScrollController _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -570,13 +625,31 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
   Future<void> _readStream(Publication pub, String? manifestUrl) => _read(_streamBook(pub, manifestUrl));
 
-  /// Python FeedDetailView / LocalDetailView get_help_popover_*: the
-  /// keys handled so far.
+  /// A carousel's book, streamed (its quick details' Read).
+  void _readCarouselBook(FeedItem item, String base) {
+    final feed = widget.feed;
+    final cover = item.coverUrl;
+    if (feed == null || item.rawPub == null) return;
+    _read(_streamBookFor(item.rawPub!, base,
+        BookInfo(formatOpdsPublication(item.rawPub!), cover == null ? null : RemoteBookCover(cover, FeedAuth.fromFeed(feed)))));
+  }
+
+  /// Python FeedDetailView / LocalDetailView get_help_popover_*: a
+  /// catalog book can be downloaded (D), a library book not.
   @override
   Widget build(BuildContext context) => ViewHelp(
         title: _openedLocal != null ? 'Library Details Controls' : 'Comic Details Controls',
-        sections: const [
-          ('DETAIL CONTROLS', [('Esc', 'Go back')]),
+        sections: [
+          (
+            'DETAIL CONTROLS',
+            [
+              ('R / Enter', 'Read this comic'),
+              if (_openedLocal == null) ('D', 'Download this comic'),
+              ('Arrows', 'Scroll details'),
+              ('Page Up / Page Down / Home / End', 'Scroll by a page, to the top or the end'),
+              ('Esc', 'Go back'),
+            ],
+          ),
         ],
         onBack: _goBack,
         // Python: a catalog book's progress again (refresh_progress); a
@@ -700,10 +773,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     String? manifestUrl;
     if (_activeRemotePub != null && widget.feed != null) {
       final links = _activeRemotePub!.links ?? [];
-      final hasDivinaLink = links.any(
-        (l) => l.type == 'application/divina+json',
-      );
-      isStreamable = _activeRemotePub!.isDivina || hasDivinaLink;
+      isStreamable = streamsPages(_activeRemotePub!);
 
       for (final link in links) {
         if (link.type == 'application/webpub+json' ||
@@ -941,6 +1011,25 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         downloadTask = downloadTasks[_activeRemotePub!.identifier];
       }
     }
+
+    // The keys' actions: Python keyPressEvent clicks Read and Download when
+    // they are on. Read: a library copy, else a stream; Download: a catalog
+    // book not in the library, not under way or done.
+    final local = activeLocalComic;
+    final remote = _activeRemotePub;
+    final VoidCallback? readAction = local != null
+        ? () => _readLocal(local)
+        : (remote != null && isStreamable && widget.feed != null)
+            ? () => _readStream(remote, manifestUrl ?? remote.id)
+            : null;
+    final downloadStatus = downloadTask?.status;
+    final download = acqLink;
+    final VoidCallback? downloadAction = local == null &&
+            remote != null &&
+            download != null &&
+            (downloadStatus == null || downloadStatus == kStatusFailed || downloadStatus == kStatusCancelled)
+        ? () => _startDownload(remote, download, settings.libraryDir)
+        : null;
 
     // 5. Build Info Column
     final roles = <String, String>{};
@@ -1354,8 +1443,14 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       ],
     );
 
-    return Focus(
-          autofocus: true,
+    return PageKeys(
+          scroll: _scroll,
+          keys: {
+            LogicalKeyboardKey.keyR: readAction,
+            LogicalKeyboardKey.enter: readAction,
+            LogicalKeyboardKey.numpadEnter: readAction,
+            LogicalKeyboardKey.keyD: downloadAction,
+          },
           child: Scaffold(
             backgroundColor: colors['bg_main'],
             appBar: widget.showAppBar
@@ -1399,6 +1494,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                               if (l.href != null) {
                                 ribbons.add(
                                   _ComicDetailRibbon(
+                                    onRead: _readCarouselBook,
                                     title: s.name ?? 'Series',
                                     url: _urlJoin(_baseUrl, l.href!),
                                     feed: widget.feed!,
@@ -1417,6 +1513,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                               if (l.href != null) {
                                 ribbons.add(
                                   _ComicDetailRibbon(
+                                    onRead: _readCarouselBook,
                                     title: c.name ?? 'Collection',
                                     url: _urlJoin(_baseUrl, l.href!),
                                     feed: widget.feed!,
@@ -1447,6 +1544,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                               lType.contains('json')) {
                             ribbons.add(
                               _ComicDetailRibbon(
+                                onRead: _readCarouselBook,
                                 title: link.title ?? 'Related',
                                 url: _urlJoin(_baseUrl, link.href!),
                                 feed: widget.feed!,
@@ -1470,6 +1568,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                     );
 
                     return SingleChildScrollView(
+                      controller: _scroll,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

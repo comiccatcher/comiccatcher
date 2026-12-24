@@ -1,7 +1,9 @@
 // A catalog book's quick details: right-click a card (a long press on a
 // touch screen; Menu or Shift+F10 on the keyboard cursor's card). Its
 // details beside the card, filled in from the book's manifest once that
-// has loaded, with Details, Select and Download.
+// has loaded, with Details, Select and Download (the browser), or Details,
+// Read and Download (the detail page's carousels: Python
+// FeedDetailView._on_mini_detail_requested).
 //
 // port: views/feed_browser.py (_show_mini_detail, _on_mini_detail_download),
 //       ui/view_helpers.py (ViewportHelper.enrich_popover_for_item,
@@ -26,7 +28,8 @@ bool hasQuickDetails(FeedItem? item) => item != null && item.type != ItemType.fo
 
 /// Shows [item]'s quick details beside [target] (the card, a global rect).
 /// [baseUrl]: the page its links are relative to. [onDownload] gets the
-/// best download link, which the manifest may change.
+/// best download link, which the manifest may change. Without [onSelect]
+/// there is no Select; [onRead] adds Read.
 Future<void> showQuickDetails({
   required BuildContext context,
   required Rect target,
@@ -35,7 +38,8 @@ Future<void> showQuickDetails({
   required FeedLoader loader,
   required Map<String, Color> colors,
   required VoidCallback onDetails,
-  required VoidCallback onSelect,
+  VoidCallback? onSelect,
+  VoidCallback? onRead,
   required void Function(String url) onDownload,
 }) {
   final s = UIConstants.scale(1.0);
@@ -54,6 +58,7 @@ Future<void> showQuickDetails({
       close: close,
       onDetails: onDetails,
       onSelect: onSelect,
+      onRead: onRead,
       onDownload: onDownload,
     ),
   );
@@ -69,8 +74,13 @@ class QuickDetails extends StatefulWidget {
   final VoidCallback close;
   final VoidCallback onDetails;
 
-  /// Python do_select: select mode on, with this book selected.
-  final VoidCallback onSelect;
+  /// Python do_select: select mode on, with this book selected (none on
+  /// the detail page).
+  final VoidCallback? onSelect;
+
+  /// Python on_read: read it (the detail page's carousels, a book that
+  /// streams).
+  final VoidCallback? onRead;
   final void Function(String url) onDownload;
 
   const QuickDetails({
@@ -83,7 +93,8 @@ class QuickDetails extends StatefulWidget {
     required this.arrowPos,
     required this.close,
     required this.onDetails,
-    required this.onSelect,
+    this.onSelect,
+    this.onRead,
     required this.onDownload,
   });
 
@@ -133,7 +144,8 @@ class _QuickDetailsState extends State<QuickDetails> {
       arrowPos: widget.arrowPos,
       actions: closingActions([
         PopoverAction(iconName: 'eye', tooltip: 'Details', onPressed: widget.onDetails),
-        PopoverAction(iconName: 'select', tooltip: 'Select', onPressed: widget.onSelect),
+        if (widget.onSelect case final select?) PopoverAction(iconName: 'select', tooltip: 'Select', onPressed: select),
+        if (widget.onRead case final read?) PopoverAction(iconName: 'book', tooltip: 'Read', onPressed: read),
         PopoverAction(
           iconName: 'download',
           tooltip: 'Download',

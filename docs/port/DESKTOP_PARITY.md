@@ -57,8 +57,8 @@ Audited 2026-12-22 at commit e5bd70b.
 | PyQt | Flutter |
 |---|---|
 | Read, Download, progress, carousels with More | ✓ |
-| Keys: R or Enter reads, D downloads, arrows scroll | ✗ Esc only |
-| Right-click a carousel card: quick details (Details, Read, Download) | ✗ |
+| Keys: R or Enter reads, D downloads, arrows scroll | ✓ as Python's buttons (D: a catalog book not in the library); plus Page Up / Down, Home / End |
+| Right-click a carousel card: quick details (Details, Read, Download) | ✓ Read when the book streams; a long press on touch |
 
 ## Reader
 
