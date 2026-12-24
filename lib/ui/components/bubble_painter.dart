@@ -1,6 +1,12 @@
 import 'package:flutter/material.dart';
 import '../style/ui_constants.dart';
 
+/// The border's width, before scaling (Python popover_mixin pen_width).
+const double kBubbleBorderWidth = 1.5;
+
+/// A word balloon: a rounded box and its tail, drawn as one outline.
+///
+/// port: ui/components/popover_mixin.py (paint_bubble)
 class BubblePainter extends CustomPainter {
   final Color backgroundColor;
   final Color borderColor;
@@ -20,6 +26,10 @@ class BubblePainter extends CustomPainter {
     final double radius = 12 * s;
     final double arrowW = 15 * s;
     final double arrowBase = 30 * s;
+    final double borderW = kBubbleBorderWidth * s;
+    // The tail's base sits this far inside the box, so the two merge into
+    // one shape with no border across the tail (Python path.simplified()).
+    final double overlap = borderW;
 
     Rect containerRect;
     if (arrowSide == 'left') {
@@ -34,39 +44,41 @@ class BubblePainter extends CustomPainter {
       containerRect = Rect.fromLTWH(0, 0, size.width, size.height);
     }
 
-    final Path path = Path()..addRRect(RRect.fromRectAndRadius(containerRect, Radius.circular(radius)));
+    Path path = Path()..addRRect(RRect.fromRectAndRadius(containerRect, Radius.circular(radius)));
 
     if (arrowSide == 'left') {
       double y = containerRect.top + containerRect.height * arrowPos;
       y = y.clamp(containerRect.top + radius + arrowBase / 2, containerRect.bottom - radius - arrowBase / 2);
       
       final Path tri = Path()
-        ..moveTo(containerRect.left, y - arrowBase / 2)
+        ..moveTo(containerRect.left + overlap, y - arrowBase / 2)
         ..lineTo(containerRect.left - arrowW, y)
-        ..lineTo(containerRect.left, y + arrowBase / 2)
+        ..lineTo(containerRect.left + overlap, y + arrowBase / 2)
         ..close();
-      path.addPath(tri, Offset.zero);
+      path = Path.combine(PathOperation.union, path, tri);
     } else if (arrowSide == 'right') {
       double y = containerRect.top + containerRect.height * arrowPos;
       y = y.clamp(containerRect.top + radius + arrowBase / 2, containerRect.bottom - radius - arrowBase / 2);
       
       final Path tri = Path()
-        ..moveTo(containerRect.right, y - arrowBase / 2)
+        ..moveTo(containerRect.right - overlap, y - arrowBase / 2)
         ..lineTo(containerRect.right + arrowW, y)
-        ..lineTo(containerRect.right, y + arrowBase / 2)
+        ..lineTo(containerRect.right - overlap, y + arrowBase / 2)
         ..close();
-      path.addPath(tri, Offset.zero);
+      path = Path.combine(PathOperation.union, path, tri);
     } else if (arrowSide == 'top' || arrowSide == 'bottom') {
       double x = containerRect.left + containerRect.width * arrowPos;
       x = x.clamp(containerRect.left + radius + arrowBase / 2, containerRect.right - radius - arrowBase / 2);
+      final out = arrowSide == 'top' ? -1.0 : 1.0;
       final edge = arrowSide == 'top' ? containerRect.top : containerRect.bottom;
-      final tip = arrowSide == 'top' ? edge - arrowW : edge + arrowW;
+      final tip = edge + out * arrowW;
+      final base = edge - out * overlap;
       final Path tri = Path()
-        ..moveTo(x - arrowBase / 2, edge)
+        ..moveTo(x - arrowBase / 2, base)
         ..lineTo(x, tip)
-        ..lineTo(x + arrowBase / 2, edge)
+        ..lineTo(x + arrowBase / 2, base)
         ..close();
-      path.addPath(tri, Offset.zero);
+      path = Path.combine(PathOperation.union, path, tri);
     }
 
     // Shadow
@@ -82,7 +94,7 @@ class BubblePainter extends CustomPainter {
     final Paint borderPaint = Paint()
       ..color = borderColor
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.5 * s
+      ..strokeWidth = borderW
       ..strokeJoin = StrokeJoin.round;
     canvas.drawPath(path, borderPaint);
   }
