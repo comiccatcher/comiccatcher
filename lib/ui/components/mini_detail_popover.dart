@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/metadata/formatting.dart';
 import '../style/ui_constants.dart';
+import '../style/window_size.dart';
 import 'app_icon.dart';
 import 'bubble_painter.dart';
 import '../platform/open_link.dart';
@@ -346,11 +347,17 @@ const double kPopoverWidthWithCover = 460;
 const double kPopoverHeight = 340;
 const double kPopoverArrowWidth = 15;
 
+/// The arrow side of a popover without a tail.
+const String kPopoverNoArrow = 'none';
+
 /// Python ViewportHelper.position_popover: a popover beside [target] (a
 /// global rect), on its right, or its left where the right has no room;
 /// kept on screen, its arrow pointing at the target's middle. It is a
 /// route over the app, so Esc or a click outside closes it. [builder]
 /// gets the arrow's side and place, and a function that closes it.
+///
+/// Not in Python: on a phone ([WindowSizeClass.compact]) the popover would
+/// cover its card anyway, so it is centred on the screen, without a tail.
 Future<void> showAnchoredPopover({
   required BuildContext context,
   required Rect target,
@@ -368,6 +375,25 @@ Future<void> showAnchoredPopover({
     pageBuilder: (context, _, __) {
       void close() => Navigator.of(context).pop();
       final screen = MediaQuery.sizeOf(context);
+      final outside = Positioned.fill(
+        // A click outside, either button, closes it.
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: close,
+          onSecondaryTap: close,
+        ),
+      );
+      if (WindowSizeClass.forWidth(screen.width).isCompact) {
+        return Stack(children: [
+          outside,
+          Center(
+            child: Material(
+              color: Colors.transparent,
+              child: builder(context, kPopoverNoArrow, 0.5, close),
+            ),
+          ),
+        ]);
+      }
       var arrowSide = 'left';
       var left = target.right;
       var top = target.center.dy - height / 2;
@@ -388,14 +414,7 @@ Future<void> showAnchoredPopover({
       }
       return Stack(
         children: [
-          // A click outside, either button, closes it.
-          Positioned.fill(
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: close,
-              onSecondaryTap: close,
-            ),
-          ),
+          outside,
           Positioned(
             left: left,
             top: top,

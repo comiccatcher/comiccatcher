@@ -356,6 +356,24 @@ void main() {
     await _end(tester);
   });
 
+  // Not in Python: a phone's popover would cover its card anyway.
+  testWidgets('on a phone the quick details are centred, without a tail; wider, beside the card', (tester) async {
+    for (final (width, phone) in [(400.0, true), (1200.0, false)]) {
+      await _pump(tester, viewMode: kViewModeGrid, dir: _dir(), width: width);
+      await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+      await _key(tester, LogicalKeyboardKey.contextMenu);
+      final finder = find.byType(MiniDetailPopover);
+      final popover = tester.widget<MiniDetailPopover>(finder);
+      if (phone) {
+        expect(popover.arrowSide, kPopoverNoArrow);
+        expect(tester.getCenter(finder), tester.getCenter(find.byType(Overlay).first));
+      } else {
+        expect(popover.arrowSide, isNot(kPopoverNoArrow));
+      }
+      await _end(tester);
+    }
+  });
+
   testWidgets("Menu shows the cursor's comic's quick details; its Select starts select mode", (tester) async {
     await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
     await _ctrl(tester, LogicalKeyboardKey.arrowRight);

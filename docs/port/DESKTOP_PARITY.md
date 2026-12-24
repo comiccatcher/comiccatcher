@@ -22,6 +22,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | H / Ctrl+H: help listing the current view's keys | ✓ each view's title and the keys it handles so far (views add theirs as their keys land), then the common keys |
 | Ctrl + / - / 0: UI scaling, saved | ✓ everywhere, the reader included; plus a Settings control for touch screens. F5 here rescans the library (Python: refresh the current view) |
 | Window title follows the content | ✓ |
+| Quick details popover (catalog, library) | ✓ a word balloon beside the card, tail and box one outline (Python popover_mixin). On phones (not in Python): centred on the screen, without a tail, as it would cover its card anyway |
 | (not in Python) Sections' navigation: bottom bar or side rail | Bottom bar on phones in portrait and, in Touch mode, in any window taller than wide (tablets in portrait); the side rail otherwise. Headers still go by width alone |
 
 ## Feed browser
