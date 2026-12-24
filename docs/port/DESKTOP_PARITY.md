@@ -116,6 +116,7 @@ Not parity items: things to settle once the pieces are in place.
 - A teal theme to match the icon and launch animation (`#0a667f`).
 - Reader info popover: its text size in Touch mode.
 - Detail page: the cover-on-top layout question.
+- Detail page pills: a pill that leads nowhere uses Python's fixed neutral greys on every theme (`kStaticBadgeFill` / `kStaticBadgeEdge` in `lib/ui/components/meta_badge.dart`); maybe take them from the theme instead.
 
 ## To do (later)
 
