@@ -77,6 +77,11 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
   }
 }
 
+/// A catalog's menu and its entries.
+const String kFeedMenuTooltip = 'Catalog options';
+const String kEditFeedLabel = 'Edit';
+const String kDeleteFeedLabel = 'Delete';
+
 /// Python FeedListView get_help_popover_sections.
 const List<HelpSection> kFeedListHelp = [
   (
@@ -336,20 +341,27 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
             color: colors['content_secondary'],
           ),
         ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              icon: AppIcon('settings', size: s(20.0), color: colors['content_secondary']),
+        // One quiet button, its menu holding Edit and Delete (not in
+        // Python: its main list has none; Edit and Delete are in Settings).
+        trailing: MenuAnchor(
+          style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+          menuChildren: [
+            MenuItemButton(
+              leadingIcon: AppIcon('settings', size: s(18.0), color: colors['content_primary']),
               onPressed: () => _showFeedDialog(context, ref, feed),
-              tooltip: 'Edit Feed',
+              child: Text(kEditFeedLabel, style: TextStyle(color: colors['content_primary'])),
             ),
-            IconButton(
-              icon: AppIcon('action_delete', size: s(20.0), color: colors['status_danger']),
+            MenuItemButton(
+              leadingIcon: AppIcon('action_delete', size: s(18.0), color: colors['status_danger']),
               onPressed: () => _confirmDeleteFeed(context, ref, feed, colors),
-              tooltip: 'Delete Feed',
+              child: Text(kDeleteFeedLabel, style: TextStyle(color: colors['status_danger'])),
             ),
           ],
+          builder: (context, controller, _) => IconButton(
+            tooltip: kFeedMenuTooltip,
+            icon: Icon(Icons.more_vert, size: s(20.0), color: colors['content_secondary']),
+            onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+          ),
         ),
         onTap: onOpen,
       ),
