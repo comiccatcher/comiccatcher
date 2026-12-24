@@ -147,6 +147,11 @@ class AppDatabase extends _$AppDatabase {
   Future<int> markUnread(Comic comic) =>
       (update(comics)..where((c) => c.id.equals(comic.id))).write(const ComicsCompanion(currentPage: Value(0)));
 
+  /// Python set_source_url: the comic at [filePath] came from [url] (a
+  /// catalog's download link), for finding a catalog book's library copy.
+  Future<int> setSourceUrl(String filePath, String url) =>
+      (update(comics)..where((c) => c.filePath.equals(filePath))).write(ComicsCompanion(sourceUrl: Value(url)));
+
   Future<int> removeMissingComics(List<String> currentPaths) {
     return (delete(comics)..where((t) => t.filePath.isNotIn(currentPaths))).go();
   }

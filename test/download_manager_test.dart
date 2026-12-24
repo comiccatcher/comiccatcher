@@ -5,6 +5,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
 import 'package:comiccatcher_flutter/data/api/download_manager.dart';
+import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/data/local/library_scanner.dart';
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:drift/native.dart';
 
 class MockAdapter implements HttpClientAdapter {
   final Future<ResponseBody> Function(RequestOptions options) handler;
@@ -39,6 +45,45 @@ void main() {
     if (tempDir.existsSync()) {
       tempDir.deleteSync(recursive: true);
     }
+  });
+
+  // Python _update_download_badge: set_source_url for completed tasks.
+  test("a completed download's comic is linked to its URL; others are left", () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    for (final f in ['/l/done.cbz', '/l/failed.cbz']) {
+      await db.into(db.comics).insert(ComicsCompanion.insert(filePath: f, fileMtime: 0));
+    }
+    DownloadTask task(String id, String path, String status) =>
+        DownloadTask(bookId: id, title: id, url: 'http://s/dl/$id')
+          ..filePath = path
+          ..status = status;
+    await recordDownloadSources(db, [
+      task('done', '/l/done.cbz', kStatusCompleted),
+      task('failed', '/l/failed.cbz', kStatusFailed),
+    ]);
+    final urls = {for (final c in await db.select(db.comics).get()) c.filePath: c.sourceUrl};
+    expect(urls, {'/l/done.cbz': 'http://s/dl/done', '/l/failed.cbz': null});
+  });
+
+  test('when a scan ends, the finished downloads are linked (the scan made their rows)', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    SharedPreferences.setMockInitialValues({});
+    final container = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
+      databaseProvider.overrideWithValue(db),
+      scanStateProvider.overrideWith((ref) => _RowMakingScan(db)),
+    ]);
+    addTearDown(container.dispose);
+    final manager = container.read(downloadManagerProvider);
+    manager.tasks['done'] = DownloadTask(bookId: 'done', title: 'done', url: 'http://s/dl/done')
+      ..filePath = '/l/done.cbz'
+      ..status = kStatusCompleted;
+    await container.read(scanStateProvider.notifier).scan();
+    await Future<void>.delayed(Duration.zero);
+    final comic = await db.select(db.comics).getSingle();
+    expect(comic.sourceUrl, 'http://s/dl/done');
   });
 
   group('Content-Disposition and Naming Tests', () {
@@ -230,4 +275,17 @@ void main() {
       }
     });
   });
+}
+
+/// A scan that adds the finished download's row, as the real one would.
+class _RowMakingScan extends ScanNotifier {
+  final AppDatabase db;
+  _RowMakingScan(this.db) : super(LibraryScanner(db: db, libraryDir: ''));
+
+  @override
+  Future<void> scan() async {
+    state = ScanState(isScanning: true);
+    await db.into(db.comics).insert(ComicsCompanion.insert(filePath: '/l/done.cbz', fileMtime: 0));
+    state = ScanState();
+  }
 }

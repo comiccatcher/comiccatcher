@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:path/path.dart' as p;
 import '../../utils/logger.dart';
 import '../library/library_store.dart';
+import '../local/database.dart';
 
 final _logger = getLogger('net');
 
@@ -130,6 +131,15 @@ String _simpleHash(String input) {
     hash = 31 * hash + input.codeUnitAt(i);
   }
   return hash.abs().toString();
+}
+
+/// Python _update_download_badge (set_source_url): each completed
+/// download's comic linked to the URL it came from.
+Future<void> recordDownloadSources(AppDatabase db, Iterable<DownloadTask> tasks) async {
+  for (final t in tasks) {
+    final path = t.filePath;
+    if (t.status == kStatusCompleted && path != null) await db.setSourceUrl(path, t.url);
+  }
 }
 
 class DownloadTask {

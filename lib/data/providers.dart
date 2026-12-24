@@ -384,6 +384,12 @@ final downloadManagerProvider = Provider<DownloadManager>((ref) {
   
   // Mid-scan, the scan runs again after.
   manager.onDownloadCompleted = (filePath) => ref.read(scanStateProvider.notifier).scan();
+  // Python _update_download_badge: once the scan has the finished
+  // downloads' rows, each is linked to the URL it came from (again each
+  // time: a row made by a later scan is linked then).
+  ref.listen<bool>(scanStateProvider.select((s) => s.isScanning), (was, scanning) {
+    if (was == true && !scanning) recordDownloadSources(ref.read(databaseProvider), manager.tasks.values);
+  });
 
   ref.listen<String>(
     settingsProvider.select((s) => s.libraryDir),

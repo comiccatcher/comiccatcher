@@ -16,7 +16,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | PyQt | Flutter |
 |---|---|
 | Ctrl+F feeds, Ctrl+L library, Ctrl+Q quit, F / F11 full screen | ✓ |
-| F5 refreshes the current view | ◐ catalog page reloads, library rescans, a catalog book's progress reloads; search dashboard not yet |
+| F5 refreshes the current view | ✓ catalog page reloads, library rescans, a catalog book's progress reloads, the search dashboard reads its lists again |
 | Esc goes back | ✓ catalog pages, search dashboard, library, detail page (the catalog list, as Python, does nothing) |
 | (not in Python) Android's back (button or gesture) | As Esc: closes the reader, a dialog or popup, then back a page in the tab shown (select mode left first; in the Library, up a folder); from a tab's first page it leaves the app. Predictive back's peek is kept for top-level pages (the reader) only: on pages inside the tabs it made one gesture close several pages (`lib/ui/style/page_transitions.dart`) |
 | H / Ctrl+H: help listing the current view's keys | ✓ each view's title and the keys it handles so far (views add theirs as their keys land), then the common keys |
@@ -66,8 +66,8 @@ Audited 2026-12-22 at commit e5bd70b.
 | Right-click a carousel card: quick details (Details, Read, Download) | ✓ Read when the book streams; a long press on touch |
 | Download: the catalog's link rule (FeedReconciler._find_acquisition_link: direct links, by preferred format; never Buy or Borrow); the size shown | ✓ the same rule as the catalog's cards; the download's size, else the book's (format_file_size) |
 | Acquisition notes ("Borrow", "Purchase", unsupported formats, "Page streaming not available") | ✗ ported (`FeedReconciler.acquisitionNote`), not shown |
-| A catalog book's library copy: found by its download URL, for its file size | ✗ found by title instead, and shown in place of the catalog book |
-| Links row: the book's identifier when it is a web address | ✗ only its alternate / related web links |
+| A catalog book's library copy: found by its download URL (source_url, set when its download finishes), for its file size | ✓ found by its download URL (the feed copy's or the loaded book's), recorded after each scan as Python does after downloads; the copy is shown in place of the catalog book (not in Python: Read opens it, no Download) |
+| Links row: the book's identifier when it is a web address, then its alternate / related web pages | ✓ |
 
 ## Reader
 
@@ -99,7 +99,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Downloads view | ✓ as Python: a header button (badge: downloads under way) opening the list (popover; bottom sheet on phones), no tab. Shown only while there are downloads, in catalog and Library headers. Retry for a failure (not in Python) |
 | Theme, library folder, clear caches, wipe database | ✓ Change Folder... opens the system's folder dialog (desktop) or Android's folder chooser, which grants the app that folder (it lasts across restarts); iOS keeps the app's own folder |
 | Allow non-comic downloads | ✗ no setting; always off |
-| About section | ◐ icon, text and link as Python (the link opens on phones too); the version is hard-coded "1.0.0" |
+| About section | ✓ icon, text and link as Python (the link opens on phones too); the version from pubspec.yaml, the commit and date, stamped by `tool/build.sh` (a build without them says "Development build") |
 
 ## Packaging
 

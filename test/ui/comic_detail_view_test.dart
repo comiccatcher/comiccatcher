@@ -283,6 +283,28 @@ void main() {
       await _leave(tester);
     });
 
+    testWidgets("a web address identifier is the Links row's first link (Python feed_detail)", (tester) async {
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {'title': 'Identified', 'identifier': 'https://www.example.org/book/7'},
+        'links': [
+          {'rel': 'alternate', 'href': 'https://other.example.net/7', 'type': 'text/html'},
+        ],
+      })!);
+      final labels = [
+        for (final t in tester.widgetList<Text>(find.textContaining('example'))) t.data,
+      ];
+      expect(labels, ['example.org', 'other.example.net']);
+      await _leave(tester);
+    });
+
+    testWidgets('an identifier that is not a web address is no link', (tester) async {
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {'title': 'Plain id', 'identifier': 'urn:isbn:9780000000000'},
+      })!);
+      expect(find.text('Links:'), findsNothing);
+      await _leave(tester);
+    });
+
     testWidgets("a book's web link is resolved against the page, as Python's urljoin", (tester) async {
       await _pump(tester, core.Publication.fromJson({
         'metadata': {'title': 'Linked', 'identifier': 'linked-1'},
@@ -295,13 +317,47 @@ void main() {
       await _leave(tester);
     });
 
-    testWidgets('D does nothing for a catalog book already in the library', (tester) async {
+    // Python _check_for_local_copy: get_comic_by_url.
+    testWidgets('a comic with the same title is not its library copy: it is found by its download link', (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       await tester.runAsync(() => db.into(db.comics).insert(ComicsCompanion.insert(
-            filePath: '/books/plain.cbz',
+            filePath: '/books/other.cbz',
             fileMtime: 0,
             title: const Value('Plain'),
+            sourceUrl: const Value('http://s/dl/other.cbz'),
+          )));
+      await _pump(tester, _plainBook(), database: db);
+      await _settle(tester);
+      expect(find.text('Download'), findsOneWidget);
+      await _leave(tester);
+    });
+
+    testWidgets("found by the feed copy's link when the loaded manifest has none", (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      await tester.runAsync(() => db.into(db.comics).insert(ComicsCompanion.insert(
+            filePath: '/books/1.cbz',
+            fileMtime: 0,
+            title: const Value('Book 1, the downloaded copy'),
+            sourceUrl: const Value('http://s/dl/1.cbz'),
+          )));
+      await _pump(tester, core.Publication.fromJson(_feedCopy())!, database: db);
+      await _settle(tester);
+      expect(find.text('File Path:'), findsOneWidget, reason: 'the library copy is shown');
+      expect(find.text('Download'), findsNothing);
+      await _leave(tester);
+    });
+
+    testWidgets('D does nothing for a catalog book already in the library', (tester) async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      // Downloaded from its link, under another title.
+      await tester.runAsync(() => db.into(db.comics).insert(ComicsCompanion.insert(
+            filePath: '/books/plain.cbz',
+            fileMtime: 0,
+            title: const Value('Plain, the downloaded copy'),
+            sourceUrl: const Value('http://s/dl/plain.cbz'),
           )));
       final dir = Directory.systemTemp.createTempSync('cc_detail_dl');
       addTearDown(() => dir.deleteSync(recursive: true));

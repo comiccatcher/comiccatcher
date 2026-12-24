@@ -639,19 +639,20 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       activeLocalComic = comicsAsync.value?.where((c) => c.filePath == opened.filePath).firstOrNull ?? opened;
     }
 
-    if (activeLocalComic == null &&
-        _feedPub != null &&
-        comicsAsync.value != null) {
-      final remoteTitleNorm =
-          (_feedPub?.metadata?.title ?? 'Unknown Book')
-              .toLowerCase()
-              .trim();
-      for (final local in comicsAsync.value!) {
-        if (local.title?.toLowerCase().trim() == remoteTitleNorm) {
-          activeLocalComic = local;
-          break;
-        }
-      }
+    // The download Python's detail page offers: the catalog's rule
+    // (FeedReconciler._find_acquisition_link), so never Borrow or Buy.
+    final Acquisition? acq =
+        _activeRemotePub == null ? null : FeedReconciler.findAcquisition(_activeRemotePub!, _baseUrl);
+
+    // A catalog book's library copy: the comic downloaded from its link
+    // (Python _check_for_local_copy: get_comic_by_url), as the feed gave
+    // it or as the loaded book gives it.
+    if (activeLocalComic == null && _feedPub != null) {
+      final urls = {
+        ?FeedReconciler.findAcquisition(_feedPub!, _pageUrl)?.url,
+        ?acq?.url,
+      };
+      activeLocalComic = comicsAsync.value?.where((c) => urls.contains(c.sourceUrl)).firstOrNull;
     }
 
     final String series =
@@ -869,10 +870,6 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       );
     }
 
-    // The download Python's detail page offers: the catalog's rule
-    // (FeedReconciler._find_acquisition_link), so never Borrow or Buy.
-    final Acquisition? acq =
-        _activeRemotePub == null ? null : FeedReconciler.findAcquisition(_activeRemotePub!, _baseUrl);
     // Python format_file_size: the file's size, else the download's, else
     // the publication's.
     final int? sizeBytes = activeLocalComic != null
@@ -1702,28 +1699,30 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         results.add({'title': label, 'url': url});
       }
     }
-    final remoteLinks = _activeRemotePub?.links;
-    if (remoteLinks != null) {
-      for (final link in remoteLinks) {
-        if (link.href != null && link.type == 'text/html') {
-          if (link.hasRel('alternate') || link.hasRel('related')) {
-            // Python: urljoin(base_url, link.href).
-            final resolvedUrl = urljoin(_baseUrl, link.href);
-            String label = link.title ?? '';
-            if (label.isEmpty) {
-              try {
-                final uri = Uri.parse(resolvedUrl);
-                var host = uri.host;
-                if (host.startsWith('www.')) host = host.substring(4);
-                if (host.isNotEmpty) label = host;
-              } catch (_) {
-                label = resolvedUrl;
-              }
-            }
-            results.add({'title': label, 'url': resolvedUrl});
-          }
+    // Python feed_detail: the identifier first when it is a web address,
+    // then the alternate / related web pages.
+    final id = _activeRemotePub?.metadata?.identifier;
+    final remoteLinks = [
+      if (id != null && (id.startsWith('http://') || id.startsWith('https://'))) core.Link(href: id, type: 'text/html', rel: 'alternate'),
+      ...?_activeRemotePub?.links,
+    ];
+    for (final link in remoteLinks) {
+      if (link.href == null || link.type != 'text/html') continue;
+      if (!link.hasRel('alternate') && !link.hasRel('related')) continue;
+      // Python: urljoin(base_url, link.href).
+      final resolvedUrl = urljoin(_baseUrl, link.href);
+      String label = link.title ?? '';
+      if (label.isEmpty) {
+        try {
+          final uri = Uri.parse(resolvedUrl);
+          var host = uri.host;
+          if (host.startsWith('www.')) host = host.substring(4);
+          if (host.isNotEmpty) label = host;
+        } catch (_) {
+          label = resolvedUrl;
         }
       }
+      results.add({'title': label, 'url': resolvedUrl});
     }
     return results;
   }
