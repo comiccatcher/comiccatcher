@@ -35,6 +35,7 @@ import '../components/see_all_button.dart';
 import '../feed/browse_trail.dart';
 import '../feed/feed_space.dart';
 import '../keys/page_keys.dart';
+import '../components/meta_badge.dart';
 import '../reader/reader_screen.dart';
 import '../style/window_size.dart';
 import '../keys/view_help.dart';
@@ -1864,43 +1865,14 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     return results;
   }
 
+  /// A credit, publisher, subject or link pill (Python Badge).
   Widget _buildBadge(
     String label, {
     VoidCallback? onTap,
     required Map<String, Color> colors,
     required double Function(double) s,
-  }) {
-    final content = Container(
-      padding: EdgeInsets.symmetric(horizontal: s(10.0), vertical: s(4.0)),
-      decoration: BoxDecoration(
-        color: onTap != null
-            ? colors['brand_primary']!.withOpacity(0.15)
-            : colors['bg_item_hover'],
-        borderRadius: BorderRadius.circular(s(4.0)),
-        border: Border.all(
-          color: onTap != null
-              ? colors['brand_primary']!
-              : colors['layout_divider']!,
-          width: s(1.0),
-        ),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: s(12.0),
-          color: onTap != null
-              ? colors['brand_primary']
-              : colors['content_primary'],
-          fontWeight: FontWeight.w500,
-        ),
-      ),
-    );
-
-    if (onTap != null) {
-      return InkWell(onTap: onTap, child: content);
-    }
-    return content;
-  }
+  }) =>
+      MetaBadge(label, onTap: onTap, colors: colors);
 
   Widget _buildGenreRow(
     Comic? activeLocalComic,
