@@ -274,6 +274,9 @@ const String kDivinaMime = 'application/divina+json';
 const double kDetailCoverWidth = 200;
 const double kDetailCoverHeight = 300;
 
+/// The button for a catalog book's library copy (not in Python).
+const String kReadLibraryCopyLabel = 'Read Library Copy';
+
 /// A book's crumb when it has no title.
 const String kUnknownBookTitle = 'Unknown Book';
 
@@ -646,13 +649,16 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     // A catalog book's library copy: the comic downloaded from its link
     // (Python _check_for_local_copy: get_comic_by_url), as the feed gave
-    // it or as the loaded book gives it.
+    // it or as the loaded book gives it. The page stays the catalog's (its
+    // Read streams, with the server's progress); the copy gets its own
+    // button in Download's place, and its file's size is shown.
+    Comic? libraryCopy;
     if (activeLocalComic == null && _feedPub != null) {
       final urls = {
         ?FeedReconciler.findAcquisition(_feedPub!, _pageUrl)?.url,
         ?acq?.url,
       };
-      activeLocalComic = comicsAsync.value?.where((c) => urls.contains(c.sourceUrl)).firstOrNull;
+      libraryCopy = comicsAsync.value?.where((c) => urls.contains(c.sourceUrl)).firstOrNull;
     }
 
     final String series =
@@ -872,8 +878,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     // Python format_file_size: the file's size, else the download's, else
     // the publication's.
-    final int? sizeBytes = activeLocalComic != null
-        ? ref.watch(comicSizeProvider(activeLocalComic.filePath)).value
+    final Comic? sizedFile = activeLocalComic ?? libraryCopy;
+    final int? sizeBytes = sizedFile != null
+        ? ref.watch(comicSizeProvider(sizedFile.filePath)).value
         : acq?.size ?? _activeRemotePub?.metadata?.numberOfBytes;
     final String? fileSizeStr = sizeBytes == null || sizeBytes <= 0 ? null : formatFileSize(sizeBytes);
 
@@ -936,6 +943,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final downloadStatus = downloadTask?.status;
     final download = acq;
     final VoidCallback? downloadAction = local == null &&
+            libraryCopy == null &&
             remote != null &&
             download != null &&
             (downloadStatus == null || downloadStatus == kStatusFailed || downloadStatus == kStatusCancelled)
@@ -1118,7 +1126,25 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         );
       }
 
-      if (acq != null) {
+      if (libraryCopy case final copy?) {
+        // Already downloaded: read that file (offline; its progress is the
+        // library's) rather than download it again.
+        actionButtons.add(
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: colors['brand_primary'],
+              foregroundColor: colors['text_on_accent'],
+              minimumSize: Size(s(150.0), s(40.0)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(s(6.0)),
+              ),
+            ),
+            icon: AppIcon('library', size: s(18.0)),
+            label: const Text(kReadLibraryCopyLabel),
+            onPressed: () => _readLocal(copy),
+          ),
+        );
+      } else if (acq != null) {
         actionButtons.add(
           _buildRemoteDownloadActions(
             downloadTask,

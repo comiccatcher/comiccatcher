@@ -333,7 +333,7 @@ void main() {
       await _leave(tester);
     });
 
-    testWidgets("found by the feed copy's link when the loaded manifest has none", (tester) async {
+    testWidgets("found by the feed copy's link when the loaded manifest has none; the page stays the catalog's", (tester) async {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
       await tester.runAsync(() => db.into(db.comics).insert(ComicsCompanion.insert(
@@ -344,8 +344,23 @@ void main() {
           )));
       await _pump(tester, core.Publication.fromJson(_feedCopy())!, database: db);
       await _settle(tester);
-      expect(find.text('File Path:'), findsOneWidget, reason: 'the library copy is shown');
+      // Still the catalog's page: its Read streams; the copy has a button
+      // in Download's place.
+      expect(find.text('File Path:'), findsNothing);
       expect(find.text('Download'), findsNothing);
+      expect(find.text(kReadLibraryCopyLabel), findsOneWidget);
+
+      await tester.tap(find.text(kReadLibraryCopyLabel));
+      await _settle(tester);
+      final local = tester.widget<ReaderScreen>(find.byType(ReaderScreen)).book;
+      expect(local, isA<LocalReaderBook>().having((b) => b.comic.filePath, 'file', '/books/1.cbz'));
+      Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+      await _settle(tester);
+
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+      await _settle(tester);
+      expect(tester.widget<ReaderScreen>(find.byType(ReaderScreen)).book, isA<StreamReaderBook>(), reason: 'R streams, as the Read button');
+      Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
       await _leave(tester);
     });
 
@@ -364,7 +379,8 @@ void main() {
       final downloads = DownloadManager(dio: Dio()..httpClientAdapter = _Server(), downloadDirectory: dir.path);
       await _pump(tester, _plainBook(), database: db, downloads: downloads);
       await _settle(tester);
-      expect(find.text('Download'), findsNothing, reason: 'the library copy is shown');
+      expect(find.text('Download'), findsNothing, reason: 'Read Library Copy in its place');
+      expect(find.text(kReadLibraryCopyLabel), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
       await _settle(tester);
       expect(downloads.tasks, isEmpty);

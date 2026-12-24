@@ -66,7 +66,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Right-click a carousel card: quick details (Details, Read, Download) | ✓ Read when the book streams; a long press on touch |
 | Download: the catalog's link rule (FeedReconciler._find_acquisition_link: direct links, by preferred format; never Buy or Borrow); the size shown | ✓ the same rule as the catalog's cards; the download's size, else the book's (format_file_size) |
 | Acquisition notes ("Borrow", "Purchase", unsupported formats, "Page streaming not available") | ✗ ported (`FeedReconciler.acquisitionNote`), not shown |
-| A catalog book's library copy: found by its download URL (source_url, set when its download finishes), for its file size | ✓ found by its download URL (the feed copy's or the loaded book's), recorded after each scan as Python does after downloads; the copy is shown in place of the catalog book (not in Python: Read opens it, no Download) |
+| A catalog book's library copy: found by its download URL (source_url, set when its download finishes), for its file size | ✓ found by its download URL (the feed copy's or the loaded book's), recorded after each scan as Python does after downloads; its file's size is shown. The page stays the catalog's (Read streams, the server's progress); not in Python: a Read Library Copy button in Download's place opens the file (offline; the library's progress), and D does nothing |
 | Links row: the book's identifier when it is a web address, then its alternate / related web pages | ✓ |
 
 ## Reader
