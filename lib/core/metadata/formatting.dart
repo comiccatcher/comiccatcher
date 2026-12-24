@@ -177,3 +177,30 @@ Map<String, dynamic> formatLibraryMetadata(Map<String, dynamic> meta) {
     'series': selectiveSeriesText(title is String ? title : null, series is String ? series : null, meta['issue']),
   };
 }
+
+/// An issue number's whole value when it is all digits ("7", "07"; not
+/// "7.5" or "7a"), as Python's str.isdigit() test; null otherwise.
+int? wholeIssueNumber(String? issue) =>
+    issue != null && RegExp(r'^[0-9]+$').hasMatch(issue) ? int.parse(issue) : null;
+
+/// Numbers as sorted, de-duplicated runs: "1-5,7", a pair as "3,4".
+///
+/// port: ui/views/local_library.py (format_ranges)
+String formatRanges(Iterable<int> numbers) {
+  final nums = numbers.toSet().toList()..sort();
+  if (nums.isEmpty) return '';
+  final ranges = <String>[];
+  void add(int s, int e) => ranges.add(s == e ? '$s' : (e == s + 1 ? '$s,$e' : '$s-$e'));
+  var start = nums.first;
+  var end = nums.first;
+  for (final n in nums.skip(1)) {
+    if (n == end + 1) {
+      end = n;
+    } else {
+      add(start, end);
+      start = end = n;
+    }
+  }
+  add(start, end);
+  return ranges.join(',');
+}

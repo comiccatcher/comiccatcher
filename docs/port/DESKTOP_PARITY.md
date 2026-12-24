@@ -44,6 +44,7 @@ Audited 2026-12-22 at commit e5bd70b.
 |---|---|
 | Folder / grid / group views, group-by options, misc group, label focus, sort | ✓ |
 | Right-click popup (Details, Select, Mark Read, Mark Unread, Delete) | ✓ |
+| Section headers: a series with its issue numbers ("Saga 1-5,7"), Miscellaneous with its count | ✓ as Python's format_ranges; a section keeps its collapsed state as its issues change (Python keys it by the title shown) |
 | Group menu (Mark Group Read / Unread, Expand / Collapse All, Delete Group) | ✓ right-click the group's header, or a long press on touch |
 | Select mode and bulk delete | ✓ shared with the catalog browser: Select Mode button, the bar under the header (Mark Read, Mark Unread, Delete Selected), check badge; Esc leaves it |
 | Sort choice remembered | ✓ under Python's setting names and values |
@@ -119,7 +120,6 @@ Not parity items: things to settle once the pieces are in place.
 
 Noted 2026-12-23.
 
-- Library: series section headers show the issue numbers they hold.
 - Network activity indicators: check they work.
 - Catalog icon fetching: check it matches Python (`icon_candidates`, the probe paths).
 - macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark); and the sandbox lacks the `com.apple.security.network.client` entitlement, so feeds can't load in a sandboxed build. Both before macOS packaging.

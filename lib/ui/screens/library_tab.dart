@@ -29,6 +29,7 @@ import '../feed/card_cursor_controller.dart';
 import '../feed/card_keyboard.dart';
 import '../feed/view_options.dart';
 import '../components/downloads_button.dart';
+import '../../core/metadata/formatting.dart' show formatRanges, wholeIssueNumber;
 
 class LibraryTab extends ConsumerStatefulWidget {
   const LibraryTab({super.key});
@@ -340,7 +341,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       // state of whichever group was at its position, and
                       // Miscellaneous could come up as a carousel.
                       key: ValueKey('${settings.groupBy}/$groupName'),
-                      title: groupName,
+                      title: librarySectionTitle(groupName, groupComics, settings.groupBy),
                       initialCollapsed: isCollapsed,
                       onToggleCollapsed: (val) {
                         _collapsedSections[groupName] = val;
@@ -1180,6 +1181,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
 /// The group of comics that fit no other (Python's Miscellaneous).
 const String kMiscGroup = 'Miscellaneous';
+
+/// A library section's header (Python _rebuild_grouped_view): a series
+/// with the whole-numbered issues it holds ("Saga 1-5,7"), Miscellaneous
+/// with its count ("12 Miscellaneous"), any other group by its name.
+/// Sections stay keyed by group name, so one keeps its collapsed state as
+/// issues come and go (Python keys by the title shown).
+String librarySectionTitle(String group, List<Comic> comics, String groupBy) {
+  if (group == kMiscGroup) return '${comics.length} $kMiscGroup';
+  if (groupBy != kGroupBySeries) return group;
+  final ranges = formatRanges(comics.map((c) => wholeIssueNumber(c.issue)).nonNulls);
+  return ranges.isEmpty ? group : '$group $ranges';
+}
 
 /// The library list's padding.
 const double kLibraryListPadding = 16;

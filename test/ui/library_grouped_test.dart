@@ -60,10 +60,11 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    // Alpha, Lone, Zeta: one carousel each.
-    expect(_section('Lone'), findsOneWidget);
+    // Alpha, Lone, Zeta: one carousel each, titled with their issues.
+    expect(_section('Alpha 1,2'), findsOneWidget);
+    expect(_section('Lone 3'), findsOneWidget);
     // The same header as the browser's sections.
-    expect(find.descendant(of: _section('Lone'), matching: find.byType(SectionHeaderRow)), findsOneWidget);
+    expect(find.descendant(of: _section('Lone 3'), matching: find.byType(SectionHeaderRow)), findsOneWidget);
 
     await tester.runAsync(() => container.read(settingsProvider.notifier).setShowMiscGroup(true));
     for (var i = 0; i < 10; i++) {
@@ -71,9 +72,10 @@ void main() {
     }
     // Alpha, Zeta, Miscellaneous (Lone): Miscellaneous takes the place
     // Zeta's carousel had.
-    expect(_section('Miscellaneous'), findsOneWidget);
-    expect(find.descendant(of: _section('Miscellaneous'), matching: find.byType(CardRibbon)), findsNothing);
-    expect(find.descendant(of: _section('Zeta'), matching: find.byType(CardRibbon)), findsOneWidget);
+    // Python: Miscellaneous counts its comics.
+    expect(_section('1 Miscellaneous'), findsOneWidget);
+    expect(find.descendant(of: _section('1 Miscellaneous'), matching: find.byType(CardRibbon)), findsNothing);
+    expect(find.descendant(of: _section('Zeta 4,5'), matching: find.byType(CardRibbon)), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
@@ -162,7 +164,7 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
-    final header = find.descendant(of: _section('Zeta'), matching: find.byType(SectionHeaderRow));
+    final header = find.descendant(of: _section('Zeta 3,4'), matching: find.byType(SectionHeaderRow));
     // Touch: a long press opens the same menu.
     await tester.longPressAt(tester.getCenter(header));
     await tester.pump();
@@ -223,5 +225,28 @@ void main() {
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  group('librarySectionTitle (Python _rebuild_grouped_view)', () {
+    Comic comic(String? issue) => Comic(
+          id: 0,
+          filePath: '/books/x.cbz',
+          fileMtime: 0,
+          issue: issue,
+          currentPage: 0,
+          pageCount: 0,
+        );
+
+    test('a series: its whole-numbered issues, as ranges', () {
+      final comics = [for (final i in ['7', '3', '1', '2', '5', '4', '03', '7.5', '7a', null]) comic(i)];
+      expect(librarySectionTitle('Saga', comics, kGroupBySeries), 'Saga 1-5,7');
+      expect(librarySectionTitle('Saga', [comic(null), comic('1.5')], kGroupBySeries), 'Saga',
+          reason: 'no whole numbers: the name alone');
+    });
+
+    test('other groupings: the name; Miscellaneous: its count', () {
+      expect(librarySectionTitle('Image', [comic('1'), comic('2')], 'publisher'), 'Image');
+      expect(librarySectionTitle(kMiscGroup, [comic('1'), comic('9')], kGroupBySeries), '2 Miscellaneous');
+    });
   });
 }
