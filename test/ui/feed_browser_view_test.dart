@@ -36,6 +36,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:comiccatcher_flutter/ui/components/header_overflow_menu.dart';
 import 'package:comiccatcher_flutter/ui/feed/card_cursor_controller.dart';
 import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
+import 'package:comiccatcher_flutter/ui/keys/page_keys.dart';
 import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
 import 'package:comiccatcher_flutter/data/api/download_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -272,6 +273,44 @@ void main() {
     expect(find.text('Book 0'), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys().where((k) => k.startsWith(kCollapsedSectionsPrefKey)), isNotEmpty);
+  });
+
+  testWidgets('the mouse wheel over a carousel scrolls the page (Python wheelEvent ignores it)', (tester) async {
+    await _pump(tester, const Size(1024, 500), _feed(_root, 'Home'));
+    final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    pos.jumpTo(pos.maxScrollExtent);
+    await tester.pumpAndSettle();
+    final ribbon = tester.state<ScrollableState>(
+        find.descendant(of: find.byType(CardRibbon), matching: find.byType(Scrollable)).first).position;
+    final pointer = TestPointer(1, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(pointer.hover(tester.getCenter(find.text('Book 1'))));
+    await tester.sendEventToBinding(pointer.scroll(const Offset(0, -60)));
+    await tester.pumpAndSettle();
+    expect(pos.pixels, pos.maxScrollExtent - 60);
+    expect(ribbon.pixels, 0, reason: 'the carousel stays');
+  });
+
+  testWidgets('plain arrows, Page Up / Down, Home / End scroll the catalog', (tester) async {
+    await _pump(tester, const Size(1024, 768), _feed(_books, 'Books'));
+    final pos = tester.state<ScrollableState>(find.byType(Scrollable).first).position;
+    final page = pos.viewportDimension * kScrollPageShare;
+    Future<void> key(LogicalKeyboardKey k) async {
+      await tester.sendKeyEvent(k);
+      await tester.pumpAndSettle();
+    }
+
+    await key(LogicalKeyboardKey.arrowDown);
+    expect(pos.pixels, kScrollLineStep);
+    await key(LogicalKeyboardKey.arrowUp);
+    expect(pos.pixels, 0);
+    await key(LogicalKeyboardKey.pageDown);
+    expect(pos.pixels, page);
+    await key(LogicalKeyboardKey.pageUp);
+    expect(pos.pixels, 0);
+    await key(LogicalKeyboardKey.end);
+    expect(pos.pixels, greaterThan(page), reason: 'to the end so far (more loads as it goes)');
+    await key(LogicalKeyboardKey.home);
+    expect(pos.pixels, 0);
   });
 
   testWidgets("a section header's menu (right-click or long press): Collapse All, Expand All", (tester) async {

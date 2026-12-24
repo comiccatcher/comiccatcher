@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
 import '../../data/providers.dart';
@@ -21,6 +22,9 @@ import '../../utils/logger.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
 import '../components/downloads_button.dart';
+import '../../core/platform/app_mode.dart';
+import '../feed/feed_card.dart' show cardOutline;
+import '../components/help_popover.dart';
 
 final _logger = getLogger('nav');
 
@@ -72,13 +76,129 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
   }
 }
 
-class FeedsListScreen extends ConsumerWidget {
+/// Python FeedListView get_help_popover_sections.
+const List<HelpSection> kFeedListHelp = [
+  (
+    'FEED LIST',
+    [
+      ('Arrows', 'Navigate feeds'),
+      ('Enter', 'Select focused feed'),
+      ('A', 'Add a new OPDS feed'),
+    ],
+  ),
+];
+
+class FeedsListScreen extends ConsumerStatefulWidget {
   const FeedsListScreen({super.key});
 
-  /// Python FeedListView get_help_popover_*: no keys of its own yet.
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      ViewHelp(title: 'Feed Selection Controls', child: _buildView(context, ref));
+  ConsumerState<FeedsListScreen> createState() => _FeedsListScreenState();
+}
+
+/// The feed list, and its keys (Python FeedListView eventFilter and
+/// keyPressEvent): Up / Down and Page Up / Down move the current feed
+/// (marked in desktop mode, as Python's list shows its current row), Enter
+/// opens it, A adds a feed.
+class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
+  final ScrollController _scroll = ScrollController();
+
+  /// The current feed's place in the list (Python setCurrentRow(0)).
+  int _current = 0;
+
+  /// The feeds as last shown, and their cards (to bring one into view).
+  List<Feed> _feeds = const [];
+  final Map<String, GlobalKey> _cardKeys = {};
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ViewHelp(
+        title: 'Feed Selection Controls',
+        sections: kFeedListHelp,
+        child: Focus(
+          autofocus: true,
+          onKeyEvent: (_, event) => _onKey(event),
+          child: _buildView(context, ref),
+        ),
+      );
+
+  KeyEventResult _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
+    final hw = HardwareKeyboard.instance;
+    if (hw.isControlPressed || hw.isAltPressed || hw.isShiftPressed || hw.isMetaPressed) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.keyA) {
+      if (event is KeyDownEvent) _showFeedDialog(context, ref, null);
+      return KeyEventResult.handled;
+    }
+    if (_feeds.isEmpty) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+      if (event is KeyDownEvent) _openFeed(context, _feeds[_current.clamp(0, _feeds.length - 1)]);
+      return KeyEventResult.handled;
+    }
+    final step = switch (key) {
+      LogicalKeyboardKey.arrowDown => 1,
+      LogicalKeyboardKey.arrowUp => -1,
+      LogicalKeyboardKey.pageDown => _rowsPerPage(),
+      LogicalKeyboardKey.pageUp => -_rowsPerPage(),
+      _ => 0,
+    };
+    if (step == 0) return KeyEventResult.ignored;
+    _moveTo(_current + step);
+    return KeyEventResult.handled;
+  }
+
+  /// How many feeds a page shows (Qt's Page Up / Down step), at least one.
+  int _rowsPerPage() {
+    final card = _cardKeys[_feeds[_current.clamp(0, _feeds.length - 1)].id]?.currentContext?.size?.height;
+    if (card == null || card <= 0 || !_scroll.hasClients) return 1;
+    return (_scroll.position.viewportDimension / card).floor().clamp(1, _feeds.length);
+  }
+
+  /// Makes feed [index] current and brings it into view: at the bottom
+  /// going down, at the top going up.
+  void _moveTo(int index) {
+    final down = index > _current;
+    setState(() => _current = index.clamp(0, _feeds.length - 1));
+    _reveal(down);
+  }
+
+  /// Brings the current feed into view. A card not built yet (far down a
+  /// long list) is first scrolled to where it should be, from the list's
+  /// average row, then revealed once built.
+  void _reveal(bool down, {bool estimated = false}) {
+    final card = _cardKeys[_feeds[_current].id]?.currentContext;
+    if (card != null) {
+      Scrollable.ensureVisible(card,
+          alignmentPolicy:
+              down ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd : ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+      return;
+    }
+    if (estimated || !_scroll.hasClients) return;
+    final pos = _scroll.position;
+    final row = (pos.maxScrollExtent + pos.viewportDimension) / _feeds.length;
+    _scroll.jumpTo((_current * row).clamp(pos.minScrollExtent, pos.maxScrollExtent));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _reveal(down, estimated: true);
+    });
+  }
+
+  /// Opens [feed]'s catalog; it is the one reopened at start until left.
+  Future<void> _openFeed(BuildContext context, Feed feed) async {
+    ref.read(settingsProvider.notifier).setLastFeedId(feed.id);
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (context) => FeedSpace(feed: feed)),
+    );
+    if (context.mounted) {
+      ref.read(settingsProvider.notifier).setLastFeedId('');
+      _logger.fine('[browser] Returned to catalog list.');
+    }
+  }
 
   Widget _buildView(BuildContext context, WidgetRef ref) {
     final feedsAsync = ref.watch(feedsStreamProvider);
@@ -145,13 +265,24 @@ class FeedsListScreen extends ConsumerWidget {
             );
           }
 
+          _feeds = feedsList;
+          final marked = ref.watch(appModeProvider) != AppMode.touch;
           return ListView.separated(
+            controller: _scroll,
             padding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(12.0)),
             itemCount: feedsList.length,
             separatorBuilder: (context, index) => SizedBox(height: s(8.0)),
             itemBuilder: (context, index) {
               final feed = feedsList[index];
-              return _buildFeedCard(context, ref, feed, s, colors);
+              return KeyedSubtree(
+                key: _cardKeys.putIfAbsent(feed.id, GlobalKey.new),
+                child: _buildFeedCard(context, ref, feed, s, colors,
+                    current: marked && index == _current.clamp(0, feedsList.length - 1),
+                    onOpen: () {
+                      setState(() => _current = index);
+                      _openFeed(context, feed);
+                    }),
+              );
             },
           );
         },
@@ -171,14 +302,17 @@ class FeedsListScreen extends ConsumerWidget {
     WidgetRef ref,
     Feed feed,
     double Function(double) s,
-    Map<String, Color> colors,
-  ) {
+    Map<String, Color> colors, {
+    required bool current,
+    required VoidCallback onOpen,
+  }) {
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(s(8.0)),
-        side: BorderSide(color: colors['card_border']!, width: s(1.0)),
+        // The current feed: the card cursor's accent ring.
+        side: current ? cardOutline(colors, atCursor: true) : BorderSide(color: colors['card_border']!, width: s(1.0)),
       ),
       child: ListTile(
         contentPadding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(8.0)),
@@ -216,19 +350,7 @@ class FeedsListScreen extends ConsumerWidget {
             ),
           ],
         ),
-        onTap: () async {
-          ref.read(settingsProvider.notifier).setLastFeedId(feed.id);
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => FeedSpace(feed: feed),
-            ),
-          );
-          if (context.mounted) {
-            ref.read(settingsProvider.notifier).setLastFeedId('');
-            _logger.fine('[browser] Returned to catalog list.');
-          }
-        },
+        onTap: onOpen,
       ),
     );
   }

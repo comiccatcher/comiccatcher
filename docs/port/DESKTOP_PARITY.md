@@ -34,9 +34,9 @@ Audited 2026-12-22 at commit e5bd70b.
 | Keys P / T / Z (paging mode / labels / card size) | ✓ |
 | Keys `\` / `[` / `]` (all sections / this section / follow its link) | ✓ the cursor's section, else the first on screen |
 | Keyboard cursor: Ctrl+arrows across cards, Enter opens, Menu or Shift+F10 opens its menu, Space selects | ✓ |
-| Plain arrows / PgUp / PgDn / Home / End scroll | ? |
+| Plain arrows / PgUp / PgDn / Home / End scroll | ✓ (the catalog and the library: keys the cards leave scroll the view) |
 | Ctrl+B browse tab, `/` search tab | ✓ |
-| Mouse wheel over a carousel scrolls the page | ? |
+| Mouse wheel over a carousel scrolls the page | ✓ (checked; a test keeps it) |
 
 ## Library
 
@@ -83,7 +83,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | PyQt | Flutter |
 |---|---|
 | Add / edit / delete / test feeds | ✓ |
-| Feed list keys: arrows, Enter, A adds | ✗ |
+| Feed list keys: arrows, Enter, A adds | ✓ plus Page Up / Down; the current feed has the card cursor's ring (desktop mode) |
 | Browse and Search tabs in a catalog, each with its own pages | ✓ the same on every size; the tabs show when Search is opened (Browse's header search icon, shown when the catalog can search, or `/`) until their close button hides them (back on Browse; Search keeps its pages) or the catalog is left; back goes within the tab, from Search's start to Browse, then out of the catalog; tapping the tab shown returns it to its start |
 | Search history and favourites | ✓ kept per catalog, as Python's feed profile |
 | Search keys: `/`, arrows between lists, D deletes, P pins | ✓ |

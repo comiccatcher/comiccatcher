@@ -1,6 +1,7 @@
 // The keys of a card view (the catalog browser, the library): the
 // keyboard cursor (Ctrl + arrows, Enter, Menu / Shift+F10, Space), select
-// mode (S, D) and the view keys; a click or wheel leaves cursor mode.
+// mode (S, D) and the view keys; a click or wheel leaves cursor mode. The
+// keys left over scroll the view.
 // Each view gives what these do there.
 //
 // port: ui/components/keyboard_nav.py (KeyboardBrowserNavigator._handle_key_event),
@@ -12,6 +13,7 @@ import 'package:flutter/widgets.dart';
 import '../../core/feed/card_cursor.dart';
 import '../components/help_popover.dart';
 import 'card_cursor_controller.dart';
+import '../keys/page_keys.dart';
 
 /// A view key's action; [section] is the active one: the cursor's, else
 /// the first on screen.
@@ -61,7 +63,12 @@ class CardKeyboard extends StatelessWidget {
   Widget build(BuildContext context) => Focus(
         focusNode: focusNode,
         autofocus: true,
-        onKeyEvent: (_, event) => handleCardKey(event, cursor, actions),
+        // Keys the cards leave scroll the view (plain arrows, Page Up /
+        // Down, Home / End: what its scroll area did in Python).
+        onKeyEvent: (_, event) => switch (handleCardKey(event, cursor, actions)) {
+          KeyEventResult.ignored => handlePageKey(event, const {}, cursor.scroll),
+          final handled => handled,
+        },
         child: Listener(
           onPointerDown: (_) => cursor.clear(),
           onPointerSignal: (_) => cursor.clear(),
