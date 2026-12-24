@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'section_header.dart';
-import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import 'book_card.dart';
 import 'card_grid.dart';
@@ -77,7 +76,6 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
   Widget build(BuildContext context) {
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;
-    double s(double val) => UIConstants.s(val);
 
     // Lined up with the cards below, as the catalog's headers.
     final header = Padding(
@@ -97,8 +95,9 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
       mainAxisSize: MainAxisSize.min,
       children: [
         header,
+        // The catalog page's spacing: the cards right under the header,
+        // nothing after them (Python CollapsibleSection, shared by both).
         if (!_isCollapsed) ...[
-          SizedBox(height: s(8.0)),
           if (widget.gridView)
             CardGrid(count: widget.itemCount, metrics: widget.metrics, builder: (i) => widget.itemBuilder(context, i))
           else
@@ -109,7 +108,6 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
               itemExtent: widget.metrics.width,
               padding: cardGridPadding,
             ),
-          SizedBox(height: s(16.0)),
         ],
       ],
     );
