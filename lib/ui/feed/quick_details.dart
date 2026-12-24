@@ -29,7 +29,8 @@ bool hasQuickDetails(FeedItem? item) => item != null && item.type != ItemType.fo
 /// Shows [item]'s quick details beside [target] (the card, a global rect).
 /// [baseUrl]: the page its links are relative to. [onDownload] gets the
 /// best download link, which the manifest may change. Without [onSelect]
-/// there is no Select; [onRead] adds Read.
+/// there is no Select; [onRead] adds Read. Without [onDetails] the
+/// Details button is disabled (Python: nothing to open).
 Future<void> showQuickDetails({
   required BuildContext context,
   required Rect target,
@@ -37,7 +38,7 @@ Future<void> showQuickDetails({
   required String baseUrl,
   required FeedLoader loader,
   required Map<String, Color> colors,
-  required VoidCallback onDetails,
+  required VoidCallback? onDetails,
   VoidCallback? onSelect,
   VoidCallback? onRead,
   required void Function(String url) onDownload,
@@ -72,7 +73,7 @@ class QuickDetails extends StatefulWidget {
   final String arrowSide;
   final double arrowPos;
   final VoidCallback close;
-  final VoidCallback onDetails;
+  final VoidCallback? onDetails;
 
   /// Python do_select: select mode on, with this book selected (none on
   /// the detail page).
@@ -143,7 +144,12 @@ class _QuickDetailsState extends State<QuickDetails> {
       arrowSide: widget.arrowSide,
       arrowPos: widget.arrowPos,
       actions: closingActions([
-        PopoverAction(iconName: 'eye', tooltip: 'Details', onPressed: widget.onDetails),
+        PopoverAction(
+          iconName: 'eye',
+          tooltip: 'Details',
+          enabled: widget.onDetails != null,
+          onPressed: () => widget.onDetails?.call(),
+        ),
         if (widget.onSelect case final select?) PopoverAction(iconName: 'select', tooltip: 'Select', onPressed: select),
         if (widget.onRead case final read?) PopoverAction(iconName: 'book', tooltip: 'Read', onPressed: read),
         PopoverAction(

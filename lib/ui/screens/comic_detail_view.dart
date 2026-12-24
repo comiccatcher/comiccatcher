@@ -13,6 +13,7 @@ import '../style/theme_manager.dart';
 import '../../data/opds/opds_http.dart';
 import '../../core/metadata/comic_labels.dart';
 import '../../data/reader/reader_book.dart';
+import '../../data/reader/catalog_books.dart';
 import '../../data/local/comicbox.dart';
 import '../../core/feed/feed_navigation.dart';
 import '../../core/feed/feed_page.dart';
@@ -527,45 +528,18 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final items = widget.catalogShelf;
     final feed = widget.feed;
     if (items == null || feed == null) return null;
-    final auth = FeedAuth.fromFeed(feed);
-    return ReaderShelf(
-      length: items.length,
-      bookAt: (i) {
-        final item = items[i];
-        final pub = item.rawPub!;
-        final cover = item.coverUrl == null ? null : RemoteBookCover(item.coverUrl!, auth);
-        return ShelfBook(
-          title: item.title,
-          cover: cover,
-          book: () => _streamBookFor(pub, _pageUrl, BookInfo(formatOpdsPublication(pub), cover)),
-        );
-      },
-    );
-  }
-
-  /// A shelf book to stream: its manifest, else its own URL (Python
-  /// on_reader_transition_online: self_url).
-  StreamReaderBook _streamBookFor(core.Publication pub, String base, BookInfo info) {
-    String? self;
-    for (final l in pub.links ?? const <core.Link>[]) {
-      if (l.hasRel('self') && (l.href?.isNotEmpty ?? false)) {
-        self = urljoin(base, l.href);
-        break;
-      }
-    }
-    return _streamBook(pub, manifestUrl(pub, base) ?? self, base, info, pub);
+    return catalogReaderShelf(items, _pageUrl,
+        auth: FeedAuth.fromFeed(feed), deviceId: ref.read(settingsProvider).deviceId);
   }
 
   /// The same reader as local comics, streaming this publication's pages.
-  StreamReaderBook _streamBook(core.Publication pub, String? manifestUrl, [String? base, BookInfo? info, core.Publication? feedCopy]) =>
-      StreamReaderBook(
+  StreamReaderBook _streamBook(core.Publication pub, String? manifestUrl) => StreamReaderBook(
         publication: pub,
         manifestUrl: manifestUrl,
-        feedUrl: base ?? _baseUrl,
+        feedUrl: _baseUrl,
         auth: FeedAuth.fromFeed(widget.feed!),
         deviceId: ref.read(settingsProvider).deviceId,
-        info: info ?? _currentInfo,
-        feedCopy: feedCopy,
+        info: _currentInfo,
       );
 
   /// The book info for the book on this page: the loaded publication when
@@ -584,10 +558,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   /// A carousel's book, streamed (its quick details' Read).
   void _readCarouselBook(FeedItem item, String base) {
     final feed = widget.feed;
-    final cover = item.coverUrl;
     if (feed == null || item.rawPub == null) return;
-    _read(_streamBookFor(item.rawPub!, base,
-        BookInfo(formatOpdsPublication(item.rawPub!), cover == null ? null : RemoteBookCover(cover, FeedAuth.fromFeed(feed)))));
+    _read(catalogStreamBook(item, base, auth: FeedAuth.fromFeed(feed), deviceId: ref.read(settingsProvider).deviceId));
   }
 
   /// Python FeedDetailView / LocalDetailView get_help_popover_*: a

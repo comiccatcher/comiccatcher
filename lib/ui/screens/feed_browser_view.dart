@@ -26,6 +26,8 @@ import '../../data/opds/opds_http.dart';
 import '../../data/opds/opds_providers.dart';
 import '../../core/platform/app_mode.dart';
 import '../../data/providers.dart';
+import '../../data/reader/catalog_books.dart';
+import '../reader/reader_screen.dart';
 import '../components/card_ribbon.dart';
 import '../components/section_header.dart';
 import '../components/see_all_button.dart';
@@ -333,6 +335,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     }
     final pub = item.rawPub;
     if (pub == null) return;
+    if (widget.feed.skipDetailView) {
+      if (pub.isDivina) _readHere(item, bookShelf(shelf(), base), base);
+      return;
+    }
     final trail = _trail;
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -348,6 +354,24 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       ),
     );
   }
+
+  /// Python on_item_clicked with skip_detail_view: a streamable book opens
+  /// in the reader over this page, reading on through [books]; leaving it
+  /// comes back here. A book that can't stream opens nothing.
+  void _readHere(FeedItem item, List<FeedItem> books, String base) {
+    final settings = ref.read(settingsProvider);
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+      builder: (_) => ReaderScreen(
+        book: catalogStreamBook(item, base, auth: _auth, deviceId: settings.deviceId),
+        shelf: catalogReaderShelf(books, base, auth: _auth, deviceId: settings.deviceId),
+        shelfIndex: books.indexOf(item),
+      ),
+    ));
+  }
+
+  /// Whether [item] has a page to open: always, unless the catalog skips
+  /// the detail page and the book can't stream (Python disables Details).
+  bool _canOpen(FeedItem item) => !widget.feed.skipDetailView || (item.rawPub?.isDivina ?? true);
 
   /// Python BaseBrowserView get_help_popover_*: its keys come later.
   @override
@@ -708,7 +732,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       baseUrl: _session.url,
       loader: ref.read(feedLoaderProvider(_auth)),
       colors: ref.read(themeProvider).colors,
-      onDetails: () => _open(item, () => _shelfOf(spot.section)),
+      onDetails: _canOpen(item) ? () => _open(item, () => _shelfOf(spot.section)) : null,
       onSelect: () => setState(() {
         _selection.add(spot);
       }),

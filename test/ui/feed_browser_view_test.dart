@@ -24,6 +24,8 @@ import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:comiccatcher_flutter/ui/feed/browse_trail.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
+import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:dio/dio.dart';
@@ -48,7 +50,12 @@ const _total = 500;
 const _ipp = 50;
 
 Map<String, dynamic> _pub(int i) => {
-      'metadata': {'title': 'Book $i', 'identifier': 'b$i'},
+      'metadata': {
+        'title': 'Book $i',
+        'identifier': 'b$i',
+        // Book 6 can be streamed.
+        if (i == _divinaBook) 'conformsTo': 'https://readium.org/webpub-manifest/profiles/divina',
+      },
       'links': [
         {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/$i', 'type': 'application/vnd.comicbook+zip'},
         // Book 11 has a manifest, with more to say.
@@ -57,6 +64,7 @@ Map<String, dynamic> _pub(int i) => {
     };
 
 const _withManifest = 11;
+const _divinaBook = 6;
 const _manifestSummary = 'Told by the manifest.';
 
 /// A dashboard (navigation + a ribbon group) and a 500-book paged catalog.
@@ -131,7 +139,7 @@ class FakeServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Feed _feed(String url, String name, {String pagingMode = 'scrolled'}) => Feed(
+Feed _feed(String url, String name, {String pagingMode = 'scrolled', bool skipDetail = false}) => Feed(
       id: 'f1',
       searchHistory: kEmptyJsonList,
       pinnedSearches: kEmptyJsonList,
@@ -141,7 +149,7 @@ Feed _feed(String url, String name, {String pagingMode = 'scrolled'}) => Feed(
       authType: 'none',
       verifySsl: true,
       pagingMode: pagingMode,
-      skipDetailView: false,
+      skipDetailView: skipDetail,
     );
 
 /// The header's text (catalog name and page title).
@@ -601,6 +609,32 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    testWidgets('skipping the detail page: a streamable book opens in the reader, reading on through its section', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', skipDetail: true));
+      await tester.tap(find.text('Book $_divinaBook'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(ComicDetailView), findsNothing);
+      final reader = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
+      expect((reader.book as StreamReaderBook).publication.metadata?.title, 'Book $_divinaBook');
+      expect(reader.shelf!.length, 8, reason: "the ribbon's books");
+      expect(reader.shelfIndex, _divinaBook);
+      expect(reader.shelf!.bookAt(2).title, 'Book 2');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets("skipping the detail page: a book that can't stream opens nothing", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', skipDetail: true));
+      await tester.tap(find.text('Book 2'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(ComicDetailView), findsNothing);
+      expect(find.byType(ReaderScreen), findsNothing);
+    });
+
     testWidgets("a book's shelf is its section: the ribbon's books, or the grid's loaded ones", (tester) async {
       await _pump(tester, sizes['tablet']!, _feed(_root, 'My Server'));
       await tester.tap(find.text('Book 2'));
@@ -866,6 +900,17 @@ void main() {
       await tester.pumpAndSettle();
       expect(popover(tester), isNull);
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: 'Esc only closed it');
+    });
+
+    testWidgets("skipping the detail page: Details is disabled for a book that can't stream", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', skipDetail: true));
+      bool details() => popover(tester)!.actions.firstWhere((a) => a.tooltip == 'Details').enabled;
+      await rightClick(tester, find.text('Book 2'));
+      expect(details(), isFalse);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      await rightClick(tester, find.text('Book $_divinaBook'));
+      expect(details(), isTrue);
     });
 
     testWidgets('a folder has none; a long press shows a book\'s', (tester) async {
