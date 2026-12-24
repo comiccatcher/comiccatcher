@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
+import 'page_transitions.dart';
 
 /// The reader's colours, the same in every theme: the overlays sit over
 /// the page, so they stay dark whatever the app theme. Python hard-codes
@@ -228,6 +229,7 @@ class AppTheme {
     final isDark = kDarkThemes.contains(name);
 
     return ThemeData(
+      pageTransitionsTheme: kPageTransitionsTheme,
       brightness: isDark ? Brightness.dark : Brightness.light,
       scaffoldBackgroundColor: bgMain,
       dividerColor: divider,

@@ -16,6 +16,8 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show navIndexProvider;
+import 'package:comiccatcher_flutter/ui/window_title.dart' show kLibrarySection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -180,6 +182,44 @@ void main() {
     expect(find.text('> ${dir.path}/Sub'), findsOneWidget);
     await _key(tester, LogicalKeyboardKey.escape);
     expect(find.text('> ${dir.path}'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets("Android's back as Esc: leaves select mode, goes up a folder, then leaves the app", (tester) async {
+    var leftApp = 0;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'SystemNavigator.pop') leftApp++;
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    Future<void> back() async {
+      await tester.binding.handlePopRoute();
+      await _settle(tester);
+    }
+
+    final dir = _dir();
+    final (container, _) = await _pump(tester, viewMode: kViewModeFile, dir: dir);
+    // The Library is the tab shown (its tab takes the back).
+    container.read(navIndexProvider.notifier).state = kLibrarySection;
+    for (var i = 0; i < 20 && find.text('Sub').evaluate().isEmpty; i++) {
+      await _settle(tester);
+    }
+    // At the top: select mode is left, the app not.
+    await tester.tap(find.byTooltip(kSelectModeLabel));
+    await _settle(tester);
+    expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget);
+    await back();
+    expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
+    expect(leftApp, 0);
+
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.text('> ${dir.path}/Sub'), findsOneWidget);
+    await back();
+    expect(find.text('> ${dir.path}'), findsOneWidget);
+    expect(leftApp, 0);
+    await back();
+    expect(leftApp, 1, reason: 'from the top, back leaves the app');
     await _end(tester);
   });
 

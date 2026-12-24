@@ -18,6 +18,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Ctrl+F feeds, Ctrl+L library, Ctrl+Q quit, F / F11 full screen | ✓ |
 | F5 refreshes the current view | ◐ catalog page reloads, library rescans, a catalog book's progress reloads; search dashboard not yet |
 | Esc goes back | ✓ catalog pages, search dashboard, library, detail page (the catalog list, as Python, does nothing) |
+| (not in Python) Android's back (button or gesture) | As Esc: closes the reader, a dialog or popup, then back a page in the tab shown (select mode left first; in the Library, up a folder); from a tab's first page it leaves the app. Predictive back's peek is kept for top-level pages (the reader) only: on pages inside the tabs it made one gesture close several pages (`lib/ui/style/page_transitions.dart`) |
 | H / Ctrl+H: help listing the current view's keys | ✓ each view's title and the keys it handles so far (views add theirs as their keys land), then the common keys |
 | Ctrl + / - / 0: UI scaling, saved | ✓ everywhere, the reader included; plus a Settings control for touch screens. F5 here rescans the library (Python: refresh the current view) |
 | Window title follows the content | ✓ |
@@ -126,6 +127,5 @@ Noted 2026-12-23.
 - Catalog icon fetching: check it matches Python (`icon_candidates`, the probe paths).
 - macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark); and the sandbox lacks the `com.apple.security.network.client` entitlement, so feeds can't load in a sandboxed build. Both before macOS packaging.
 - iOS: show the app's library folder in the Files app (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), so comics can be added and found there.
-- Android: the system back gesture now goes back a page in the Catalogs and Library tabs (the detail page included); check the reader.
 - Metadata: read MetronInfo.xml too (comicbox reads it; we read only ComicInfo.xml), as comicbox merges them.
 - PDFs can't be read: the library lists them (page count and cover: pdfinfo / pdftoppm on Linux, pdfx elsewhere) but the reader opens every book through koni_archive, which has no PDF. Python reads them through comicbox (PyMuPDF). Needs a PDF renderer for every platform (pdfx has no Linux) behind ComicArchive. Seen with Traveling to Mars #005 (2023).pdf.

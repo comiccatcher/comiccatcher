@@ -129,11 +129,14 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
 
   /// Back within the tab; from Search's start to Browse; from Browse's start
   /// out of the catalog.
-  void back() {
+  ///
+  /// The tab's page is asked first (maybePop), so one can keep back for
+  /// itself (the browser in select mode).
+  Future<void> back() async {
     final nav = _navOf(_tab);
-    if (nav != null && nav.canPop()) {
-      nav.pop();
-    } else if (_tab == FeedTab.search) {
+    if (nav != null && await nav.maybePop()) return;
+    if (!mounted) return;
+    if (_tab == FeedTab.search) {
       select(FeedTab.browse);
     } else {
       Navigator.of(context).pop();

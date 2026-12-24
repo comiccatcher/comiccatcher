@@ -7,6 +7,7 @@ import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
+import 'package:comiccatcher_flutter/ui/components/selection_bar.dart' show kSelectModeLabel;
 import 'package:comiccatcher_flutter/ui/components/tab_navigator.dart';
 import 'package:comiccatcher_flutter/ui/feed/browse_trail.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_space.dart';
@@ -318,6 +319,19 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.text('Go to Sub'), findsOneWidget, reason: 'from Search to Browse');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(FeedSpace), findsNothing);
+  });
+
+  testWidgets("the system back, as Esc, leaves select mode first", (tester) async {
+    await _pump(tester);
+    await _tap(tester, find.byTooltip(kSelectModeLabel));
+    expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('selection-bar')), findsNothing);
+    expect(find.text('Go to Sub'), findsOneWidget, reason: 'still in the catalog');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(FeedSpace), findsNothing);

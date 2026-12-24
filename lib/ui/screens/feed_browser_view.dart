@@ -367,7 +367,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           }
         },
         onRefresh: () => _session.load(refresh: true),
-        child: _buildView(context),
+        // Android's back as Esc: select mode is left first.
+        child: PopScope(
+          canPop: !_selection.on,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _setSelecting(false);
+          },
+          child: _buildView(context),
+        ),
       );
 
   Widget _buildView(BuildContext context) {

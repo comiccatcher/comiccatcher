@@ -110,8 +110,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         onRefresh: () {
           if (!ref.read(scanStateProvider).isScanning) _scan();
         },
-        child: _buildView(context),
+        // Android's back as Esc: while there is a selection to leave or a
+        // folder to go up from, it does that rather than leave the app.
+        child: PopScope(
+          canPop: !_backStaysHere(ref.watch(settingsProvider).viewMode, ref.watch(libraryFoldersProvider)),
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) _goBack();
+          },
+          child: _buildView(context),
+        ),
       );
+
+  /// Esc has something to do here: leave select mode, or go up a folder.
+  bool _backStaysHere(String viewMode, Iterable<String> folders) =>
+      _selection.on || (viewMode == kViewModeFile && folders.contains(_currentDir) && _currentDir.isNotEmpty);
 
   /// Esc: leave selection, or go up a folder (Python go_up).
   void _goBack() {
