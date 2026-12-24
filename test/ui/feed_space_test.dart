@@ -397,6 +397,26 @@ void main() {
     expect((await tester.runAsync(() => _db.searchListsOf(_feed.id)))!.pinned, ['p', 'b']);
   });
 
+  // Python on_manual_refresh: the search root's lists read again.
+  testWidgets('F5 reads the lists again', (tester) async {
+    await _pump(tester);
+    await tester.runAsync(() => _db.setSearchLists(_feed.id, history: ['a']));
+    await _toSearch(tester);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('a'), findsOneWidget);
+    // Changed elsewhere (another window, another device's sync).
+    await tester.runAsync(() => _db.setSearchLists(_feed.id, history: ['c'], pinned: ['p']));
+    await tester.pumpAndSettle();
+    expect(find.text('c'), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f5);
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pumpAndSettle();
+    expect(find.text('c'), findsOneWidget);
+    expect(find.text('p'), findsOneWidget);
+    expect(find.text('a'), findsNothing);
+  });
+
   testWidgets('keys: Down into History, P pins, Right to Favorites, D removes, Up to the box', (tester) async {
     await _pump(tester);
     await tester.runAsync(() => _db.setSearchLists(_feed.id, history: ['a', 'b']));

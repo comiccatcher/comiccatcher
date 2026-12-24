@@ -107,14 +107,19 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
     super.dispose();
   }
 
+  /// The feed's saved lists (Python update_data; F5 reads them again).
   Future<void> _load() async {
     final lists = await ref.read(databaseProvider).searchListsOf(widget.feed.id);
     if (!mounted) return;
     setState(() {
       _history = lists.history;
       _pinned = lists.pinned;
+      _row = _clampedRow(_list);
     });
   }
+
+  /// The keyboard's row, kept within [l].
+  int _clampedRow(_List l) => _row.clamp(0, _rows(l).isEmpty ? 0 : _rows(l).length - 1);
 
   Future<void> _store() =>
       ref.read(databaseProvider).setSearchLists(widget.feed.id, history: _history, pinned: _pinned);
@@ -160,7 +165,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
       } else {
         _history = [..._history.where((q) => q != query)];
       }
-      _row = _row.clamp(0, _rows(from).isEmpty ? 0 : _rows(from).length - 1);
+      _row = _clampedRow(from);
     });
     if (_rows(from).isEmpty) _toInput();
     _store();
@@ -236,6 +241,8 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
         title: 'Search Dashboard',
         sections: kSearchHelp,
         onBack: () => goBack(context),
+        // Python on_manual_refresh: the search root's lists again.
+        onRefresh: _load,
         child: _buildView(context),
       );
 
