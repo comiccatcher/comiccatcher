@@ -365,7 +365,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         _collapsedSections[groupName] = val;
                       },
                       itemCount: groupComics.length,
-                      initialGridView: groupName == kMiscGroup,
+                      gridView: groupName == kMiscGroup,
                       contextMenuItems: [
                         MenuItemButton(
                           child: Text('Mark Group as Read', style: TextStyle(fontSize: s(14.0))),

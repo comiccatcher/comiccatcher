@@ -12,7 +12,9 @@ class GroupedSection extends ConsumerStatefulWidget {
   final int itemCount;
   final IndexedWidgetBuilder itemBuilder;
   final bool initialCollapsed;
-  final bool initialGridView;
+  /// Its cards in a grid, else a ribbon (port: local_library.py
+  /// LibrarySection is_grid: the Miscellaneous group).
+  final bool gridView;
   final String? displayCount;
   final ValueChanged<bool>? onToggleCollapsed;
   final List<Widget>? contextMenuItems;
@@ -27,7 +29,7 @@ class GroupedSection extends ConsumerStatefulWidget {
     required this.itemCount,
     required this.itemBuilder,
     this.initialCollapsed = false,
-    this.initialGridView = false,
+    this.gridView = false,
     this.displayCount,
     this.onToggleCollapsed,
     this.contextMenuItems,
@@ -39,13 +41,11 @@ class GroupedSection extends ConsumerStatefulWidget {
 
 class GroupedSectionState extends ConsumerState<GroupedSection> {
   late bool _isCollapsed;
-  late bool _isGridView;
 
   @override
   void initState() {
     super.initState();
     _isCollapsed = widget.initialCollapsed;
-    _isGridView = widget.initialGridView;
   }
 
   @override
@@ -71,15 +71,6 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
         _isCollapsed = collapsed;
       });
     }
-  }
-
-  void _toggleViewMode() {
-    setState(() {
-      _isGridView = !_isGridView;
-      if (_isCollapsed) {
-        _isCollapsed = false;
-      }
-    });
   }
 
   @override
@@ -108,7 +99,7 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
         header,
         if (!_isCollapsed) ...[
           SizedBox(height: s(8.0)),
-          if (_isGridView)
+          if (widget.gridView)
             CardGrid(count: widget.itemCount, metrics: widget.metrics, builder: (i) => widget.itemBuilder(context, i))
           else
             CardRibbon(
