@@ -227,5 +227,27 @@ void main() {
       expect(h.index, 1, reason: 'a double click on a side zone cancels the click');
       expect(s.zoomed, isFalse);
     });
+
+    testWidgets('a double click slower than the click guard still cycles the zoom (Qt double-click interval)',
+        (tester) async {
+      final h = await pumpReader(tester, start: 1);
+      final s = readerState(tester);
+      final fit = s.controller.pageRect.width;
+      await click(tester, const Offset(200, 400));
+      await tester.pump(const Duration(milliseconds: 250));
+      expect(h.chromeToggles, 1, reason: 'the first click has acted, as in Python');
+      await click(tester, const Offset(200, 400));
+      await tester.pumpAndSettle();
+      expect(s.controller.pageRect.width, closeTo(fit * kZoomLevels[1], 0.01));
+      expect(h.chromeToggles, 1, reason: 'the second click is the double click, not a click');
+
+      // Further apart than the double-click time: two clicks.
+      await click(tester, const Offset(200, 400));
+      await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+      await click(tester, const Offset(200, 400));
+      await tester.pump(kPythonClickGuard);
+      expect(h.chromeToggles, 3);
+      expect(s.controller.pageRect.width, closeTo(fit * kZoomLevels[1], 0.01), reason: 'no zoom change');
+    });
   });
 }
