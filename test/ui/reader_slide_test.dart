@@ -153,6 +153,17 @@ void main() {
       expect(h.index, 2, reason: 'taps still turn');
     });
 
+    test('Tap Zone Width: offered 5-35 % in 5 % steps, 15 % unless saved', () {
+      expect(kTouchTapZones.first, 0.05);
+      expect(kTouchTapZones.last, 0.35);
+      expect(parseTouchTapZone(null), kTouchTapZone);
+      expect(parseTouchTapZone(0.42), kTouchTapZone, reason: 'not offered');
+      expect(parseTouchTapZone(0.25), 0.25);
+      final b = touchModeBehaviors(tap: TapTurn.initial, swipe: SwipeTurn.initial, tapZone: 0.3);
+      expect(b.touch.tapSideFraction, 0.3);
+      expect(b.mouse.tapSideFraction, kPythonClickZone, reason: 'the mouse keeps Python');
+    });
+
     testWidgets('only the touch profile changes', (tester) async {
       final b = touchModeBehaviors(tap: TapTurn.disabled, swipe: SwipeTurn.disabled);
       expect(b.touch.tapTurns, isFalse);

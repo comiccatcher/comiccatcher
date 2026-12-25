@@ -399,6 +399,46 @@ void main() {
     expect(find.text('Page Scaling'), findsOneWidget, reason: 'the menu is open');
     expect(find.text(kTapTurnMenuLabel), findsNothing);
     expect(find.text(kSwipeTurnMenuLabel), findsNothing);
+    expect(find.text(kTapZoneMenuLabel), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await _close(tester);
+  });
+
+  testWidgets("Touch mode's Tap Zone Width moves where a side tap turns, for every book", (tester) async {
+    final r = await _open(tester, prefs: {kSettingAppMode: 'touch'}, overlays: false);
+    final width = tester.getSize(find.byType(ReaderViewport)).width;
+    int page() => tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index;
+    // Inside the right 35 %, outside the default 15 %: the middle.
+    final at = Offset(width * 0.70, 400);
+    final start = page();
+    await tester.tapAt(at);
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+    expect(page(), start, reason: 'the middle at 15 %');
+    await _menu(tester, [kTapZoneMenuLabel, tapZoneLabel(0.35)]);
+    expect(r.prefs.getDouble(kSettingReaderTapZone), 0.35);
+    await tester.tapAt(at);
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+    expect(page(), start + 1, reason: 'a side at 35 %');
+    await _close(tester);
+  });
+
+  testWidgets('the reader menu and its submenus have a border', (tester) async {
+    await _open(tester, prefs: {kSettingAppMode: 'desktop'}, overlays: false);
+    await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
+    await tester.pump();
+    await tester.tap(find.text('Page Scaling'));
+    await tester.pump();
+    final borders = tester
+        .widgetList<Material>(find.ancestor(of: find.byType(MenuItemButton), matching: find.byType(Material)))
+        .map((m) => m.shape)
+        .whereType<OutlinedBorder>()
+        .map((s) => s.side)
+        .where((side) => side.style != BorderStyle.none && side.width > 0)
+        .toSet();
+    expect(borders, isNotEmpty);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await _close(tester);

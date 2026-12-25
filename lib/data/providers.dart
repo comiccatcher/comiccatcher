@@ -83,6 +83,9 @@ const String kSettingReaderScaling = 'reader_scaling_mode';
 const String kSettingReaderTapTurn = 'reader_tap_turn';
 const String kSettingReaderSwipeTurn = 'reader_swipe_turn';
 
+/// Touch mode's Tap Zone Width: each side zone's share (kTouchTapZones).
+const String kSettingReaderTapZone = 'reader_tap_zone';
+
 /// Reset Zoom on Page Turn (bool; not in Python, which keeps the zoom).
 const String kSettingReaderResetZoom = 'reader_reset_zoom_on_turn';
 

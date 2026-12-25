@@ -63,6 +63,13 @@ const String kResetZoomMenuLabel = 'Reset Zoom on Page Turn';
 /// The reader menu's Touch-mode page-turn entries.
 const String kTapTurnMenuLabel = 'Tap Page-Turn';
 const String kSwipeTurnMenuLabel = 'Swipe Page-Turn';
+const String kTapZoneMenuLabel = 'Tap Zone Width';
+
+/// The reader menu's border, in logical pixels.
+const double kReaderMenuBorderWidth = 1;
+
+/// A Tap Zone Width choice, e.g. "15%".
+String tapZoneLabel(double zone) => '${(zone * 100).round()}%';
 
 /// The phone's bars shown with the overlays: the status bar, not the
 /// navigation bar.
@@ -138,6 +145,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   late PageQuality _quality;
   late TapTurn _tapTurn;
   late SwipeTurn _swipeTurn;
+  late double _tapZone;
   late bool _resetZoom;
   bool _deYellow = false;
 
@@ -213,6 +221,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _quality = PageQuality.parse(_prefs.getString(kSettingReaderScaling));
     _tapTurn = TapTurn.parse(_prefs.getString(kSettingReaderTapTurn));
     _swipeTurn = SwipeTurn.parse(_prefs.getString(kSettingReaderSwipeTurn));
+    _tapZone = parseTouchTapZone(_prefs.getDouble(kSettingReaderTapZone));
     _resetZoom = _prefs.getBool(kSettingReaderResetZoom) ?? false;
     _applySystemUi();
     _bumpCursor();
@@ -482,6 +491,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _prefs.setString(kSettingReaderTapTurn, t.value);
   }
 
+  void _setTapZone(double zone) {
+    setState(() => _tapZone = zone);
+    _prefs.setDouble(kSettingReaderTapZone, zone);
+  }
+
   void _setSwipeTurn(SwipeTurn t) {
     setState(() => _swipeTurn = t);
     _prefs.setString(kSettingReaderSwipeTurn, t.value);
@@ -495,7 +509,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// How each input device behaves: Touch mode's page-turn settings apply
   /// to fingers; in Desktop mode the standard ones.
   ReaderBehaviors get _behaviors =>
-      _desktopMode ? ReaderBehaviors.standard : touchModeBehaviors(tap: _tapTurn, swipe: _swipeTurn);
+      _desktopMode ? ReaderBehaviors.standard : touchModeBehaviors(tap: _tapTurn, swipe: _swipeTurn, tapZone: _tapZone);
 
   /// Python _toggle_deyellow.
   void _toggleDeYellow() => setState(() => _deYellow = !_deYellow);
@@ -809,7 +823,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           controller: _menu,
           consumeOutsideTap: true,
           onClose: () => _viewport?.requestFocus(),
-          style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+          style: _menuStyle(colors),
           menuChildren: _menuEntries(colors),
           child: const SizedBox.shrink(),
         ),
@@ -903,6 +917,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   }
 
   /// Python _update_settings_menu, with the entries whose features exist.
+  /// The reader menu and its submenus: a thin border, so a submenu over
+  /// the menu (on a phone) does not run into it.
+  MenuStyle _menuStyle(Map<String, Color> colors) => MenuStyle(
+        backgroundColor: WidgetStatePropertyAll(colors['bg_header']),
+        side: WidgetStatePropertyAll(BorderSide(color: colors['reader_popup_border']!, width: kReaderMenuBorderWidth)),
+      );
+
   List<Widget> _menuEntries(Map<String, Color> colors) {
     final fg = colors['content_primary']!;
     final size = UIConstants.s(18);
@@ -926,7 +947,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       const Divider(height: 1),
       SubmenuButton(
         leadingIcon: icon(_quality.icon),
-        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuStyle: _menuStyle(colors),
         menuChildren: [
           for (final q in PageQuality.values)
             MenuItemButton(
@@ -940,7 +961,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       ),
       SubmenuButton(
         leadingIcon: icon(kFitIcons[fit]!),
-        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuStyle: _menuStyle(colors),
         menuChildren: [
           for (final mode in FitMode.cycle)
             MenuItemButton(
@@ -960,7 +981,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       ),
       SubmenuButton(
         leadingIcon: icon(kLayoutIcons[_layout]!),
-        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuStyle: _menuStyle(colors),
         menuChildren: [
           for (final layout in PageLayout.cycle)
             MenuItemButton(
@@ -986,7 +1007,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       ),
       SubmenuButton(
         leadingIcon: icon(_continuous ? 'flow_continuous' : (_rtl ? 'flow_rtl' : 'flow_ltr')),
-        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuStyle: _menuStyle(colors),
         menuChildren: [
           for (final (rtl, label) in const [(false, 'Left to Right (LtR)'), (true, 'Right to Left (RtL)')])
             MenuItemButton(
@@ -1008,7 +1029,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       if (!_desktopMode) ...[
         SubmenuButton(
           leadingIcon: Icon(Icons.touch_app, size: size, color: fg),
-          menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+          menuStyle: _menuStyle(colors),
           menuChildren: [
             for (final t in TapTurn.values)
               MenuItemButton(
@@ -1020,8 +1041,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           child: Text(kTapTurnMenuLabel, style: text),
         ),
         SubmenuButton(
+          leadingIcon: Icon(Icons.width_normal, size: size, color: fg),
+          menuStyle: _menuStyle(colors),
+          menuChildren: [
+            for (final zone in kTouchTapZones)
+              MenuItemButton(
+                trailingIcon: zone == _tapZone ? check : SizedBox(width: size),
+                onPressed: () => _setTapZone(zone),
+                child: Text(tapZoneLabel(zone), style: text),
+              ),
+          ],
+          child: Text(kTapZoneMenuLabel, style: text),
+        ),
+        SubmenuButton(
           leadingIcon: Icon(Icons.swipe, size: size, color: fg),
-          menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+          menuStyle: _menuStyle(colors),
           menuChildren: [
             for (final t in SwipeTurn.values)
               MenuItemButton(
@@ -1035,7 +1069,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       ],
       SubmenuButton(
         leadingIcon: icon(kBackgroundIcons[_bgMode]!),
-        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuStyle: _menuStyle(colors),
         menuChildren: [
           for (final mode in BackgroundMode.values)
             MenuItemButton(
@@ -1050,7 +1084,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       const Divider(height: 1),
       SubmenuButton(
         leadingIcon: icon('filter'),
-        menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuStyle: _menuStyle(colors),
         menuChildren: [
           CheckboxMenuButton(
             value: _deYellow,

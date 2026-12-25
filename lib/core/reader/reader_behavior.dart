@@ -215,8 +215,13 @@ const Duration kTouchDoubleTapWindow = Duration(milliseconds: 300);
 const double kTouchDoubleTapDistance = 100;
 
 /// Each side tap zone's share of the width on touch: narrower than thirds,
-/// as in Chunky (25 % and 20 % felt too wide on a phone).
+/// as in Chunky (25 % and 20 % felt too wide on a phone). Touch mode's Tap
+/// Zone Width setting offers kTouchTapZones.
 const double kTouchTapZone = 0.15;
+const List<double> kTouchTapZones = [0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35];
+
+/// The saved Tap Zone Width, or the default when unset or not offered.
+double parseTouchTapZone(double? saved) => kTouchTapZones.contains(saved) ? saved! : kTouchTapZone;
 
 /// Python keyPressEvent: arrows pan viewport // 10.
 const double kPythonPanStepFraction = 0.1;
@@ -327,7 +332,10 @@ enum SwipeTurn {
 
 /// The standard behaviours with Touch mode's page-turn settings applied to
 /// the touch profile.
-ReaderBehaviors touchModeBehaviors({required TapTurn tap, required SwipeTurn swipe}) => ReaderBehaviors.standard
-    .copyWith(
+ReaderBehaviors touchModeBehaviors({required TapTurn tap, required SwipeTurn swipe, double tapZone = kTouchTapZone}) =>
+    ReaderBehaviors.standard.copyWith(
         touch: ReaderBehaviors.standard.touch.copyWith(
-            tapTurns: tap != TapTurn.disabled, slideTaps: tap == TapTurn.slide, swipeTurns: swipe != SwipeTurn.disabled));
+            tapTurns: tap != TapTurn.disabled,
+            slideTaps: tap == TapTurn.slide,
+            swipeTurns: swipe != SwipeTurn.disabled,
+            tapSideFraction: tapZone));
