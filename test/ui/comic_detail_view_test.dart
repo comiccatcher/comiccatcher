@@ -75,6 +75,10 @@ String _respond(Uri uri) => switch (uri.toString()) {
           ],
         }),
       'http://s/opds/pubs/prog' => jsonEncode({'progression': _serverProgress}),
+      // Readino: the description only in the manifest, as HTML.
+      'http://s/opds/pubs/r1' => jsonEncode({
+          'metadata': {'title': 'Constitution', 'description': '<h4>Review</h4><p>From the manifest.</p>'},
+        }),
       _series => jsonEncode({
           'metadata': {'title': 'Saga'},
           'publications': [
@@ -287,6 +291,22 @@ void main() {
       expect(download.onPressed, isNull);
       expect(tester.widget<Text>(find.byKey(const ValueKey('acquisition-note'))).data,
           'Note: Page streaming not available • Format not supported by app: EPUB');
+      await _leave(tester);
+    });
+
+    testWidgets("a description only in the manifest (Readino's feeds have none) is shown", (tester) async {
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {'title': 'Constitution', 'identifier': 'r1'},
+        'links': [
+          {'rel': 'self', 'href': 'http://s/opds/pubs/r1', 'type': 'application/opds-publication+json'},
+        ],
+      })!);
+      await _settle(tester);
+      final shown = tester
+          .widget<RichText>(find.descendant(of: find.byKey(const ValueKey('detail-description')), matching: find.byType(RichText)))
+          .text
+          .toPlainText();
+      expect(shown, 'Review\n\nFrom the manifest.');
       await _leave(tester);
     });
 

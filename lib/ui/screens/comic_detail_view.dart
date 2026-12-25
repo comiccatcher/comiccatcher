@@ -1001,6 +1001,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     final String summary =
         activeLocalComic?.summary ??
+        // The loaded manifest's (Python feed_detail: the full publication;
+        // Readino's feeds carry none), else the feed's.
+        _activeRemotePub?.metadata?.description ??
         _feedPub?.metadata?.description ??
         '';
 
