@@ -56,6 +56,10 @@ const Duration kProgressSaveDelay = Duration(seconds: 1);
 
 /// Python OVERLAY_HIDE_MS and CURSOR_HIDE_MS.
 const Duration kOverlayHide = Duration(milliseconds: 8000);
+
+/// Not in Python (it shows and hides them at once): the overlays slide in
+/// from the screen's edges and out again this fast (Chunky's feel).
+const Duration kOverlaySlide = Duration(milliseconds: 400);
 const Duration kCursorHide = Duration(milliseconds: 5000);
 
 class ReaderScreen extends ConsumerStatefulWidget {
@@ -86,7 +90,7 @@ class ReaderScreen extends ConsumerStatefulWidget {
   ConsumerState<ReaderScreen> createState() => _ReaderScreenState();
 }
 
-class _ReaderScreenState extends ConsumerState<ReaderScreen> {
+class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerProviderStateMixin {
   /// The book being read: [ReaderScreen.book], or one it moved on to.
   late ReaderBook _book = widget.book;
   late int? _shelfIndex = widget.shelfIndex;
@@ -139,6 +143,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   // Overlays (Python _overlays_visible, _auto_hide_controls, _overlay_timer).
   // Not in Python: hidden when a book opens (Python shows them).
   bool _overlays = false;
+  // Made in initState: a reader closed while opening never builds them,
+  // and making one in dispose is not allowed.
+  late final AnimationController _overlaySlide;
+  late final Animation<double> _overlayCurve;
   bool _autoHide = true;
   Timer? _overlayTimer;
 
@@ -170,6 +178,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void initState() {
     super.initState();
     _prefs = ref.read(sharedPreferencesProvider);
+    _overlaySlide = AnimationController(vsync: this, duration: kOverlaySlide)
+      // Gone once slid out.
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.dismissed && mounted) setState(() {});
+      });
+    _overlayCurve = CurvedAnimation(parent: _overlaySlide, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     // Desktop window title: "ComicCatcher - <book>" while reading.
     _windowTitle = ref.read(windowTitleProvider)..setBook(_book.title);
     _autoHide = _prefs.getBool(kSettingReaderAutoHide) ?? true;
@@ -307,6 +321,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   void dispose() {
     _saveTimer?.cancel();
     _overlayTimer?.cancel();
+    _overlaySlide.dispose();
     _cursorTimer?.cancel();
     _saveProgress();
     _source?.close();
@@ -329,6 +344,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _overlays = visible;
       if (!visible) _preview = null;
     });
+    visible ? _overlaySlide.forward() : _overlaySlide.reverse();
     _applySystemUi();
   }
 
@@ -350,13 +366,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _setOverlays(false);
   }
 
-  /// Not in Python: panning or zooming hides the overlays (not while the
-  /// scrubber is dragged or a panel is up).
-  void _onViewMoved() {
+  /// Not in Python: any reading action (a turn, a step, a drag, a zoom)
+  /// hides the overlays at once (not while the scrubber is dragged or a
+  /// panel is up).
+  void _onReadingAction() {
     if (!_overlays || _scrubDragging || _panelUp) return;
     _overlayTimer?.cancel();
     _setOverlays(false);
   }
+
+  /// An overlay bar sliding in from the top or bottom edge with the
+  /// overlays.
+  Widget _slideIn({required bool fromTop, required Widget child}) => IgnorePointer(
+        ignoring: !_overlays,
+        child: SlideTransition(
+          position: Tween(begin: Offset(0, fromTop ? -1 : 1), end: Offset.zero).animate(_overlayCurve),
+          child: child,
+        ),
+      );
 
   /// Middle tap / click and Enter.
   void _toggleOverlays() {
@@ -623,7 +650,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               onIndexChanged: _onIndexChanged,
               onToggleChrome: _toggleOverlays,
               onBoundary: _onBoundary,
-              onViewMoved: _onViewMoved,
+              onReadingAction: _onReadingAction,
               onExit: _exit,
               onScreenAction: _onScreenAction,
               colors: colors,
@@ -633,12 +660,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
             ),
           ),
         ),
-        if (_overlays) ...[
+        // Built while shown or still sliding out; a sliding-out bar takes
+        // no input, so a tap goes to the page.
+        if (_overlays || !_overlaySlide.isDismissed) ...[
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            child: ReaderHeader(
+            child: _slideIn(fromTop: true, child: ReaderHeader(
               key: _headerKey,
               metrics: _metrics,
               colors: colors,
@@ -657,13 +686,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   _openMenu();
                 },
               ),
-            ),
+            )),
           ),
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: ReaderFooter(
+            child: _slideIn(fromTop: false, child: ReaderFooter(
               metrics: _metrics,
               colors: colors,
               counter: _pairing(s).counter(shown),
@@ -692,7 +721,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
                   if (!d) _bumpActivity();
                 },
               ),
-            ),
+            )),
           ),
           if (_preview != null)
             ScrubPreview(

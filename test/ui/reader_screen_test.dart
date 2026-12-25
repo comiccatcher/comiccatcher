@@ -84,12 +84,24 @@ Future<_Reader> _open(WidgetTester tester,
   return _Reader(db, sp);
 }
 
-/// Enter: shows the overlays (as a middle tap does).
+/// Waits out an overlay slide: a frame to start it, then past its length
+/// (an animation ends only once its time is over), and the frame that then
+/// drops slid-out bars.
+Future<void> _slid(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(kOverlaySlide + const Duration(milliseconds: 1));
+  await tester.pump();
+}
+
+/// Enter: shows the overlays (as a middle tap does), once any slide-out
+/// has ended, and waits for them to slide in.
 Future<void> _showOverlays(WidgetTester tester) async {
+  await _slid(tester); // any slide-out ends
   expect(find.byType(ReaderHeader), findsNothing);
   await tester.sendKeyEvent(LogicalKeyboardKey.enter);
   await tester.pump();
   expect(find.byType(ReaderHeader), findsOneWidget);
+  await _slid(tester); // settled in place
 }
 
 /// A book of the shelf: the fixture archive under its own title and info.
@@ -183,7 +195,24 @@ Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.pump(const Duration(milliseconds: 50));
 }
 
-String _headerTitle(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('reader-title'))).data!;
+/// Brings the overlays up, if a reading action hid them, and waits for
+/// them to settle: the counter and title are read from them.
+Future<void> _bars(WidgetTester tester) async {
+  await _slid(tester); // any slide-out ends
+  if (find.byType(ReaderHeader).evaluate().isEmpty) await _showOverlays(tester);
+}
+
+/// The header's title, from the overlays.
+Future<String> _title(WidgetTester tester) async {
+  await _bars(tester);
+  return tester.widget<Text>(find.byKey(const ValueKey('reader-title'))).data!;
+}
+
+/// Whether the footer's counter reads [text].
+Future<bool> _counterIs(WidgetTester tester, String text) async {
+  await _bars(tester);
+  return find.text(text).evaluate().length == 1;
+}
 
 /// Leaves the reader so its timers stop and the archive closes.
 Future<void> _close(WidgetTester tester) async {
@@ -221,7 +250,7 @@ void main() {
     expect(find.byType(ReaderHeader), findsNothing);
     // The counter sits in the footer.
     await _showOverlays(tester);
-    expect(find.text('3 / 6'), findsOneWidget);
+    expect(await _counterIs(tester, '3 / 6'), isTrue);
     // Labels as in the detail view: series info leads, the title follows.
     expect(find.text('Test Series #3'), findsOneWidget);
     expect(find.text('Test Book'), findsOneWidget);
@@ -230,7 +259,7 @@ void main() {
     await tester.tapAt(const Offset(390, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     await _realTime(tester);
-    expect(find.text('4 / 6'), findsOneWidget);
+    expect(await _counterIs(tester, '4 / 6'), isTrue);
 
     await tester.pump(kProgressSaveDelay + const Duration(milliseconds: 100));
     final saved = await tester.runAsync(() => r.db.select(r.db.comics).getSingle());
@@ -243,40 +272,74 @@ void main() {
     await _open(tester);
     await tester.tapAt(const Offset(200, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+    await _slid(tester);
     expect(find.byType(ReaderHeader), findsNothing);
     await tester.tapAt(const Offset(200, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     expect(find.byType(ReaderHeader), findsOneWidget);
     await tester.pump(kOverlayHide);
+    await _slid(tester);
     expect(find.byType(ReaderHeader), findsNothing, reason: 'auto-hide');
     await _close(tester);
   });
 
-  testWidgets('panning or zooming hides the overlays; turning a page does not', (tester) async {
+  testWidgets('any reading action slides the overlays out at once: a turn, a zoom, a drag', (tester) async {
     await _open(tester);
+    Future<void> hidden(String why) async {
+      await _slid(tester);
+      expect(find.byType(ReaderHeader), findsNothing, reason: why);
+    }
+
     await tester.tapAt(const Offset(390, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+    await hidden('a tap turn');
     await _realTime(tester);
-    expect(find.text('4 / 6'), findsOneWidget);
-    expect(find.byType(ReaderHeader), findsOneWidget, reason: 'a turn leaves them');
+    expect(tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index, 3);
 
+    await _showOverlays(tester);
+    await _key(tester, LogicalKeyboardKey.space);
+    await hidden('a key step');
+
+    await _showOverlays(tester);
     await _key(tester, LogicalKeyboardKey.equal);
-    expect(find.byType(ReaderHeader), findsNothing, reason: 'a zoom hides them');
+    await hidden('a zoom');
 
     await _showOverlays(tester);
     await tester.dragFrom(const Offset(200, 400), const Offset(-40, -40));
-    await tester.pump();
-    expect(find.byType(ReaderHeader), findsNothing, reason: 'a pan hides them');
+    await hidden('a drag');
     await tester.pump(kDoubleTapTimeout);
+    await _close(tester);
+  });
+
+  testWidgets('the overlays slide in from the top and bottom edges, and out again', (tester) async {
+    await _open(tester, overlays: false);
+    final screen = tester.getRect(find.byType(ReaderViewport));
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(kOverlaySlide ~/ 2);
+    expect(tester.getRect(find.byType(ReaderHeader)).top, lessThan(screen.top), reason: 'part way in');
+    expect(tester.getRect(find.byType(ReaderFooter)).bottom, greaterThan(screen.bottom));
+    await _slid(tester);
+    expect(tester.getRect(find.byType(ReaderHeader)).top, screen.top);
+    expect(tester.getRect(find.byType(ReaderFooter)).bottom, screen.bottom);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    await tester.pump(kOverlaySlide ~/ 2);
+    expect(tester.getRect(find.byType(ReaderHeader)).top, lessThan(screen.top), reason: 'part way out');
+    await _slid(tester);
+    expect(find.byType(ReaderHeader), findsNothing);
     await _close(tester);
   });
 
   for (final shown in [false, true])
     testWidgets('past the last page the overlays stay ${shown ? 'shown' : 'hidden'}', (tester) async {
-      await _openShelf(tester, overlays: shown);
+      await _openShelf(tester, overlays: false);
       await _key(tester, LogicalKeyboardKey.end);
       await _realTime(tester, rounds: 5);
+      if (shown) await _showOverlays(tester);
       await _key(tester, LogicalKeyboardKey.arrowRight);
+      await _slid(tester);
       expect(find.text(kNextComicText), findsOneWidget);
       expect(find.byType(ReaderHeader), shown ? findsOneWidget : findsNothing);
       await _close(tester);
@@ -383,7 +446,7 @@ void main() {
     await _openShelf(tester, moves: moves, windowTitle: WindowTitle(shown.add)..setSection('Library'));
     await _key(tester, LogicalKeyboardKey.end);
     await _realTime(tester, rounds: 5);
-    expect(find.text('6 / 6'), findsOneWidget);
+    expect(await _counterIs(tester, '6 / 6'), isTrue);
     await _key(tester, LogicalKeyboardKey.arrowRight);
     expect(find.text(kNextComicText), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const ValueKey('adjacent-title'))).data, 'Book C');
@@ -394,7 +457,7 @@ void main() {
     await _key(tester, LogicalKeyboardKey.arrowRight);
     await _waitOpen(tester);
     expect(moves, [2]);
-    expect(_headerTitle(tester), 'Book C');
+    expect(await _title(tester), 'Book C');
     expect(shown.last, 'ComicCatcher - Book C');
     expect(find.byType(AdjacentBookCard), findsNothing);
     await _close(tester);
@@ -412,7 +475,7 @@ void main() {
     await tester.pump();
     await _waitOpen(tester);
     expect(moves, [0]);
-    expect(_headerTitle(tester), 'Book A');
+    expect(await _title(tester), 'Book A');
 
     // At Book A's end, Book B is offered; turning back a page dismisses it.
     await _key(tester, LogicalKeyboardKey.end);
@@ -440,7 +503,7 @@ void main() {
     await _openShelf(tester, moves: moves);
     await _key(tester, LogicalKeyboardKey.bracketRight);
     await _waitOpen(tester);
-    expect(_headerTitle(tester), 'Book C');
+    expect(await _title(tester), 'Book C');
     await _key(tester, LogicalKeyboardKey.bracketRight); // nothing beyond
     await _key(tester, LogicalKeyboardKey.bracketLeft);
     await _waitOpen(tester);
@@ -452,7 +515,7 @@ void main() {
     await _key(tester, LogicalKeyboardKey.bracketRight);
     await _waitOpen(tester);
     expect(rtl, [0]);
-    expect(_headerTitle(tester), 'Book A');
+    expect(await _title(tester), 'Book A');
     await _close(tester);
   });
 
@@ -491,7 +554,7 @@ void main() {
     final r = await _open(tester, prefs: {kSettingReaderFlow: kReaderFlowContinuous});
     ReaderViewport view() => tester.widget<ReaderViewport>(find.byType(ReaderViewport));
     expect(view().layout, PageLayout.continuous);
-    expect(find.text('3 / 6'), findsOneWidget);
+    expect(await _counterIs(tester, '3 / 6'), isTrue);
     await _key(tester, LogicalKeyboardKey.keyL);
     expect(view().layout, PageLayout.spread);
     expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowLtr);
@@ -676,7 +739,7 @@ void main() {
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     await _realTime(tester, rounds: 5);
     expect(find.text('Page Scaling'), findsNothing);
-    expect(find.text('3 / 6'), findsOneWidget);
+    expect(await _counterIs(tester, '3 / 6'), isTrue);
     await _close(tester);
   });
 
@@ -698,7 +761,7 @@ void main() {
       final r = await _open(tester, prefs: {kSettingReaderLayout: PageLayout.spread.value});
       await _realTime(tester, rounds: 5);
       // Saved page 3 (index 2): the cover is alone, so its spread is 2-3.
-      expect(find.text('2–3 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '2–3 / 6'), isTrue);
       final rects = shown(tester);
       expect([for (final (i, _) in rects) i], [1, 2]);
       // Side by side, the same height, no gap.
@@ -708,7 +771,7 @@ void main() {
       await tester.tapAt(const Offset(390, 400));
       await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
       await _realTime(tester);
-      expect(find.text('4–5 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '4–5 / 6'), isTrue);
       await tester.pump(kProgressSaveDelay + const Duration(milliseconds: 100));
       final saved = await tester.runAsync(() => r.db.select(r.db.comics).getSingle());
       expect(saved!.currentPage, 3);
@@ -730,13 +793,13 @@ void main() {
       await _key(tester, LogicalKeyboardKey.keyO);
       await _realTime(tester, rounds: 5);
       // Pairs from the cover now: 0-1 | 2-3 | 4-5; page 2 is in 2-3.
-      expect(find.text('3–4 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '3–4 / 6'), isTrue);
       expect(find.text('Two-page offset swapped'), findsOneWidget);
       expect(r.prefs.getKeys().where((k) => k.contains('offset')), isEmpty);
       await _key(tester, LogicalKeyboardKey.keyO);
       await _realTime(tester, rounds: 5);
       expect(find.text('Two-page offset reset'), findsOneWidget);
-      expect(find.text('2–3 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '2–3 / 6'), isTrue);
       await _close(tester);
     });
 
@@ -746,30 +809,30 @@ void main() {
       await _realTime(tester, rounds: 5);
       await _key(tester, LogicalKeyboardKey.keyO);
       await _realTime(tester, rounds: 5);
-      expect(find.text('3–4 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '3–4 / 6'), isTrue);
       await _key(tester, LogicalKeyboardKey.bracketRight);
       await _waitOpen(tester);
       await _realTime(tester, rounds: 5);
-      expect(_headerTitle(tester), 'Book C');
-      expect(find.text('2–3 / 6'), findsOneWidget);
+      expect(await _title(tester), 'Book C');
+      expect(await _counterIs(tester, '2–3 / 6'), isTrue);
       await _close(tester);
     });
 
     testWidgets('L cycles Single > Two-Page > Automatic, saved; Automatic pairs only when wide', (tester) async {
       final r = await _open(tester);
-      expect(find.text('3 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '3 / 6'), isTrue);
       await _key(tester, LogicalKeyboardKey.keyL);
       await _realTime(tester, rounds: 5);
       expect(r.prefs.getString(kSettingReaderLayout), PageLayout.spread.value);
-      expect(find.text('2–3 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '2–3 / 6'), isTrue);
       await _key(tester, LogicalKeyboardKey.keyL);
       await _realTime(tester, rounds: 5);
       expect(r.prefs.getString(kSettingReaderLayout), PageLayout.auto.value);
       // Portrait: one page, the one the book was opened at (no drift).
-      expect(find.text('3 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '3 / 6'), isTrue);
       tester.view.physicalSize = const Size(1200, 800);
       await _realTime(tester, rounds: 5);
-      expect(find.text('2–3 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '2–3 / 6'), isTrue);
       expect(shown(tester), hasLength(2));
       // The reader is on the spread's first page (what progress saves).
       expect(tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index, 1);
@@ -791,7 +854,7 @@ void main() {
       await tester.pump();
       await _realTime(tester, rounds: 5);
       expect(r.prefs.getString(kSettingReaderLayout), PageLayout.spread.value);
-      expect(find.text('2–3 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '2–3 / 6'), isTrue);
 
       await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
       await tester.pump();
@@ -802,7 +865,7 @@ void main() {
       await tester.pump();
       await _realTime(tester, rounds: 5);
       expect(r.prefs.getBool(kSettingReaderFirstPageCover), isFalse);
-      expect(find.text('3–4 / 6'), findsOneWidget);
+      expect(await _counterIs(tester, '3–4 / 6'), isTrue);
       await _close(tester);
     });
   });

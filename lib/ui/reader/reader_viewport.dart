@@ -64,8 +64,8 @@ class ReaderViewport extends StatefulWidget {
   /// page (the adjacent-book card hangs off this later).
   final ValueChanged<bool>? onBoundary;
 
-  /// The reader panned or zoomed the view.
-  final VoidCallback? onViewMoved;
+  /// The reader acted on the page (see ReaderController.onReadingAction).
+  final VoidCallback? onReadingAction;
 
   /// Escape: leave the reader.
   final VoidCallback? onExit;
@@ -103,7 +103,7 @@ class ReaderViewport extends StatefulWidget {
     required this.onIndexChanged,
     required this.onToggleChrome,
     this.onBoundary,
-    this.onViewMoved,
+    this.onReadingAction,
     this.onExit,
     this.onScreenAction,
     this.rtl = false,
@@ -156,7 +156,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
       ..onIndexChanged = widget.onIndexChanged
       ..onToggleChrome = widget.onToggleChrome
       ..onBoundary = widget.onBoundary
-      ..onViewMoved = widget.onViewMoved
+      ..onReadingAction = widget.onReadingAction
       ..onExit = widget.onExit
       ..onScreenAction = widget.onScreenAction
       ..rtl = widget.rtl

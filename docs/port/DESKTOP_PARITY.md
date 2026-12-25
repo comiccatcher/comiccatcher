@@ -78,7 +78,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Ctrl+wheel zoom | ✓ (5 % per wheel event about the mouse, as Python's ZOOM_STEP_IN; the earlier note was wrong) |
 | Trackpad pinch, two-finger pan with momentum, two-finger page drag | ◐ basic; the trackpad spike isn't done |
 | Right-click anywhere opens the reader menu | ✓ |
-| Overlays (header, footer, scrubber): middle tap / Enter toggles them; auto-hide after 8 s | ✓ not in Python: hidden when a book opens (Python shows them); panning or zooming hides them; reaching the end or start of a book leaves them as they are (Python shows them) |
+| Overlays (header, footer, scrubber): middle tap / Enter toggles them; auto-hide after 8 s | ✓ not in Python (modelled on Chunky, an iPad reader): hidden when a book opens (Python shows them); they slide in from the top and bottom edges and out again (400 ms; Python shows and hides them at once); any reading action slides them out at once: a page turn or step by any input, any drag or pinch, a zoom, a fit change, a pan; a turn stopped at the end or start of a book leaves them as they are (Python shows them) |
 | R reading flow (left-to-right, right-to-left, continuous) | ✓ |
 | L layout (single, double, auto): two-page spreads | ✓ plus new: first page as cover, O offset swap; right-to-left puts the first page on the right; pages matched in height |
 | Continuous vertical mode | ✓ plus new: touch side taps and Space scroll most of a screen (mouse clicks jump to the next page's top, as Python); Full Height acts as Fit to Window |
