@@ -496,33 +496,37 @@ void main() {
     // Hangs from the header.
     final header = tester.getRect(find.byType(ReaderHeader));
     expect(tester.getRect(find.byType(ReaderBookInfo)).top, closeTo(header.bottom, 1));
+    final info = tester.widget<ReaderBookInfo>(find.byType(ReaderBookInfo));
+    if (!info.compact) {
+      expect(find.descendant(of: find.byType(ReaderBookInfo), matching: find.text(info.title!)), findsNothing,
+          reason: 'the header shows the title');
+    }
     await _key(tester, LogicalKeyboardKey.escape);
     expect(find.text('About Book B'), findsNothing);
     expect(find.byType(ReaderScreen), findsOneWidget);
     await _close(tester);
   });
 
-  testWidgets('on a phone the book info hangs from the header, its cover above the details, unshrunk',
+  testWidgets("on a phone the book info is the browser's quick details: no cover, the title and subtitle",
       (tester) async {
     await _open(tester, prefs: {kSettingAppMode: 'touch'}); // 400 x 800: compact
     await _key(tester, LogicalKeyboardKey.keyI);
     final info = find.byType(ReaderBookInfo);
-    expect(tester.widget<ReaderBookInfo>(info).stacked, isTrue);
-    expect(find.descendant(of: info, matching: find.byType(BookCoverView)), findsOneWidget);
+    final w = tester.widget<ReaderBookInfo>(info);
+    expect(w.compact, isTrue);
+    expect(find.descendant(of: info, matching: find.byType(BookCoverView)), findsNothing);
+    expect(w.title, isNotEmpty);
+    expect(find.descendant(of: info, matching: find.text(w.title!)), findsOneWidget, reason: 'the whole title');
+    if (w.subtitle?.isNotEmpty ?? false) {
+      expect(find.descendant(of: info, matching: find.text(w.subtitle!)), findsOneWidget);
+    }
     expect(tester.getCenter(info).dx, closeTo(200, 1));
     expect(tester.getRect(info).top, closeTo(tester.getRect(find.byType(ReaderHeader)).bottom, 1));
-    // As narrow as the screen allows without shrinking its text.
     expect(tester.getSize(find.byType(MiniDetailPopover)).width, lessThanOrEqualTo(400));
-    expect(tester.getSize(info).width, tester.getSize(find.byType(MiniDetailPopover)).width);
-    // The cover is centred across the popup (beside the details it would
-    // sit at the left), with the details below it.
-    final r = tester.getRect(info);
-    final cover = tester.getRect(find.descendant(of: info, matching: find.byType(BookCoverView)));
-    expect(cover.center.dx, closeTo(r.center.dx, 1));
-    expect(cover.bottom, lessThan(r.center.dy));
     // Touch: the text a little larger.
-    expect(tester.widget<ReaderBookInfo>(info).textScale, kTouchPopoverTextScale);
+    expect(w.textScale, kTouchPopoverTextScale);
     // It fits on the screen.
+    final r = tester.getRect(info);
     expect(r.top, greaterThanOrEqualTo(0));
     expect(r.bottom, lessThanOrEqualTo(800));
     await _close(tester);

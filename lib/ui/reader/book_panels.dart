@@ -170,9 +170,11 @@ class ReaderBookInfo extends StatelessWidget {
   final double maxWidth;
   final Map<String, Color> colors;
 
-  /// The cover above the details (compact, phone screens, too narrow for it
-  /// beside them).
-  final bool stacked;
+  /// Compact (phone) screens: as the browser's quick details, no cover but
+  /// the [title] and [subtitle], which the header may cut short there.
+  final bool compact;
+  final String? title;
+  final String? subtitle;
 
   /// The text's scale (kTouchPopoverTextScale on touch screens).
   final double textScale;
@@ -182,13 +184,15 @@ class ReaderBookInfo extends StatelessWidget {
       required this.info,
       required this.maxWidth,
       required this.colors,
-      this.stacked = false,
+      this.compact = false,
+      this.title,
+      this.subtitle,
       this.textScale = 1.0});
 
   @override
   Widget build(BuildContext context) {
     final s = UIConstants.s;
-    final withCover = stacked || maxWidth >= s(kInfoWidthWithCover);
+    final withCover = !compact && maxWidth >= s(kInfoWidthWithCover);
     // Larger than the space: shrink it to fit.
     return FittedBox(
       fit: BoxFit.scaleDown,
@@ -197,8 +201,9 @@ class ReaderBookInfo extends StatelessWidget {
         colors: colors,
         showCover: withCover,
         cover: withCover ? BookCoverView(cover: info.cover, width: s(_kInfoCoverWidth), colors: colors) : null,
+        title: compact ? title : null,
+        subtitle: compact ? subtitle : null,
         arrowSide: 'top',
-        stacked: stacked,
         textScale: textScale,
       ),
     );

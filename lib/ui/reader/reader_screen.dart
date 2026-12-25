@@ -843,8 +843,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   }
 
   /// The info popup, hanging from the header (Python: centred below it).
-  /// Hangs from the header (Python); on a phone the cover goes above the
-  /// details, and on touch screens the text is a little larger.
+  /// Hangs from the header (Python); on a phone it is the browser's quick
+  /// details (no cover, the title and subtitle), and on touch screens the
+  /// text is a little larger.
   Widget _infoPanel(Map<String, Color> colors) {
     final width = MediaQuery.sizeOf(context).width;
     final header = _infoTop ?? MediaQuery.paddingOf(context).top + UIConstants.s(_metrics.headerHeight);
@@ -859,7 +860,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           info: _book.info,
           maxWidth: width,
           colors: colors,
-          stacked: WindowSizeClass.of(context).isCompact,
+          compact: WindowSizeClass.of(context).isCompact,
+          title: _book.title,
+          subtitle: _book.subtitle,
           textScale: _desktopMode ? 1.0 : kTouchPopoverTextScale,
         ),
       ),

@@ -91,7 +91,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | De-yellow filter | ✓ (per-channel autocontrast as a colour matrix; levels from a 256 px decode; per session, as Python) |
 | Page Quality menu | ✓ |
 | Trackpad menu (momentum, basic emulation, setup wizard) | ✗ depends on the spike |
-| Book info, next and previous book, scrubber preview, progress sync | ✓ |
+| Book info, next and previous book, scrubber preview, progress sync | ✓ on a phone the book info is the browser's quick details (no cover; the title and subtitle, which the header may cut short) |
 
 ## Feeds, search, downloads, settings
 
