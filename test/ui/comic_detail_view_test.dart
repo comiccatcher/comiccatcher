@@ -249,7 +249,7 @@ void main() {
 
     // Python feed_detail: FeedReconciler._find_acquisition_link, the
     // catalog's rule.
-    testWidgets('no Download for a book that can only be bought or borrowed', (tester) async {
+    testWidgets('a book that can only be bought or borrowed: Read and Download greyed out, and a note says why', (tester) async {
       final downloads = DownloadManager(dio: Dio()..httpClientAdapter = _Server(), downloadDirectory: '/nonexistent');
       await _pump(tester, core.Publication.fromJson({
         'metadata': {'title': 'For sale', 'identifier': 'sale-1'},
@@ -258,10 +258,34 @@ void main() {
           {'rel': 'http://opds-spec.org/acquisition/borrow', 'href': '/borrow/1', 'type': 'application/vnd.comicbook+zip'},
         ],
       })!, downloads: downloads);
-      expect(find.text('Download'), findsNothing);
+      // Python feed_detail: the buttons stay, disabled, with the reasons.
+      for (final label in ['Read Now', 'Download']) {
+        final button = tester.widget<ButtonStyleButton>(
+            find.ancestor(of: find.text(label), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)));
+        expect(button.onPressed, isNull, reason: label);
+      }
+      expect(
+        tester.widget<Text>(find.byKey(const ValueKey('acquisition-note'))).data,
+        'Note: Page streaming not available • Borrowing not supported by app • Purchasing not supported by app',
+      );
       await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
       await _settle(tester);
       expect(downloads.tasks, isEmpty);
+      await _leave(tester);
+    });
+
+    testWidgets('only a format the app does not read: Download greyed out, the format named', (tester) async {
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {'title': 'A novel', 'identifier': 'epub-1'},
+        'links': [
+          {'rel': 'http://opds-spec.org/acquisition/open-access', 'href': '/dl/1.epub', 'type': 'application/epub+zip'},
+        ],
+      })!);
+      final download = tester.widget<ButtonStyleButton>(
+          find.ancestor(of: find.text('Download'), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)));
+      expect(download.onPressed, isNull);
+      expect(tester.widget<Text>(find.byKey(const ValueKey('acquisition-note'))).data,
+          'Note: Page streaming not available • Format not supported by app: EPUB');
       await _leave(tester);
     });
 

@@ -278,6 +278,15 @@ const double kDetailCoverHeight = 300;
 /// The button for a catalog book's library copy (not in Python).
 const String kReadLibraryCopyLabel = 'Read Library Copy';
 
+/// A catalog book's limits, under its buttons (Python feed_detail: the
+/// buttons stay, greyed out, and this says why).
+const String kAcquisitionNotePrefix = 'Note: ';
+const String kAcquisitionNoteSeparator = ' • ';
+const String kStreamingUnavailableNote = 'Page streaming not available';
+
+/// Python meta_status_hint's margin-top.
+const double kAcquisitionNoteGap = 5.0;
+
 /// A book's crumb when it has no title.
 const String kUnknownBookTitle = 'Unknown Book';
 
@@ -1097,6 +1106,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             },
           ),
         );
+      } else {
+        actionButtons.add(_unavailableAction('Read Now', 'book', s, colors));
       }
 
       if (libraryCopy case final copy?) {
@@ -1128,8 +1139,18 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             colors,
           ),
         );
+      } else {
+        actionButtons.add(_unavailableAction('Download', 'download', s, colors));
       }
     }
+
+    // Python feed_detail: why a catalog book's buttons are greyed out.
+    final acquisitionNotes = activeLocalComic != null || remote == null
+        ? const <String>[]
+        : [
+            if (!isStreamable) kStreamingUnavailableNote,
+            ?FeedReconciler.acquisitionNote(remote),
+          ];
 
     // Metadata Key-Value helper rows
     Widget metadataRow(String label, String value) {
@@ -1270,6 +1291,18 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         SizedBox(height: s(16.0)),
         // Wraps onto a second line on a narrow page rather than overflowing.
         Wrap(spacing: s(12.0), runSpacing: s(8.0), children: actionButtons),
+        if (acquisitionNotes.isNotEmpty) ...[
+          SizedBox(height: s(kAcquisitionNoteGap)),
+          Text(
+            '$kAcquisitionNotePrefix${acquisitionNotes.join(kAcquisitionNoteSeparator)}',
+            key: const ValueKey('acquisition-note'),
+            style: TextStyle(
+              fontSize: UIConstants.fontSizeBadge,
+              fontStyle: FontStyle.italic,
+              color: colors['content_secondary'],
+            ),
+          ),
+        ],
         if (infoProgressText is Padding) ...[
           SizedBox(height: s(16.0)),
           infoProgressText,
@@ -1488,6 +1521,20 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         if (showBreadcrumbs(ref)) BreadcrumbBar(crumbs: trail.crumbs, colors: colors),
         Expanded(child: body),
       ]),
+    );
+  }
+
+  /// A catalog book's action it can't take, greyed out (Python's disabled
+  /// Read Now / Download); the note under the buttons says why.
+  Widget _unavailableAction(String label, String icon, double Function(double) s, Map<String, Color> colors) {
+    return ElevatedButton.icon(
+      style: ElevatedButton.styleFrom(
+        minimumSize: Size(s(150.0), s(40.0)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(6.0))),
+      ),
+      icon: AppIcon(icon, size: s(18.0)),
+      label: Text(label),
+      onPressed: null,
     );
   }
 
