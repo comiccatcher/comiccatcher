@@ -31,6 +31,7 @@ Audited 2026-12-22 at commit e5bd70b.
 |---|---|
 | Card size, labels, scrolled/paged mode, facets | ✓ |
 | Header subtitle and breadcrumbs | ✓ the breadcrumb row is a band of its own, and View options' "Show path bar" hides it (until switched: on in Desktop mode, off in Touch mode, phones included; Python has no switch); the refresh button is in the header (Python: the crumb row's end), in desktop mode only: touch pulls the page down |
+| Card hover tooltip (BaseCardDelegate.helpEvent: the full primary label) | ✓ every card in the browser and library, on mouse hover only (a touch long press opens quick details) |
 | Right-click a card: quick details popup (Details, Select, Download) | ✓ filled in from the manifest; plus a long press on touch |
 | Section header menu (Expand All, Collapse All) | ✓ right-click the header, or a long press on touch |
 | Select mode, bulk Download (S, D) | ✓ Select Mode button (in ⋮ on phones), click or Space selects, selection bar, Download asks first, Esc leaves it |

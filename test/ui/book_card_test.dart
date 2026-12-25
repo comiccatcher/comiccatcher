@@ -3,6 +3,7 @@
 
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/book_card.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -50,6 +51,60 @@ double? _coverOpacity(WidgetTester tester) {
 }
 
 void main() {
+  testWidgets("a mouse hover shows the full title (Python helpEvent); a touch long press opens the menu, no tooltip",
+      (tester) async {
+    const long = 'The Incredibly Long Title Of This Comic Book Volume One #1';
+    var menus = 0;
+    await tester.pumpWidget(MaterialApp(
+      home: Center(
+        child: BookCard(
+          title: long,
+          metrics: CardMetrics.of(kCardSizeMedium, showLabels: true),
+          colors: _colors,
+          branding: (size, _) => SizedBox(width: size, height: size),
+          onMenu: () => menus++,
+        ),
+      ),
+    ));
+    final card = find.byType(BookCard);
+    // The card's own label is painted elided, not as this text.
+    final base = find.text(long).evaluate().length;
+    bool tipShown() => find.text(long).evaluate().length > base;
+
+    final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+    await mouse.addPointer(location: Offset.zero);
+    addTearDown(mouse.removePointer);
+    await mouse.moveTo(tester.getCenter(card));
+    await tester.pump(const Duration(seconds: 2));
+
+    expect(tipShown(), isTrue, reason: 'hover: the full title');
+    await mouse.moveTo(Offset.zero);
+    await tester.pumpAndSettle(const Duration(seconds: 1));
+    expect(tipShown(), isFalse, reason: 'gone once the mouse leaves');
+
+    await tester.longPress(card);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(menus, 1);
+    expect(tipShown(), isFalse, reason: 'touch: no tooltip');
+    await tester.pumpAndSettle();
+
+    // A card without quick details (a library folder): still no tooltip.
+    await tester.pumpWidget(MaterialApp(
+      home: Center(
+        child: BookCard(
+          title: long,
+          metrics: CardMetrics.of(kCardSizeMedium, showLabels: true),
+          colors: _colors,
+          branding: (size, _) => SizedBox(width: size, height: size),
+        ),
+      ),
+    ));
+    await tester.longPress(card);
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(tipShown(), isFalse, reason: 'touch: no tooltip');
+    await tester.pumpAndSettle();
+  });
+
   test("the progress strip makes the card taller by Python's gap and bar area", () {
     final plain = CardMetrics.of(kCardSizeMedium, showLabels: true);
     final reserved = CardMetrics.of(kCardSizeMedium, showLabels: true, reserveProgress: true);

@@ -235,32 +235,42 @@ class BookCard extends StatelessWidget {
       ),
     );
 
+    final sized = SizedBox(
+      width: metrics.width,
+      height: metrics.height,
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          onTap: loading ? null : onTap,
+          onSecondaryTap: loading ? null : onMenu,
+          onLongPress: loading ? null : onMenu,
+          borderRadius: radius,
+          child: selected
+              ? Stack(children: [
+                  card,
+                  Positioned(
+                    top: metrics.boxInsets.top + UIConstants.s(kSelectionBadgeInset),
+                    right: metrics.boxInsets.right + UIConstants.s(kSelectionBadgeInset),
+                    child: SelectionBadge(colors: colors),
+                  ),
+                ])
+              : card,
+        ),
+      ),
+    );
     return Semantics(
       button: !loading,
       label: loading ? 'Loading' : title,
-      child: SizedBox(
-        width: metrics.width,
-        height: metrics.height,
-        child: Material(
-          type: MaterialType.transparency,
-          child: InkWell(
-            onTap: loading ? null : onTap,
-            onSecondaryTap: loading ? null : onMenu,
-            onLongPress: loading ? null : onMenu,
-            borderRadius: radius,
-            child: selected
-                ? Stack(children: [
-                    card,
-                    Positioned(
-                      top: metrics.boxInsets.top + UIConstants.s(kSelectionBadgeInset),
-                      right: metrics.boxInsets.right + UIConstants.s(kSelectionBadgeInset),
-                      child: SelectionBadge(colors: colors),
-                    ),
-                  ])
-                : card,
-          ),
-        ),
-      ),
+      // Python helpEvent: the full label on hover, cut off or not. Mouse
+      // only: on touch a long press opens quick details.
+      child: loading
+          ? sized
+          : Tooltip(
+              message: title,
+              triggerMode: TooltipTriggerMode.manual,
+              excludeFromSemantics: true,
+              child: sized,
+            ),
     );
   }
 }
