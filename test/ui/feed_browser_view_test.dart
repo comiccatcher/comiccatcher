@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
 import 'package:comiccatcher_flutter/data/feed/feed_session.dart';
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
+import 'package:comiccatcher_flutter/data/images/feed_icon_store.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
@@ -29,6 +30,7 @@ import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -162,11 +164,18 @@ List<String> _crumbs(WidgetTester tester) => tester
     .map((t) => t.data ?? '')
     .toList();
 
+/// Records the icons a view asks to fetch; fetches nothing.
+class _RecordingIcons extends FeedIconStore {
+  final List<String> asked = [];
+  @override
+  Future<void> fetchIfMissing(String url, Dio dio) async => asked.add(url);
+}
+
 /// The database used by the last [_pump] (in memory, holding [feed]).
 late AppDatabase _db;
 
 /// [appKeys]: with the app-wide keys (Esc, F5), as the app has them.
-Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false, AppMode? mode}) async {
+Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false, AppMode? mode, FeedIconStore? icons}) async {
   final navigator = GlobalKey<NavigatorState>();
   SharedPreferences.setMockInitialValues({});
   _db = AppDatabase(NativeDatabase.memory());
@@ -186,6 +195,7 @@ Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle
       if (windowTitle != null) windowTitleProvider.overrideWithValue(windowTitle),
       if (downloads != null) downloadManagerProvider.overrideWithValue(downloads),
       if (mode != null) appModeProvider.overrideWithValue(mode),
+      if (icons != null) feedIconStoreProvider.overrideWithValue(icons),
     ],
     child: MaterialApp(
       navigatorKey: navigator,
@@ -209,6 +219,16 @@ Future<void> _headerAction(WidgetTester tester, String label) async {
 }
 
 void main() {
+  testWidgets('a visit asks for the catalog icon if missing (Python load_url); a sub-folder does not', (tester) async {
+    const iconUrl = 'http://s/icon.png';
+    final icons = _RecordingIcons();
+    await _pump(tester, const Size(1600, 1000), _feed(_root, 'Home').copyWith(iconUrl: const Value(iconUrl)), icons: icons);
+    expect(icons.asked, [iconUrl]);
+    await tester.tap(find.text('All Books').first);
+    await tester.pumpAndSettle();
+    expect(icons.asked, [iconUrl]);
+  });
+
   testWidgets('refresh: a header button in desktop mode (not in the crumb row); none on touch', (tester) async {
     final server = await _pump(tester, const Size(1600, 1000), _feed(_root, 'Home'), mode: AppMode.desktop);
     final refresh = find.byTooltip(kRefreshLabel);

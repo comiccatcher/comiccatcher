@@ -432,7 +432,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
               try {
                 final result = await testFeedConnection(dio, urlController.text.trim());
                 final icon = result.icon;
-                if (icon != null) await ref.read(coverCacheProvider(auth)).store(icon.url, icon.bytes);
+                if (icon != null) await ref.read(feedIconStoreProvider).store(icon.url, icon.bytes);
                 if (context.mounted) await showConnectionTestResult(context, result, colors);
               } finally {
                 dio.close();
@@ -630,7 +630,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                           feed: saved,
                           dio: dio,
                           db: db,
-                          cache: ref.read(coverCacheProvider(auth)),
+                          icons: ref.read(feedIconStoreProvider),
                         ).whenComplete(dio.close));
                       }
                       if (context.mounted) {

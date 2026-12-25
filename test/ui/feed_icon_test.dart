@@ -4,12 +4,15 @@ import 'dart:convert';
 
 import 'package:comiccatcher_flutter/core/feed/feed_page.dart';
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
+import 'package:comiccatcher_flutter/data/images/feed_icon_store.dart';
+import 'package:comiccatcher_flutter/data/images/image_providers.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_icon.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A 1x1 PNG.
@@ -19,22 +22,25 @@ final Map<String, Color> _colors = AppTheme.fromName('dark').colors;
 
 Finder _generic() => find.byWidgetPredicate((w) => w is AppIcon && w.name == 'feeds');
 
-Future<void> _pump(WidgetTester tester, Widget child) =>
-    tester.pumpWidget(MaterialApp(home: Scaffold(body: Center(child: child))));
+late FeedIconStore cache;
+
+Future<void> _pump(WidgetTester tester, Widget child) => tester.pumpWidget(ProviderScope(
+      overrides: [feedIconStoreProvider.overrideWithValue(cache)],
+      child: MaterialApp(home: Scaffold(body: Center(child: child))),
+    ));
 
 void main() {
-  late CoverCache cache;
-  setUp(() => cache = CoverCache(Dio()));
+  setUp(() => cache = FeedIconStore());
 
   testWidgets('no icon: the generic catalog icon, at the size asked', (tester) async {
-    await _pump(tester, FeedIconImage(url: null, cache: cache, size: 48, fallbackColor: Colors.red));
+    await _pump(tester, FeedIconImage(url: null, size: 48, fallbackColor: Colors.red));
     expect(_generic(), findsOneWidget);
     expect(tester.getSize(find.byType(FeedIconImage)), const Size(48, 48));
   });
 
   testWidgets('a cached icon is shown, fitted in the square', (tester) async {
     await cache.store(_iconUrl, _png);
-    await _pump(tester, FeedIconImage(url: _iconUrl, cache: cache, size: 24, fallbackColor: Colors.red));
+    await _pump(tester, FeedIconImage(url: _iconUrl, size: 24, fallbackColor: Colors.red));
     expect(_generic(), findsNothing);
     final image = tester.widget<Image>(find.byType(Image));
     expect(image.fit, BoxFit.contain);
@@ -43,23 +49,37 @@ void main() {
 
   testWidgets('an icon that does not decode falls back to the generic one', (tester) async {
     await cache.store(_iconUrl, utf8.encode('not an image'));
-    await _pump(tester, FeedIconImage(url: _iconUrl, cache: cache, size: 24, fallbackColor: Colors.red));
+    await _pump(tester, FeedIconImage(url: _iconUrl, size: 24, fallbackColor: Colors.red));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
     await tester.pump();
     expect(_generic(), findsOneWidget);
   });
 
+  testWidgets('an icon not stored: the generic one, and nothing is fetched; it shows once stored', (tester) async {
+    await _pump(tester, FeedIconImage(url: _iconUrl, size: 24, fallbackColor: Colors.red));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    expect(_generic(), findsOneWidget);
+    // Stored later (a visit fetched it): the icon on screen picks it up.
+    await tester.runAsync(() => cache.store(_iconUrl, _png));
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    expect(_generic(), findsNothing);
+  });
+
   group('folder cards (Python draw_folder_stack)', () {
     // Images already cached, so nothing goes to the network.
+    late CoverCache covers;
     setUp(() async {
+      covers = CoverCache(Dio());
       await cache.store(_iconUrl, _png);
-      await cache.store('http://s/thumb.jpg', _png);
+      await covers.store('http://s/thumb.jpg', _png);
     });
     final metrics = CardMetrics.of('medium', showLabels: true);
     Widget card(String? cover) => FeedCard(
           item: FeedItem(type: ItemType.folder, title: 'Series', identifier: 's', coverUrl: cover),
           metrics: metrics,
-          covers: cache,
+          covers: covers,
           colors: _colors,
           brandingUrl: _iconUrl,
         );

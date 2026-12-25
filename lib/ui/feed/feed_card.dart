@@ -66,7 +66,7 @@ class FeedCard extends StatelessWidget {
                 displayWidth: metrics.width - metrics.boxInsets.horizontal,
                 placeholder: placeholder,
               ),
-      branding: (size, color) => FeedIconImage(url: brandingUrl, cache: covers, size: size, fallbackColor: color),
+      branding: (size, color) => FeedIconImage(url: brandingUrl, size: size, fallbackColor: color),
       onTap: onTap,
       onMenu: onMenu,
       atCursor: atCursor,

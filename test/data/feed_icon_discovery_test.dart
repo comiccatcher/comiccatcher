@@ -8,7 +8,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:comiccatcher_flutter/data/feed/feed_icon_discovery.dart';
-import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
+import 'package:comiccatcher_flutter/data/images/feed_icon_store.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:drift/native.dart';
@@ -71,17 +71,16 @@ void main() {
     final feed = (await db.getFeedById('f1'))!;
     final dio = createOpdsDio(site.auth);
     addTearDown(dio.close);
-    final cache = CoverCache(dio);
+    final icons = FeedIconStore();
 
-    final icon = await discoverAndSaveFeedIcon(feed: feed, dio: dio, db: db, cache: cache);
+    final icon = await discoverAndSaveFeedIcon(feed: feed, dio: dio, db: db, icons: icons);
     final iconUrl = '${site.origin}/codex/static/icon-512.png';
     expect(icon?.url, iconUrl);
     expect((await db.getFeedById('f1'))!.iconUrl, iconUrl);
 
-    // Shown later through the cache: no second download.
-    final req = cache.request(iconUrl);
-    expect(await req.bytes, icon!.bytes);
-    req.release();
+    // Shown later from the store: no second download.
+    expect(await icons.read(iconUrl), icon!.bytes);
+    await icons.fetchIfMissing(iconUrl, dio);
     expect(site.hits['/codex/static/icon-512.png'], 1);
   });
 
@@ -102,6 +101,6 @@ void main() {
       pagingMode: 'scrolled',
       skipDetailView: false,
     );
-    expect(await discoverAndSaveFeedIcon(feed: feed, dio: dio, db: db, cache: CoverCache(dio)), isNull);
+    expect(await discoverAndSaveFeedIcon(feed: feed, dio: dio, db: db, icons: FeedIconStore()), isNull);
   });
 }

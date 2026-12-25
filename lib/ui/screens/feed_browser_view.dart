@@ -134,6 +134,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     _collapsed = (ref.read(sharedPreferencesProvider).getStringList(_prefKey) ?? const []).toSet();
     _session.load(refresh: widget.refresh);
     if (widget.from == null) {
+      // Python load_url: a visit fetches the catalog's icon if it is not
+      // stored yet, for next time (showing one never fetches).
+      final iconUrl = widget.feed.iconUrl;
+      if (iconUrl != null && iconUrl.isNotEmpty) {
+        final dio = createOpdsDio(_auth);
+        unawaited(ref.read(feedIconStoreProvider).fetchIfMissing(iconUrl, dio).whenComplete(dio.close));
+      }
       final title = ref.read(windowTitleProvider);
       _windowTitle = title;
       title.setSectionDetail(kNavSectionNames[kCatalogsSection], widget.feed.name);

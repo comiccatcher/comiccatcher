@@ -142,6 +142,7 @@ Noted 2026-12-24.
 - Card painting without the borders.
 - Card sizes adjusted more continuously than small / medium / large.
 - OPDS2 browsing: a feed's top-level navigation shown as a vertical list rather than a grid.
+- TV mode (noted 2026-12-25): reading with a standard TV remote (Android TV / Google TV). Flutter gets the D-pad as arrow keys and the centre button as `select`, so the reader's keys mostly cover it: Left/Right turn (or step a zoomed page), Up/Down pan or scroll, Back leaves (already handled). Reader gaps: handle `select` (toggle the overlays; we handle Enter only), zoom with no zoom keys (long Select to cycle the levels, or the menu), the overlays, menu and scrubber reachable by D-pad focus with a visible focus, optional media keys (play/pause, rewind/fast-forward for pages). The wider job: D-pad focus and focus highlights across the library, catalogs and Settings (the card grids' keyboard cursor helps), text entry by the TV's on-screen keyboard, and the Android TV manifest (leanback launcher entry, banner, touchscreen not required); perhaps a third Interface Mode (TV) with larger text. First step: the reader only (add `select`), tried on an Android TV emulator.
 
 ## To do (later)
 

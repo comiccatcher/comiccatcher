@@ -50,6 +50,7 @@ void main(List<String> args) async {
   print('MAIN: Calling SharedPreferences.getInstance()...');
   final prefs = await SharedPreferences.getInstance();
   final coverDir = Directory('${(await getApplicationCacheDirectory()).path}/$kCoverCacheFolder');
+  final feedIconDir = Directory('${(await getApplicationSupportDirectory()).path}/$kFeedIconFolder');
 
   print('MAIN: Calling runApp()...');
   runApp(
@@ -57,6 +58,7 @@ void main(List<String> args) async {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         coverDiskDirProvider.overrideWithValue(coverDir),
+        feedIconDirProvider.overrideWithValue(feedIconDir),
       ],
       child: const ComicCatcherApp(splash: true),
     ),

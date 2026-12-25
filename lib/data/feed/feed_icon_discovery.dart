@@ -6,7 +6,7 @@
 //
 // Requests use the catalog's own client (its credentials and TLS policy),
 // as Python's APIClient does. The candidate that passes the check is kept
-// in the cover cache, so it is not downloaded a second time to be shown
+// in the icon store, so it is not downloaded a second time to be shown
 // (Python checks with one download and caches with another).
 
 import 'dart:async';
@@ -17,7 +17,8 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 
 import '../../core/feed/icon_candidates.dart';
-import '../images/cover_cache.dart';
+import '../images/cover_cache.dart' show decodeDataUri;
+import '../images/feed_icon_store.dart';
 import '../local/database.dart';
 
 /// Python: web pages and candidate images get 5 s, manifests 3 s.
@@ -124,19 +125,19 @@ Future<DiscoveredIcon?> discoverFeedIcon(Dio dio, String url) async {
 }
 
 /// Python _discover_and_save_icon: finds [feed]'s icon and, if there is
-/// one, saves its URL to the catalog and its image to [cache]. Returns the
+/// one, saves its URL to the catalog and its image to [icons]. Returns the
 /// icon found, or null. Never throws (it runs in the background).
 Future<DiscoveredIcon?> discoverAndSaveFeedIcon({
   required Feed feed,
   required Dio dio,
   required AppDatabase db,
-  required CoverCache cache,
+  required FeedIconStore icons,
 }) async {
   try {
     final icon = await discoverFeedIcon(dio, feed.url);
     developer.log('icon for ${feed.id}: ${icon?.source ?? 'none'}', name: 'feed_icon');
     if (icon == null) return null;
-    await cache.store(icon.url, icon.bytes);
+    await icons.store(icon.url, icon.bytes);
     await db.setFeedIconUrl(feed.id, icon.url);
     return icon;
   } catch (e) {
