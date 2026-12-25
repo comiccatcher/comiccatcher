@@ -137,7 +137,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
   late final SharedPreferences _prefs;
 
   // Overlays (Python _overlays_visible, _auto_hide_controls, _overlay_timer).
-  bool _overlays = true;
+  // Not in Python: hidden when a book opens (Python shows them).
+  bool _overlays = false;
   bool _autoHide = true;
   Timer? _overlayTimer;
 
@@ -182,7 +183,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
     _bgCustom = parseHexColor(_prefs.getString(kSettingReaderBgColor)) ?? kBlack;
     _quality = PageQuality.parse(_prefs.getString(kSettingReaderScaling));
     _applySystemUi();
-    _bumpActivity();
     _bumpCursor();
     if (_windowed) {
       windowManager.isFullScreen().then((v) {
@@ -225,7 +225,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       _switchTo(target);
       return;
     }
-    _bumpActivity();
+    // Not in Python: the overlays stay as they are (Python shows them).
     setState(() {
       _info = false;
       _adjacent = (direction: direction, index: target);
@@ -347,6 +347,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
       if (_autoHide) _overlayTimer = Timer(kOverlayHide, _hideOverlays);
       return;
     }
+    _setOverlays(false);
+  }
+
+  /// Not in Python: panning or zooming hides the overlays (not while the
+  /// scrubber is dragged or a panel is up).
+  void _onViewMoved() {
+    if (!_overlays || _scrubDragging || _panelUp) return;
+    _overlayTimer?.cancel();
     _setOverlays(false);
   }
 
@@ -615,6 +623,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> {
               onIndexChanged: _onIndexChanged,
               onToggleChrome: _toggleOverlays,
               onBoundary: _onBoundary,
+              onViewMoved: _onViewMoved,
               onExit: _exit,
               onScreenAction: _onScreenAction,
               colors: colors,

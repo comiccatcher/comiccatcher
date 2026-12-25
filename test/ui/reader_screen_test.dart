@@ -40,8 +40,11 @@ class _Reader {
   _Reader(this.db, this.prefs);
 }
 
-/// Opens the 6-page fixture book at page 3 (index 2) on a phone-sized screen.
-Future<_Reader> _open(WidgetTester tester, {Map<String, Object> prefs = const {}, WindowTitle? windowTitle}) async {
+/// Opens the 6-page fixture book at page 3 (index 2) on a phone-sized
+/// screen; then shows the overlays (hidden when a book opens) unless
+/// [overlays] is false.
+Future<_Reader> _open(WidgetTester tester,
+    {Map<String, Object> prefs = const {}, WindowTitle? windowTitle, bool overlays = true}) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -77,7 +80,16 @@ Future<_Reader> _open(WidgetTester tester, {Map<String, Object> prefs = const {}
   }
   expect(find.byType(ReaderViewport), findsOneWidget);
   await _realTime(tester);
+  if (overlays) await _showOverlays(tester);
   return _Reader(db, sp);
+}
+
+/// Enter: shows the overlays (as a middle tap does).
+Future<void> _showOverlays(WidgetTester tester) async {
+  expect(find.byType(ReaderHeader), findsNothing);
+  await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+  await tester.pump();
+  expect(find.byType(ReaderHeader), findsOneWidget);
 }
 
 /// A book of the shelf: the fixture archive under its own title and info.
@@ -105,12 +117,14 @@ const _shelfTitles = ['Book A', 'Book B', 'Book C'];
 
 /// Opens Book B (the fixture, at page 3) of a shelf of three, wide enough
 /// for the info popup's cover. [moves] records where the reader moves on to.
+/// Then shows the overlays unless [overlays] is false.
 Future<void> _openShelf(
   WidgetTester tester, {
   bool rtl = false,
   int start = 1,
   List<int>? moves,
   WindowTitle? windowTitle,
+  bool overlays = true,
 }) async {
   tester.view.physicalSize = const Size(1000, 800);
   tester.view.devicePixelRatio = 1;
@@ -150,6 +164,7 @@ Future<void> _openShelf(
     ),
   ));
   await _waitOpen(tester);
+  if (overlays) await _showOverlays(tester);
 }
 
 /// Waits for the book to open (an isolate: real time must pass).
@@ -199,10 +214,13 @@ void main() {
     expect(shown.last, 'ComicCatcher - Library');
   });
 
-  testWidgets('opens at the saved page with the overlays up; turns; saves progress', (tester) async {
-    final r = await _open(tester);
-    // Python: overlays visible on open; the counter sits in the footer.
-    expect(find.byType(ReaderHeader), findsOneWidget);
+  testWidgets('opens at the saved page with the overlays hidden; turns; saves progress', (tester) async {
+    final r = await _open(tester, overlays: false);
+    // Not Python (it shows them): the overlays are hidden on open.
+    await tester.pump(kOverlayHide * 2);
+    expect(find.byType(ReaderHeader), findsNothing);
+    // The counter sits in the footer.
+    await _showOverlays(tester);
     expect(find.text('3 / 6'), findsOneWidget);
     // Labels as in the detail view: series info leads, the title follows.
     expect(find.text('Test Series #3'), findsOneWidget);
@@ -233,6 +251,36 @@ void main() {
     expect(find.byType(ReaderHeader), findsNothing, reason: 'auto-hide');
     await _close(tester);
   });
+
+  testWidgets('panning or zooming hides the overlays; turning a page does not', (tester) async {
+    await _open(tester);
+    await tester.tapAt(const Offset(390, 400));
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+    await _realTime(tester);
+    expect(find.text('4 / 6'), findsOneWidget);
+    expect(find.byType(ReaderHeader), findsOneWidget, reason: 'a turn leaves them');
+
+    await _key(tester, LogicalKeyboardKey.equal);
+    expect(find.byType(ReaderHeader), findsNothing, reason: 'a zoom hides them');
+
+    await _showOverlays(tester);
+    await tester.dragFrom(const Offset(200, 400), const Offset(-40, -40));
+    await tester.pump();
+    expect(find.byType(ReaderHeader), findsNothing, reason: 'a pan hides them');
+    await tester.pump(kDoubleTapTimeout);
+    await _close(tester);
+  });
+
+  for (final shown in [false, true])
+    testWidgets('past the last page the overlays stay ${shown ? 'shown' : 'hidden'}', (tester) async {
+      await _openShelf(tester, overlays: shown);
+      await _key(tester, LogicalKeyboardKey.end);
+      await _realTime(tester, rounds: 5);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(find.text(kNextComicText), findsOneWidget);
+      expect(find.byType(ReaderHeader), shown ? findsOneWidget : findsNothing);
+      await _close(tester);
+    });
 
   testWidgets('with Auto-Hide Controls off the overlays stay', (tester) async {
     await _open(tester, prefs: {kSettingReaderAutoHide: false});

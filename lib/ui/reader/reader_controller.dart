@@ -78,6 +78,9 @@ class ReaderController extends ChangeNotifier {
 
   /// A turn was attempted past the first (false) or last (true) page.
   ValueChanged<bool>? onBoundary;
+
+  /// The reader panned or zoomed the view (not a page turn or step).
+  VoidCallback? onViewMoved;
   VoidCallback? onExit;
 
   /// Actions the screen owns (help, menu, full screen).
@@ -813,6 +816,9 @@ class ReaderController extends ChangeNotifier {
     if (_device == InputDevice.trackpad ? (scale - 1).abs() > kTrackpadPinchSlop : pointerCount >= 2) {
       _pinching = true;
     }
+    // A pinch, or a drag over a view that can move (not only a pull to
+    // turn a page that fits).
+    if (_pinching || continuous || _rangeX.hasRange || _rangeY.hasRange) onViewMoved?.call();
     if (_pinching) {
       final size = contentSize(_index);
       final s0 = _scale;
@@ -938,12 +944,14 @@ class ReaderController extends ChangeNotifier {
     if (b.doubleTapCyclesZoom) {
       final zone = tapZoneAt(focal.dx, _vp.width, rtl: rtl, sideFraction: b.tapSideFraction);
       if (zone != TapZone.menu) return;
+      onViewMoved?.call();
       // port: _cycle_zoom
       final next = cycleZoom(_zoomCycle, _minScale);
       _animateZoom(next.scale, focal, fit: next.fit);
       _zoomCycle = next.levelIndex;
       return;
     }
+    onViewMoved?.call();
     if (zoomed) {
       _animateZoom(_minScale, focal, fit: FitMode.fitPage);
     } else {
@@ -963,6 +971,7 @@ class ReaderController extends ChangeNotifier {
   /// below fit page; zooming in from a fit mode switches to custom.
   void zoomStep(bool zoomIn, Offset? at, InputDevice device) {
     _stopMotion();
+    onViewMoved?.call();
     _device = device;
     final b = _b;
     final r = zoomBy(current: _scale, factor: zoomIn ? b.zoomStepIn : b.zoomStepOut, minScale: _minScale, fit: _fit);
@@ -974,6 +983,7 @@ class ReaderController extends ChangeNotifier {
   /// Python _set_fit_mode: applies [mode], scaling about the screen centre.
   void setFit(FitMode mode) {
     _stopMotion();
+    onViewMoved?.call();
     final target = _scaleForMode(mode, _index);
     _zoomFrom(_scale, _rangeX.clamp(_x), _rangeY.clamp(_y), target, _vp.center(Offset.zero));
     _zoomSettled(mode);
@@ -1051,6 +1061,7 @@ class ReaderController extends ChangeNotifier {
     final canScroll = delta > 0 ? value < range.max : value > range.min;
     switch (_bumper.press(action, canScroll: canScroll, hasRange: range.hasRange)) {
       case BumperAction.scroll:
+        onViewMoved?.call();
         if (horizontal) {
           _x = range.clamp(value + delta);
         } else {
