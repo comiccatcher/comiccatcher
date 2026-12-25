@@ -578,6 +578,17 @@ void main() {
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2));
       expect(server.requested.last, _root);
       expect(_crumbs(tester), ['>', kStartCrumbTitle]);
+
+      // From deeper in the catalog: the path is dropped, not added to.
+      await tester.tap(find.text('All Books'));
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(3));
+      final before = server.requested.where((u) => u == _root).length;
+      await tester.tap(find.byKey(const Key('catalog-header')).last);
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: 'the first page, then start');
+      expect(_crumbs(tester), ['>', kStartCrumbTitle]);
+      expect(server.requested.where((u) => u == _root).length, before + 1, reason: 'reloaded');
     });
 
     testWidgets('paged mode: the crumb has the page number', (tester) async {

@@ -270,7 +270,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
         title: CatalogHeaderTitle(
           feed: widget.feed,
           browserTitle: '',
-          onTap: () => catalogHeaderTapped(context, _trail, (_) {}),
+          onTap: () => catalogHeaderTapped(context, _trail, null),
         ),
         leading: feedSpaceLeading(context),
         actions: const [DownloadsButton()],

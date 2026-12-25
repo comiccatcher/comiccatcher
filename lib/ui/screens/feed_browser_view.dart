@@ -418,7 +418,12 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         title: CatalogHeaderTitle(
           feed: widget.feed,
           browserTitle: trail.browserTitle,
-          onTap: () => catalogHeaderTapped(context, trail, (start) => _push(start, kStartCrumbTitle, refresh: true)),
+          onTap: () => catalogHeaderTapped(
+                context,
+                trail,
+                (start, from) => catalogPageRoute(widget.feed.copyWith(pagingMode: _pagingMode), start, kStartCrumbTitle, from,
+                    refresh: true),
+              ),
         ),
         leading: feedSpaceLeading(context),
         backgroundColor: colors['bg_sidebar'],

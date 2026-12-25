@@ -285,12 +285,13 @@ const String kUnknownBookTitle = 'Unknown Book';
 /// continuing the trail [from].
 void openCatalogPage(BuildContext context, Feed feed, String url, String title, BrowseTrail? from,
     {bool refresh = false}) {
-  Navigator.push(
-    context,
-    MaterialPageRoute(
-        builder: (_) => FeedBrowserView(feed: feed.copyWith(url: url), title: title, from: from, refresh: refresh)),
-  );
+  Navigator.push(context, catalogPageRoute(feed, url, title, from, refresh: refresh));
 }
+
+/// The route of a catalog page at [url].
+Route<void> catalogPageRoute(Feed feed, String url, String title, BrowseTrail? from, {bool refresh = false}) =>
+    MaterialPageRoute(
+        builder: (_) => FeedBrowserView(feed: feed.copyWith(url: url), title: title, from: from, refresh: refresh));
 
 class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   /// The trail up to and including this page (Python history entry
@@ -1328,7 +1329,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                             onTap: () => catalogHeaderTapped(
                               context,
                               trail,
-                              (start) => openCatalogPage(context, widget.feed!, start, kStartCrumbTitle, trail, refresh: true),
+                              (start, from) => catalogPageRoute(widget.feed!, start, kStartCrumbTitle, from, refresh: true),
                             ),
                           )
                         : const Text('Book Details'),

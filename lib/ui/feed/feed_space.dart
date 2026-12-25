@@ -237,12 +237,12 @@ void goBack(BuildContext context) {
 
 /// The header's catalog name clicked (Python _on_server_pill_clicked): from
 /// Search, Browse's first page; else [goCatalogHome].
-void catalogHeaderTapped(BuildContext context, BrowseTrail trail, void Function(String url) openStart) {
+void catalogHeaderTapped(BuildContext context, BrowseTrail trail, StartRoute? startRoute) {
   final space = FeedSpaceScope.maybeOf(context);
   if (space != null && space.tab == FeedTab.search) {
     space.browseHome();
   } else {
-    goCatalogHome(context, trail, openStart);
+    goCatalogHome(context, trail, startRoute);
   }
 }
 

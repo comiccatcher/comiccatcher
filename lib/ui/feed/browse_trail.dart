@@ -104,6 +104,9 @@ class BrowseTrail {
   /// This trail followed by [crumb], keeping the last browser page's data.
   BrowseTrail then(Crumb crumb) =>
       BrowseTrail(crumbs: [...crumbs, crumb], browserTitle: browserTitle, startUrl: startUrl);
+
+  /// Only the catalog's first page, keeping the last browser page's data.
+  BrowseTrail get first => BrowseTrail(crumbs: [crumbs.first], browserTitle: browserTitle, startUrl: startUrl);
 }
 
 /// Makes a page's trail available to the widgets inside it that open
@@ -134,19 +137,23 @@ String? headerDetail(String catalogName, String browserTitle) =>
 void jumpToCrumb(BuildContext context, Route<dynamic> route) =>
     Navigator.of(context).popUntil((r) => r == route);
 
-/// Python _on_server_pill_clicked: the feed's "start" link when it is not
-/// the catalog's first page (opened with [openStart]); otherwise back to
-/// the first page, reloaded from the server. The reload matters: it is how
-/// a server that keeps state between requests (Codex's remembered search
-/// terms) is reset.
-void goCatalogHome(BuildContext context, BrowseTrail trail, void Function(String url) openStart) {
+/// Opens a catalog's "start" page, reloaded, after the pages in [from].
+typedef StartRoute = Route<dynamic> Function(String url, BrowseTrail from);
+
+/// Python _on_server_pill_clicked: back to the catalog's first page,
+/// dropping the path; then the feed's "start" link when it is not that
+/// page (its route from [startRoute]), else the first page reloaded from
+/// the server. The reload matters: it is how a server that keeps state
+/// between requests (Codex's remembered search terms) is reset.
+void goCatalogHome(BuildContext context, BrowseTrail trail, StartRoute? startRoute) {
   final home = trail.crumbs.first;
   final start = trail.startUrl;
-  if (start != null && !sameFeedUrl(start, home.url)) {
-    openStart(start);
+  final navigator = Navigator.of(context);
+  navigator.popUntil((r) => r == home.route);
+  if (start != null && startRoute != null && !sameFeedUrl(start, home.url)) {
+    navigator.push(startRoute(start, trail.first));
     return;
   }
-  jumpToCrumb(context, home.route);
   home.reload?.call();
 }
 
