@@ -89,8 +89,14 @@ class ReaderBehavior {
   /// Python pull: the page stays and a round arrow slides in.
   final bool slideTurn;
 
-  /// Tap turns slide the page away too, rather than changing at once.
-  final bool slideTaps;
+  /// A tap on a side zone turns (or steps); off, side taps do nothing (the
+  /// middle still toggles the overlays). Touch mode's Tap Page-Turn.
+  final bool tapTurns;
+
+  /// A sideways drag past the edge turns (by slideTurn's slide or the
+  /// pull); off, a drag only pans, never past the edge. Touch mode's Swipe
+  /// Page-Turn.
+  final bool swipeTurns;
 
   /// In continuous mode a step (side tap, Space) scrolls most of a screen
   /// (kContinuousStepFraction); off, it goes to the next page's top
@@ -111,7 +117,8 @@ class ReaderBehavior {
     required this.zoomStepOut,
     required this.panStepFraction,
     this.slideTurn = false,
-    this.slideTaps = false,
+    this.tapTurns = true,
+    this.swipeTurns = true,
     this.continuousStepScrolls = false,
   });
 
@@ -129,7 +136,8 @@ class ReaderBehavior {
     double? zoomStepOut,
     double? panStepFraction,
     bool? slideTurn,
-    bool? slideTaps,
+    bool? tapTurns,
+    bool? swipeTurns,
     bool? continuousStepScrolls,
   }) =>
       ReaderBehavior(
@@ -146,7 +154,8 @@ class ReaderBehavior {
         zoomStepOut: zoomStepOut ?? this.zoomStepOut,
         panStepFraction: panStepFraction ?? this.panStepFraction,
         slideTurn: slideTurn ?? this.slideTurn,
-        slideTaps: slideTaps ?? this.slideTaps,
+        tapTurns: tapTurns ?? this.tapTurns,
+        swipeTurns: swipeTurns ?? this.swipeTurns,
         continuousStepScrolls: continuousStepScrolls ?? this.continuousStepScrolls,
       );
 }
@@ -203,9 +212,10 @@ class ReaderBehaviors {
       );
 
   /// Desktop devices as in Python. Touch starts from the trackpad profile
-  /// (with pan lock) and slides pages away (new in v2, asked for on phones).
+  /// (with pan lock) and a swipe slides the page away (new in v2, asked for
+  /// on phones); a tap turns at once.
   static final ReaderBehaviors standard = ReaderBehaviors(
-    touch: kPythonBehavior.copyWith(slideTurn: true, slideTaps: true, continuousStepScrolls: true),
+    touch: kPythonBehavior.copyWith(slideTurn: true, continuousStepScrolls: true),
     // Python's mouse path: no pan lock, 20 % click zones, a 150 ms click
     // guard and double-click zoom cycling.
     mouse: kPythonBehavior.copyWith(
@@ -219,3 +229,34 @@ class ReaderBehaviors {
     keyboard: kPythonBehavior.copyWith(continuousStepScrolls: true),
   );
 }
+
+/// Touch mode's Tap Page-Turn setting (modelled on Chunky; not in Python).
+enum TapTurn {
+  immediate('immediate', 'Immediate'),
+  disabled('disabled', 'Disabled');
+
+  final String value;
+  final String label;
+  const TapTurn(this.value, this.label);
+
+  static const TapTurn initial = immediate;
+  static TapTurn parse(String? value) => values.firstWhere((t) => t.value == value, orElse: () => initial);
+}
+
+/// Touch mode's Swipe Page-Turn setting (modelled on Chunky; not in Python).
+enum SwipeTurn {
+  slide('slide', 'Slide'),
+  disabled('disabled', 'Disabled');
+
+  final String value;
+  final String label;
+  const SwipeTurn(this.value, this.label);
+
+  static const SwipeTurn initial = slide;
+  static SwipeTurn parse(String? value) => values.firstWhere((t) => t.value == value, orElse: () => initial);
+}
+
+/// The standard behaviours with Touch mode's page-turn settings applied to
+/// the touch profile.
+ReaderBehaviors touchModeBehaviors({required TapTurn tap, required SwipeTurn swipe}) => ReaderBehaviors.standard
+    .copyWith(touch: ReaderBehaviors.standard.touch.copyWith(tapTurns: tap != TapTurn.disabled, swipeTurns: swipe != SwipeTurn.disabled));

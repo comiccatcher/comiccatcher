@@ -3,7 +3,6 @@
 // Python pull (reader_viewport_test, kPullOnTouch).
 
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
-import 'package:comiccatcher_flutter/core/reader/viewport_math.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -89,20 +88,57 @@ void main() {
     expect(h.boundaries, [true]);
   });
 
-  testWidgets('a side tap slides the page away too', (tester) async {
+  testWidgets('a side tap turns at once (no slide)', (tester) async {
     final h = await pumpReader(tester, start: 1);
     await tester.tapAt(const Offset(390, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 1));
-    await tester.pump(kSlideTurnDuration ~/ 2);
-    // Mid-slide: both pages on screen, the old one partly off.
-    expect(find.byKey(const ValueKey(1)), findsOneWidget);
-    expect(find.byKey(const ValueKey(2)), findsOneWidget);
-    expect(_left(tester, 1), lessThan(0));
-    await tester.pumpAndSettle();
     expect(h.index, 2);
+    await tester.pump();
+    expect(find.byKey(const ValueKey(1)), findsNothing, reason: 'the old page is gone at once');
+    expect(find.byKey(const ValueKey(2)), findsOneWidget);
   });
 
-  testWidgets('input during a slide lands it first: two turns in a row turn twice', (tester) async {
+  group("Touch mode's page-turn settings", () {
+    testWidgets('Tap Page-Turn Disabled: a side tap does nothing; the middle still toggles the overlays',
+        (tester) async {
+      final h = await pumpReader(tester,
+          start: 1, behaviors: touchModeBehaviors(tap: TapTurn.disabled, swipe: SwipeTurn.initial));
+      await singleTap(tester, const Offset(390, 400));
+      await singleTap(tester, const Offset(10, 400));
+      expect(h.index, 1);
+      await singleTap(tester, const Offset(200, 400));
+      expect(h.chromeToggles, 1);
+    });
+
+    testWidgets('Swipe Page-Turn Disabled: a drag past the edge neither moves the page nor turns', (tester) async {
+      final h = await pumpReader(tester,
+          start: 1, behaviors: touchModeBehaviors(tap: TapTurn.initial, swipe: SwipeTurn.disabled));
+      final start = _left(tester, 1);
+      final g = await tester.startGesture(const Offset(300, 400));
+      for (var i = 0; i < 20; i++) {
+        await g.moveBy(const Offset(-15, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(_left(tester, 1), start, reason: 'a page that fits stays put');
+      await g.up();
+      await tester.pumpAndSettle();
+      expect(h.index, 1);
+      await singleTap(tester, const Offset(390, 400));
+      expect(h.index, 2, reason: 'taps still turn');
+    });
+
+    testWidgets('only the touch profile changes', (tester) async {
+      final b = touchModeBehaviors(tap: TapTurn.disabled, swipe: SwipeTurn.disabled);
+      expect(b.touch.tapTurns, isFalse);
+      expect(b.touch.swipeTurns, isFalse);
+      for (final other in [b.mouse, b.trackpad, b.keyboard]) {
+        expect(other.tapTurns, isTrue);
+        expect(other.swipeTurns, isTrue);
+      }
+    });
+  });
+
+  testWidgets('two quick side taps turn twice', (tester) async {
     final h = await pumpReader(tester, start: 1);
     final c = readerState(tester).controller;
     c.tap(const Offset(390, 400), InputDevice.touch);

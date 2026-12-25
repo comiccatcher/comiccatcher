@@ -57,6 +57,10 @@ const Duration kProgressSaveDelay = Duration(seconds: 1);
 /// Python OVERLAY_HIDE_MS and CURSOR_HIDE_MS.
 const Duration kOverlayHide = Duration(milliseconds: 8000);
 
+/// The reader menu's Touch-mode page-turn entries.
+const String kTapTurnMenuLabel = 'Tap Page-Turn';
+const String kSwipeTurnMenuLabel = 'Swipe Page-Turn';
+
 /// The phone's bars shown with the overlays: the status bar, not the
 /// navigation bar.
 const List<SystemUiOverlay> kReaderSystemBars = [SystemUiOverlay.top];
@@ -129,6 +133,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   late BackgroundMode _bgMode;
   late Rgb _bgCustom;
   late PageQuality _quality;
+  late TapTurn _tapTurn;
+  late SwipeTurn _swipeTurn;
   bool _deYellow = false;
 
   /// The book info popup is up, hanging this far from the top (the
@@ -201,6 +207,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _bgMode = BackgroundMode.parse(_prefs.getString(kSettingReaderBgMode));
     _bgCustom = parseHexColor(_prefs.getString(kSettingReaderBgColor)) ?? kBlack;
     _quality = PageQuality.parse(_prefs.getString(kSettingReaderScaling));
+    _tapTurn = TapTurn.parse(_prefs.getString(kSettingReaderTapTurn));
+    _swipeTurn = SwipeTurn.parse(_prefs.getString(kSettingReaderSwipeTurn));
     _applySystemUi();
     _bumpCursor();
     if (_windowed) {
@@ -464,6 +472,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _prefs.setString(kSettingReaderScaling, q.value);
   }
 
+  void _setTapTurn(TapTurn t) {
+    setState(() => _tapTurn = t);
+    _prefs.setString(kSettingReaderTapTurn, t.value);
+  }
+
+  void _setSwipeTurn(SwipeTurn t) {
+    setState(() => _swipeTurn = t);
+    _prefs.setString(kSettingReaderSwipeTurn, t.value);
+  }
+
+  /// How each input device behaves: Touch mode's page-turn settings apply
+  /// to fingers; in Desktop mode the standard ones.
+  ReaderBehaviors get _behaviors =>
+      _desktopMode ? ReaderBehaviors.standard : touchModeBehaviors(tap: _tapTurn, swipe: _swipeTurn);
+
   /// Python _toggle_deyellow.
   void _toggleDeYellow() => setState(() => _deYellow = !_deYellow);
 
@@ -668,6 +691,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               background: Colors.transparent, // ReaderBackground lies beneath
               quality: _quality,
               deYellow: _deYellow,
+              behaviors: _behaviors,
             ),
           ),
         ),
@@ -962,6 +986,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         ],
         child: Text('Reading Flow', style: text),
       ),
+      // Touch mode only (modelled on Chunky; not in Python).
+      if (!_desktopMode) ...[
+        SubmenuButton(
+          leadingIcon: Icon(Icons.touch_app, size: size, color: fg),
+          menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+          menuChildren: [
+            for (final t in TapTurn.values)
+              MenuItemButton(
+                trailingIcon: t == _tapTurn ? check : SizedBox(width: size),
+                onPressed: () => _setTapTurn(t),
+                child: Text(t.label, style: text),
+              ),
+          ],
+          child: Text(kTapTurnMenuLabel, style: text),
+        ),
+        SubmenuButton(
+          leadingIcon: Icon(Icons.swipe, size: size, color: fg),
+          menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+          menuChildren: [
+            for (final t in SwipeTurn.values)
+              MenuItemButton(
+                trailingIcon: t == _swipeTurn ? check : SizedBox(width: size),
+                onPressed: () => _setSwipeTurn(t),
+                child: Text(t.label, style: text),
+              ),
+          ],
+          child: Text(kSwipeTurnMenuLabel, style: text),
+        ),
+      ],
       SubmenuButton(
         leadingIcon: icon(kBackgroundIcons[_bgMode]!),
         menuStyle: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),

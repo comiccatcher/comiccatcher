@@ -496,16 +496,6 @@ class ReaderController extends ChangeNotifier {
     _slidingTo = target;
   }
 
-  /// A tap turn that slides: the page slides off in the reading direction.
-  void _slideTurn(bool forward) {
-    final pastMax = forward != rtl;
-    final target = _slideTarget(pastMax);
-    if (target == null) return turn(forward); // the end of the book
-    onReadingAction?.call();
-    _x = _rangeX.clamp(_x);
-    _slideOff(pastMax, target);
-  }
-
   /// Logical width to decode page [p] of the current spread at.
   double decodeWidthOf(int p) => _widthIn(_index, p, _decodeScale);
 
@@ -679,7 +669,7 @@ class ReaderController extends ChangeNotifier {
         onReadingAction?.call();
         _animatePanTo(x, y);
       case TurnPage(:final forward):
-        _b.slideTaps ? _slideTurn(forward) : turn(forward);
+        turn(forward);
       case PassThrough():
         break;
     }
@@ -845,9 +835,15 @@ class ReaderController extends ChangeNotifier {
       // Horizontally the pull builds up even when the page fits the width
       // (it drives the page turn); vertically only where there is a range.
       final maxLogical = UIConstants.s(_b.maxStretch);
-      _x = _b.slideTurn
-          ? _slideDragX(delta.dx)
-          : dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true, maxLogical: maxLogical);
+      if (!_b.swipeTurns) {
+        // No swipe turns: pan within the page only, so a release has
+        // nothing past the edge to turn on.
+        _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: false);
+      } else {
+        _x = _b.slideTurn
+            ? _slideDragX(delta.dx)
+            : dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true, maxLogical: maxLogical);
+      }
       _y = _rangeY.hasRange
           ? dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true, maxLogical: maxLogical)
           : _rangeY.min;
@@ -937,6 +933,7 @@ class ReaderController extends ChangeNotifier {
       onToggleChrome?.call();
       return;
     }
+    if (!_b.tapTurns) return;
     step(zone == TapZone.next);
   }
 

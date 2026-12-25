@@ -4,6 +4,7 @@
 import 'package:comiccatcher_flutter/core/reader/page_background.dart';
 import 'package:comiccatcher_flutter/core/reader/spreads.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
@@ -368,6 +369,30 @@ void main() {
     } finally {
       debugDefaultTargetPlatformOverride = null;
     }
+  });
+
+  testWidgets("Touch mode's menu sets Tap and Swipe Page-Turn for every book; Desktop mode has neither",
+      (tester) async {
+    final r = await _open(tester, prefs: {kSettingAppMode: 'touch'}, overlays: false);
+    int page() => tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index;
+    await _menu(tester, [kTapTurnMenuLabel, TapTurn.disabled.label]);
+    expect(r.prefs.getString(kSettingReaderTapTurn), TapTurn.disabled.value);
+    await tester.tapAt(const Offset(390, 400));
+    await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
+    expect(page(), 2, reason: 'a side tap no longer turns');
+    await _menu(tester, [kSwipeTurnMenuLabel, SwipeTurn.disabled.label]);
+    expect(r.prefs.getString(kSettingReaderSwipeTurn), SwipeTurn.disabled.value);
+    await _close(tester);
+
+    await _open(tester, prefs: {kSettingAppMode: 'desktop'}, overlays: false);
+    await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
+    await tester.pump();
+    expect(find.text('Page Scaling'), findsOneWidget, reason: 'the menu is open');
+    expect(find.text(kTapTurnMenuLabel), findsNothing);
+    expect(find.text(kSwipeTurnMenuLabel), findsNothing);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    await _close(tester);
   });
 
   testWidgets('with Auto-Hide Controls off the overlays stay', (tester) async {

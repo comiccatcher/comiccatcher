@@ -75,6 +75,11 @@ const String kSettingReaderBgColor = 'reader_bg_color';
 /// Python Page Quality (reader_scaling_mode: PageQuality.value).
 const String kSettingReaderScaling = 'reader_scaling_mode';
 
+/// Touch mode's Tap / Swipe Page-Turn (TapTurn.value, SwipeTurn.value; not
+/// in Python).
+const String kSettingReaderTapTurn = 'reader_tap_turn';
+const String kSettingReaderSwipeTurn = 'reader_swipe_turn';
+
 const String kDefaultTheme = 'dark';
 const String kDefaultCardSize = 'medium';
 const String kDefaultGroupBy = 'series';
