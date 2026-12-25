@@ -134,10 +134,11 @@ Future<_Server> _pump(
   double height = 2400,
   DownloadManager? downloads,
   Feed? feed,
+  Map<String, Object> prefs = const {},
 }) async {
   _serverProgress = 0.5;
-  SharedPreferences.setMockInitialValues({});
-  final prefs = await SharedPreferences.getInstance();
+  SharedPreferences.setMockInitialValues(prefs);
+  final preferences = await SharedPreferences.getInstance();
   final db = database ?? AppDatabase(NativeDatabase.memory());
   if (database == null) addTearDown(db.close);
   final server = _Server();
@@ -146,7 +147,7 @@ Future<_Server> _pump(
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
+      sharedPreferencesProvider.overrideWithValue(preferences),
       databaseProvider.overrideWithValue(db),
       // No platform folders in tests (no covers there).
       appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
@@ -286,6 +287,19 @@ void main() {
       expect(download.onPressed, isNull);
       expect(tester.widget<Text>(find.byKey(const ValueKey('acquisition-note'))).data,
           'Note: Page streaming not available • Format not supported by app: EPUB');
+      await _leave(tester);
+    });
+
+    testWidgets('only EPUB, with Allow non-comic downloads on: Download is offered (Python)', (tester) async {
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {'title': 'A novel', 'identifier': 'epub-2'},
+        'links': [
+          {'rel': 'http://opds-spec.org/acquisition/open-access', 'href': '/dl/2.epub', 'type': 'application/epub+zip'},
+        ],
+      })!, prefs: {kSettingAllowNonComics: true});
+      final download = tester.widget<ButtonStyleButton>(
+          find.ancestor(of: find.text('Download'), matching: find.byWidgetPredicate((w) => w is ButtonStyleButton)));
+      expect(download.onPressed, isNotNull);
       await _leave(tester);
     });
 

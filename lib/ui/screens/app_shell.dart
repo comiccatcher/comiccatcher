@@ -51,6 +51,10 @@ bool navBarAtBottom(Size window, AppMode mode) =>
 const String kDebugSection = 'DEBUG';
 const String kDebugZoomLevelLabel = 'Show zoom level in reader';
 
+/// Settings > Misc. (Python settings.py misc_group).
+const String kMiscSection = 'MISC. SETTINGS';
+const String kAllowNonComicsLabel = 'Allow downloading non-comic formats (e.g. EPUB/MOBI)';
+
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
@@ -354,6 +358,22 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
           SizedBox(height: s(10.0)),
           LibraryFolderField(colors: colors),
+          SizedBox(height: s(20.0)),
+          Text(
+            kMiscSection,
+            style: TextStyle(
+              fontSize: s(12.0),
+              fontWeight: FontWeight.bold,
+              color: colors['content_secondary'],
+            ),
+          ),
+          SwitchListTile(
+            key: const ValueKey('setting-allow-non-comics'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(kAllowNonComicsLabel, style: TextStyle(color: colors['content_primary'])),
+            value: settings.allowNonComics,
+            onChanged: ref.read(settingsProvider.notifier).setAllowNonComics,
+          ),
           SizedBox(height: s(40.0)),
           Divider(color: colors['layout_divider'], thickness: s(1.0)),
           SizedBox(height: s(20.0)),

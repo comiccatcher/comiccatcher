@@ -66,7 +66,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Keys: R or Enter reads, D downloads, arrows scroll | ✓ as Python's buttons (D: a catalog book not in the library); plus Page Up / Down, Home / End |
 | Right-click a carousel card: quick details (Details, Read, Download) | ✓ Read when the book streams; a long press on touch |
 | Download: the catalog's link rule (FeedReconciler._find_acquisition_link: direct links, by preferred format; never Buy or Borrow); the size shown | ✓ the same rule as the catalog's cards; the download's size, else the book's (format_file_size) |
-| Acquisition notes ("Borrow", "Purchase", unsupported formats, "Page streaming not available") | ✗ ported (`FeedReconciler.acquisitionNote`), not shown |
+| Acquisition notes ("Borrow", "Purchase", unsupported formats, "Page streaming not available") | ✓ under the detail page's buttons, which stay greyed out |
 | A catalog book's library copy: found by its download URL (source_url, set when its download finishes), for its file size | ✓ found by its download URL (the feed copy's or the loaded book's), recorded after each scan as Python does after downloads; its file's size is shown. The page stays the catalog's (Read streams, the server's progress); not in Python: a Read Library Copy button in Download's place opens the file (offline; the library's progress), and D does nothing |
 | Links row: the book's identifier when it is a web address, then its alternate / related web pages | ✓ |
 
@@ -108,7 +108,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Search keys: `/`, arrows between lists, D deletes, P pins | ✓ |
 | Downloads view | ✓ as Python: a header button (badge: downloads under way) opening the list (popover; bottom sheet on phones), no tab. Shown only while there are downloads, in catalog and Library headers. Retry for a failure (not in Python) |
 | Theme, library folder, clear caches, wipe database | ✓ Change Folder... opens the system's folder dialog (desktop) or Android's folder chooser, which grants the app that folder (it lasts across restarts); iOS keeps the app's own folder |
-| Allow non-comic downloads | ✗ no setting; always off |
+| Allow non-comic downloads | ✓ Settings > Misc.; the browser, detail page and quick details |
 | About section | ✓ icon, text and link as Python (the link opens on phones too); the version from pubspec.yaml, the commit and date, stamped by `tool/build.sh` (a build without them says "Development build") |
 
 ## Packaging
@@ -153,5 +153,5 @@ Noted 2026-12-23.
 - iOS: show the app's library folder in the Files app (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), so comics can be added and found there.
 - Languages (noted 2026-12-25): the interface is English only, as in Python. Add `flutter_localizations` and `.arb` translation files (generated code), declare the supported languages, and move the interface text into them (the `k...` string constants first, then the inline `Text('...')`). Replace the hand-written English month names in `core/metadata/formatting.dart` with `intl`'s `DateFormat`, which brings each language's month names and date order. Until then, keep new interface text in named constants.
 - Metadata: read MetronInfo.xml too (comicbox reads it; we read only ComicInfo.xml), as comicbox merges them.
-- Public catalogs (noted 2026-12-24): show the detail page's acquisition notes (Borrow, Purchase, unsupported formats), so a catalog that sells or lends books reads meaningfully; and the "Allow non-comic downloads" setting (e.g. EPUBs from Project Gutenberg). Not core.
+- Comic EPUBs (noted 2026-12-25): downloaded EPUBs are not listed in the library (as in Python, which lists cbz/cbr/cb7/cbt/pdf). List `.epub`, and read the image-only kind (fixed-layout comics: each page one image) through the archive reader, in spine order; other EPUBs say they can't be read.
 - PDFs can't be read: the library lists them (page count and cover: pdfinfo / pdftoppm on Linux, pdfx elsewhere) but the reader opens every book through koni_archive, which has no PDF. Python reads them through comicbox (PyMuPDF). Needs a PDF renderer for every platform (pdfx has no Linux) behind ComicArchive. Seen with Traveling to Mars #005 (2023).pdf.

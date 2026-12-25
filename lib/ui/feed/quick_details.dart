@@ -42,6 +42,7 @@ Future<void> showQuickDetails({
   VoidCallback? onSelect,
   VoidCallback? onRead,
   required void Function(String url) onDownload,
+  bool allowNonComics = false,
 }) {
   final s = UIConstants.scale(1.0);
   return showAnchoredPopover(
@@ -61,6 +62,7 @@ Future<void> showQuickDetails({
       onSelect: onSelect,
       onRead: onRead,
       onDownload: onDownload,
+      allowNonComics: allowNonComics,
     ),
   );
 }
@@ -84,6 +86,10 @@ class QuickDetails extends StatefulWidget {
   final VoidCallback? onRead;
   final void Function(String url) onDownload;
 
+  /// Settings > Misc.: EPUB and MOBI count as downloads (Python
+  /// trigger_manifest_enrichment allow_non_comics).
+  final bool allowNonComics;
+
   const QuickDetails({
     super.key,
     required this.item,
@@ -97,6 +103,7 @@ class QuickDetails extends StatefulWidget {
     this.onSelect,
     this.onRead,
     required this.onDownload,
+    this.allowNonComics = false,
   });
 
   @override
@@ -123,7 +130,7 @@ class _QuickDetailsState extends State<QuickDetails> {
       if (!mounted) return;
       setState(() {
         _pub = full;
-        _download = FeedReconciler.findAcquisition(full, url)?.url ?? _download;
+        _download = FeedReconciler.findAcquisition(full, url, allowNonComics: widget.allowNonComics)?.url ?? _download;
       });
     } catch (e) {
       _log.fine('Quick details: loading $url failed: $e');

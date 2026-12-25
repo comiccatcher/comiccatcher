@@ -25,6 +25,10 @@ const String kSettingShowPathBar = 'show_path_bar';
 
 /// Settings > Debug: the reader shows its zoom level (Python: DEBUG set).
 const String kSettingDebugZoomLevel = 'debug_show_zoom_level';
+
+/// Settings > Misc.: catalogs' EPUB and MOBI downloads allowed (Python
+/// allow_non_comic_downloads; off by default).
+const String kSettingAllowNonComics = 'allow_non_comic_downloads';
 const String kSettingGroupBy = 'group_by';
 const String kSettingLabelFocus = 'library_label_focus';
 const String kSettingViewMode = 'view_mode';
@@ -161,6 +165,7 @@ class SettingsState {
 
   /// Settings > Debug: the reader's zoom level badge.
   final bool debugZoomLevel;
+  final bool allowNonComics;
 
   SettingsState({
     required this.libraryDir,
@@ -181,6 +186,7 @@ class SettingsState {
     this.librarySortOrder = kSortAlpha,
     this.librarySortAscending = true,
     this.debugZoomLevel = false,
+    this.allowNonComics = false,
   });
 
   SettingsState copyWith({
@@ -202,6 +208,7 @@ class SettingsState {
     String? librarySortOrder,
     bool? librarySortAscending,
     bool? debugZoomLevel,
+    bool? allowNonComics,
   }) {
     return SettingsState(
       libraryDir: libraryDir ?? this.libraryDir,
@@ -222,6 +229,7 @@ class SettingsState {
       librarySortOrder: librarySortOrder ?? this.librarySortOrder,
       librarySortAscending: librarySortAscending ?? this.librarySortAscending,
       debugZoomLevel: debugZoomLevel ?? this.debugZoomLevel,
+      allowNonComics: allowNonComics ?? this.allowNonComics,
     );
   }
 }
@@ -249,6 +257,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           librarySortOrder: _prefs.getString(kSettingLibrarySortOrder) ?? kSortAlpha,
           librarySortAscending: _prefs.getString(kSettingLibrarySortDirection) != kSortDescending,
           debugZoomLevel: _prefs.getBool(kSettingDebugZoomLevel) ?? false,
+          allowNonComics: _prefs.getBool(kSettingAllowNonComics) ?? false,
         )) {
     if (state.libraryDir.isEmpty) {
       _initDefaultLibraryDir();
@@ -324,6 +333,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setDebugZoomLevel(bool show) async {
     state = state.copyWith(debugZoomLevel: show);
     await _prefs.setBool(kSettingDebugZoomLevel, show);
+  }
+
+  Future<void> setAllowNonComics(bool allow) async {
+    state = state.copyWith(allowNonComics: allow);
+    await _prefs.setBool(kSettingAllowNonComics, allow);
   }
 
   Future<void> setLibrarySortOrder(String order) async {

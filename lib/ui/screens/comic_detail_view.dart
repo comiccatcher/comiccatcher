@@ -127,7 +127,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
   // page's URL when opening one).
   Future<List<FeedItem>> _load() async {
     final feed = await ref.read(feedLoaderProvider(_auth)).getFeed(widget.url);
-    final page = FeedReconciler.reconcile(feed, widget.url);
+    final page = FeedReconciler.reconcile(feed, widget.url, allowNonComics: ref.read(settingsProvider).allowNonComics);
     return [
       for (final s in page.sections)
         if (s.sourceElement == kSourceRootPublications) ...s.items,
@@ -158,6 +158,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
       colors: ref.read(themeProvider).colors,
       onDetails: () => _open(item, items),
       onRead: streamsPages(item.rawPub!) ? () => widget.onRead(item, widget.url) : null,
+      allowNonComics: ref.read(settingsProvider).allowNonComics,
       onDownload: (url) => startBookDownload(
         context,
         ref,
@@ -625,9 +626,12 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     }
 
     // The download Python's detail page offers: the catalog's rule
-    // (FeedReconciler._find_acquisition_link), so never Borrow or Buy.
-    final Acquisition? acq =
-        _activeRemotePub == null ? null : FeedReconciler.findAcquisition(_activeRemotePub!, _baseUrl);
+    // (FeedReconciler._find_acquisition_link), so never Borrow or Buy;
+    // EPUB and MOBI too when Settings allows non-comics.
+    final allowNonComics = settings.allowNonComics;
+    final Acquisition? acq = _activeRemotePub == null
+        ? null
+        : FeedReconciler.findAcquisition(_activeRemotePub!, _baseUrl, allowNonComics: allowNonComics);
 
     // A catalog book's library copy: the comic downloaded from its link
     // (Python _check_for_local_copy: get_comic_by_url), as the feed gave
@@ -637,7 +641,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     Comic? libraryCopy;
     if (activeLocalComic == null && _feedPub != null) {
       final urls = {
-        ?FeedReconciler.findAcquisition(_feedPub!, _pageUrl)?.url,
+        ?FeedReconciler.findAcquisition(_feedPub!, _pageUrl, allowNonComics: allowNonComics)?.url,
         ?acq?.url,
       };
       libraryCopy = comicsAsync.value?.where((c) => urls.contains(c.sourceUrl)).firstOrNull;

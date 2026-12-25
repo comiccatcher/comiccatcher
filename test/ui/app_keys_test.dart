@@ -157,6 +157,19 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('Settings > Misc. > Allow non-comic downloads is saved, off by default (Python)', (tester) async {
+    final prefs = await _app(tester, prefs: {kSettingLastNavIndex: kSettingsSection});
+    final toggle = find.byKey(const ValueKey('setting-allow-non-comics'));
+    await tester.ensureVisible(toggle);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    await tester.tap(toggle);
+    await tester.pump();
+    expect(prefs.getBool(kSettingAllowNonComics), isTrue);
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    await _end(tester);
+  });
+
   testWidgets('Settings > Debug > Show zoom level in reader is saved, off by default', (tester) async {
     final prefs = await _app(tester, prefs: {kSettingLastNavIndex: kSettingsSection});
     final toggle = find.byKey(const ValueKey('setting-debug-zoom'));

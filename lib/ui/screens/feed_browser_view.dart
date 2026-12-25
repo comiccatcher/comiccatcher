@@ -129,6 +129,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       loader: ref.read(feedLoaderProvider(_auth)),
       url: widget.feed.url,
       paged: widget.feed.pagingMode == kPagingModePaged,
+      allowNonComics: ref.read(settingsProvider).allowNonComics,
     )..addListener(_onSession);
     _covers = ref.read(coverCacheProvider(_auth));
     _collapsed = (ref.read(sharedPreferencesProvider).getStringList(_prefKey) ?? const []).toSet();
@@ -752,6 +753,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       onSelect: () => setState(() {
         _selection.add(spot);
       }),
+      allowNonComics: ref.read(settingsProvider).allowNonComics,
       onDownload: (url) => startBookDownload(
         context,
         ref,
