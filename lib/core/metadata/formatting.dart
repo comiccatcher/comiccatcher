@@ -8,9 +8,18 @@
 
 import '../util/py_compat.dart';
 
+// English only for now: to move to localization (intl's DateFormat brings
+// each language's month names), with the rest of the interface text.
 const List<String> kMonthNames = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+/// Three-letter month names, for the mini details (English only for now;
+/// see kMonthNames).
+const List<String> kShortMonthNames = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
 ];
 
 const List<String> _fileSizeUnits = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -59,12 +68,13 @@ int? _pyInt(Object? v) {
   return null;
 }
 
-/// "Month Year", or whichever part is present.
-String formatPublicationDate(Object? month, Object? year) {
+/// "Month Year", or whichever part is present; [short]: "Jan 2024".
+String formatPublicationDate(Object? month, Object? year, {bool short = false}) {
+  final names = short ? kShortMonthNames : kMonthNames;
   final parts = <String>[];
   if (pyTruthy(month)) {
     final m = _pyInt(month);
-    if (m != null && m >= 1 && m <= kMonthNames.length) parts.add(kMonthNames[m - 1]);
+    if (m != null && m >= 1 && m <= names.length) parts.add(names[m - 1]);
   }
   if (pyTruthy(year)) parts.add(pyStr(year));
   return parts.join(' ');
@@ -165,7 +175,8 @@ Map<String, dynamic> formatLibraryMetadata(Map<String, dynamic> meta) {
   return {
     'credits': creds.join('\n'),
     'publisher': meta['publisher'],
-    'published': formatPublicationDate(meta['month'], meta['year']),
+    // For the mini details: short month names.
+    'published': formatPublicationDate(meta['month'], meta['year'], short: true),
     'summary': meta['summary'],
     'web': meta['web'],
     'manga': meta['manga'],

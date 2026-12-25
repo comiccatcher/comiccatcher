@@ -8,15 +8,17 @@ import 'package:comiccatcher_flutter/core/opds/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/golden.dart';
+import '../support/v2_differences.dart';
 
-/// Runs every recorded case of [name] through [run] and expects the Python output.
-void parity(String name, Object? Function(Map<String, dynamic> input) run) {
+/// Runs every recorded case of [name] through [run] and expects the Python
+/// output, with v2's intended differences applied by [v2].
+void parity(String name, Object? Function(Map<String, dynamic> input) run, {Object? Function(Object?)? v2}) {
   group(name, () {
     final golden = loadGoldenFunction(name);
     for (var i = 0; i < golden.cases.length; i++) {
       final c = golden.cases[i];
       test('case $i ${c.input}', () {
-        expect(run(c.input), equals(c.output));
+        expect(run(c.input), equals(v2 == null ? c.output : v2(c.output)));
       });
     }
   });
@@ -31,9 +33,10 @@ void main() {
   parity('subtitle_from_flat', (i) => subtitleFromFlat(i['flat']));
   parity('get_selective_series_text',
       (i) => selectiveSeriesText(i['title'] as String?, i['series_name'] as String?, i['position']));
-  parity('format_library_metadata', (i) => formatLibraryMetadata(Map<String, dynamic>.from(i['meta'] as Map)));
-  parity('format_opds_publication',
-      (i) => formatOpdsPublication(Publication.fromJson(i['publication'])!));
+  parity('format_library_metadata', (i) => formatLibraryMetadata(Map<String, dynamic>.from(i['meta'] as Map)),
+      v2: withShortMonths);
+  parity('format_opds_publication', (i) => formatOpdsPublication(Publication.fromJson(i['publication'])!),
+      v2: withShortMonths);
   parity('format_artist_credits', (i) => formatArtistCredits(Map<String, String>.from(i['roles'] as Map)));
   parity('format_publication_date', (i) => formatPublicationDate(i['month'], i['year']));
   parity('format_file_size', (i) => formatFileSize(i['size_bytes'] as int));

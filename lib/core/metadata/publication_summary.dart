@@ -103,7 +103,8 @@ Map<String, dynamic> formatOpdsPublication(Publication pub) {
   return {
     'credits': creds.join('\n'),
     'publisher': publisher,
-    'published': formatPublicationDate(date.month, date.year),
+    // For the mini details: short month names.
+    'published': formatPublicationDate(date.month, date.year, short: true),
     'summary': meta.description,
     'series': seriesText,
     'web': webUrls.isNotEmpty ? webUrls.join(', ') : null,
