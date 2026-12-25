@@ -73,6 +73,10 @@ const String kCollapseAllLabel = 'Collapse All';
 
 /// The header's refresh button (desktop mode; touch pulls the page down).
 const String kRefreshLabel = 'Refresh';
+
+/// Reloading a view: one arrow (Feather rotate-cw); a library scan, which
+/// syncs with the folders, has its own (kScanLibraryIcon).
+const String kReloadIcon = 'reload';
 class FeedBrowserView extends ConsumerStatefulWidget {
   /// The catalog: its `url` is the feed shown, its `name` the catalog's.
   final Feed feed;
@@ -455,7 +459,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                     ),
                     if (refreshButton)
                       MenuItemButton(
-                        leadingIcon: const Icon(Icons.refresh),
+                        leadingIcon: const AppIcon(kReloadIcon),
                         onPressed: () => _session.load(refresh: true),
                         child: const Text(kRefreshLabel),
                       ),
@@ -491,7 +495,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           if (refreshButton)
             IconButton(
               tooltip: kRefreshLabel,
-              icon: const Icon(Icons.refresh),
+              icon: const AppIcon(kReloadIcon),
               onPressed: () => _session.load(refresh: true),
             ),
               ],

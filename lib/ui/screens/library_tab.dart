@@ -35,6 +35,10 @@ import '../components/downloads_button.dart';
 import '../../core/metadata/formatting.dart' show formatLibraryMetadata, formatRanges, wholeIssueNumber;
 import '../../data/local/comic_metadata.dart';
 
+/// Scan Library: a folder with sync arrows (Lucide folder-sync), not the
+/// view reload's single arrow (kReloadIcon).
+const String kScanLibraryIcon = 'folder_sync';
+
 class LibraryTab extends ConsumerStatefulWidget {
   const LibraryTab({super.key});
 
@@ -203,7 +207,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   child: Text(kSelectModeLabel, style: TextStyle(fontSize: s(14.0))),
                 ),
                 MenuItemButton(
-                  leadingIcon: AppIcon('refresh', size: s(18.0)),
+                  leadingIcon: AppIcon(kScanLibraryIcon, size: s(18.0)),
                   onPressed: scanState.isScanning ? null : _scan,
                   child: Text('Scan Library', style: TextStyle(fontSize: s(14.0))),
                 ),
@@ -233,7 +237,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               menuChildren: _viewPreferenceItems(settings, colors),
             ),
             IconButton(
-              icon: AppIcon('refresh', size: headerIconSize(context, 24.0), color: colors['brand_primary']),
+              icon: AppIcon(kScanLibraryIcon, size: headerIconSize(context, 24.0), color: colors['brand_primary']),
               onPressed: scanState.isScanning ? null : _scan,
               tooltip: 'Scan Library',
             ),
