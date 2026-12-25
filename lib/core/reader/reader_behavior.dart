@@ -84,6 +84,15 @@ class ReaderBehavior {
   final Duration doubleTapWindow;
   final double doubleTapDistance;
 
+  /// A side tap acts as the finger lifts, with no double tap there (so no
+  /// zoom from a side, as in Chunky); only middle taps wait for a second.
+  final bool sideTapsAtOnce;
+
+  /// A side tap on a zoomed page first pans across it (smartStep), as the
+  /// keys do; off, it always turns the page (Chunky). Continuous mode
+  /// steps either way.
+  final bool tapPansZoomed;
+
   /// One zoom step in / out (keys, Ctrl+wheel).
   final double zoomStepIn;
   final double zoomStepOut;
@@ -126,6 +135,8 @@ class ReaderBehavior {
     this.clickGuard,
     this.doubleTapWindow = kMouseDoubleClickWindow,
     this.doubleTapDistance = kMouseDoubleClickDistance,
+    this.sideTapsAtOnce = false,
+    this.tapPansZoomed = true,
     required this.zoomStepIn,
     required this.zoomStepOut,
     required this.panStepFraction,
@@ -148,6 +159,8 @@ class ReaderBehavior {
     Duration? clickGuard,
     Duration? doubleTapWindow,
     double? doubleTapDistance,
+    bool? sideTapsAtOnce,
+    bool? tapPansZoomed,
     double? zoomStepIn,
     double? zoomStepOut,
     double? panStepFraction,
@@ -169,6 +182,8 @@ class ReaderBehavior {
         clickGuard: clickGuard ?? this.clickGuard,
         doubleTapWindow: doubleTapWindow ?? this.doubleTapWindow,
         doubleTapDistance: doubleTapDistance ?? this.doubleTapDistance,
+        sideTapsAtOnce: sideTapsAtOnce ?? this.sideTapsAtOnce,
+        tapPansZoomed: tapPansZoomed ?? this.tapPansZoomed,
         zoomStepIn: zoomStepIn ?? this.zoomStepIn,
         zoomStepOut: zoomStepOut ?? this.zoomStepOut,
         panStepFraction: panStepFraction ?? this.panStepFraction,
@@ -185,11 +200,15 @@ class ReaderBehavior {
 const Duration kMouseDoubleClickWindow = Duration(milliseconds: 300);
 const double kMouseDoubleClickDistance = 5;
 
-/// A finger waits this long for a second tap before a tap acts: shorter
-/// than Flutter's 300 ms, for quicker tap turns (tuned on a phone; not in
-/// Python). The second tap may land as far off as Flutter's kDoubleTapSlop.
-const Duration kTouchTapGuard = Duration(milliseconds: 175);
+/// A middle finger tap waits Flutter's kDoubleTapTimeout for a second tap
+/// (shorter felt too tight on a phone); the second may land as far off as
+/// Flutter's kDoubleTapSlop. Side taps do not wait (sideTapsAtOnce).
+const Duration kTouchDoubleTapWindow = Duration(milliseconds: 300);
 const double kTouchDoubleTapDistance = 100;
+
+/// Each side tap zone's share of the width on touch: narrower than thirds,
+/// as in Chunky, but wider than the mouse's 20 % for a thumb on a phone.
+const double kTouchTapZone = 0.25;
 
 /// Python keyPressEvent: arrows pan viewport // 10.
 const double kPythonPanStepFraction = 0.1;
@@ -249,9 +268,12 @@ class ReaderBehaviors {
     touch: kPythonBehavior.copyWith(
       slideTurn: true,
       continuousStepScrolls: true,
-      clickGuard: kTouchTapGuard,
-      doubleTapWindow: kTouchTapGuard,
+      tapSideFraction: kTouchTapZone,
+      clickGuard: kTouchDoubleTapWindow,
+      doubleTapWindow: kTouchDoubleTapWindow,
       doubleTapDistance: kTouchDoubleTapDistance,
+      sideTapsAtOnce: true,
+      tapPansZoomed: false,
     ),
     // Python's mouse path: no pan lock, 20 % click zones, a 150 ms click
     // guard and double-click zoom cycling.

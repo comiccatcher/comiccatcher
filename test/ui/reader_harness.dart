@@ -95,6 +95,13 @@ Future<void> singleTap(WidgetTester tester, Offset at) async {
   await tester.pumpAndSettle();
 }
 
+/// Zooms in on [at] as a double tap there would, even where a finger's
+/// double tap does not zoom (the side zones).
+Future<void> zoomAt(WidgetTester tester, Offset at) async {
+  readerState(tester).controller.doubleTap(at, InputDevice.touch);
+  await tester.pumpAndSettle();
+}
+
 Future<void> doubleTap(WidgetTester tester, Offset at) async {
   await tester.tapAt(at);
   await tester.pump(const Duration(milliseconds: 80));

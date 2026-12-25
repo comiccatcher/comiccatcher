@@ -679,7 +679,7 @@ class ReaderController extends ChangeNotifier {
         onReadingAction?.call();
         _animatePanTo(x, y);
       case TurnPage(:final forward):
-        _b.slideTaps ? _slideTurn(forward) : turn(forward);
+        _tapTurn(forward);
       case PassThrough():
         break;
     }
@@ -944,8 +944,16 @@ class ReaderController extends ChangeNotifier {
       return;
     }
     if (!_b.tapTurns) return;
-    step(zone == TapZone.next);
+    final forward = zone == TapZone.next;
+    _b.tapPansZoomed || continuous ? step(forward) : _tapTurn(forward);
   }
+
+  /// Whether [at] is in a side tap zone for [device].
+  bool isSideTap(Offset at, InputDevice device) =>
+      tapZoneAt(at.dx, _vp.width, rtl: rtl, sideFraction: behaviors.of(device).tapSideFraction) != TapZone.menu;
+
+  /// A tap's page turn: sliding, or at once.
+  void _tapTurn(bool forward) => _b.slideTaps ? _slideTurn(forward) : turn(forward);
 
   /// Zoom in on [at] by the device's double-tap level; when zoomed, back
   /// to fit. Devices with doubleTapCyclesZoom (the mouse) instead step

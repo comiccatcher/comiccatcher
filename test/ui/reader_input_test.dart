@@ -69,7 +69,7 @@ void main() {
 
     testWidgets('zoomed: arrows pan, then the edge bumper needs a second press', (tester) async {
       final h = await pumpReader(tester, start: 0);
-      await doubleTap(tester, const Offset(10, 400)); // zoomed, at the left edge
+      await zoomAt(tester, const Offset(10, 400)); // zoomed, at the left edge
       expect(readerState(tester).zoomed, isTrue);
       var presses = 0;
       while (h.index == 0 && presses < 100) {
@@ -85,7 +85,7 @@ void main() {
       final h = await pumpReader(tester, start: 0);
       // 2.5x on the right edge: x = 585 of a 0..600 range (page 1000 px wide
       // at fit 0.4 in a 400 px screen).
-      await doubleTap(tester, const Offset(390, 400));
+      await zoomAt(tester, const Offset(390, 400));
       await _key(tester, LogicalKeyboardKey.arrowRight); // pans the last 15 px
       expect(h.index, 0);
       await _key(tester, LogicalKeyboardKey.arrowRight); // at the edge: arms
@@ -198,29 +198,48 @@ void main() {
       expect(h.index, 2);
     });
 
-    testWidgets('a finger tap turns after the touch guard; a double tap within it zooms, even a little apart',
+    testWidgets('touch: 25 % side zones turn as the finger lifts, even zoomed; a side double tap turns twice',
         (tester) async {
-      final h = await pumpReader(tester, start: 1);
+      final h = await pumpReader(tester, start: 0);
       final s = readerState(tester);
-      await tester.tapAt(const Offset(390, 400));
-      await tester.pump(kTouchTapGuard - const Duration(milliseconds: 10));
-      expect(h.index, 1, reason: 'still inside the guard');
-      await tester.pump(const Duration(milliseconds: 20));
-      expect(h.index, 2, reason: 'sooner than the 300 ms platform double-tap wait');
-      await tester.pumpAndSettle();
+      await tester.tapAt(const Offset(310, 400)); // just inside the right 25 %
+      await tester.pump();
+      expect(h.index, 1, reason: 'no double-tap wait on a side');
 
-      await tester.tapAt(const Offset(380, 400));
-      await tester.pump(kTouchTapGuard - const Duration(milliseconds: 50));
-      await tester.tapAt(const Offset(350, 420)); // a finger lands a little off
+      await tester.tapAt(const Offset(290, 400)); // just outside: the middle
+      await tester.pump(kTouchDoubleTapWindow + const Duration(milliseconds: 10));
+      expect(h.chromeToggles, 1);
+      expect(h.index, 1);
+
+      await tester.tapAt(const Offset(390, 400));
+      await tester.pump(const Duration(milliseconds: 80));
+      await tester.tapAt(const Offset(390, 400));
       await tester.pumpAndSettle();
-      expect(s.zoomed, isTrue, reason: 'a double tap on a side zooms (as Chunky)');
-      expect(h.index, 2);
+      expect(h.index, 3, reason: 'two side taps, two turns');
+      expect(s.zoomed, isFalse, reason: 'no zoom from a side');
+
+      await doubleTap(tester, const Offset(200, 400));
+      expect(s.zoomed, isTrue, reason: 'a middle double tap zooms');
+      await tester.tapAt(const Offset(390, 400));
+      await tester.pumpAndSettle();
+      expect(h.index, 4, reason: 'a zoomed page turns on a side tap (no pan step)');
     });
 
-    testWidgets('touch keeps thirds', (tester) async {
+    testWidgets('a middle tap waits out the double-tap window; a double tap a little apart zooms', (tester) async {
       final h = await pumpReader(tester, start: 1);
-      await singleTap(tester, const Offset(300, 400));
-      expect(h.index, 2);
+      final s = readerState(tester);
+      await tester.tapAt(const Offset(200, 400));
+      await tester.pump(kTouchDoubleTapWindow - const Duration(milliseconds: 10));
+      expect(h.chromeToggles, 0, reason: 'still waiting for a second tap');
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(h.chromeToggles, 1);
+
+      await tester.tapAt(const Offset(200, 400));
+      await tester.pump(const Duration(milliseconds: 250));
+      await tester.tapAt(const Offset(230, 420)); // a finger lands a little off
+      await tester.pumpAndSettle();
+      expect(s.zoomed, isTrue);
+      expect(h.chromeToggles, 1);
     });
 
     testWidgets('double click in the middle cycles the zoom levels; on the sides it does nothing', (tester) async {

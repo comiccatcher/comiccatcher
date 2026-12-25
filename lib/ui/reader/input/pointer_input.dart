@@ -69,9 +69,16 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
     final b = _c.behaviors.of(device);
     final guard = b.clickGuard;
     if (guard == null) return _c.tap(d.localPosition, device);
+    final at = d.localPosition;
+    if (b.sideTapsAtOnce && _c.isSideTap(at, device)) {
+      // No double tap on a side: act now, dropping any waiting tap.
+      _clickTimer?.cancel();
+      _doubleClickWindow?.cancel();
+      _lastClickAt = null;
+      return _c.tap(at, device);
+    }
     // port: _handle_click / MouseButtonDblClick. A slower double click
     // than the guard has already acted as a click, as in Python.
-    final at = d.localPosition;
     final last = _lastClickAt;
     if ((_doubleClickWindow?.isActive ?? false) && last != null && (at - last).distance <= b.doubleTapDistance) {
       _doubleClickWindow!.cancel();

@@ -1,6 +1,7 @@
 // Touch behaviour of the reader viewport, on a phone-sized screen.
 
 import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
+import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -99,12 +100,14 @@ void main() {
     expect(readerState(tester).zoomed, isFalse);
   });
 
-  testWidgets('zoomed: a forward tap pans (typewriter) before it turns', (tester) async {
+  testWidgets('zoomed: a forward click pans (typewriter) before it turns', (tester) async {
     final h = await pumpReader(tester, start: 0);
-    await doubleTap(tester, const Offset(10, 10)); // zoom on the top-left corner
+    await zoomAt(tester, const Offset(10, 10)); // zoom on the top-left corner
     var taps = 0;
     while (h.index == 0 && taps < 60) {
-      await singleTap(tester, const Offset(390, 400));
+      await tester.tapAt(const Offset(390, 400), kind: PointerDeviceKind.mouse);
+      await tester.pump(kPythonClickGuard);
+      await tester.pumpAndSettle();
       taps++;
     }
     expect(h.index, 1);
