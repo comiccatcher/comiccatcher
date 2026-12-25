@@ -207,8 +207,8 @@ const Duration kTouchDoubleTapWindow = Duration(milliseconds: 300);
 const double kTouchDoubleTapDistance = 100;
 
 /// Each side tap zone's share of the width on touch: narrower than thirds,
-/// as in Chunky, but wider than the mouse's 20 % for a thumb on a phone.
-const double kTouchTapZone = 0.25;
+/// as in Chunky (25 % felt too wide on a phone).
+const double kTouchTapZone = 0.20;
 
 /// Python keyPressEvent: arrows pan viewport // 10.
 const double kPythonPanStepFraction = 0.1;
