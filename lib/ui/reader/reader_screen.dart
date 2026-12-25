@@ -57,6 +57,9 @@ const Duration kProgressSaveDelay = Duration(seconds: 1);
 /// Python OVERLAY_HIDE_MS and CURSOR_HIDE_MS.
 const Duration kOverlayHide = Duration(milliseconds: 8000);
 
+/// The reader menu's Page Scaling option (not in Python).
+const String kResetZoomMenuLabel = 'Reset Zoom on Page Turn';
+
 /// The reader menu's Touch-mode page-turn entries.
 const String kTapTurnMenuLabel = 'Tap Page-Turn';
 const String kSwipeTurnMenuLabel = 'Swipe Page-Turn';
@@ -135,6 +138,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   late PageQuality _quality;
   late TapTurn _tapTurn;
   late SwipeTurn _swipeTurn;
+  late bool _resetZoom;
   bool _deYellow = false;
 
   /// The book info popup is up, hanging this far from the top (the
@@ -209,6 +213,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _quality = PageQuality.parse(_prefs.getString(kSettingReaderScaling));
     _tapTurn = TapTurn.parse(_prefs.getString(kSettingReaderTapTurn));
     _swipeTurn = SwipeTurn.parse(_prefs.getString(kSettingReaderSwipeTurn));
+    _resetZoom = _prefs.getBool(kSettingReaderResetZoom) ?? false;
     _applySystemUi();
     _bumpCursor();
     if (_windowed) {
@@ -482,6 +487,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _prefs.setString(kSettingReaderSwipeTurn, t.value);
   }
 
+  void _setResetZoom(bool on) {
+    setState(() => _resetZoom = on);
+    _prefs.setBool(kSettingReaderResetZoom, on);
+  }
+
   /// How each input device behaves: Touch mode's page-turn settings apply
   /// to fingers; in Desktop mode the standard ones.
   ReaderBehaviors get _behaviors =>
@@ -692,6 +702,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               quality: _quality,
               deYellow: _deYellow,
               behaviors: _behaviors,
+              resetZoomOnTurn: _resetZoom,
             ),
           ),
         ),
@@ -937,6 +948,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               onPressed: () => _viewport?.controller.setFit(mode),
               child: Text(kFitLabels[mode]!, style: text),
             ),
+          const Divider(height: 1),
+          CheckboxMenuButton(
+            value: _resetZoom,
+            onChanged: (v) => _setResetZoom(v ?? false),
+            child: Text(kResetZoomMenuLabel, style: text),
+          ),
         ],
         child: Text('Page Scaling', style: text),
       ),

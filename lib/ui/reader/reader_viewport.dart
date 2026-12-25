@@ -96,6 +96,9 @@ class ReaderViewport extends StatefulWidget {
   /// Per-device behaviour; defaults to [ReaderBehaviors.standard].
   final ReaderBehaviors? behaviors;
 
+  /// A page change goes back to fit (ReaderController.resetZoomOnTurn).
+  final bool resetZoomOnTurn;
+
   const ReaderViewport({
     super.key,
     required this.source,
@@ -115,6 +118,7 @@ class ReaderViewport extends StatefulWidget {
     this.quality = PageQuality.smooth,
     this.deYellow = false,
     this.behaviors,
+    this.resetZoomOnTurn = false,
   });
 
   @override
@@ -160,6 +164,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
       ..onExit = widget.onExit
       ..onScreenAction = widget.onScreenAction
       ..rtl = widget.rtl
+      ..resetZoomOnTurn = widget.resetZoomOnTurn
       ..source = widget.source
       ..setLayout(widget.layout, firstPageIsCover: widget.firstPageIsCover, offsetSwapped: widget.offsetSwapped);
     if (widget.behaviors != null) controller.behaviors = widget.behaviors!;

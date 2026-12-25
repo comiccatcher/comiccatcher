@@ -102,6 +102,14 @@ class ReaderController extends ChangeNotifier {
   int _anchor;
   Size _vp = Size.zero;
   FitMode _fit = FitMode.fitPage;
+
+  /// The last fit mode chosen or settled on (not a custom zoom): where a
+  /// page change returns to under [resetZoomOnTurn].
+  FitMode _chosenFit = FitMode.fitPage;
+
+  /// A page change drops a custom zoom for [_chosenFit]; off, the zoom
+  /// (as a multiple of fit page) carries to the next page (Python).
+  bool resetZoomOnTurn = false;
   double _scale = 1;
 
   /// Zoom as a multiple of fit page, kept across pages in custom zoom.
@@ -648,6 +656,10 @@ class ReaderController extends ChangeNotifier {
       if (report) onIndexChanged?.call(_index);
       return;
     }
+    if (resetZoomOnTurn && _fit == FitMode.custom) {
+      _fit = _chosenFit;
+      _zoomCycle = 0;
+    }
     _refit(arrivedBack: arrivedBack);
     _decodeScale = _scale;
     _loadAndRefit(i);
@@ -787,6 +799,7 @@ class ReaderController extends ChangeNotifier {
   /// A zoom has settled: remember it for the next pages and decode for it.
   void _zoomSettled(FitMode fit) {
     _fit = fit;
+    if (fit != FitMode.custom) _chosenFit = fit;
     if (fit != FitMode.custom) _zoomCycle = 0;
     _zoomOverFit = _scale / _minScale;
     _decodeScale = _scale;

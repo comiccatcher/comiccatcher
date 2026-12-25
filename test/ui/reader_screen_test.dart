@@ -371,6 +371,15 @@ void main() {
     }
   });
 
+  testWidgets('Page Scaling > Reset Zoom on Page Turn is saved for every book', (tester) async {
+    final r = await _open(tester, overlays: false);
+    expect(r.prefs.getBool(kSettingReaderResetZoom), isNull, reason: 'off by default');
+    await _menu(tester, ['Page Scaling', kResetZoomMenuLabel]);
+    expect(r.prefs.getBool(kSettingReaderResetZoom), isTrue);
+    expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).resetZoomOnTurn, isTrue);
+    await _close(tester);
+  });
+
   testWidgets("Touch mode's menu sets Tap and Swipe Page-Turn for every book; Desktop mode has neither",
       (tester) async {
     final r = await _open(tester, prefs: {kSettingAppMode: 'touch'}, overlays: false);

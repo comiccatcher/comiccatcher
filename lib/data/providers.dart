@@ -80,6 +80,9 @@ const String kSettingReaderScaling = 'reader_scaling_mode';
 const String kSettingReaderTapTurn = 'reader_tap_turn';
 const String kSettingReaderSwipeTurn = 'reader_swipe_turn';
 
+/// Reset Zoom on Page Turn (bool; not in Python, which keeps the zoom).
+const String kSettingReaderResetZoom = 'reader_reset_zoom_on_turn';
+
 const String kDefaultTheme = 'dark';
 const String kDefaultCardSize = 'medium';
 const String kDefaultGroupBy = 'series';

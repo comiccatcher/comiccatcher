@@ -207,6 +207,22 @@ void main() {
     expect(s.zoomed, isFalse);
   });
 
+  for (final reset in [false, true]) {
+    testWidgets('Reset Zoom on Page Turn ${reset ? 'on: back to fit' : 'off: the zoom carries over'}',
+        (tester) async {
+      final h = await pumpReader(tester, start: 1, resetZoomOnTurn: reset);
+      final s = readerState(tester);
+      await doubleTap(tester, const Offset(200, 400));
+      final zoomedWidth = s.controller.pageRect.width;
+      expect(s.zoomed, isTrue);
+      await tester.tapAt(const Offset(390, 400));
+      await tester.pumpAndSettle();
+      expect(h.index, 2);
+      expect(s.zoomed, !reset);
+      if (!reset) expect(s.controller.pageRect.width, closeTo(zoomedWidth, 0.01));
+    });
+  }
+
   testWidgets('a jump from the parent (scrubber) shows that page', (tester) async {
     tester.view.physicalSize = kPhone;
     tester.view.devicePixelRatio = 1;
