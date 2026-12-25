@@ -18,6 +18,7 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:comiccatcher_flutter/data/library/library_store.dart';
@@ -344,6 +345,30 @@ void main() {
       expect(find.byType(ReaderHeader), shown ? findsOneWidget : findsNothing);
       await _close(tester);
     });
+
+  testWidgets("on a phone the status bar comes and goes with the overlays; the navigation bar stays hidden", (tester) async {
+    final calls = <MethodCall>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method.startsWith('SystemChrome.setEnabledSystemUI')) calls.add(call);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      await _open(tester, overlays: false);
+      expect(calls.last.arguments, 'SystemUiMode.immersiveSticky', reason: 'none while reading');
+      await _showOverlays(tester);
+      expect(calls.last.method, 'SystemChrome.setEnabledSystemUIOverlays');
+      expect(calls.last.arguments, ['SystemUiOverlay.top'], reason: 'the status bar only');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await _slid(tester);
+      expect(calls.last.arguments, 'SystemUiMode.immersiveSticky');
+      await _close(tester);
+      expect(calls.last.arguments, 'SystemUiMode.edgeToEdge', reason: 'both back on leaving');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
 
   testWidgets('with Auto-Hide Controls off the overlays stay', (tester) async {
     await _open(tester, prefs: {kSettingReaderAutoHide: false});

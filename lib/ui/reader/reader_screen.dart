@@ -57,6 +57,10 @@ const Duration kProgressSaveDelay = Duration(seconds: 1);
 /// Python OVERLAY_HIDE_MS and CURSOR_HIDE_MS.
 const Duration kOverlayHide = Duration(milliseconds: 8000);
 
+/// The phone's bars shown with the overlays: the status bar, not the
+/// navigation bar.
+const List<SystemUiOverlay> kReaderSystemBars = [SystemUiOverlay.top];
+
 /// Not in Python (it shows and hides them at once): the overlays slide in
 /// from the screen's edges and out again this fast (Chunky's feel).
 const Duration kOverlaySlide = Duration(milliseconds: 400);
@@ -166,7 +170,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
 
   // What the platform can do: hide the system bars (phones, tablets);
   // manage the window, e.g. full screen (desktop systems).
-  bool get _systemBars => !kIsWeb && (Platform.isAndroid || Platform.isIOS);
+  bool get _systemBars =>
+      !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
   bool get _windowed => !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
 
   // Behaviour by interface mode (build watches it): bar sizes, cursor hiding.
@@ -333,9 +338,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
 
   // ---- Overlays ----------------------------------------------------------------
 
+  /// The phone's own bars: with the overlays, only the status bar (time,
+  /// battery); without them, none (an edge swipe shows them for a while).
   void _applySystemUi() {
     if (!_systemBars) return;
-    SystemChrome.setEnabledSystemUIMode(_overlays ? SystemUiMode.edgeToEdge : SystemUiMode.immersiveSticky);
+    if (_overlays) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.manual, overlays: kReaderSystemBars);
+    } else {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
   }
 
   void _setOverlays(bool visible) {
