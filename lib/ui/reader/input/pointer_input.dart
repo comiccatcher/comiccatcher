@@ -38,11 +38,6 @@ class ReaderPointerInput extends StatefulWidget {
   State<ReaderPointerInput> createState() => _ReaderPointerInputState();
 }
 
-/// How far apart the two clicks of a double click may be (Qt's default
-/// mouse double-click distance, which the Python reader gets; a touch
-/// double tap allows much more).
-const double kDoubleClickDistance = 5;
-
 class _ReaderPointerInputState extends State<ReaderPointerInput> {
   ReaderController get _c => widget.controller;
 
@@ -53,8 +48,8 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
   Timer? _clickTimer;
 
   /// The double-click window opened by the last click, and where it was
-  /// (Python: Qt's MouseButtonDblClick, at the system's double-click
-  /// interval; the click guard only delays a single click).
+  /// (Python: Qt's MouseButtonDblClick; the click guard only delays a
+  /// single click).
   Timer? _doubleClickWindow;
   Offset? _lastClickAt;
 
@@ -65,19 +60,20 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
     super.dispose();
   }
 
-  /// Devices with their own click guard (the mouse) tell single from
+  /// Devices with their own click guard (mouse, touch) tell single from
   /// double clicks here; the others use the platform double-tap recognizer.
   bool _ownsClicks(InputDevice d) => _c.behaviors.of(d).clickGuard != null;
 
   void _onTapUp(TapUpDetails d) {
     final device = inputDeviceOf(d.kind);
-    final guard = _c.behaviors.of(device).clickGuard;
+    final b = _c.behaviors.of(device);
+    final guard = b.clickGuard;
     if (guard == null) return _c.tap(d.localPosition, device);
     // port: _handle_click / MouseButtonDblClick. A slower double click
     // than the guard has already acted as a click, as in Python.
     final at = d.localPosition;
     final last = _lastClickAt;
-    if ((_doubleClickWindow?.isActive ?? false) && last != null && (at - last).distance <= kDoubleClickDistance) {
+    if ((_doubleClickWindow?.isActive ?? false) && last != null && (at - last).distance <= b.doubleTapDistance) {
       _doubleClickWindow!.cancel();
       _lastClickAt = null;
       _clickTimer?.cancel();
@@ -86,7 +82,7 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
     }
     _lastClickAt = at;
     _doubleClickWindow?.cancel();
-    _doubleClickWindow = Timer(kDoubleTapTimeout, () {});
+    _doubleClickWindow = Timer(b.doubleTapWindow, () {});
     _clickTimer = Timer(guard, () => _c.tap(at, device));
   }
 

@@ -198,6 +198,25 @@ void main() {
       expect(h.index, 2);
     });
 
+    testWidgets('a finger tap turns after the 200 ms touch guard; a double tap within it zooms, even a little apart',
+        (tester) async {
+      final h = await pumpReader(tester, start: 1);
+      final s = readerState(tester);
+      await tester.tapAt(const Offset(390, 400));
+      await tester.pump(kTouchTapGuard - const Duration(milliseconds: 10));
+      expect(h.index, 1, reason: 'still inside the guard');
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(h.index, 2, reason: 'sooner than the 300 ms platform double-tap wait');
+      await tester.pumpAndSettle();
+
+      await tester.tapAt(const Offset(380, 400));
+      await tester.pump(kTouchTapGuard - const Duration(milliseconds: 50));
+      await tester.tapAt(const Offset(350, 420)); // a finger lands a little off
+      await tester.pumpAndSettle();
+      expect(s.zoomed, isTrue, reason: 'a double tap on a side zooms (as Chunky)');
+      expect(h.index, 2);
+    });
+
     testWidgets('touch keeps thirds', (tester) async {
       final h = await pumpReader(tester, start: 1);
       await singleTap(tester, const Offset(300, 400));

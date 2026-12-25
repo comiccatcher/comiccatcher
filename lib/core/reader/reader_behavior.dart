@@ -77,6 +77,13 @@ class ReaderBehavior {
   /// CLICK_GUARD_MS); null uses the platform's double-tap timeout.
   final Duration? clickGuard;
 
+  /// With a clickGuard: how soon (doubleTapWindow) and how near
+  /// (doubleTapDistance, logical px) a second click must come to make a
+  /// double click. A window longer than the guard lets the first click act
+  /// before a slow double click, as in Python (Qt's double-click interval).
+  final Duration doubleTapWindow;
+  final double doubleTapDistance;
+
   /// One zoom step in / out (keys, Ctrl+wheel).
   final double zoomStepIn;
   final double zoomStepOut;
@@ -117,6 +124,8 @@ class ReaderBehavior {
     required this.doubleTapZoom,
     this.doubleTapCyclesZoom = false,
     this.clickGuard,
+    this.doubleTapWindow = kMouseDoubleClickWindow,
+    this.doubleTapDistance = kMouseDoubleClickDistance,
     required this.zoomStepIn,
     required this.zoomStepOut,
     required this.panStepFraction,
@@ -137,6 +146,8 @@ class ReaderBehavior {
     double? doubleTapZoom,
     bool? doubleTapCyclesZoom,
     Duration? clickGuard,
+    Duration? doubleTapWindow,
+    double? doubleTapDistance,
     double? zoomStepIn,
     double? zoomStepOut,
     double? panStepFraction,
@@ -156,6 +167,8 @@ class ReaderBehavior {
         doubleTapZoom: doubleTapZoom ?? this.doubleTapZoom,
         doubleTapCyclesZoom: doubleTapCyclesZoom ?? this.doubleTapCyclesZoom,
         clickGuard: clickGuard ?? this.clickGuard,
+        doubleTapWindow: doubleTapWindow ?? this.doubleTapWindow,
+        doubleTapDistance: doubleTapDistance ?? this.doubleTapDistance,
         zoomStepIn: zoomStepIn ?? this.zoomStepIn,
         zoomStepOut: zoomStepOut ?? this.zoomStepOut,
         panStepFraction: panStepFraction ?? this.panStepFraction,
@@ -166,6 +179,17 @@ class ReaderBehavior {
         continuousStepScrolls: continuousStepScrolls ?? this.continuousStepScrolls,
       );
 }
+
+/// A mouse double click (Qt's defaults, which the Python reader gets: the
+/// platform's 300 ms interval, as Flutter's kDoubleTapTimeout, and 5 px).
+const Duration kMouseDoubleClickWindow = Duration(milliseconds: 300);
+const double kMouseDoubleClickDistance = 5;
+
+/// A finger waits this long for a second tap before a tap acts: shorter
+/// than Flutter's 300 ms, for quicker tap turns (tuned on a phone; not in
+/// Python). The second tap may land as far off as Flutter's kDoubleTapSlop.
+const Duration kTouchTapGuard = Duration(milliseconds: 200);
+const double kTouchDoubleTapDistance = 100;
 
 /// Python keyPressEvent: arrows pan viewport // 10.
 const double kPythonPanStepFraction = 0.1;
@@ -222,7 +246,13 @@ class ReaderBehaviors {
   /// (with pan lock) and a swipe slides the page away (new in v2, asked for
   /// on phones); a tap turns at once.
   static final ReaderBehaviors standard = ReaderBehaviors(
-    touch: kPythonBehavior.copyWith(slideTurn: true, continuousStepScrolls: true),
+    touch: kPythonBehavior.copyWith(
+      slideTurn: true,
+      continuousStepScrolls: true,
+      clickGuard: kTouchTapGuard,
+      doubleTapWindow: kTouchTapGuard,
+      doubleTapDistance: kTouchDoubleTapDistance,
+    ),
     // Python's mouse path: no pan lock, 20 % click zones, a 150 ms click
     // guard and double-click zoom cycling.
     mouse: kPythonBehavior.copyWith(
