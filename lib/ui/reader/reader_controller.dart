@@ -405,8 +405,8 @@ class ReaderController extends ChangeNotifier {
     final double dx;
     if (continuous) {
       dx = 0; // no sideways pull
-    } else if (slideOffset != null) {
-      dx = -over; // sliding away: follows the finger
+    } else if (_slidingTo != null) {
+      dx = -over; // sliding away
     } else if (_b.slideTurn || rx.hasRange) {
       dx = visualStretch(over);
     } else {
@@ -468,23 +468,12 @@ class ReaderController extends ChangeNotifier {
     return _pagesIn(target, _boxAt(target, scale, land.x, land.y));
   }
 
-  /// Horizontal drag while sliding: 1:1 towards a page beneath (up to a
-  /// screen width off), else the damped stretch.
-  double _slideDragX(double dx) {
-    final rx = _rangeX;
-    final v = _x - dx;
-    final over = overscrollOf(v, rx);
-    if (over != 0 && _slideTarget(over > 0) != null) {
-      return v.clamp(rx.min - _vp.width, rx.max + _vp.width).toDouble();
-    }
-    return dragAxis(_x, dx, rx, allowOverscroll: true, maxLogical: UIConstants.s(_b.maxStretch));
-  }
-
   /// Slides the page fully off past the right edge ([pastMax]) or the left
   /// one, then shows [target].
   void _slideOff(bool pastMax, int target) {
     final rx = _rangeX;
-    final from = _x;
+    // From where the page is drawn: a pull shows damped (visualStretch).
+    final from = rx.clamp(_x) + overscrollOf(_x, rx) * kVisualDamping;
     final to = pastMax ? rx.max + _vp.width : rx.min - _vp.width;
     final forward = pastMax != rtl;
     _animate(kSlideTurnDuration, (t) => _x = from + (to - from) * t, then: () {
@@ -850,9 +839,7 @@ class ReaderController extends ChangeNotifier {
         // nothing past the edge to turn on.
         _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: false);
       } else {
-        _x = _b.slideTurn
-            ? _slideDragX(delta.dx)
-            : dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true, maxLogical: maxLogical);
+        _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true, maxLogical: maxLogical);
       }
       _y = _rangeY.hasRange
           ? dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true, maxLogical: maxLogical)
@@ -889,20 +876,13 @@ class ReaderController extends ChangeNotifier {
     }
     if (b.slideTurn) {
       final over = overscrollOf(_x, _rangeX);
-      if (over != 0 && !_slideLocked(over > 0)) {
+      // Only a flick turns (velocity.dx is the finger's; the scroll sign
+      // is its opposite); a slower release springs back.
+      if (over != 0 && !_slideLocked(over > 0) && slideCompletes(offset: over, velocity: -velocity.dx)) {
         final target = _neighbour(over > 0);
-        if (target == null) {
-          // The end of the book: a pull as far as the Python one (damped as
-          // it is) offers the next book; the page springs back.
-          if (over.abs() >= UIConstants.s(b.pullThreshold) * kPullDamping) {
-            turn((over > 0) != rtl);
-            return;
-          }
-        } else if (slideCompletes(offset: over, velocity: -velocity.dx, width: _vp.width)) {
-          // velocity.dx is the finger's; the scroll sign is its opposite.
-          _slideOff(over > 0, target);
-          return;
-        }
+        // At the end of the book: the next book; the page springs back.
+        target == null ? turn((over > 0) != rtl) : _slideOff(over > 0, target);
+        return;
       }
       // Not turning: momentum (or spring back) as for any drag.
       if (b.momentum) {

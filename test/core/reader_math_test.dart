@@ -311,16 +311,16 @@ void main() {
   });
 
   group('slide turn release', () {
-    test('far enough, or flicked away, turns; flicked back returns', () {
-      expect(slideCompletes(offset: 120, velocity: 0, width: 400), isTrue);
-      expect(slideCompletes(offset: 60, velocity: 0, width: 400), isFalse);
-      expect(slideCompletes(offset: 30, velocity: 900, width: 400), isTrue);
-      expect(slideCompletes(offset: 300, velocity: -900, width: 400), isFalse);
+    test('only a flick away turns, however far it was pulled', () {
+      expect(slideCompletes(offset: 300, velocity: 0), isFalse);
+      expect(slideCompletes(offset: 30, velocity: kSlideFlickVelocity - 1), isFalse);
+      expect(slideCompletes(offset: 30, velocity: kSlideFlickVelocity), isTrue);
+      expect(slideCompletes(offset: 300, velocity: -900), isFalse);
       // Mirrored past the left edge.
-      expect(slideCompletes(offset: -120, velocity: 0, width: 400), isTrue);
-      expect(slideCompletes(offset: -30, velocity: -900, width: 400), isTrue);
-      expect(slideCompletes(offset: -300, velocity: 900, width: 400), isFalse);
-      expect(slideCompletes(offset: 0, velocity: 900, width: 400), isFalse);
+      expect(slideCompletes(offset: -300, velocity: 0), isFalse);
+      expect(slideCompletes(offset: -30, velocity: -900), isTrue);
+      expect(slideCompletes(offset: -300, velocity: 900), isFalse);
+      expect(slideCompletes(offset: 0, velocity: 900), isFalse);
     });
   });
 }

@@ -36,7 +36,8 @@ void main() {
 
     testWidgets('a touch profile change leaves the mouse alone', (tester) async {
       final quick = ReaderBehaviors.standard.copyWith(
-        touch: ReaderBehaviors.standard.touch.copyWith(pullThreshold: 40),
+        // The Python pull on touch, with a lower threshold.
+        touch: ReaderBehaviors.standard.touch.copyWith(slideTurn: false, pullThreshold: 40),
       );
       final h = await pumpReader(tester, start: 1, behaviors: quick);
 
@@ -198,15 +199,15 @@ void main() {
       expect(h.index, 2);
     });
 
-    testWidgets('touch: 20 % side zones turn as the finger lifts, even zoomed; a side double tap turns twice',
+    testWidgets('touch: 15 % side zones turn as the finger lifts, even zoomed; a side double tap turns twice',
         (tester) async {
       final h = await pumpReader(tester, start: 0);
       final s = readerState(tester);
-      await tester.tapAt(const Offset(330, 400)); // just inside the right 20 %
+      await tester.tapAt(const Offset(350, 400)); // just inside the right 15 %
       await tester.pump();
       expect(h.index, 1, reason: 'no double-tap wait on a side');
 
-      await tester.tapAt(const Offset(310, 400)); // just outside: the middle
+      await tester.tapAt(const Offset(330, 400)); // just outside: the middle
       await tester.pump(kTouchDoubleTapWindow + const Duration(milliseconds: 10));
       expect(h.chromeToggles, 1);
       expect(h.index, 1);

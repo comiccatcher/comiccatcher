@@ -15,33 +15,27 @@ import 'reader_harness.dart';
 double _left(WidgetTester t, int i) => t.getTopLeft(find.byKey(ValueKey(i))).dx;
 
 void main() {
-  testWidgets('the page follows the finger with nothing beneath; past a quarter it slides off, revealing the next',
+  testWidgets('past the edge the page gives with resistance, nothing beneath; a long slow pull springs back',
       (tester) async {
     final h = await pumpReader(tester, start: 1);
     final start = _left(tester, 1);
-    final g = await tester.startGesture(const Offset(300, 400));
-    for (var i = 0; i < 6; i++) {
+    final g = await tester.startGesture(const Offset(350, 400));
+    for (var i = 0; i < 30; i++) {
       await g.moveBy(const Offset(-10, 0));
-      await tester.pump(const Duration(milliseconds: 100)); // slowly: no flick
+      await tester.pump(const Duration(milliseconds: 50)); // slowly: no flick
     }
-    // Moved 1:1 (past the touch slop); nothing beneath yet, no arrow.
-    expect(_left(tester, 1), lessThan(start - 30));
+    // 300 px of finger: the page moved, but far less, and no further than
+    // the stretch cap allows; nothing beneath, no arrow.
+    final moved = start - _left(tester, 1);
+    expect(moved, greaterThan(10));
+    expect(moved, lessThanOrEqualTo(kMaxLogicalStretch * kVisualDamping + 0.5));
     expect(find.byKey(const ValueKey(2)), findsNothing);
     expect(find.byType(NavIndicator), findsNothing);
-    for (var i = 0; i < 8; i++) {
-      await g.moveBy(const Offset(-10, 0));
-      await tester.pump(const Duration(milliseconds: 100));
-    }
-    expect(find.byKey(const ValueKey(2)), findsNothing, reason: 'still held: not yet turning');
+    await tester.pump(const Duration(milliseconds: 300)); // a stop before letting go
     await g.up();
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 16));
-    expect(h.index, 1, reason: 'slides off first');
-    expect(find.byKey(const ValueKey(2)), findsOneWidget, reason: 'turning: the next page shows');
-    await tester.pumpAndSettle();
-    expect(h.index, 2);
-    expect(find.byKey(const ValueKey(1)), findsNothing);
     await tester.pumpAndSettle(kDoubleTapTimeout);
+    expect(h.index, 1, reason: 'no flick: no turn');
+    expect(_left(tester, 1), closeTo(start, 0.5));
   });
 
   testWidgets('a short slow drag slides back', (tester) async {
@@ -59,16 +53,20 @@ void main() {
     expect(find.byKey(const ValueKey(2)), findsNothing);
   });
 
-  testWidgets('a quick short flick turns', (tester) async {
+  testWidgets('a quick short flick slides the page off, revealing the next', (tester) async {
     final h = await pumpReader(tester, start: 1);
     await tester.fling(find.byType(ReaderViewport), const Offset(-60, 0), 1500);
+    await tester.pump();
+    await tester.pump(kSlideTurnDuration ~/ 2);
+    expect(find.byKey(const ValueKey(1)), findsOneWidget, reason: 'mid-slide: both pages show');
+    expect(find.byKey(const ValueKey(2)), findsOneWidget);
     await tester.pumpAndSettle();
     expect(h.index, 2);
   });
 
   testWidgets('right-to-left: dragging to the right reveals the next page', (tester) async {
     final h = await pumpReader(tester, start: 1, rtl: true);
-    await tester.timedDrag(find.byType(ReaderViewport), const Offset(200, 0), const Duration(milliseconds: 600));
+    await tester.fling(find.byType(ReaderViewport), const Offset(100, 0), 1500);
     await tester.pumpAndSettle();
     expect(h.index, 2);
   });
@@ -85,8 +83,11 @@ void main() {
     expect(find.byType(NavIndicator), findsNothing);
     await g.up();
     await tester.pumpAndSettle(kDoubleTapTimeout);
+    expect(h.boundaries, isEmpty, reason: 'a slow pull: no next book');
+    await tester.fling(find.byType(ReaderViewport), const Offset(-100, 0), 1500);
+    await tester.pumpAndSettle(kDoubleTapTimeout);
     expect(h.index, 4);
-    expect(h.boundaries, [true]);
+    expect(h.boundaries, [true], reason: 'a flick offers the next book');
   });
 
   testWidgets('a side tap turns at once (no slide)', (tester) async {
@@ -180,8 +181,8 @@ void main() {
     expect(find.byKey(const ValueKey(1)), findsNothing, reason: 'nothing revealed');
     await tester.pumpAndSettle();
     expect(h.index, 0);
-    // From the edge, a slide turns.
-    await tester.timedDrag(find.byType(ReaderViewport), const Offset(-300, 0), const Duration(milliseconds: 600));
+    // From the edge, a flick turns.
+    await tester.fling(find.byType(ReaderViewport), const Offset(-100, 0), 1500);
     await tester.pumpAndSettle();
     expect(h.index, 1);
   });

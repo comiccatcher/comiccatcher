@@ -33,11 +33,10 @@ const double kTapDeadzone = 5;
 
 // ---- Touch constants (v2) -------------------------------------------------
 
-/// Touch slide turn: the page follows the finger and slides away to
-/// reveal the next. On release it goes on to turn once slid this share of
-/// the screen width, or when flicked that way at [kSlideFlickVelocity]
-/// (logical px/s); flicked back, it returns.
-const double kSlideTurnFraction = 0.25;
+/// Touch slide turn: past its edge the page gives like any pull (damped
+/// and capped). Released while flicked that way at [kSlideFlickVelocity]
+/// (logical px/s) it slides away to reveal the next; slower, however far
+/// it was pulled, it springs back.
 const double kSlideFlickVelocity = 700;
 const Duration kSlideTurnDuration = Duration(milliseconds: 160);
 
@@ -130,22 +129,10 @@ PageTurn pullTurn({
   return PageTurn.none;
 }
 
-/// Touch slide turn, on release: whether a page slid [offset] past its edge
-/// (scroll sign: positive past the right edge) at [velocity] (scroll sign,
-/// px/s) goes on to turn, on a screen [width] wide.
-bool slideCompletes({
-  required double offset,
-  required double velocity,
-  required double width,
-  double fraction = kSlideTurnFraction,
-  double flick = kSlideFlickVelocity,
-}) {
-  if (offset == 0) return false;
-  // Positive: moving further off.
-  final away = velocity * offset.sign;
-  if (away <= -flick) return false;
-  return away >= flick || offset.abs() >= width * fraction;
-}
+/// Whether a slide released [offset] past the edge (scroll sign) at
+/// [velocity] (scroll sign, logical px/s) turns: only a flick further off.
+bool slideCompletes({required double offset, required double velocity, double flick = kSlideFlickVelocity}) =>
+    offset != 0 && velocity * offset.sign >= flick;
 
 // ---- Momentum -------------------------------------------------------------
 

@@ -78,7 +78,7 @@ void main() {
 
   testWidgets('past the last page: boundary reported, page kept', (tester) async {
     final h = await pumpReader(tester, start: 4, pages: 5);
-    await tester.drag(find.byType(ReaderViewport), const Offset(-700, 0));
+    await tester.fling(find.byType(ReaderViewport), const Offset(-100, 0), 1500);
     await tester.pumpAndSettle();
     expect(h.index, 4);
     await singleTap(tester, const Offset(380, 400));
