@@ -43,6 +43,8 @@ import '../platform/open_link.dart';
 import '../feed/book_download.dart';
 import '../feed/quick_details.dart';
 import '../components/downloads_button.dart';
+import '../components/description_view.dart';
+import '../../core/metadata/description_text.dart';
 
 class ComicDetailView extends ConsumerStatefulWidget {
   final Comic? localComic;
@@ -1002,21 +1004,22 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         _feedPub?.metadata?.description ??
         '';
 
-    // Description Truncation like Python (TRUNC_LIMIT = 400)
+    // Python add_description: HTML shown formatted; cut at TRUNC_LIMIT
+    // with Show More (here HTML too, cut after converting).
     Widget summaryWidget = const SizedBox.shrink();
-    if (summary.isNotEmpty) {
-      const int truncLimit = 400;
-      final bool isLong = summary.length > truncLimit;
-      final String displayText = (_isSummaryExpanded || !isLong)
-          ? summary
-          : '${summary.substring(0, truncLimit)}...';
+    final summaryRuns = descriptionRuns(summary);
+    if (summaryRuns.isNotEmpty) {
+      final bool isLong = runsLength(summaryRuns) > kDescriptionTruncLimit;
+      final displayRuns = (_isSummaryExpanded || !isLong) ? summaryRuns : truncateRuns(summaryRuns);
 
       summaryWidget = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         // No "Summary" heading: Python shows the text alone.
         children: [
-          Text(
-            displayText,
+          DescriptionView(
+            key: const ValueKey('detail-description'),
+            runs: displayRuns,
+            linkColor: colors['brand_primary']!,
             style: TextStyle(
               fontSize: s(13.0),
               color: colors['content_primary'],

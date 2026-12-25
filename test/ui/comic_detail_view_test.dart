@@ -290,6 +290,28 @@ void main() {
       await _leave(tester);
     });
 
+    testWidgets('an HTML description (Readino) is shown formatted, cut with Show More', (tester) async {
+      final para = 'The political book of the year, from the acclaimed founder of a center for politics. ' * 6;
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {
+          'title': 'Constitution',
+          'identifier': 'html-1',
+          'description': '<h4>Review</h4>\n<p>A &amp; B.</p>\n<p>$para</p>',
+        },
+      })!);
+      String shown() => tester
+          .widget<RichText>(find.descendant(of: find.byKey(const ValueKey('detail-description')), matching: find.byType(RichText)))
+          .text
+          .toPlainText();
+      expect(shown(), startsWith('Review\n\nA & B.\n\nThe political'));
+      expect(shown(), isNot(contains('<')));
+      expect(shown(), endsWith('...'));
+      await tester.tap(find.text('Show More'));
+      await tester.pump();
+      expect(shown(), isNot(endsWith('...')));
+      await _leave(tester);
+    });
+
     testWidgets('only EPUB, with Allow non-comic downloads on: Download is offered (Python)', (tester) async {
       await _pump(tester, core.Publication.fromJson({
         'metadata': {'title': 'A novel', 'identifier': 'epub-2'},

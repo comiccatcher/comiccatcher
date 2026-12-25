@@ -5,6 +5,8 @@ import '../style/window_size.dart';
 import 'app_icon.dart';
 import 'bubble_painter.dart';
 import '../platform/open_link.dart';
+import '../../core/metadata/description_text.dart';
+import 'description_view.dart';
 
 /// Lines the title and the subtitle may wrap to before they are cut off.
 const int kPopoverTitleLines = 3;
@@ -291,9 +293,11 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                             ),
                             SizedBox(height: 8 * s),
                           ],
+                          // Python: rich text when it looks like HTML, links open.
                           if (widget.description != null && widget.description!.isNotEmpty)
-                            Text(
-                              widget.description!,
+                            DescriptionView(
+                              runs: descriptionRuns(widget.description!),
+                              linkColor: colors['brand_primary']!,
                               style: TextStyle(
                                 color: colors['content_primary'],
                                 fontSize: 13 * t,

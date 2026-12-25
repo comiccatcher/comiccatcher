@@ -51,6 +51,7 @@ dependencies:
   crypto: ^3.0.8
   file_selector: ^1.1.0
   ffi: ^2.2.0
+  html: ^0.15.6
 
 dev_dependencies:
   archive: ^3.6.1
