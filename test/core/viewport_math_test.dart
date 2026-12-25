@@ -90,6 +90,7 @@ void main() {
       final below = rubberBandScale(0.5, 1, 4);
       expect(below, lessThan(1));
       expect(below, greaterThan(0.5));
+      expect(rubberBandScale(0.01, 1, 4), kMinPinchShrink, reason: 'a pinch out stops');
       final above = rubberBandScale(8, 1, 4);
       expect(above, greaterThan(4));
       expect(above, lessThan(8));

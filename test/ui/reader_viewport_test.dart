@@ -1,6 +1,7 @@
 // Touch behaviour of the reader viewport, on a phone-sized screen.
 
 import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
+import 'package:comiccatcher_flutter/core/reader/viewport_math.dart';
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:flutter/gestures.dart';
@@ -168,6 +169,42 @@ void main() {
     await d.up();
     await tester.pumpAndSettle();
     expect(readerState(tester).zoomed, isFalse, reason: 'pinched below fit rubber-bands back to fit');
+  });
+
+  testWidgets('pinched below fit, lifting one finger then the other still springs back to fit', (tester) async {
+    await pumpReader(tester, start: 0);
+    final s = readerState(tester);
+    final fit = s.controller.pageRect.width;
+    // Zoom in a bit first.
+    final a = await tester.startGesture(const Offset(150, 400), pointer: 1);
+    final b = await tester.startGesture(const Offset(250, 400), pointer: 2);
+    await a.moveBy(const Offset(-30, 0));
+    await b.moveBy(const Offset(30, 0));
+    await tester.pump();
+    await a.up();
+    await b.up();
+    await tester.pumpAndSettle();
+    expect(s.zoomed, isTrue);
+
+    // Pinch well below fit, then lift the fingers one at a time; the last
+    // one moves a little before it lifts.
+    final c = await tester.startGesture(const Offset(60, 400), pointer: 3);
+    final d = await tester.startGesture(const Offset(340, 400), pointer: 4);
+    for (var i = 0; i < 10; i++) {
+      await c.moveBy(const Offset(12, 0));
+      await d.moveBy(const Offset(-12, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(s.controller.pageRect.width, lessThan(fit), reason: 'the pinch rubber-bands below fit');
+    expect(s.controller.pageRect.width, greaterThanOrEqualTo(fit * kMinPinchShrink - 0.01), reason: 'but no further');
+    await c.up();
+    await tester.pump(const Duration(milliseconds: 50));
+    await d.moveBy(const Offset(5, 0));
+    await tester.pump(const Duration(milliseconds: 16));
+    await d.up();
+    await tester.pumpAndSettle();
+    expect(s.controller.pageRect.width, closeTo(fit, 0.01), reason: 'back to fit');
+    expect(s.zoomed, isFalse);
   });
 
   testWidgets('a jump from the parent (scrubber) shows that page', (tester) async {

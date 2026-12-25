@@ -863,7 +863,9 @@ class ReaderController extends ChangeNotifier {
 
   /// The gesture ends with [velocity] (px/s).
   void gestureEnd(Offset velocity) {
-    if (_pinching) {
+    // A pinch, or a drag left by one (one finger lifted first stops its
+    // spring back), settles the zoom within the limits.
+    if (_pinching || _scale < _minScale || _scale > _maxScale) {
       _pinching = false;
       final target = _scale.clamp(_minScale, _maxScale).toDouble();
       final toFit = target <= _minScale * kSnapToFitFactor;

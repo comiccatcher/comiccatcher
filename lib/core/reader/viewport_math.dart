@@ -48,6 +48,10 @@ const double kDefaultTapSideFraction = 1 / 3;
 /// 1 = no resistance).
 const double kRubberBandExponent = 0.35;
 
+/// A pinch out stops at this share of the lowest zoom (fit page), however
+/// far the fingers go.
+const double kMinPinchShrink = 0.8;
+
 /// Highest zoom, as a multiple of the fit-page scale (the top zoom level).
 const double kMaxZoomOverFit = 8.0;
 
@@ -184,9 +188,10 @@ double zoomScroll({
 }
 
 /// A pinch scale held to [min]..[max] with resistance past either end, so
-/// the page stretches a little and springs back on release.
+/// the page stretches a little and springs back on release; below [min]
+/// it stops at kMinPinchShrink of it.
 double rubberBandScale(double raw, double min, double max) {
-  if (raw < min) return min * math.pow(raw / min, kRubberBandExponent);
+  if (raw < min) return math.max(min * math.pow(raw / min, kRubberBandExponent), min * kMinPinchShrink);
   if (raw > max) return max * math.pow(raw / max, kRubberBandExponent);
   return raw;
 }
