@@ -77,7 +77,11 @@ String _respond(Uri uri) => switch (uri.toString()) {
       'http://s/opds/pubs/prog' => jsonEncode({'progression': _serverProgress}),
       // Readino: the description only in the manifest, as HTML.
       'http://s/opds/pubs/r1' => jsonEncode({
-          'metadata': {'title': 'Constitution', 'description': '<h4>Review</h4><p>From the manifest.</p>'},
+          'metadata': {
+            'title': 'Constitution',
+            'description': '<h4>Review</h4><p>From the manifest.</p>',
+            'published': '2010-07-23T00:00:00+00:00',
+          },
         }),
       _series => jsonEncode({
           'metadata': {'title': 'Saga'},
@@ -294,7 +298,7 @@ void main() {
       await _leave(tester);
     });
 
-    testWidgets("a description only in the manifest (Readino's feeds have none) is shown", (tester) async {
+    testWidgets("a description and date only in the manifest (Readino's feeds have none) are shown", (tester) async {
       await _pump(tester, core.Publication.fromJson({
         'metadata': {'title': 'Constitution', 'identifier': 'r1'},
         'links': [
@@ -307,6 +311,8 @@ void main() {
           .text
           .toPlainText();
       expect(shown, 'Review\n\nFrom the manifest.');
+      // The date too, month and year, though the feed gave none.
+      expect(find.textContaining('July 2010', findRichText: true), findsOneWidget);
       await _leave(tester);
     });
 

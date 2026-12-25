@@ -659,11 +659,11 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             ?.toString() ??
         '';
     final String volume = activeLocalComic?.volume ?? '';
+    // A catalog book's: the loaded manifest's (merged over the feed's, as
+    // the month below), so a date only in the manifest shows whole.
+    final String? published = _activeRemotePub?.metadata?.published;
     final String year =
-        activeLocalComic?.year ??
-        (_feedPub?.metadata?.published != null
-            ? _feedPub!.metadata!.published!.split('-').first
-            : '');
+        activeLocalComic?.year ?? (published != null ? published.split('-').first : '');
     String activeTitle = 'Unknown Book';
     String subtitle = '';
     String? opdsSeriesLine;
