@@ -188,7 +188,7 @@ const double kMouseDoubleClickDistance = 5;
 /// A finger waits this long for a second tap before a tap acts: shorter
 /// than Flutter's 300 ms, for quicker tap turns (tuned on a phone; not in
 /// Python). The second tap may land as far off as Flutter's kDoubleTapSlop.
-const Duration kTouchTapGuard = Duration(milliseconds: 200);
+const Duration kTouchTapGuard = Duration(milliseconds: 175);
 const double kTouchDoubleTapDistance = 100;
 
 /// Python keyPressEvent: arrows pan viewport // 10.

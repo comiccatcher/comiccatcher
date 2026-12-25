@@ -198,7 +198,7 @@ void main() {
       expect(h.index, 2);
     });
 
-    testWidgets('a finger tap turns after the 200 ms touch guard; a double tap within it zooms, even a little apart',
+    testWidgets('a finger tap turns after the touch guard; a double tap within it zooms, even a little apart',
         (tester) async {
       final h = await pumpReader(tester, start: 1);
       final s = readerState(tester);
