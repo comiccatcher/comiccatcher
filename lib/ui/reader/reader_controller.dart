@@ -228,6 +228,9 @@ class ReaderController extends ChangeNotifier {
 
   // ---- Geometry ------------------------------------------------------------
 
+  /// Screen (logical) pixels per image pixel of the current page.
+  double get scale => _scale;
+
   /// Natural size of page [i]; a placeholder shape until it has loaded.
   Size pageSize(int i) {
     final p = _source.peek(i);

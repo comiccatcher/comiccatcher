@@ -51,6 +51,13 @@ ImageProvider pageImageProvider(PageImage p, double logicalWidth, double dpr) {
   return ResizeImage(MemoryImage(p.bytes), width: decode, policy: ResizeImagePolicy.fit);
 }
 
+/// The debug zoom badge (Python zoom_label: bold, 12 px).
+const double kZoomBadgeFontSize = 12;
+const double kZoomBadgePadding = 8;
+
+/// Python zoom_label text: f"{int(view_scale * 100)}%".
+String zoomLevelLabel(double scale) => '${(scale * 100).truncate()}%';
+
 class ReaderViewport extends StatefulWidget {
   final PageSource source;
 
@@ -99,6 +106,9 @@ class ReaderViewport extends StatefulWidget {
   /// A page change goes back to fit (ReaderController.resetZoomOnTurn).
   final bool resetZoomOnTurn;
 
+  /// Settings > Debug: a badge with the zoom level (Python zoom_label).
+  final bool showZoomLevel;
+
   const ReaderViewport({
     super.key,
     required this.source,
@@ -119,6 +129,7 @@ class ReaderViewport extends StatefulWidget {
     this.deYellow = false,
     this.behaviors,
     this.resetZoomOnTurn = false,
+    this.showZoomLevel = false,
   });
 
   @override
@@ -224,12 +235,47 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
           child: ClipRect(
             child: ColoredBox(
               color: widget.background ?? widget.colors['reader_page_bg']!,
-              child: Stack(children: [..._pages(), ..._indicator(box.biggest)]),
+              child: Stack(children: [
+                ..._pages(),
+                ..._indicator(box.biggest),
+                if (widget.showZoomLevel) _zoomBadge(),
+              ]),
             ),
           ),
         ),
       );
     });
+  }
+
+  /// The zoom level, as Python's zoom_label: image pixels shown at this
+  /// percentage, in the top right clear of the system bars.
+  Widget _zoomBadge() {
+    final inset = MediaQuery.paddingOf(context);
+    final pad = UIConstants.s(kZoomBadgePadding);
+    return Positioned(
+      top: inset.top + pad,
+      right: inset.right + pad,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          key: const ValueKey('zoom-level'),
+          decoration: BoxDecoration(
+            color: widget.colors['reader_overlay_bg'],
+            borderRadius: BorderRadius.circular(UIConstants.s(kZoomBadgePadding)),
+          ),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: pad, vertical: pad / 2),
+            child: Text(
+              zoomLevelLabel(controller.scale),
+              style: TextStyle(
+                color: widget.colors['reader_overlay_text'],
+                fontSize: UIConstants.s(kZoomBadgeFontSize),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   /// The page, or both pages of a spread, each in its place; while a page

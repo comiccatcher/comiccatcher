@@ -30,7 +30,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | PyQt | Flutter |
 |---|---|
 | Card size, labels, scrolled/paged mode, facets | ✓ |
-| Header subtitle and breadcrumbs | ✓ the breadcrumb row is a band of its own, and View options' "Show path bar" hides it (on by default; Python has no switch); the refresh button is in the header (Python: the crumb row's end), in desktop mode only: touch pulls the page down |
+| Header subtitle and breadcrumbs | ✓ the breadcrumb row is a band of its own, and View options' "Show path bar" hides it (until switched: on in Desktop mode, off in Touch mode, phones included; Python has no switch); the refresh button is in the header (Python: the crumb row's end), in desktop mode only: touch pulls the page down |
 | Right-click a card: quick details popup (Details, Select, Download) | ✓ filled in from the manifest; plus a long press on touch |
 | Section header menu (Expand All, Collapse All) | ✓ right-click the header, or a long press on touch |
 | Select mode, bulk Download (S, D) | ✓ Select Mode button (in ⋮ on phones), click or Space selects, selection bar, Download asks first, Esc leaves it |
@@ -81,6 +81,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | (not in Python) Touch mode's Tap Page-Turn (Slide, Immediate, Disabled) and Swipe Page-Turn (Slide, Disabled), modelled on Chunky | ✓ in the reader menu, Touch mode only, for every book; defaults: taps Immediate, swipes Slide; Disabled: side taps do nothing (the middle still toggles the overlays), or a drag only pans within the page; continuous mode's strip is unchanged |
 | (not in Python) Touch tap zones, modelled on Chunky | ✓ side zones 15 % each (kTouchTapZone); a side tap turns as the finger lifts, even on a zoomed page (no pan step; continuous mode still scrolls), with no double tap there; a middle tap waits 300 ms, and double-tap zoom is middle only. The mouse keeps Python's 20 %, 150 ms guard and stepping |
 | (not in Python) Page Scaling > Reset Zoom on Page Turn | ✓ every mode, for every book, off by default (Python keeps the zoom); on, a page change drops a custom zoom for the last chosen fit mode; continuous mode has no turns |
+| Zoom level label (Python: in the header when DEBUG is set) | ✓ Settings > Debug > Show zoom level in reader: a badge in the top right of the page, always shown (the overlays hide while zooming), Python's text (int(scale × 100) %) |
 | Overlays (header, footer, scrubber): middle tap / Enter toggles them; auto-hide after 8 s | ✓ not in Python (modelled on Chunky, an iPad reader): hidden when a book opens (Python shows them); they slide in from the top and bottom edges and out again (400 ms; Python shows and hides them at once); any reading action slides them out at once: a page turn or step by any input, any drag or pinch, a zoom, a fit change, a pan; a turn stopped at the end or start of a book leaves them as they are (Python shows them); on a phone the status bar comes and goes with them, the navigation bar stays hidden |
 | R reading flow (left-to-right, right-to-left, continuous) | ✓ |
 | L layout (single, double, auto): two-page spreads | ✓ plus new: first page as cover, O offset swap; right-to-left puts the first page on the right; pages matched in height |

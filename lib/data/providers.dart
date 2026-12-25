@@ -22,6 +22,9 @@ const String kSettingShowLabels = 'show_labels';
 
 /// Catalogs: the breadcrumb row (the path bar) shown, where the layout has one.
 const String kSettingShowPathBar = 'show_path_bar';
+
+/// Settings > Debug: the reader shows its zoom level (Python: DEBUG set).
+const String kSettingDebugZoomLevel = 'debug_show_zoom_level';
 const String kSettingGroupBy = 'group_by';
 const String kSettingLabelFocus = 'library_label_focus';
 const String kSettingViewMode = 'view_mode';
@@ -131,7 +134,9 @@ class SettingsState {
   final String theme;
   final String cardSize;
   final bool showLabels;
-  final bool showPathBar;
+  /// The path bar; null until switched, when it follows the mode
+  /// (pathBarShown).
+  final bool? showPathBar;
   final String groupBy;
   final String labelFocus;
   final String deviceId;
@@ -151,12 +156,15 @@ class SettingsState {
   final String librarySortOrder;
   final bool librarySortAscending;
 
+  /// Settings > Debug: the reader's zoom level badge.
+  final bool debugZoomLevel;
+
   SettingsState({
     required this.libraryDir,
     required this.theme,
     required this.cardSize,
     required this.showLabels,
-    this.showPathBar = true,
+    this.showPathBar,
     required this.groupBy,
     required this.labelFocus,
     required this.deviceId,
@@ -169,6 +177,7 @@ class SettingsState {
     this.uiScale = kUiScaleDefault,
     this.librarySortOrder = kSortAlpha,
     this.librarySortAscending = true,
+    this.debugZoomLevel = false,
   });
 
   SettingsState copyWith({
@@ -189,6 +198,7 @@ class SettingsState {
     double? uiScale,
     String? librarySortOrder,
     bool? librarySortAscending,
+    bool? debugZoomLevel,
   }) {
     return SettingsState(
       libraryDir: libraryDir ?? this.libraryDir,
@@ -208,6 +218,7 @@ class SettingsState {
       uiScale: uiScale ?? this.uiScale,
       librarySortOrder: librarySortOrder ?? this.librarySortOrder,
       librarySortAscending: librarySortAscending ?? this.librarySortAscending,
+      debugZoomLevel: debugZoomLevel ?? this.debugZoomLevel,
     );
   }
 }
@@ -221,7 +232,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           theme: _prefs.getString(kSettingTheme) ?? kDefaultTheme,
           cardSize: _prefs.getString(kSettingCardSize) ?? kDefaultCardSize,
           showLabels: _prefs.getBool(kSettingShowLabels) ?? true,
-          showPathBar: _prefs.getBool(kSettingShowPathBar) ?? true,
+          showPathBar: _prefs.getBool(kSettingShowPathBar),
           groupBy: _prefs.getString(kSettingGroupBy) ?? kDefaultGroupBy,
           labelFocus: _prefs.getString(kSettingLabelFocus) ?? kDefaultLabelFocus,
           deviceId: _prefs.getString('device_id') ?? '',
@@ -234,6 +245,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           uiScale: clampUiScale(_prefs.getDouble(kSettingUiScale)),
           librarySortOrder: _prefs.getString(kSettingLibrarySortOrder) ?? kSortAlpha,
           librarySortAscending: _prefs.getString(kSettingLibrarySortDirection) != kSortDescending,
+          debugZoomLevel: _prefs.getBool(kSettingDebugZoomLevel) ?? false,
         )) {
     if (state.libraryDir.isEmpty) {
       _initDefaultLibraryDir();
@@ -304,6 +316,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setShowPathBar(bool show) async {
     state = state.copyWith(showPathBar: show);
     await _prefs.setBool(kSettingShowPathBar, show);
+  }
+
+  Future<void> setDebugZoomLevel(bool show) async {
+    state = state.copyWith(debugZoomLevel: show);
+    await _prefs.setBool(kSettingDebugZoomLevel, show);
   }
 
   Future<void> setLibrarySortOrder(String order) async {

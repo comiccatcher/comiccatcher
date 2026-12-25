@@ -47,6 +47,10 @@ bool navBarAtBottom(Size window, AppMode mode) =>
     WindowSizeClass.forWidth(window.width).isCompact ||
     (mode == AppMode.touch && window.height > window.width);
 
+/// Settings > Debug (Python: the DEBUG environment variable).
+const String kDebugSection = 'DEBUG';
+const String kDebugZoomLevelLabel = 'Show zoom level in reader';
+
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
@@ -351,6 +355,24 @@ class _AppShellState extends ConsumerState<AppShell> {
           SizedBox(height: s(10.0)),
           LibraryFolderField(colors: colors),
           SizedBox(height: s(40.0)),
+          Divider(color: colors['layout_divider'], thickness: s(1.0)),
+          SizedBox(height: s(20.0)),
+          Text(
+            kDebugSection,
+            style: TextStyle(
+              fontSize: s(12.0),
+              fontWeight: FontWeight.bold,
+              color: colors['content_secondary'],
+            ),
+          ),
+          SwitchListTile(
+            key: const ValueKey('setting-debug-zoom'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(kDebugZoomLevelLabel, style: TextStyle(color: colors['content_primary'])),
+            value: settings.debugZoomLevel,
+            onChanged: ref.read(settingsProvider.notifier).setDebugZoomLevel,
+          ),
+          SizedBox(height: s(20.0)),
           Divider(color: colors['layout_divider'], thickness: s(1.0)),
           SizedBox(height: s(20.0)),
           Text(

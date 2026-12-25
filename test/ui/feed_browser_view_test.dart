@@ -246,12 +246,23 @@ void main() {
     expect(prefs.getBool(kSettingShowPathBar), isFalse);
   });
 
-  testWidgets('a phone has no path bar, nor its switch', (tester) async {
-    await _pump(tester, const Size(390, 844), _feed(_root, 'Home'));
+  testWidgets('Touch mode: no path bar until switched on in View options (a phone too)', (tester) async {
+    await _pump(tester, const Size(390, 844), _feed(_root, 'Home'), mode: AppMode.touch);
     expect(find.byType(BreadcrumbBar), findsNothing);
     await _headerAction(tester, 'View options');
-    expect(find.text('Show labels'), findsOneWidget);
-    expect(find.text(kShowPathBarLabel), findsNothing);
+    final toggle = find.widgetWithText(SwitchListTile, kShowPathBarLabel);
+    expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    await tester.tapAt(const Offset(5, 5)); // close the options
+    await tester.pumpAndSettle();
+    expect(find.byType(BreadcrumbBar), findsOneWidget);
+  });
+
+  testWidgets('Desktop mode: the path bar is on until switched off', (tester) async {
+    await _pump(tester, const Size(390, 844), _feed(_root, 'Home'), mode: AppMode.desktop);
+    expect(find.byType(BreadcrumbBar), findsOneWidget);
   });
 
   const sizes = {'phone': Size(390, 844), 'tablet': Size(1024, 768), 'desktop': Size(1600, 1000)};
@@ -664,9 +675,8 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
-    testWidgets('narrow layout: no breadcrumbs; the actions fold into one More menu', (tester) async {
+    testWidgets('narrow layout: the actions fold into one More menu', (tester) async {
       final server = await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
-      expect(find.byKey(const Key('breadcrumbs')), findsNothing);
       for (final label in ['Filter and sort', 'View options', 'Refresh']) {
         expect(find.byTooltip(label), findsNothing, reason: label);
       }

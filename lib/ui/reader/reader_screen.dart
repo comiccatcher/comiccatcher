@@ -703,6 +703,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               deYellow: _deYellow,
               behaviors: _behaviors,
               resetZoomOnTurn: _resetZoom,
+              showZoomLevel: ref.watch(settingsProvider).debugZoomLevel,
             ),
           ),
         ),

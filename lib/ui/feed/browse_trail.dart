@@ -14,6 +14,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/feed/feed_navigation.dart';
+import '../../core/platform/app_mode.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../components/app_icon.dart';
@@ -64,14 +65,10 @@ const String kStartCrumbTitle = 'Home';
 const String kCrumbIconFilter = 'filter';
 String facetCrumbTitle(String group, String option) => '$group:$option';
 
-/// The breadcrumb row (the path bar) can show: outside the compact (phone)
-/// layout.
-bool pathBarAvailable(BuildContext context) => !WindowSizeClass.of(context).isCompact;
-
-/// The breadcrumb row shows: where available, unless turned off (View
-/// options).
-bool showBreadcrumbs(BuildContext context, WidgetRef ref) =>
-    pathBarAvailable(context) && ref.watch(settingsProvider).showPathBar;
+/// The breadcrumb row shows: as switched in View options > Show path bar;
+/// until then on in Desktop mode, off in Touch mode (not in Python).
+bool showBreadcrumbs(WidgetRef ref) =>
+    ref.watch(settingsProvider).showPathBar ?? ref.watch(appModeProvider) == AppMode.desktop;
 
 /// One step of the trail.
 class Crumb {

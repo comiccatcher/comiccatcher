@@ -1484,7 +1484,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     return BrowseScope(
       trail: trail,
       child: Column(children: [
-        if (showBreadcrumbs(context, ref)) BreadcrumbBar(crumbs: trail.crumbs, colors: colors),
+        if (showBreadcrumbs(ref)) BreadcrumbBar(crumbs: trail.crumbs, colors: colors),
         Expanded(child: body),
       ]),
     );

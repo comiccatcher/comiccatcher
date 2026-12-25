@@ -223,6 +223,27 @@ void main() {
     });
   }
 
+  test("the zoom level reads as Python's zoom_label", () {
+    expect(zoomLevelLabel(1.25), '125%');
+    expect(zoomLevelLabel(0.4), '40%');
+    expect(zoomLevelLabel(0.999), '99%', reason: 'int() truncates');
+  });
+
+  testWidgets('Debug zoom level: a badge with the current zoom, which follows a zoom; none when off', (tester) async {
+    await pumpReader(tester, start: 1);
+    expect(find.byKey(const ValueKey('zoom-level')), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+
+    await pumpReader(tester, start: 1, showZoomLevel: true);
+    final c = readerState(tester).controller;
+    final badge = find.byKey(const ValueKey('zoom-level'));
+    expect(find.descendant(of: badge, matching: find.text(zoomLevelLabel(c.scale))), findsOneWidget);
+    final fit = c.scale;
+    await doubleTap(tester, const Offset(200, 400));
+    expect(c.scale, greaterThan(fit));
+    expect(find.descendant(of: badge, matching: find.text(zoomLevelLabel(c.scale))), findsOneWidget);
+  });
+
   testWidgets('a jump from the parent (scrubber) shows that page', (tester) async {
     tester.view.physicalSize = kPhone;
     tester.view.devicePixelRatio = 1;

@@ -14,6 +14,7 @@ import '../../data/providers.dart';
 import '../components/adaptive_panel.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
+import 'browse_trail.dart';
 
 /// The breadcrumb row's switch.
 const String kShowPathBarLabel = 'Show path bar';
@@ -132,7 +133,7 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
               SwitchListTile(
                 contentPadding: pad,
                 title: const Text(kShowPathBarLabel),
-                value: settings.showPathBar,
+                value: showBreadcrumbs(ref),
                 onChanged: notifier.setShowPathBar,
               ),
             if (onExpandAll != null || onCollapseAll != null)
