@@ -89,8 +89,9 @@ class ReaderChromeMetrics {
       ReaderChromeMetrics(headerHeight: 52, footerHeight: 60, buttonSize: 48, iconSize: 24, scrubberHeight: 44);
 }
 
-// Python text sizes (before UI scaling).
-const double _kTitleFont = 19;
+// Text sizes before UI scaling: Python's, but the title 2 smaller than its
+// 19 (asked for on desktop and tablets).
+const double _kTitleFont = 17;
 const double _kSubtitleFont = 15;
 
 /// The compact (phone) layout's title and subtitle: smaller, as the

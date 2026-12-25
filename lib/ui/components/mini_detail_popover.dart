@@ -6,6 +6,10 @@ import 'app_icon.dart';
 import 'bubble_painter.dart';
 import '../platform/open_link.dart';
 
+/// Lines the title and the subtitle may wrap to before they are cut off.
+const int kPopoverTitleLines = 3;
+const int kPopoverSubtitleLines = 2;
+
 class PopoverAction {
   final String iconName;
   final String tooltip;
@@ -179,7 +183,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                                 fontSize: 16 * t,
                                 fontWeight: FontWeight.bold,
                               ),
-                              maxLines: 2,
+                              maxLines: kPopoverTitleLines,
                               overflow: TextOverflow.ellipsis,
                             ),
                             if (widget.subtitle != null && widget.subtitle!.isNotEmpty)
@@ -189,7 +193,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                                   color: colors['content_secondary'],
                                   fontSize: 14 * t,
                                 ),
-                                maxLines: 1,
+                                maxLines: kPopoverSubtitleLines,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             if (widget.series != null && widget.series!.isNotEmpty)
