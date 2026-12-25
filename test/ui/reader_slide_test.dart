@@ -3,6 +3,7 @@
 // Python pull (reader_viewport_test, kPullOnTouch).
 
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
+import 'package:comiccatcher_flutter/core/reader/viewport_math.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -99,6 +100,28 @@ void main() {
   });
 
   group("Touch mode's page-turn settings", () {
+    testWidgets('Tap Page-Turn Slide: a side tap slides the page away', (tester) async {
+      final h = await pumpReader(tester,
+          start: 1, behaviors: touchModeBehaviors(tap: TapTurn.slide, swipe: SwipeTurn.initial));
+      await tester.tapAt(const Offset(390, 400));
+      await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 1));
+      await tester.pump(kSlideTurnDuration ~/ 2);
+      // Mid-slide: both pages on screen, the old one partly off.
+      expect(find.byKey(const ValueKey(1)), findsOneWidget);
+      expect(find.byKey(const ValueKey(2)), findsOneWidget);
+      expect(_left(tester, 1), lessThan(0));
+      await tester.pumpAndSettle();
+      expect(h.index, 2);
+    });
+
+    testWidgets('the defaults: taps Immediate, swipes Slide', (tester) async {
+      expect(TapTurn.initial, TapTurn.immediate);
+      expect(SwipeTurn.initial, SwipeTurn.slide);
+      final t = touchModeBehaviors(tap: TapTurn.initial, swipe: SwipeTurn.initial).touch;
+      expect(t.slideTaps, isFalse);
+      expect(t.slideTurn && t.swipeTurns, isTrue);
+    });
+
     testWidgets('Tap Page-Turn Disabled: a side tap does nothing; the middle still toggles the overlays',
         (tester) async {
       final h = await pumpReader(tester,

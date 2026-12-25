@@ -93,6 +93,10 @@ class ReaderBehavior {
   /// middle still toggles the overlays). Touch mode's Tap Page-Turn.
   final bool tapTurns;
 
+  /// A tap turn slides the page away (as a swipe does), rather than
+  /// changing at once. Touch mode's Tap Page-Turn: Slide.
+  final bool slideTaps;
+
   /// A sideways drag past the edge turns (by slideTurn's slide or the
   /// pull); off, a drag only pans, never past the edge. Touch mode's Swipe
   /// Page-Turn.
@@ -118,6 +122,7 @@ class ReaderBehavior {
     required this.panStepFraction,
     this.slideTurn = false,
     this.tapTurns = true,
+    this.slideTaps = false,
     this.swipeTurns = true,
     this.continuousStepScrolls = false,
   });
@@ -137,6 +142,7 @@ class ReaderBehavior {
     double? panStepFraction,
     bool? slideTurn,
     bool? tapTurns,
+    bool? slideTaps,
     bool? swipeTurns,
     bool? continuousStepScrolls,
   }) =>
@@ -155,6 +161,7 @@ class ReaderBehavior {
         panStepFraction: panStepFraction ?? this.panStepFraction,
         slideTurn: slideTurn ?? this.slideTurn,
         tapTurns: tapTurns ?? this.tapTurns,
+        slideTaps: slideTaps ?? this.slideTaps,
         swipeTurns: swipeTurns ?? this.swipeTurns,
         continuousStepScrolls: continuousStepScrolls ?? this.continuousStepScrolls,
       );
@@ -232,6 +239,7 @@ class ReaderBehaviors {
 
 /// Touch mode's Tap Page-Turn setting (modelled on Chunky; not in Python).
 enum TapTurn {
+  slide('slide', 'Slide'),
   immediate('immediate', 'Immediate'),
   disabled('disabled', 'Disabled');
 
@@ -259,4 +267,6 @@ enum SwipeTurn {
 /// The standard behaviours with Touch mode's page-turn settings applied to
 /// the touch profile.
 ReaderBehaviors touchModeBehaviors({required TapTurn tap, required SwipeTurn swipe}) => ReaderBehaviors.standard
-    .copyWith(touch: ReaderBehaviors.standard.touch.copyWith(tapTurns: tap != TapTurn.disabled, swipeTurns: swipe != SwipeTurn.disabled));
+    .copyWith(
+        touch: ReaderBehaviors.standard.touch.copyWith(
+            tapTurns: tap != TapTurn.disabled, slideTaps: tap == TapTurn.slide, swipeTurns: swipe != SwipeTurn.disabled));

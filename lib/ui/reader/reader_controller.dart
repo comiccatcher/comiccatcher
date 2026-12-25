@@ -496,6 +496,16 @@ class ReaderController extends ChangeNotifier {
     _slidingTo = target;
   }
 
+  /// A tap turn that slides: the page slides off in the reading direction.
+  void _slideTurn(bool forward) {
+    final pastMax = forward != rtl;
+    final target = _slideTarget(pastMax);
+    if (target == null) return turn(forward); // the end of the book
+    onReadingAction?.call();
+    _x = _rangeX.clamp(_x);
+    _slideOff(pastMax, target);
+  }
+
   /// Logical width to decode page [p] of the current spread at.
   double decodeWidthOf(int p) => _widthIn(_index, p, _decodeScale);
 
@@ -669,7 +679,7 @@ class ReaderController extends ChangeNotifier {
         onReadingAction?.call();
         _animatePanTo(x, y);
       case TurnPage(:final forward):
-        turn(forward);
+        _b.slideTaps ? _slideTurn(forward) : turn(forward);
       case PassThrough():
         break;
     }
