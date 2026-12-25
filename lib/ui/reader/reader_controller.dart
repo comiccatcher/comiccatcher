@@ -27,6 +27,7 @@
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart' show AxisDirection, BouncingScrollPhysics, FixedScrollMetrics, ScrollMetrics;
 
 import '../../core/reader/continuous_strip.dart';
 import '../../core/reader/fit_zoom.dart';
@@ -408,11 +409,60 @@ class ReaderController extends ChangeNotifier {
     } else if (_slidingTo != null) {
       dx = -over; // sliding away
     } else if (_b.slideTurn || rx.hasRange) {
-      dx = visualStretch(over);
+      dx = _drawnStretch(over);
     } else {
       dx = 0; // Python pull: a page that fits the width stays put
     }
-    return _boxAt(_index, _scale, _x, _y, dx: dx, dy: visualStretch(overscrollOf(_y, _rangeY)));
+    return _boxAt(_index, _scale, _x, _y, dx: dx, dy: _drawnStretch(overscrollOf(_y, _rangeY)));
+  }
+
+  /// The on-screen shift for an overscroll: as it is under platform physics
+  /// (which resist as the finger drags), else the Python damping.
+  double _drawnStretch(double over) => _b.platformPhysics && !continuous ? -over : visualStretch(over);
+
+  // ---- Platform physics (touch) -----------------------------------------------
+
+  static const _platformPhysics = BouncingScrollPhysics();
+
+  ScrollMetrics _metrics(double pixels, AxisRange r, double viewport, AxisDirection dir) => FixedScrollMetrics(
+        minScrollExtent: r.min,
+        maxScrollExtent: r.max,
+        pixels: pixels,
+        viewportDimension: viewport,
+        axisDirection: dir,
+        devicePixelRatio: 1,
+      );
+
+  /// One drag step on an axis under platform physics: resisted past the
+  /// edges as a platform scroll view is.
+  double _physicsDrag(double v, double delta, AxisRange r, double viewport, AxisDirection dir) =>
+      delta == 0 ? v : v - _platformPhysics.applyPhysicsToUserOffset(_metrics(v, r, viewport, dir), delta);
+
+  /// Release under platform physics: momentum and spring back on both
+  /// axes ([velocity] is the finger's), as a platform scroll view settles.
+  void _physicsRelease(Offset velocity) {
+    final rx = _rangeX, ry = _rangeY;
+    final sx = _platformPhysics.createBallisticSimulation(
+        _metrics(_x, rx, _vp.width, AxisDirection.right), -velocity.dx);
+    final sy = ry.hasRange
+        ? _platformPhysics.createBallisticSimulation(_metrics(_y, ry, _vp.height, AxisDirection.down), -velocity.dy)
+        : null;
+    if (sx == null && sy == null) return;
+    _stopMotion();
+    _fling?.dispose();
+    _fling = _vsync.createTicker((elapsed) {
+      final t = elapsed.inMicroseconds / Duration.microsecondsPerSecond;
+      if (sx != null) _x = sx.x(t);
+      if (sy != null) _y = sy.x(t);
+      notifyListeners();
+      if ((sx?.isDone(t) ?? true) && (sy?.isDone(t) ?? true)) {
+        _fling?.stop();
+        _x = _rangeX.clamp(_x);
+        _y = _rangeY.clamp(_y);
+        notifyListeners();
+      }
+    })
+      ..start();
   }
 
   // ---- Slide turns (touch) -----------------------------------------------------
@@ -472,8 +522,8 @@ class ReaderController extends ChangeNotifier {
   /// one, then shows [target].
   void _slideOff(bool pastMax, int target) {
     final rx = _rangeX;
-    // From where the page is drawn: a pull shows damped (visualStretch).
-    final from = rx.clamp(_x) + overscrollOf(_x, rx) * kVisualDamping;
+    // From where the page is drawn (a Python pull shows damped).
+    final from = rx.clamp(_x) - _drawnStretch(overscrollOf(_x, rx));
     final to = pastMax ? rx.max + _vp.width : rx.min - _vp.width;
     final forward = pastMax != rtl;
     _animate(kSlideTurnDuration, (t) => _x = from + (to - from) * t, then: () {
@@ -838,12 +888,16 @@ class ReaderController extends ChangeNotifier {
         // No swipe turns: pan within the page only, so a release has
         // nothing past the edge to turn on.
         _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: false);
+      } else if (_b.platformPhysics) {
+        _x = _physicsDrag(_x, delta.dx, _rangeX, _vp.width, AxisDirection.right);
       } else {
         _x = dragAxis(_x, delta.dx, _rangeX, allowOverscroll: true, maxLogical: maxLogical);
       }
-      _y = _rangeY.hasRange
-          ? dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true, maxLogical: maxLogical)
-          : _rangeY.min;
+      _y = !_rangeY.hasRange
+          ? _rangeY.min
+          : _b.platformPhysics
+              ? _physicsDrag(_y, delta.dy, _rangeY, _vp.height, AxisDirection.down)
+              : dragAxis(_y, delta.dy, _rangeY, allowOverscroll: true, maxLogical: maxLogical);
     }
     notifyListeners();
   }
@@ -885,7 +939,9 @@ class ReaderController extends ChangeNotifier {
         return;
       }
       // Not turning: momentum (or spring back) as for any drag.
-      if (b.momentum) {
+      if (b.platformPhysics) {
+        _physicsRelease(velocity);
+      } else if (b.momentum) {
         _startFling(velocity);
       } else {
         _snapBack();

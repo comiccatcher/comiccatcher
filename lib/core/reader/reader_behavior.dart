@@ -118,6 +118,11 @@ class ReaderBehavior {
   /// Page-Turn.
   final bool swipeTurns;
 
+  /// Paged mode's drag past the edges, momentum and spring back follow the
+  /// platform's scroll physics (Flutter's iOS-style BouncingScrollPhysics)
+  /// rather than the Python pull's damping and kinetics.
+  final bool platformPhysics;
+
   /// In continuous mode a step (side tap, Space) scrolls most of a screen
   /// (kContinuousStepFraction); off, it goes to the next page's top
   /// (Python's click). Wheel notches scroll in either case.
@@ -144,6 +149,7 @@ class ReaderBehavior {
     this.tapTurns = true,
     this.slideTaps = false,
     this.swipeTurns = true,
+    this.platformPhysics = false,
     this.continuousStepScrolls = false,
   });
 
@@ -168,6 +174,7 @@ class ReaderBehavior {
     bool? tapTurns,
     bool? slideTaps,
     bool? swipeTurns,
+    bool? platformPhysics,
     bool? continuousStepScrolls,
   }) =>
       ReaderBehavior(
@@ -191,6 +198,7 @@ class ReaderBehavior {
         tapTurns: tapTurns ?? this.tapTurns,
         slideTaps: slideTaps ?? this.slideTaps,
         swipeTurns: swipeTurns ?? this.swipeTurns,
+        platformPhysics: platformPhysics ?? this.platformPhysics,
         continuousStepScrolls: continuousStepScrolls ?? this.continuousStepScrolls,
       );
 }
@@ -274,6 +282,7 @@ class ReaderBehaviors {
       doubleTapDistance: kTouchDoubleTapDistance,
       sideTapsAtOnce: true,
       tapPansZoomed: false,
+      platformPhysics: true,
     ),
     // Python's mouse path: no pan lock, 20 % click zones, a 150 ms click
     // guard and double-click zoom cycling.

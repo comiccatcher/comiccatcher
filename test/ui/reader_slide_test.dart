@@ -24,11 +24,13 @@ void main() {
       await g.moveBy(const Offset(-10, 0));
       await tester.pump(const Duration(milliseconds: 50)); // slowly: no flick
     }
-    // 300 px of finger: the page moved, but far less, and no further than
-    // the stretch cap allows; nothing beneath, no arrow.
+    // 300 px of finger: the page moved, but far less (the platform's
+    // resistance); nothing beneath, no arrow.
     final moved = start - _left(tester, 1);
     expect(moved, greaterThan(10));
-    expect(moved, lessThanOrEqualTo(kMaxLogicalStretch * kVisualDamping + 0.5));
+    expect(moved, lessThan(300 / 2));
+    expect(moved, greaterThan(kMaxLogicalStretch * kVisualDamping),
+        reason: "the platform's resistance, not the Python pull's damped cap");
     expect(find.byKey(const ValueKey(2)), findsNothing);
     expect(find.byType(NavIndicator), findsNothing);
     await tester.pump(const Duration(milliseconds: 300)); // a stop before letting go
