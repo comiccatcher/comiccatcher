@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'ui/style/theme_manager.dart';
 import 'ui/screens/app_shell.dart';
 import 'ui/splash_screen.dart';
+import 'ui/platform/linux_launcher.dart';
 import 'ui/keys/app_keys.dart';
 import 'ui/keys/ui_scale_keys.dart';
 import 'ui/style/ui_constants.dart';
@@ -36,6 +38,8 @@ void main(List<String> args) async {
     await windowManager.ensureInitialized();
     await windowManager.setMinimumSize(kMinWindowSize);
   }
+  // Ubuntu's app grid and dock icon (Python _ensure_desktop_entry).
+  if (Platform.isLinux) unawaited(ensureDesktopEntry());
   
   String debugSpec = '';
   for (final arg in args) {
