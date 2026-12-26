@@ -1,6 +1,6 @@
 # Builds the app's packages: started by hand (Actions > Build > Run workflow,
-# choosing the branch and platforms), or by pushing a version tag (v*).
-# The packages are this run's artifacts.
+# choosing the branch and platforms), or by pushing a version tag (v*; not
+# iOS). The packages are this run's artifacts.
 #
 # port: comiccatcher .github/workflows/release.yml
 #
@@ -26,6 +26,10 @@ on:
         description: 'Android: signed APK'
         type: boolean
         default: true
+      ios:
+        description: 'iOS: unsigned .ipa, to sideload (a Mac runner: minutes count 10x)'
+        type: boolean
+        default: false
 
 env:
   FLUTTER_VERSION: '3.44.4'
@@ -133,3 +137,29 @@ jobs:
         with:
           name: android
           path: build/*.apk
+
+  ios:
+    if: inputs.ios
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        run: tool/build.sh ios --no-codesign
+      # An .ipa is the app in a Payload folder, zipped. Unsigned: a sideloading
+      # tool (Sideloadly, AltStore) signs it with the user's Apple ID.
+      - name: .ipa
+        run: |
+          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          (cd build/ipa && zip -qr "../ComicCatcher2-$version.ipa" Payload)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ios
+          path: build/*.ipa

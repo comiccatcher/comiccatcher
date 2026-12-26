@@ -47,6 +47,12 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- The app's Documents folder (its library) in the Files app:
+	     On My iPad > ComicCatcher. -->
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

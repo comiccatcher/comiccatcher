@@ -262,8 +262,8 @@ final class FdSourceRef extends ComicSourceRef {
 }
 
 /// The store for the library setting [root]; [appStorageDir], the app's
-/// private folder, is shown as [kAppStorageLabel].
+/// own folder, is shown as [appStorageLabel].
 LibraryStore libraryStoreFor(String root, {String? appStorageDir}) {
   if (isGrantedFolder(root)) return GrantedFolderStore(root);
-  return DirectoryStore(root, name: root == appStorageDir ? kAppStorageLabel : null);
+  return DirectoryStore(root, name: root == appStorageDir ? appStorageLabel : null);
 }

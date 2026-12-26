@@ -1,8 +1,9 @@
 // The app's own library folder: the default on phones until a folder is
-// chosen. On Android and iOS it is private (no file manager or other app
-// can reach it, and it goes when the app is uninstalled), so it is shown
-// as such, and comics left in it when another folder is chosen can be
-// moved into that folder or deleted.
+// chosen. On Android it is private (no file manager or other app can reach
+// it); on iOS the Files app shows it (On My iPad > ComicCatcher). On both
+// it goes when the app is uninstalled, so it is shown as such, and comics
+// left in it when another folder is chosen can be moved into that folder or
+// deleted.
 
 import 'dart:io';
 
@@ -15,13 +16,17 @@ import 'library_store.dart';
 /// The app's library folder, inside its documents folder.
 const String kAppLibraryFolder = 'ComicCatcher';
 
-/// How the app's private library folder is shown.
+/// How the app's own library folder is shown: Android's is private, iOS's
+/// is in the Files app.
 const String kAppStorageLabel = 'App storage (private)';
+const String kAppStorageFilesLabel = 'App storage (in Files)';
+String get appStorageLabel => Platform.isIOS ? kAppStorageFilesLabel : kAppStorageLabel;
 
 /// The app's library folder under the documents folder [docsDir].
 String appStorageLibraryDir(String docsDir) => p.join(docsDir, kAppLibraryFolder);
 
-/// Whether the app's own folder is private (phones).
+/// Whether the app's own folder is the app's (phones): the default, and it
+/// goes when the app is uninstalled (on iOS, visible in Files).
 bool get appStorageIsPrivate => Platform.isAndroid || Platform.isIOS;
 
 /// The comics in the folder [dir] (sub-folders too); none when it is
