@@ -1757,10 +1757,15 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       }
     }
     // Python feed_detail: the identifier first when it is a web address,
-    // then the alternate / related web pages.
+    // then the alternate / related web pages. Not when the identifier is
+    // the publication's self link (its feed entry or manifest, not a web
+    // page): Ubooquity's bare ids ("12985") become one, resolved against
+    // the feed, so Python shows a link to XML.
     final id = _activeRemotePub?.metadata?.identifier;
+    final idIsSelf = _activeRemotePub?.links?.any((l) => l.hasRel('self') && l.href == id) ?? false;
     final remoteLinks = [
-      if (id != null && (id.startsWith('http://') || id.startsWith('https://'))) core.Link(href: id, type: 'text/html', rel: 'alternate'),
+      if (id != null && !idIsSelf && (id.startsWith('http://') || id.startsWith('https://')))
+        core.Link(href: id, type: 'text/html', rel: 'alternate'),
       ...?_activeRemotePub?.links,
     ];
     for (final link in remoteLinks) {

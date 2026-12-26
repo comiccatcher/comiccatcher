@@ -396,6 +396,17 @@ void main() {
       await _leave(tester);
     });
 
+    testWidgets("an identifier that is the book's self link (Ubooquity's bare id, resolved) is no link", (tester) async {
+      await _pump(tester, core.Publication.fromJson({
+        'metadata': {'title': 'Capes #014', 'identifier': 'http://u.local/opds/12985'},
+        'links': [
+          {'rel': 'self', 'href': 'http://u.local/opds/12985', 'type': 'application/atom+xml;type=entry'},
+        ],
+      })!);
+      expect(find.text('Links:'), findsNothing);
+      await _leave(tester);
+    });
+
     testWidgets("a book's web link is resolved against the page, as Python's urljoin", (tester) async {
       await _pump(tester, core.Publication.fromJson({
         'metadata': {'title': 'Linked', 'identifier': 'linked-1'},
