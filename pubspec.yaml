@@ -38,7 +38,6 @@ dependencies:
   dio: ^5.4.3
   xml: ^6.5.0
   koni_archive: ^0.9.0
-  pdfx: ^2.6.0
   # PDFium on every platform; 2.4.8 is the newest for Flutter 3.44 (3.x needs 3.50).
   pdfrx: 2.4.8
   shared_preferences: ^2.2.3

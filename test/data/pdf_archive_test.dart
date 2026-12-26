@@ -6,6 +6,8 @@ import 'dart:typed_data';
 
 import 'package:comiccatcher_flutter/data/archive/comic_archive.dart';
 import 'package:comiccatcher_flutter/data/archive/pdf_archive.dart';
+import 'package:comiccatcher_flutter/data/library/library_store.dart';
+import 'package:comiccatcher_flutter/data/local/comicbox.dart';
 import 'package:comiccatcher_flutter/data/reader/page_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart' show Pdfrx;
@@ -67,6 +69,17 @@ void main() {
     expect(await imageSize(await archive.page(1, prefetch: true)), (kPdfPageWidth, kPdfPageWidth));
     expect(await archive.entry('ComicInfo.xml'), isNull);
     await archive.close();
+  });
+
+  test("the library's readout: page count and a small PNG cover, no ComicInfo", () async {
+    final dir = await Directory.systemTemp.createTemp('pdf_archive_test');
+    addTearDown(() => dir.delete(recursive: true));
+    final file = File('${dir.path}/Two Pages.pdf')..writeAsBytesSync(minimalPdf([(400, 600), (300, 300)]));
+    final readout = await readComic(PathSourceRef(file.path));
+    expect(readout.pageCount, 2);
+    expect(readout.comicInfoXml, isNull);
+    expect(ascii.decode(readout.cover!.sublist(1, 4)), 'PNG');
+    expect(await imageSize(readout.cover!), (kPdfCoverWidth, kPdfCoverWidth * 600 ~/ 400));
   });
 
   test('a broken PDF is an archive error', () async {

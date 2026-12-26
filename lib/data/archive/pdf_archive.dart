@@ -7,6 +7,7 @@
 
 import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:pdfrx/pdfrx.dart';
 
@@ -19,6 +20,11 @@ const String kPdfExtension = '.pdf';
 /// Pages are rendered this many pixels wide (a typical digital comic
 /// page's width, so zooming stays as sharp as a CBZ's).
 const int kPdfPageWidth = 2000;
+
+/// The library's covers are rendered this many pixels wide and kept as PNG:
+/// enough for the largest cover on a dense screen, ~1 MB on disk (a
+/// [kPdfPageWidth] BMP would be ~15 MB).
+const int kPdfCoverWidth = 800;
 
 /// Whether [name] is a PDF, by its extension.
 bool isPdfName(String name) => name.toLowerCase().endsWith(kPdfExtension);
@@ -42,7 +48,7 @@ Future<ComicArchive> openPdfArchive(ComicSourceRef ref, {Future<void> Function()
       fileSize: source.length,
       sourceName: ref.name,
     );
-    return _PdfArchive(ref.name, doc, () async {
+    return PdfComicArchive._(ref.name, doc, () async {
       await source.close();
       await release?.call();
     });
@@ -54,7 +60,8 @@ Future<ComicArchive> openPdfArchive(ComicSourceRef ref, {Future<void> Function()
   }
 }
 
-class _PdfArchive implements ComicArchive {
+/// A PDF's pages as a [ComicArchive]; [cover] gives the library's cover.
+class PdfComicArchive implements ComicArchive {
   @override
   final String name;
   final PdfDocument _doc;
@@ -63,17 +70,33 @@ class _PdfArchive implements ComicArchive {
   final List<String> pages;
   bool _closed = false;
 
-  _PdfArchive(this.name, this._doc, this._release)
+  PdfComicArchive._(this.name, this._doc, this._release)
       : pages = List.generate(_doc.pages.length, pdfPageName, growable: false);
 
   @override
   List<String> get entryNames => pages;
 
   @override
-  Future<Uint8List> page(int index, {bool prefetch = false}) async {
+  Future<Uint8List> page(int index, {bool prefetch = false}) =>
+      _render(index, kPdfPageWidth, (image) async => bgraToBmp(image.width, image.height, image.pixels));
+
+  /// The first page, [kPdfCoverWidth] wide, as PNG (the library's cover).
+  // port: api/library_scanner.py (the first page as the cover)
+  Future<Uint8List> cover() => _render(0, kPdfCoverWidth, (image) async {
+        final ui.Image picture = await image.createImage();
+        try {
+          final png = await picture.toByteData(format: ui.ImageByteFormat.png);
+          if (png == null) throw ComicArchiveException('Can\'t make a cover for $name.');
+          return png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes);
+        } finally {
+          picture.dispose();
+        }
+      });
+
+  /// Page [index] drawn [width] pixels wide, handed to [encode].
+  Future<Uint8List> _render(int index, int width, Future<Uint8List> Function(PdfImage) encode) async {
     if (_closed) throw ComicArchiveException('$name is closed.');
     final page = _doc.pages[index];
-    final width = kPdfPageWidth;
     final height = (width * page.height / page.width).round();
     final image = await page.render(
       width: width,
@@ -83,7 +106,7 @@ class _PdfArchive implements ComicArchive {
     );
     if (image == null) throw ComicArchiveException('Can\'t draw page ${index + 1} of $name.');
     try {
-      return bgraToBmp(image.width, image.height, image.pixels);
+      return await encode(image);
     } finally {
       image.dispose();
     }

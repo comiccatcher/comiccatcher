@@ -12,7 +12,6 @@
 //       (granted_folder_store.dart).
 
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:koni_archive/io.dart' as koni;
 import 'package:path/path.dart' as p;
@@ -267,15 +266,4 @@ final class FdSourceRef extends ComicSourceRef {
 LibraryStore libraryStoreFor(String root, {String? appStorageDir}) {
   if (isGrantedFolder(root)) return GrantedFolderStore(root);
   return DirectoryStore(root, name: root == appStorageDir ? kAppStorageLabel : null);
-}
-
-/// A comic's bytes read whole (small files: PDFs for a reader that wants
-/// them in memory).
-Future<Uint8List> readAll(ComicSourceRef ref) async {
-  final source = await ref.open();
-  try {
-    return await source.read(0, source.length);
-  } finally {
-    await source.close();
-  }
 }

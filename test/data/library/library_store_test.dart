@@ -64,7 +64,9 @@ void main() {
     final f = write('A.cbz', [9, 8, 7]);
     final opened = await store.open(f.path);
     expect(opened.ref.name, 'A.cbz');
-    expect(await readAll(opened.ref), [9, 8, 7]);
+    final source = await opened.ref.open();
+    expect(await source.read(0, source.length), [9, 8, 7]);
+    await source.close();
     await opened.release();
   });
 

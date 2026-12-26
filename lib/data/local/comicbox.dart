@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
-import 'archive_reader.dart';
 import '../archive/comic_archive.dart';
+import '../archive/pdf_archive.dart';
 import '../library/library_store.dart';
 import '../../core/metadata/comic_labels.dart' as core_labels;
 import '../../core/metadata/comicbox_flatten.dart' as core_flatten;
@@ -13,6 +13,9 @@ import '../../core/metadata/formatting.dart' as core_format;
 const String kComicboxStatusOk = 'ok';
 const String kComicboxStatusError = 'error';
 const String kComicboxStatusEmpty = 'empty';
+
+/// The metadata entry read from archives.
+const String kComicInfoXml = 'ComicInfo.xml';
 
 const String kRoleWriter = 'Writer';
 const String kRolePenciller = 'Penciller';
@@ -34,51 +37,31 @@ class ComicReadout {
   const ComicReadout({required this.pageCount, this.comicInfoXml, this.cover});
 }
 
-/// Reads [ref]'s page count, ComicInfo.xml and cover. Archives are read
-/// natively (koni_archive, as the reader does), in a worker isolate.
+/// Reads [ref]'s page count, ComicInfo.xml and cover, through the reader's
+/// opener: archives natively (koni_archive) in a worker isolate, PDFs
+/// through pdfrx (a smaller cover: [PdfComicArchive.cover]).
 ///
 /// port: api/library_scanner.py (comicbox to_dict, get_page_filenames,
 ///       get_page_by_filename)
 Future<ComicReadout> readComic(ComicSourceRef ref, {Future<void> Function()? release}) async {
-  if (p.extension(ref.name).toLowerCase() == ArchiveReader.kPdfExtension) {
-    try {
-      return switch (ref) {
-        PathSourceRef(:final path) => await _readPdf(path),
-        FdSourceRef() => await _readPdfData(ref),
-      };
-    } finally {
-      await release?.call();
-    }
-  }
   final archive = await openComicArchiveFrom(ref, release: release);
   try {
     final infoName = archive.entryNames
-        .where((n) => p.posix.basename(n).toLowerCase() == ArchiveReader.kComicInfoXml.toLowerCase())
+        .where((n) => p.posix.basename(n).toLowerCase() == kComicInfoXml.toLowerCase())
         .firstOrNull;
     final info = infoName == null ? null : await archive.entry(infoName);
     return ComicReadout(
       pageCount: archive.pages.length,
       comicInfoXml: info == null ? null : utf8.decode(info, allowMalformed: true),
-      cover: archive.pages.isEmpty ? null : await archive.page(0),
+      cover: archive.pages.isEmpty
+          ? null
+          : archive is PdfComicArchive
+              ? await archive.cover()
+              : await archive.page(0),
     );
   } finally {
     await archive.close();
   }
-}
-
-Future<ComicReadout> _readPdf(String path) async {
-  final pages = await ArchiveReader.listPages(path);
-  return ComicReadout(
-    pageCount: pages.length,
-    cover: pages.isEmpty ? null : await ArchiveReader.readPageBytes(path, pages.first),
-  );
-}
-
-/// A PDF reached only by its handle: read whole (pdfx opens PDFs by path or
-/// from memory).
-Future<ComicReadout> _readPdfData(FdSourceRef ref) async {
-  final (count, cover) = await ArchiveReader.readPdfData(await readAll(ref));
-  return ComicReadout(pageCount: count, cover: cover);
 }
 
 class Comicbox {
