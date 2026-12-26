@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The Windows installer (WiX 6): built by tool/windows_package.ps1 from the
+  release build (bind path "app"), the app icon (bind path "res") and this
+  folder's pictures (bind path "pkg").
+  port: comiccatcher packaging/installer.wxs (per machine, Program Files,
+        Start menu and desktop shortcuts), without its licence page.
+  UpgradeCode stays the same for every version (upgrades replace the old
+  one); it differs from the Python app's, so both can be installed.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs" xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="ComicCatcher2" Manufacturer="ComicCatcher" Version="$(Version)"
+           UpgradeCode="40a8e853-32e8-4290-99e6-686ad041789e" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Icon Id="AppIcon.ico" SourceFile="!(bindpath.res)\app_icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon.ico" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="ComicCatcher2">
+        <Files Include="!(bindpath.app)\**" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <Shortcut Id="StartMenuShortcut" Name="ComicCatcher2" Description="OPDS comic reader and downloader"
+                  Target="[INSTALLFOLDER]comiccatcher_flutter.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+        <RegistryValue Root="HKLM" Key="Software\ComicCatcher2" Name="start_menu_shortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <StandardDirectory Id="DesktopFolder">
+      <Component Id="DesktopShortcut">
+        <Shortcut Id="DesktopShortcut" Name="ComicCatcher2" Description="OPDS comic reader and downloader"
+                  Target="[INSTALLFOLDER]comiccatcher_flutter.exe" WorkingDirectory="INSTALLFOLDER" Icon="AppIcon.ico" />
+        <RegistryValue Root="HKLM" Key="Software\ComicCatcher2" Name="desktop_shortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+    <!-- The install-folder screens, without the licence page (no licence yet):
+         Welcome goes straight to the folder, and back. -->
+    <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
+    <!-- The screens' pictures (tool/windows_installer_art.py). -->
+    <WixVariable Id="WixUIDialogBmp" Value="!(bindpath.pkg)\installer_dialog.bmp" />
+    <WixVariable Id="WixUIBannerBmp" Value="!(bindpath.pkg)\installer_banner.bmp" />
+    <UI>
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+    </UI>
+  </Package>
+</Wix>
