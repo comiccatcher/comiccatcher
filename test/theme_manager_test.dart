@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
+import 'package:comiccatcher_flutter/data/providers.dart' show kDefaultTheme;
 
 void main() {
   group('UIConstants Scaling Tests', () {
@@ -78,5 +79,16 @@ void main() {
     expect(t.toThemeData().brightness, Brightness.dark);
     expect(t.colors['bg_item_selected'], const Color(0xff0a667f));
     expect(t.colors['content_primary'], const Color(0xfff5f2d3));
+  });
+
+  test('Light Teal is light, the icon teal its accent', () {
+    final t = AppTheme.fromName('light_teal');
+    expect(t.toThemeData().brightness, Brightness.light);
+    expect(t.colors['brand_primary'], const Color(0xff0a667f));
+  });
+
+  test('Dark Teal is the default, and stands in for an unknown theme', () {
+    expect(kDefaultTheme, 'teal');
+    expect(AppTheme.fromName('gone').colors, AppTheme.fromName('teal').colors);
   });
 }

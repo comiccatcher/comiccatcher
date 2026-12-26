@@ -33,6 +33,9 @@ const String kLeaveComicsLabel = 'Leave';
 String libraryFolderName(WidgetRef ref, String dir) =>
     libraryStoreFor(dir, appStorageDir: ref.read(appStorageLibraryDirProvider)).displayRoot;
 
+/// Said when the library folder changes to the one shown as [name].
+String libraryFolderUpdatedText(String name) => 'Library folder updated to: $name';
+
 /// Asks for a library folder with [pick] (opened at the current one) and
 /// makes it the library. Leaving the app's private folder, its comics are
 /// offered to move along. True when the library changed.
@@ -50,7 +53,7 @@ Future<bool> changeLibraryFolder(BuildContext context, WidgetRef ref, Future<Str
   await ref.read(settingsProvider.notifier).setLibraryDir(dir);
   if (context.mounted) {
     ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text('Library directory updated to: ${libraryFolderName(ref, dir)}')));
+        ?.showSnackBar(SnackBar(content: Text(libraryFolderUpdatedText(libraryFolderName(ref, dir)))));
   }
   return true;
 }

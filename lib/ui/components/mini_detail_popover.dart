@@ -31,10 +31,6 @@ class PopoverAction {
 /// A disabled action's icon opacity.
 const double kPopoverActionDisabledOpacity = 0.35;
 
-/// Touch screens are read closer to small text: the popover's text grows
-/// by this much there (its layout does not).
-const double kTouchPopoverTextScale = 1.15;
-
 /// The loading spinner's size and its inset from the popover's corner.
 // port: ui/components/mini_detail_popover.py (LoadingSpinner size=s(24), padding s(10))
 const double kPopoverSpinnerSize = 24;
@@ -67,7 +63,7 @@ class MiniDetailPopover extends StatefulWidget {
   /// The cover above the details instead of beside them (narrow screens).
   final bool stacked;
 
-  /// Scales the text only (e.g. kTouchPopoverTextScale on touch screens).
+  /// Scales the text only, not the layout.
   final double textScale;
 
   /// More details are on their way: a spinner in the corner.
@@ -206,8 +202,9 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                             if (widget.subtitle != null && widget.subtitle!.isNotEmpty)
                               Text(
                                 widget.subtitle!,
+                                // The detail page's subtitle colour.
                                 style: TextStyle(
-                                  color: colors['content_secondary'],
+                                  color: colors['brand_primary'],
                                   fontSize: 14 * t,
                                 ),
                                 maxLines: kPopoverSubtitleLines,

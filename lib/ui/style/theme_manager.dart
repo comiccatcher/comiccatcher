@@ -40,6 +40,7 @@ const Map<String, String> kThemeLabels = {
   'blue': 'Deep Blue',
   'light_blue': 'Light Blue (Fresh)',
   'teal': 'Dark Teal',
+  'light_teal': 'Light Teal',
 };
 
 /// The dark themes (the rest are light).
@@ -186,6 +187,31 @@ const Map<String, Map<String, String>> kThemeColorHexes = {
     ...kReaderColorHexes,
     ...kSplashColorHexes,
   },
+  // Not in Python: Dark Teal's light partner, on pale teal; the icon's
+  // teal #0a667f is the accent.
+  'light_teal': {
+    'bg_main': '#f3f8f7',
+    'bg_sidebar': '#e3eff0',
+    'bg_header': '#ffffff',
+    'bg_item_hover': '#d9eaed',
+    'bg_item_selected': '#cbe5ea',
+    'content_primary': '#12343c',
+    'content_secondary': '#4c6d74',
+    'text_selected': '#074e61',
+    'text_on_accent': '#ffffff',
+    'brand_primary': '#0a667f',
+    'brand_subtle': 'rgba(10, 102, 127, 40)',
+    'layout_divider': '#c5dadd',
+    'card_bg': '#ffffff',
+    'card_border': '#c9dde0',
+    'status_danger': '#d32f2f',
+    'status_success': '#2e7d32',
+    'status_favorite': '#d4a106',
+    'bg_reader': '#ffffff',
+    'text_reader': '#12343c',
+    ...kReaderColorHexes,
+    ...kSplashColorHexes,
+  },
 };
 
 Color _parseHexColor(String hex) {
@@ -214,7 +240,7 @@ class AppTheme {
   AppTheme({required this.name, required this.colors});
 
   factory AppTheme.fromName(String name) {
-    final hexMap = kThemeColorHexes[name] ?? kThemeColorHexes['dark']!;
+    final hexMap = kThemeColorHexes[name] ?? kThemeColorHexes[kDefaultTheme]!;
     final colorsMap = hexMap.map((key, hex) => MapEntry(key, _parseHexColor(hex)));
     return AppTheme(name: name, colors: colorsMap);
   }

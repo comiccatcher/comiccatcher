@@ -16,7 +16,7 @@ void main() {
     final keys = [GlobalKey<NavigatorState>(), GlobalKey<NavigatorState>()];
     final container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
-      navIndexProvider.overrideWith((ref) => kCatalogsSection),
+      navIndexProvider.overrideWith((ref) => kLibrarySection),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -24,7 +24,7 @@ void main() {
       child: MaterialApp(
         home: Consumer(
           builder: (context, ref, _) => IndexedStack(index: ref.watch(navIndexProvider), children: [
-            for (final (i, section) in [kCatalogsSection, kLibrarySection].indexed)
+            for (final (i, section) in [kLibrarySection, kCatalogsSection].indexed)
               TabNavigator(section: section, navigatorKey: keys[i], first: (_) => Text('first $i')),
           ]),
         ),
@@ -40,7 +40,7 @@ void main() {
     expect(keys[0].currentState!.canPop(), isFalse, reason: 'the tab shown went back');
     expect(keys[1].currentState!.canPop(), isTrue, reason: 'the other tab kept its page');
 
-    container.read(navIndexProvider.notifier).state = kLibrarySection;
+    container.read(navIndexProvider.notifier).state = kCatalogsSection;
     await tester.pumpAndSettle();
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -65,7 +65,7 @@ void main() {
     final keys = [GlobalKey<NavigatorState>(), GlobalKey<NavigatorState>()];
     final container = ProviderContainer(overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
-      navIndexProvider.overrideWith((ref) => kCatalogsSection),
+      navIndexProvider.overrideWith((ref) => kLibrarySection),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(
@@ -74,7 +74,7 @@ void main() {
         theme: AppTheme.fromName('dark').toThemeData(),
         home: Consumer(
           builder: (context, ref, _) => IndexedStack(index: ref.watch(navIndexProvider), children: [
-            for (final (i, section) in [kCatalogsSection, kLibrarySection].indexed)
+            for (final (i, section) in [kLibrarySection, kCatalogsSection].indexed)
               TabNavigator(section: section, navigatorKey: keys[i], first: (_) => Text('first $i')),
           ]),
         ),

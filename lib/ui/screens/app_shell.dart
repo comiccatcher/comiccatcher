@@ -77,8 +77,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final colors = currentTheme.colors;
 
     final pages = [
-      const FeedsTab(),
       const LibraryTab(),
+      const FeedsTab(),
       // Python SettingsView: only the common keys.
       ViewHelp(title: 'Settings', child: _buildSettingsView(context, ref)),
     ];
@@ -131,12 +131,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                   minWidth: s(85.0),
                   destinations: [
                     NavigationRailDestination(
-                      icon: AppIcon('feeds'),
-                      label: Text(kNavSectionNames[kCatalogsSection]),
-                    ),
-                    NavigationRailDestination(
                       icon: AppIcon('library'),
                       label: Text(kNavSectionNames[kLibrarySection]),
+                    ),
+                    NavigationRailDestination(
+                      icon: AppIcon('feeds'),
+                      label: Text(kNavSectionNames[kCatalogsSection]),
                     ),
                     NavigationRailDestination(
                       icon: AppIcon('settings'),
@@ -192,12 +192,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                   },
                   destinations: [
                     NavigationDestination(
-                      icon: AppIcon('feeds', size: s(24.0)),
-                      label: kNavSectionNames[kCatalogsSection],
-                    ),
-                    NavigationDestination(
                       icon: AppIcon('library', size: s(24.0)),
                       label: kNavSectionNames[kLibrarySection],
+                    ),
+                    NavigationDestination(
+                      icon: AppIcon('feeds', size: s(24.0)),
+                      label: kNavSectionNames[kCatalogsSection],
                     ),
                     NavigationDestination(
                       icon: AppIcon('settings', size: s(24.0)),
@@ -350,7 +350,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
           SizedBox(height: s(20.0)),
           Text(
-            'LIBRARY DIRECTORY',
+            'LIBRARY FOLDER',
             style: TextStyle(
               fontSize: s(12.0),
               fontWeight: FontWeight.bold,

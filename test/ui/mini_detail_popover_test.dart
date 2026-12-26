@@ -43,8 +43,9 @@ void main() {
     await _show(tester);
     final size = tester.getSize(find.byType(MiniDetailPopover));
     final text = tester.getSize(find.text('Writer:')).height;
-    await _show(tester, textScale: kTouchPopoverTextScale);
+    const scale = 1.15;
+    await _show(tester, textScale: scale);
     expect(tester.getSize(find.byType(MiniDetailPopover)), size);
-    expect(tester.getSize(find.text('Writer:')).height, closeTo(text * kTouchPopoverTextScale, 1));
+    expect(tester.getSize(find.text('Writer:')).height, closeTo(text * scale, 1));
   });
 }

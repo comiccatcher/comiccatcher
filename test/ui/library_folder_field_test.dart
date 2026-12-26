@@ -1,5 +1,5 @@
 // Settings' library folder: Change Folder... with the dialog, as Python;
-// the path to type without it.
+// on iOS the app's folder with the Files hint; the path to type otherwise.
 
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/library_folder_field.dart';
@@ -50,12 +50,20 @@ void main() {
   });
 
   testWidgets('without the dialog: type the path and save', (tester) async {
-    final container = await _pump(tester, LibraryFolderField(colors: _colors, canPick: false));
+    final container = await _pump(tester, LibraryFolderField(colors: _colors, canPick: false, filesHint: false));
     expect(find.text(kChangeFolderLabel), findsNothing);
     await tester.enterText(find.byType(TextField), '/typed');
     await tester.tap(find.byTooltip('Save'));
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).libraryDir, '/typed');
+  });
+
+  testWidgets('iOS: the folder as a label with the Files hint; nothing to type or pick', (tester) async {
+    await _pump(tester, LibraryFolderField(colors: _colors, canPick: false, filesHint: true));
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text(kChangeFolderLabel), findsNothing);
+    expect(find.text('/comics'), findsOneWidget);
+    expect(find.text(kFilesAppHint), findsOneWidget);
   });
 
   testWidgets('an Android granted folder: the setting holds its reference, the field its name', (tester) async {
@@ -65,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).libraryDir, tree);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Comics');
-    expect(find.text('Library directory updated to: Comics'), findsOneWidget);
+    expect(find.text('Library folder updated to: Comics'), findsOneWidget);
   });
 
   testWidgets('as a label (Android): the folder by name, wrapping, the button under it; follows the choice', (tester) async {

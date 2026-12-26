@@ -176,7 +176,7 @@ class ReaderBookInfo extends StatelessWidget {
   final String? title;
   final String? subtitle;
 
-  /// The text's scale (kTouchPopoverTextScale on touch screens).
+  /// The text's scale (MiniDetailPopover.textScale).
   final double textScale;
 
   const ReaderBookInfo(

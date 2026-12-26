@@ -64,7 +64,7 @@ void main() {
       child: const ComicCatcherApp(),
     ));
     await tester.pump();
-    expect(kNavSectionNames, ['Catalogs', 'Library', 'Settings']);
+    expect(kNavSectionNames, ['Library', 'Catalogs', 'Settings']);
     expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations, hasLength(3));
     expect(find.text('Downloads'), findsNothing);
     expect(shown.last, 'ComicCatcher - ${kNavSectionNames[kCatalogsSection]}');

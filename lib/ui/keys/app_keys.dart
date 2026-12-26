@@ -16,6 +16,7 @@ import '../../data/providers.dart';
 import '../components/help_popover.dart';
 import '../screens/app_shell.dart' show navIndexProvider;
 import '../style/theme_manager.dart';
+import '../window_title.dart' show kCatalogsSection, kLibrarySection;
 import 'typing.dart';
 import 'view_help.dart';
 
@@ -49,17 +50,13 @@ class ShowHelpIntent extends Intent {
 /// Whether this platform has a desktop window (full screen, quit).
 bool get hasDesktopWindow => Platform.isLinux || Platform.isWindows || Platform.isMacOS;
 
-/// The tabs' indices (AppShell's pages).
-const int kFeedsTabIndex = 0;
-const int kLibraryTabIndex = 1;
-
 /// Python's global keys. Plain letters (F, H) stand aside while typing.
 const Map<ShortcutActivator, Intent> kAppShortcuts = {
   SingleActivator(LogicalKeyboardKey.f11): FullscreenIntent(),
   SingleActivator(LogicalKeyboardKey.keyF): FullscreenIntent(),
   SingleActivator(LogicalKeyboardKey.keyQ, control: true): QuitIntent(),
-  SingleActivator(LogicalKeyboardKey.keyL, control: true): SwitchTabIntent(kLibraryTabIndex),
-  SingleActivator(LogicalKeyboardKey.keyF, control: true): SwitchTabIntent(kFeedsTabIndex),
+  SingleActivator(LogicalKeyboardKey.keyL, control: true): SwitchTabIntent(kLibrarySection),
+  SingleActivator(LogicalKeyboardKey.keyF, control: true): SwitchTabIntent(kCatalogsSection),
   SingleActivator(LogicalKeyboardKey.f5): RefreshIntent(),
   SingleActivator(LogicalKeyboardKey.escape): BackIntent(),
   SingleActivator(LogicalKeyboardKey.keyH): ShowHelpIntent(),

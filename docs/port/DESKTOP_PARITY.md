@@ -107,7 +107,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Search history and favourites | ✓ kept per catalog, as Python's feed profile |
 | Search keys: `/`, arrows between lists, D deletes, P pins | ✓ |
 | Downloads view | ✓ as Python: a header button (badge: downloads under way) opening the list (popover; bottom sheet on phones), no tab. Shown only while there are downloads, in catalog and Library headers. Retry for a failure (not in Python) |
-| Theme, library folder, clear caches, wipe database | ✓ Change Folder... opens the system's folder dialog (desktop) or Android's folder chooser, which grants the app that folder (it lasts across restarts); iOS keeps the app's own folder |
+| Theme, library folder, clear caches, wipe database | ✓ not in Python: Dark Teal (the default) and Light Teal, from the icon's teal and cream. Change Folder... opens the system's folder dialog (desktop) or Android's folder chooser, which grants the app that folder (it lasts across restarts); iOS keeps the app's own folder, shown with how to add comics to it in the Files app |
 | Allow non-comic downloads | ✓ Settings > Misc.; the browser, detail page and quick details |
 | About section | ✓ icon, text and link as Python (the link opens on phones too); the version from pubspec.yaml, the commit and date, stamped by `tool/build.sh` (a build without them says "Development build") |
 
@@ -130,8 +130,6 @@ Not parity items: things to settle once the pieces are in place.
 
 - Launch animation (Touch mode; `lib/ui/splash_screen.dart`, made by `tool/make_splash_gif.py`): shave a bit off its timing (now 4.2 s), and add a setting to skip it.
 - Launch animation, maybe: draw it in Flutter rather than as a GIF (sharp at any size), possibly starting from the Android launch screen's icon and flowing on from there.
-- A teal theme to match the icon and launch animation (`#0a667f`).
-- Reader info popover: its text size in Touch mode.
 - Detail page: the cover-on-top layout question.
 - Detail page pills: a pill that leads nowhere uses Python's fixed neutral greys on every theme (`kStaticBadgeFill` / `kStaticBadgeEdge` in `lib/ui/components/meta_badge.dart`); maybe take them from the theme instead.
 
@@ -152,8 +150,9 @@ Noted 2026-12-24.
 Noted 2026-12-23.
 
 - Network activity indicators: check they work.
-- macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark); and the sandbox lacks the `com.apple.security.network.client` entitlement, so feeds can't load in a sandboxed build. Both before macOS packaging.
-- iOS: show the app's library folder in the Files app (`UIFileSharingEnabled`, `LSSupportsOpeningDocumentsInPlace`), so comics can be added and found there.
+- macOS: a folder chosen outside the sandbox is readable only until the app quits (needs a security-scoped bookmark). Before macOS packaging; decide first whether to sandbox at all (only the App Store needs it; a direct download needn't).
+- iOS: Change Folder... with Apple's folder chooser (UIDocumentPickerViewController for folders), so the library can be in iCloud Drive or on another drive. The app keeps access only through a security-scoped bookmark, renewed on each launch, much like Android's granted folders (a store reading through it). Today the app's own folder is the library, shared in the Files app.
+- iOS install (noted 2026-12-26): the Build workflow's iOS job makes an unsigned .ipa; sideloaded from Linux with iloader (signs with a free Apple ID; the app lasts 7 days, then re-sign). The App Store or TestFlight needs a paid Apple developer account.
 - Filename parsing (noted 2026-12-26): we take only title, series, issue and year from a file name; comicbox uses comicfn2dict (volume, issue counts, dates, format, scan info, publisher, series/title splits). comicfn2dict is GPL-3.0-only: a port, even as its own Dart package, makes the app GPL when distributed (Dart compiles everything into one binary), and GPL apps conflict with Apple's App Store terms. Options: (1) ask its author (ajslater, who licenses comicbox as LGPL) to allow a Dart port under MIT/Apache, then port it faithfully with its tests, as a separate package; (2) write our own parser doing the same jobs (checked against the Python library, no copied code); (3) extend today's parser with volume, "of N" counts, publisher and dates. Settle the app's licence first (the Python app is Apache 2.0; the Flutter repo has none yet).
 - Accessibility crash, seen once (2026-12-26, release build on Linux, on opening the app; not reproduced): `Null check operator used on a null value` in `_SemanticsGeometry.computeChildGeometry` (rendering/object.dart, `childRenderObject.parent!`), then repeated "Another exception was thrown". A render object was detached while still in the semantics tree. Later the same day it came on every release start (5 of 5) but never in debug (0 of 5; its assert would name the render objects: "The render object of X is not an ancestor of the render object of Y"). A temporary print at that line, in the local SDK, never fired and the crash stopped; rebuilt without it, the crash was still gone (0 of 3). So it comes and goes with something besides the code (app state at startup?). The app runs on regardless. Not blocking: look again if it returns.
 - Touchscreen on the older laptop (keylime) (noted 2026-12-25, low priority): with the reader in touch mode, its touchscreen worked well on Linux (probably Wayland). On Windows 10 it was messy; look more closely there (the Input diagnostics screen shows what arrives).

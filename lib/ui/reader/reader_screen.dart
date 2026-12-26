@@ -41,7 +41,6 @@ import '../../data/reader/page_source.dart';
 import '../../data/reader/reader_book.dart';
 import '../components/app_icon.dart';
 import '../components/color_picker_dialog.dart';
-import '../components/mini_detail_popover.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
@@ -863,7 +862,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           compact: WindowSizeClass.of(context).isCompact,
           title: _book.title,
           subtitle: _book.subtitle,
-          textScale: _desktopMode ? 1.0 : kTouchPopoverTextScale,
         ),
       ),
     );

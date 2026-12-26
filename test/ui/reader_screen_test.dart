@@ -523,8 +523,8 @@ void main() {
     expect(tester.getCenter(info).dx, closeTo(200, 1));
     expect(tester.getRect(info).top, closeTo(tester.getRect(find.byType(ReaderHeader)).bottom, 1));
     expect(tester.getSize(find.byType(MiniDetailPopover)).width, lessThanOrEqualTo(400));
-    // Touch: the text a little larger.
-    expect(w.textScale, kTouchPopoverTextScale);
+    // The browser's popover's text size.
+    expect(w.textScale, 1.0);
     // It fits on the screen.
     final r = tester.getRect(info);
     expect(r.top, greaterThanOrEqualTo(0));

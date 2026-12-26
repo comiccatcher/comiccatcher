@@ -93,7 +93,7 @@ const String kSettingReaderTapZone = 'reader_tap_zone';
 /// Reset Zoom on Page Turn (bool; not in Python, which keeps the zoom).
 const String kSettingReaderResetZoom = 'reader_reset_zoom_on_turn';
 
-const String kDefaultTheme = 'dark';
+const String kDefaultTheme = 'teal';
 const String kDefaultCardSize = 'medium';
 const String kDefaultGroupBy = 'series';
 const String kDefaultLabelFocus = 'series';
@@ -250,7 +250,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           viewMode: _prefs.getString(kSettingViewMode) ?? kDefaultViewMode,
           showMiscGroup: _prefs.getBool(kSettingShowMiscGroup) ?? kDefaultShowMiscGroup,
           opdsPagingMode: _prefs.getString(kSettingOpdsPagingMode) ?? kDefaultOpdsPagingMode,
-          lastNavIndex: _prefs.getInt(kSettingLastNavIndex) ?? 0,
+          lastNavIndex: _prefs.getInt(kSettingLastNavIndex) ?? -1, // none: the shell's default
           lastFeedId: _prefs.getString(kSettingLastFeedId) ?? '',
           appMode: _prefs.getString(kSettingAppMode) ?? kAppModeAuto,
           uiScale: clampUiScale(_prefs.getDouble(kSettingUiScale)),

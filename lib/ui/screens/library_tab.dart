@@ -297,7 +297,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ] else ...[
                       SizedBox(height: s(8.0)),
                       Text(
-                        'Tap the scan icon above to search your library directory.',
+                        'Tap the scan icon above to search your library folder.',
                         style: TextStyle(
                           fontSize: s(14.0),
                           color: colors['content_secondary'],
@@ -305,7 +305,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                       SizedBox(height: s(8.0)),
                       Text(
-                        'Directory: ${ref.read(libraryStoreProvider).displayRoot}',
+                        'Folder: ${ref.read(libraryStoreProvider).displayRoot}',
                         style: TextStyle(
                           fontSize: s(12.0),
                           fontStyle: FontStyle.italic,

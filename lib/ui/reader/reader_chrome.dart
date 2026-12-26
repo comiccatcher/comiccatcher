@@ -168,7 +168,7 @@ class ReaderHeader extends StatelessWidget {
                               textAlign: TextAlign.center,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: TextStyle(color: colors['reader_overlay_text'], fontSize: titleFont, fontWeight: FontWeight.bold),
+                              style: TextStyle(color: colors['reader_overlay_text'], fontSize: titleFont),
                             ),
                             if (sub != null && sub.isNotEmpty)
                               Text(
