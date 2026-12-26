@@ -349,7 +349,9 @@ Pinch drift (Python's race, where a pinch's start is read as a scroll and turns 
 
 So a trackpad setup wizard isn't needed: the app tells real gestures, smooth scroll and wheel notches apart from the events themselves. Only a pad whose fake glide arrives as real gestures would need a setting; none seen yet.
 
-Still to test: the Windows 11 work laptop's Linux VM; a Precision trackpad on Windows (expected to send real gestures). Windows needs a Windows build.
+**The Windows 11 work laptop** (a standalone zip built on keylime, with the C++ runtime DLLs beside the .exe; no install or admin): its built-in Precision trackpad and the external USB pad both send real pan/zoom gestures, with an end at lift and no system momentum (a "scroll inertia cancel" follows each end, which the reader ignores); updates every 15 ms. But during a pinch Windows reports a large pan: every update fitted pan = c × (1 − scale) for one centre c, with no finger movement, because Flutter's embedder takes pan straight from DirectManipulation's transform, which includes the zoom's own movement about the pointer. The reader zooms about the fingers itself, so the page slid away. `ReaderScaleGestureRecognizer` (`windows_pinch.dart`) takes that part back out on Windows before the recogniser sees it (focal point and end velocity both). Tested there: the pinched spot stays under the fingers; pan and swipe turns as before.
+
+Still to test: the work laptop's Linux VM. Windows needs a Windows build.
 
 ## 10. Open questions
 

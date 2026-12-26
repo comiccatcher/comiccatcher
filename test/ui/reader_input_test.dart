@@ -5,10 +5,12 @@ import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/ui/reader/input/pointer_input.dart';
 import 'package:comiccatcher_flutter/ui/reader/input/wheel_notch.dart';
+import 'package:comiccatcher_flutter/ui/reader/input/windows_pinch.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart' show SizedBox;
 import 'package:flutter_test/flutter_test.dart';
 
 import 'reader_harness.dart';
@@ -255,6 +257,45 @@ void main() {
       await g.panZoomEnd();
       await tester.pumpAndSettle();
       expect(readerState(tester).zoomed, isTrue);
+    });
+
+    test("Windows' pinch pan is all zoom movement: the work laptop's log", () {
+      // Every update fitted pan = c(1 - s) with one centre; nothing is left.
+      const centre = Offset(556.9, 190.7);
+      for (final (pan, scale) in [(const Offset(-40.6, -13.9), 1.073), (const Offset(-509.0, -174.3), 1.914)]) {
+        final left = pinchPanWithoutZoom(pan, centre, scale);
+        expect(left.distance, lessThan(1), reason: 'at × $scale');
+      }
+      expect(pinchPanWithoutZoom(const Offset(66, 1.2), centre, 1), const Offset(66, 1.2), reason: 'a plain pan is untouched');
+    });
+
+    testWidgets('a Windows pinch zooms about the fingers, like the same pinch elsewhere', (tester) async {
+      const at = Offset(120, 300);
+      Future<Rect> pinch(TargetPlatform platform) async {
+        debugDefaultTargetPlatformOverride = platform;
+        try {
+          await tester.pumpWidget(const SizedBox()); // a fresh reader each time
+          await pumpReader(tester);
+          final g = await tester.createGesture(kind: PointerDeviceKind.trackpad);
+          await g.panZoomStart(at);
+          for (var s = 1.1; s <= 2.0; s += 0.1) {
+            // Windows reports the zoom's movement about the pointer as pan.
+            final pan = platform == TargetPlatform.windows ? at * (1 - s) : Offset.zero;
+            await g.panZoomUpdate(at, pan: pan, scale: s);
+          }
+          await g.panZoomEnd();
+          await tester.pumpAndSettle();
+          return readerState(tester).controller.pageRect;
+        } finally {
+          debugDefaultTargetPlatformOverride = null;
+        }
+      }
+
+      final linux = await pinch(TargetPlatform.linux);
+      final windows = await pinch(TargetPlatform.windows);
+      expect(windows.topLeft.dx, closeTo(linux.topLeft.dx, 0.5));
+      expect(windows.topLeft.dy, closeTo(linux.topLeft.dy, 0.5));
+      expect(windows.width, closeTo(linux.width, 0.5));
     });
   });
 

@@ -15,6 +15,7 @@ import 'package:flutter/widgets.dart';
 import '../../../core/reader/reader_behavior.dart';
 import '../reader_controller.dart';
 import 'wheel_notch.dart';
+import 'windows_pinch.dart';
 
 /// The reader's device class for a Flutter pointer kind. A stylus behaves
 /// as touch.
@@ -148,8 +149,8 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
         child: RawGestureDetector(
           behavior: HitTestBehavior.opaque,
           gestures: {
-            ScaleGestureRecognizer: GestureRecognizerFactoryWithHandlers<ScaleGestureRecognizer>(
-              () => ScaleGestureRecognizer(),
+            ReaderScaleGestureRecognizer: GestureRecognizerFactoryWithHandlers<ReaderScaleGestureRecognizer>(
+              () => ReaderScaleGestureRecognizer(),
               (r) => r
                 ..onStart = ((d) => _c.gestureStart(inputDeviceOf(d.kind), d.localFocalPoint, d.pointerCount))
                 ..onUpdate = ((d) => _c.gestureUpdate(d.localFocalPoint, d.scale, d.pointerCount))
