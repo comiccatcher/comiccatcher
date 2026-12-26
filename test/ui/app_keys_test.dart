@@ -18,6 +18,7 @@ import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:comiccatcher_flutter/ui/screens/input_diagnostics_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -167,6 +168,19 @@ void main() {
     await tester.pump();
     expect(prefs.getBool(kSettingAllowNonComics), isTrue);
     expect(tester.widget<SwitchListTile>(toggle).value, isTrue);
+    await _end(tester);
+  });
+
+  testWidgets('Settings > Debug > Input diagnostics opens its screen', (tester) async {
+    await _app(tester, prefs: {kSettingLastNavIndex: kSettingsSection});
+    final entry = find.byKey(const ValueKey('setting-input-diagnostics'));
+    await tester.ensureVisible(entry);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(entry);
+    // The route's animation starts on the next frame.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(InputDiagnosticsScreen), findsOneWidget);
     await _end(tester);
   });
 

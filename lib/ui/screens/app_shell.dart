@@ -1,3 +1,4 @@
+import 'input_diagnostics_screen.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import '../components/app_storage_comics.dart';
 import '../../core/build_info.dart';
@@ -391,6 +392,13 @@ class _AppShellState extends ConsumerState<AppShell> {
             title: Text(kDebugZoomLevelLabel, style: TextStyle(color: colors['content_primary'])),
             value: settings.debugZoomLevel,
             onChanged: ref.read(settingsProvider.notifier).setDebugZoomLevel,
+          ),
+          ListTile(
+            key: const ValueKey('setting-input-diagnostics'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(kInputDiagnosticsLabel, style: TextStyle(color: colors['content_primary'])),
+            trailing: Icon(Icons.chevron_right, color: colors['content_secondary']),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const InputDiagnosticsScreen())),
           ),
           SizedBox(height: s(20.0)),
           Divider(color: colors['layout_divider'], thickness: s(1.0)),
