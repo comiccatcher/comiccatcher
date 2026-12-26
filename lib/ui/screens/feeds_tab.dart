@@ -236,7 +236,6 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
           'Catalogs',
           style: TextStyle(
             fontSize: headerTitleSize(context),
-            fontWeight: FontWeight.bold,
             color: colors['content_primary'],
           ),
         ),

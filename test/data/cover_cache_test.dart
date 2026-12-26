@@ -142,21 +142,42 @@ void main() {
       ..gates['http://s/a'] = Completer()
       ..gates['http://s/b'] = Completer();
     final c = _cache(net);
+    // The count is told in a microtask after the change that made it.
+    Future<void> settle() async {
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+    }
     expect(c.pending.value, 0);
     final a = c.request('http://s/a');
     c.request('http://s/a');
     final b = c.request('http://s/b');
+    expect(c.pending.value, 0, reason: 'told after the requests, not during them');
+    await settle();
     expect(c.pending.value, 2, reason: 'one per cover, however many cards want it');
     c.request('http://s/missing');
+    await settle();
     expect(c.pending.value, 3);
     net.gates['http://s/a']!.complete();
     await a.bytes;
-    await Future<void>.delayed(Duration.zero);
+    await settle();
     expect(c.pending.value, 1, reason: 'loaded, and the missing one failed');
     b.release();
+    await settle();
     expect(c.pending.value, 0, reason: 'released before it loaded');
     c.request('http://s/a');
+    await settle();
     expect(c.pending.value, 0, reason: 'already in memory');
+  });
+
+  test('pending is told once per batch of requests', () async {
+    final c = _cache(FakeImages({})..gates['http://s/a'] = Completer()..gates['http://s/b'] = Completer());
+    var told = 0;
+    c.pending.addListener(() => told++);
+    c.request('http://s/a');
+    c.request('http://s/b');
+    await Future<void>.delayed(Duration.zero);
+    expect(told, 1);
+    expect(c.pending.value, 2);
   });
 
   test('memory cache is bounded by bytes, least recently used first', () async {

@@ -73,10 +73,21 @@ class CoverCache {
 
   /// Covers requested and not yet loaded (Python feed_browser's "covers"
   /// busy source: _pending_covers). A cover released before it loads stops
-  /// counting.
+  /// counting. Told in a microtask, once per batch: cards request covers
+  /// as they build, and a listener above them (the catalog's loading bar)
+  /// told mid-build left the release build's semantics stale, and the top
+  /// bar blank until a resize.
   final ValueNotifier<int> pending = ValueNotifier(0);
+  bool _pendingScheduled = false;
 
-  void _countPending() => pending.value = _jobs.length;
+  void _countPending() {
+    if (_pendingScheduled) return;
+    _pendingScheduled = true;
+    scheduleMicrotask(() {
+      _pendingScheduled = false;
+      pending.value = _jobs.length;
+    });
+  }
 
   CoverCache(
     this._dio, {

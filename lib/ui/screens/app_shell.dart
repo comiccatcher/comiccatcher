@@ -227,7 +227,6 @@ class _AppShellState extends ConsumerState<AppShell> {
           'Settings',
           style: TextStyle(
             fontSize: headerTitleSize(context),
-            fontWeight: FontWeight.bold,
           ),
         ),
       ),

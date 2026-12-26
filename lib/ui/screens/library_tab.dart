@@ -192,7 +192,6 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           'Library',
           style: TextStyle(
             fontSize: headerTitleSize(context),
-            fontWeight: FontWeight.bold,
             color: colors['content_primary'],
           ),
         ),
