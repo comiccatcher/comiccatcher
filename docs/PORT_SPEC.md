@@ -322,6 +322,29 @@ A standalone spike, done before the reader's desktop work in step 3 and ideally 
 
 - **Output**: a results table appended to this spec, and a decision on the trackpad adapter design.
 
+#### Results so far (2026-12-25)
+
+The harness is built into the app instead of a separate tool: Settings > Debug > Input diagnostics (`lib/ui/screens/input_diagnostics_screen.dart`), with Copy log. Python's own findings are in `~/cc/touchpad_drift_notes.md`, `~/cc/docs/physics_and_logging.md` and `windows-trackpad-helper/README.md`; its setup wizard sorts trackpads into "clean gesture", "native momentum" and "basic emulation".
+
+One trackpad so far: an external USB pad on the main desktop (Ubuntu 26.04).
+
+| | Wayland | X11 (XWayland, `GDK_BACKEND=x11`) |
+|---|---|---|
+| Pinch | pan/zoom gesture: scale only, pan exactly 0, small rotation, clean end | the same |
+| Two-finger pan / swipe | pan/zoom gesture, start and end at lift; both axes (no axis lock); updates ~7 ms apart | **`PointerScrollEvent`, kind mouse**: no start or end, uneven steps (62.9, 78.3, 89.6...), horizontal and vertical |
+| Momentum from the system | none: the gesture ends at lift, even mid-flick | none: events stop at lift |
+| Mouse wheel | – | 53.0 per notch, one event per notch |
+| Python wizard's verdict | clean gesture (momentum on, basic emulation off) | basic emulation (momentum on, basic emulation on) |
+| Reader today | works well: pan, pinch, flick glide, swipe turns, continuous scroll | swipe does nothing (horizontal wheel ignored); vertical does little (each event a wheel step) |
+
+Answers for this trackpad: pinch is a gesture on both; two-finger pan is a gesture on Wayland but wheel scroll on X11; momentum must be synthesised on both (we do); the gesture's end arrives reliably on Wayland and not at all on X11; two-finger page turns work on Wayland only.
+
+Pinch drift (Python's race, where a pinch's start is read as a scroll and turns a page) does not occur on either: the system reports the pinch as scale from its first event.
+
+**What X11 needs** (Python's "basic emulation"): smooth scroll steps (not multiples of the 53-pixel notch) taken as trackpad panning in both directions, and a short pause as the lift. Python, with no lift signal, turned off edge rubber-banding and pull/swipe page turns in this mode (`allow_overscroll` / `can_pull = not basic_emulation`). Since this pad sends nothing after lift, a pause can stand in for the lift, which would keep the full feature set; trackpads that keep sending motion after lift without saying so ("fake momentum") would break that, and fall back to panning only.
+
+Still to test: the older laptop (Ubuntu 26.04, Wayland and X11; Windows 10 dual boot, an older non-Precision pad likely), the Windows 11 work laptop's Linux VM. Windows needs a Windows build.
+
 ## 10. Open questions
 
 1. ~~**CBR / CB7**~~ **Decided (2026-12-20):** CBZ, CBR (RAR4 and RAR5), CB7 and CBT are all read in pure Dart by [`koni_archive`](https://pub.dev/packages/koni_archive) (MIT), behind our own `ComicArchive` interface so a native backend can replace it per platform later. Evaluation on 29 local archives: every page byte-identical to `unrar`/`7z`/`tar`. Speed on an i7-8559U (AOT): stored CBZ/CBR/CBT 1–20 ms a page; compressed RAR 20–90 ms a page (native unrar ~4–5× faster); a solid 50 MB CB7 is decoded whole before its first page (~2.8 s; native 7z 0.7 s), then every page is instant. Consequences: archive work runs off the UI isolate; the reader decodes ahead; CB7 shows progress on first open. Page order and filtering follow comicbox (case-insensitive sort, no natural sort; dot-files and `__MACOSX` skipped; jxl/jpeg/jpg/webp/png/gif). PDF needs a separate renderer and is a later item.

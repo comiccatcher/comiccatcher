@@ -23,7 +23,7 @@ const String kCopyLogLabel = 'Copy log';
 const String kClearLogLabel = 'Clear';
 
 /// Events kept in the log (newest first).
-const int kDiagnosticsLogLength = 300;
+const int kDiagnosticsLogLength = 5000;
 
 /// Pan/zoom velocity is measured over updates this close together.
 const Duration kVelocityWindow = Duration(milliseconds: 100);
