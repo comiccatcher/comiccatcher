@@ -118,6 +118,9 @@ class _QuickDetailsState extends State<QuickDetails> {
   /// the manifest once loaded.
   late String _base = widget.baseUrl;
 
+  /// The manifest is being fetched (Python popover.set_loading).
+  bool _loading = false;
+
   @override
   void initState() {
     super.initState();
@@ -129,6 +132,8 @@ class _QuickDetailsState extends State<QuickDetails> {
   Future<void> _enrich() async {
     final url = manifestUrl(_pub, widget.baseUrl);
     if (url == null) return;
+    // From initState: shown by the first build.
+    _loading = true;
     try {
       final full = mergeManifest(_pub, await widget.loader.getPublication(url));
       if (!mounted) return;
@@ -139,6 +144,8 @@ class _QuickDetailsState extends State<QuickDetails> {
       });
     } catch (e) {
       _log.fine('Quick details: loading $url failed: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -152,6 +159,7 @@ class _QuickDetailsState extends State<QuickDetails> {
       // Python: no cover in the browser's popover.
       showCover: false,
       descriptionBaseUrl: _base,
+      loading: _loading,
       title: data['title'] as String?,
       subtitle: data['subtitle'] as String?,
       arrowSide: widget.arrowSide,

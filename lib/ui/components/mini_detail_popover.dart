@@ -35,6 +35,12 @@ const double kPopoverActionDisabledOpacity = 0.35;
 /// by this much there (its layout does not).
 const double kTouchPopoverTextScale = 1.15;
 
+/// The loading spinner's size and its inset from the popover's corner.
+// port: ui/components/mini_detail_popover.py (LoadingSpinner size=s(24), padding s(10))
+const double kPopoverSpinnerSize = 24;
+const double kPopoverSpinnerInset = 10;
+const double kPopoverSpinnerStroke = 2;
+
 class MiniDetailPopover extends StatefulWidget {
   final bool showCover;
   final Widget? coverWidget;
@@ -64,6 +70,9 @@ class MiniDetailPopover extends StatefulWidget {
   /// Scales the text only (e.g. kTouchPopoverTextScale on touch screens).
   final double textScale;
 
+  /// More details are on their way: a spinner in the corner.
+  final bool loading;
+
   const MiniDetailPopover({
     super.key,
     this.showCover = true,
@@ -85,6 +94,7 @@ class MiniDetailPopover extends StatefulWidget {
     this.arrowPos = 0.5,
     this.stacked = false,
     this.textScale = 1.0,
+    this.loading = false,
   });
 
   String _formatBytes(int bytes) {
@@ -133,7 +143,8 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
           arrowSide: widget.arrowSide,
           arrowPos: widget.arrowPos,
         ),
-        child: Container(
+        child: Stack(children: [
+        Container(
           width: totalWidth,
           // Stacked, the cover and its gap come on top of the details.
           height: kPopoverHeight * s + (widget.stacked && widget.showCover ? (210 + 20) * s : 0) + (endArrow ? arrowW : 0),
@@ -348,6 +359,17 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
           ],
         ),
       ),
+        // Python LoadingSpinner: top right, over the details.
+        if (widget.loading)
+          Positioned(
+            top: (kPopoverSpinnerInset * s) + (widget.arrowSide == 'top' ? arrowW : 0),
+            right: (kPopoverSpinnerInset * s) + (widget.arrowSide == 'right' ? arrowW : 0),
+            child: SizedBox.square(
+              dimension: kPopoverSpinnerSize * s,
+              child: CircularProgressIndicator(strokeWidth: kPopoverSpinnerStroke * s, color: colors['brand_primary']),
+            ),
+          ),
+        ]),
       ),
     );
   }
@@ -504,6 +526,7 @@ MiniDetailPopover miniDetailFromData(
   double textScale = 1.0,
   List<PopoverAction> actions = const [],
   String? descriptionBaseUrl,
+  bool loading = false,
 }) {
   String? text(String k) {
     final v = data[k];
@@ -540,5 +563,6 @@ MiniDetailPopover miniDetailFromData(
     stacked: stacked,
     textScale: textScale,
     actions: actions,
+    loading: loading,
   );
 }

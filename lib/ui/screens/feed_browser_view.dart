@@ -442,7 +442,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         foregroundColor: colors['content_primary'],
         elevation: 0,
         bottom: feedSpaceAppBarBottom(context, colors,
-            loading: _session.fetchingPages > 0 || _session.status == FeedSessionStatus.loading),
+            loading: _session.fetchingPages > 0 || _session.status == FeedSessionStatus.loading,
+            coversPending: _covers.pending),
         actions: foldHeaderActions(context)
             ? [
                 ?search,

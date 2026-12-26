@@ -17,10 +17,10 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 /// Python ImageManager's download semaphore.
 const int kMaxConcurrentImageFetches = 4;
@@ -71,6 +71,13 @@ class CoverCache {
   final List<_Job> _waiting = []; // newest last
   int _running = 0;
 
+  /// Covers requested and not yet loaded (Python feed_browser's "covers"
+  /// busy source: _pending_covers). A cover released before it loads stops
+  /// counting.
+  final ValueNotifier<int> pending = ValueNotifier(0);
+
+  void _countPending() => pending.value = _jobs.length;
+
   CoverCache(
     this._dio, {
     this.diskDir,
@@ -97,6 +104,7 @@ class CoverCache {
       return j;
     });
     job.refs++;
+    _countPending();
     _pump();
     return CoverRequest._(job.completer.future, () => _releaseJob(job));
   }
@@ -105,6 +113,7 @@ class CoverCache {
     job.refs--;
     if (job.refs > 0 || job.completer.isCompleted) return;
     _jobs.remove(job.url);
+    _countPending();
     if (!job.started) {
       _waiting.remove(job);
       job.completer.complete(null);
@@ -126,6 +135,7 @@ class CoverCache {
       }).whenComplete(() {
         _running--;
         if (identical(_jobs[job.url], job)) _jobs.remove(job.url);
+        _countPending();
         _pump();
       });
     }

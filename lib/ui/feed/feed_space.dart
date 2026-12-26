@@ -275,11 +275,20 @@ Widget? feedSpaceSearchAction(BuildContext context) {
 }
 
 /// An AppBar's bottom inside a catalog: the tabs (once shown), with the
-/// loading bar ([loading]) under them; else just the loading bar.
-PreferredSizeWidget? feedSpaceAppBarBottom(BuildContext context, Map<String, Color> colors, {required bool loading}) {
-  final progress = loading
-      ? LinearProgressIndicator(minHeight: kFeedTabProgressHeight, color: colors['brand_primary'])
-      : null;
+/// loading bar under them; else just the loading bar. The bar shows while
+/// [loading] or, given [coversPending], while covers are still loading.
+PreferredSizeWidget? feedSpaceAppBarBottom(BuildContext context, Map<String, Color> colors,
+    {required bool loading, ValueListenable<int>? coversPending}) {
+  // port: theme_manager.py QProgressBar (brand chunk on a bg_item_hover track)
+  Widget bar() => LinearProgressIndicator(
+      minHeight: kFeedTabProgressHeight, color: colors['brand_primary'], backgroundColor: colors['bg_item_hover']);
+  final Widget? progress = coversPending != null
+      ? ValueListenableBuilder<int>(
+          valueListenable: coversPending,
+          builder: (context, covers, _) => loading || covers > 0 ? bar() : const SizedBox.shrink())
+      : loading
+          ? bar()
+          : null;
   final space = FeedSpaceScope.maybeOf(context);
   if (space == null || !space.tabsShown) {
     return progress == null

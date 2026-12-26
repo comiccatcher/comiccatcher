@@ -137,6 +137,28 @@ void main() {
     expect(c.peek('http://s/a'), isNull);
   });
 
+  test('pending counts covers until they load, fail or are released', () async {
+    final net = FakeImages({'http://s/a': [1], 'http://s/b': [2]})
+      ..gates['http://s/a'] = Completer()
+      ..gates['http://s/b'] = Completer();
+    final c = _cache(net);
+    expect(c.pending.value, 0);
+    final a = c.request('http://s/a');
+    c.request('http://s/a');
+    final b = c.request('http://s/b');
+    expect(c.pending.value, 2, reason: 'one per cover, however many cards want it');
+    c.request('http://s/missing');
+    expect(c.pending.value, 3);
+    net.gates['http://s/a']!.complete();
+    await a.bytes;
+    await Future<void>.delayed(Duration.zero);
+    expect(c.pending.value, 1, reason: 'loaded, and the missing one failed');
+    b.release();
+    expect(c.pending.value, 0, reason: 'released before it loaded');
+    c.request('http://s/a');
+    expect(c.pending.value, 0, reason: 'already in memory');
+  });
+
   test('memory cache is bounded by bytes, least recently used first', () async {
     final net = FakeImages({'http://s/a': [1, 1], 'http://s/b': [2, 2], 'http://s/c': [3, 3]});
     final c = _cache(net, budget: 4);

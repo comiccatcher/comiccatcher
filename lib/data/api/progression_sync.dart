@@ -32,7 +32,8 @@ class ProgressionSync {
         Map<String, dynamic>? data;
         if (response.data is Map<String, dynamic>) {
           data = response.data as Map<String, dynamic>;
-        } else if (response.data is String) {
+        } else if (response.data is String && (response.data as String).trim().isNotEmpty) {
+          // An empty body (Codex: no position saved yet) is no progression.
           data = json.decode(response.data as String) as Map<String, dynamic>;
         }
 
