@@ -96,6 +96,65 @@ void main() {
       expect(inner['title'], isNull, reason: 'a series is a name: no title from the file');
     });
 
+    // The fields we show, as comicbox reads them (checked with comicbox 4.8.7).
+    const metronXml = '''<?xml version="1.0" encoding="UTF-8"?>
+<MetronInfo>
+  <Publisher id="1"><Name>Marvel</Name><Imprint id="2">Marvel Knights</Imprint></Publisher>
+  <Series id="3" lang="en"><Name>Daredevil</Name><Volume>2</Volume><StartYear>1998</StartYear></Series>
+  <Number>1</Number>
+  <Stories><Story>Guardian Devil, Part 1</Story><Story>Backup Tale</Story></Stories>
+  <Summary>Matt Murdock finds a baby.</Summary>
+  <Notes>Scanned for test</Notes>
+  <CoverDate>1998-11-01</CoverDate>
+  <StoreDate>1998-09-16</StoreDate>
+  <Genres><Genre>Superhero</Genre><Genre>Crime</Genre></Genres>
+  <Tags><Tag>Baby</Tag></Tags>
+  <URLs><URL primary="true">https://example.org/dd1</URL></URLs>
+  <Credits>
+    <Credit><Creator>Kevin Smith</Creator><Roles><Role>Writer</Role></Roles></Credit>
+    <Credit><Creator>Joe Quesada</Creator><Roles><Role>Penciller</Role><Role>Cover</Role></Roles></Credit>
+  </Credits>
+</MetronInfo>''';
+
+    test('MetronInfo.xml: its fields as comicbox maps them', () {
+      final meta = Comicbox('m.cbz').dictFrom(const ComicReadout(pageCount: 1, metronInfoXml: metronXml));
+      final inner = meta['comicbox'] as Map<String, dynamic>;
+      expect(inner['publisher'], {'name': 'Marvel'});
+      expect(inner['imprint'], {'name': 'Marvel Knights'});
+      expect(inner['series'], {'name': 'Daredevil'});
+      expect(inner['volume'], '2');
+      expect(inner['issue'], {'number': '1'});
+      expect(inner['title'], 'Guardian Devil, Part 1; Backup Tale');
+      expect(inner['summary'], 'Matt Murdock finds a baby.');
+      expect(inner['notes'], 'Scanned for test');
+      expect(inner['date'], {'year': '1998', 'month': '11'}, reason: 'the cover date, not the store date');
+      expect(inner['genres'], ['Superhero', 'Crime']);
+      expect(inner['tags'], ['Baby']);
+      expect(inner['web'], ['https://example.org/dd1']);
+      expect(inner['credits']['Kevin Smith']['roles'].keys, [kRoleWriter]);
+      expect(inner['credits']['Joe Quesada']['roles'].keys, [kRolePenciller, kRoleCoverArtist]);
+      final flat = Comicbox.flatten(meta);
+      expect(flat['cover_artist'], 'Joe Quesada');
+      expect(flat['year'], '1998');
+    });
+
+    test('MetronInfo.xml wins over ComicInfo.xml; lists and credits merge', () {
+      const comicInfo = '<ComicInfo><Title>CI Title</Title><Series>CI Series</Series><Number>9</Number>'
+          '<Year>2001</Year><Month>3</Month><Writer>CI Writer</Writer><Genre>Horror</Genre>'
+          '<Web>https://example.org/ci</Web><Manga>Yes</Manga></ComicInfo>';
+      final meta = Comicbox('both.cbz')
+          .dictFrom(const ComicReadout(pageCount: 1, comicInfoXml: comicInfo, metronInfoXml: metronXml));
+      final inner = meta['comicbox'] as Map<String, dynamic>;
+      expect(inner['title'], 'Guardian Devil, Part 1; Backup Tale');
+      expect(inner['series'], {'name': 'Daredevil'});
+      expect(inner['issue'], {'number': '1'});
+      expect(inner['date'], {'year': '1998', 'month': '11'});
+      expect(inner['manga'], 'Yes', reason: "ComicInfo's, MetronInfo has none");
+      expect(inner['genres'], unorderedEquals(['Horror', 'Superhero', 'Crime']));
+      expect(inner['web'], ['https://example.org/ci', 'https://example.org/dd1']);
+      expect((inner['credits'] as Map).keys, containsAll(['CI Writer', 'Kevin Smith', 'Joe Quesada']));
+    });
+
     test('flatten() normalizes nested attributes and role names correctly', () async {
       final nested = {
         'page_count': 32,

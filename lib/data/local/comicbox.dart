@@ -15,8 +15,9 @@ const String kComicboxStatusOk = 'ok';
 const String kComicboxStatusError = 'error';
 const String kComicboxStatusEmpty = 'empty';
 
-/// The metadata entry read from archives.
+/// The metadata entries read from archives.
 const String kComicInfoXml = 'ComicInfo.xml';
+const String kMetronInfoXml = 'MetronInfo.xml';
 
 const String kRoleWriter = 'Writer';
 const String kRolePenciller = 'Penciller';
@@ -26,19 +27,28 @@ const String kRoleLetterer = 'Letterer';
 const String kRoleEditor = 'Editor';
 const String kRoleCoverArtist = 'CoverArtist';
 
+/// MetronInfo's cover role, comicbox's [kRoleCoverArtist].
+const String kMetronRoleCover = 'Cover';
+
+/// comicbox joins a MetronInfo's stories into its title with this.
+const String kMetronStorySeparator = '; ';
+
 final RegExp kFilenameRegex = RegExp(r'^(.*?)\s*#(\d+)\s*(?:\((\d{4})\))?');
 final RegExp kFilenameYearRegex = RegExp(r'^(.*?)\s*\((\d{4})\)');
 
-/// What the scanner reads from a comic: its page count, its ComicInfo.xml,
-/// its cover (the first page) and, for a PDF, its document info.
+/// What the scanner reads from a comic: its page count, its ComicInfo.xml
+/// and MetronInfo.xml, its cover (the first page) and, for a PDF, its
+/// document info.
 class ComicReadout {
   final int pageCount;
   final String? comicInfoXml;
+  final String? metronInfoXml;
   final Uint8List? cover;
 
   /// A PDF's document info ([kPdfInfoKeys] that are set).
   final Map<String, String> pdfInfo;
-  const ComicReadout({required this.pageCount, this.comicInfoXml, this.cover, this.pdfInfo = const {}});
+  const ComicReadout(
+      {required this.pageCount, this.comicInfoXml, this.metronInfoXml, this.cover, this.pdfInfo = const {}});
 }
 
 /// comicbox's separators for list fields in a PDF's info (StringListField).
@@ -53,8 +63,7 @@ void _addPdfInfo(Map<String, dynamic> inner, Map<String, Map<String, dynamic>> c
   final title = info[kPdfInfoTitle];
   if (title != null) inner['title'] = title;
   for (final name in list(kPdfInfoAuthor)) {
-    credits.putIfAbsent(name, () => {'roles': <String, dynamic>{}});
-    credits[name]!['roles'][kRoleWriter] = <String, dynamic>{};
+    _addCredit(credits, name, kRoleWriter);
   }
   final genres = list(kPdfInfoSubject);
   if (genres.isNotEmpty) inner['genres'] = genres;
@@ -62,7 +71,69 @@ void _addPdfInfo(Map<String, dynamic> inner, Map<String, Map<String, dynamic>> c
   if (tags.isNotEmpty) inner['tags'] = tags;
 }
 
-/// Reads [ref]'s page count, ComicInfo.xml and cover, through the reader's
+/// [items] added to the list at [inner]'s [key], each once (comicbox merges
+/// list fields from its sources); a single value there is replaced.
+void _addToList(Map<String, dynamic> inner, String key, Iterable<String> items) {
+  final existing = inner[key];
+  final list = <String>{if (existing is List) ...existing.cast<String>(), ...items}.toList();
+  if (list.isNotEmpty) inner[key] = list;
+}
+
+/// [role] added to [name]'s credit in [credits].
+void _addCredit(Map<String, Map<String, dynamic>> credits, String name, String role) {
+  credits.putIfAbsent(name, () => {'roles': <String, dynamic>{}});
+  credits[name]!['roles'][role] = <String, dynamic>{};
+}
+
+/// comicbox's MetronInfo transform, for the fields we show: over [inner]'s
+/// values (MetronInfo is comicbox's last source), its lists and [credits]
+/// merged with theirs.
+// port: comicbox formats/metron_info/transform
+void _addMetronInfo(Map<String, dynamic> inner, Map<String, Map<String, dynamic>> credits, String xmlText) {
+  final root = XmlDocument.parse(xmlText).rootElement;
+  XmlElement? child(XmlElement parent, String tag) =>
+      parent.childElements.where((e) => e.name.local.toLowerCase() == tag.toLowerCase()).firstOrNull;
+  String? text(XmlElement? element) {
+    final value = element?.innerText.trim();
+    return value == null || value.isEmpty ? null : value;
+  }
+  // The texts of [parent]'s [list] element's children.
+  List<String> texts(XmlElement parent, String list) =>
+      [...?child(parent, list)?.childElements.map(text).nonNulls];
+
+  final publisher = child(root, 'Publisher');
+  if (publisher != null) {
+    if (text(child(publisher, 'Name')) case final name?) inner['publisher'] = {'name': name};
+    if (text(child(publisher, 'Imprint')) case final imprint?) inner['imprint'] = {'name': imprint};
+  }
+  final series = child(root, 'Series');
+  if (series != null) {
+    if (text(child(series, 'Name')) case final name?) inner['series'] = {'name': name};
+    if (text(child(series, 'Volume')) case final volume?) inner['volume'] = volume;
+  }
+  if (text(child(root, 'Number')) case final number?) inner['issue'] = {'number': number};
+  final stories = texts(root, 'Stories');
+  if (stories.isNotEmpty) inner['title'] = stories.join(kMetronStorySeparator);
+  if (text(child(root, 'Summary')) case final summary?) inner['summary'] = summary;
+  if (text(child(root, 'Notes')) case final notes?) inner['notes'] = notes;
+  final coverDate = DateTime.tryParse(text(child(root, 'CoverDate')) ?? '');
+  if (coverDate != null) inner['date'] = {'year': '${coverDate.year}', 'month': '${coverDate.month}'};
+  _addToList(inner, 'genres', texts(root, 'Genres'));
+  _addToList(inner, 'tags', texts(root, 'Tags'));
+  // ComicInfo's Web is a single link: kept, first.
+  final web = inner['web'];
+  _addToList(inner, 'web', [if (web is String && web.isNotEmpty) web, ...texts(root, 'URLs')]);
+
+  for (final credit in child(root, 'Credits')?.childElements ?? const <XmlElement>[]) {
+    final name = text(child(credit, 'Creator'));
+    if (name == null) continue;
+    for (final role in texts(credit, 'Roles')) {
+      _addCredit(credits, name, role == kMetronRoleCover ? kRoleCoverArtist : role);
+    }
+  }
+}
+
+/// Reads [ref]'s page count, ComicInfo.xml, MetronInfo.xml and cover, through the reader's
 /// opener: archives natively (koni_archive) in a worker isolate, PDFs
 /// through pdfrx (a smaller cover: [PdfComicArchive.cover]).
 ///
@@ -71,14 +142,20 @@ void _addPdfInfo(Map<String, dynamic> inner, Map<String, Map<String, dynamic>> c
 Future<ComicReadout> readComic(ComicSourceRef ref, {Future<void> Function()? release}) async {
   final archive = await openComicArchiveFrom(ref, release: release);
   try {
-    final infoName = archive.entryNames
-        .where((n) => p.posix.basename(n).toLowerCase() == kComicInfoXml.toLowerCase())
-        .firstOrNull;
-    final info = infoName == null ? null : await archive.entry(infoName);
+    // The text of the entry named [fileName] (in any folder, any case).
+    Future<String?> entryText(String fileName) async {
+      final name = archive.entryNames
+          .where((n) => p.posix.basename(n).toLowerCase() == fileName.toLowerCase())
+          .firstOrNull;
+      final bytes = name == null ? null : await archive.entry(name);
+      return bytes == null ? null : utf8.decode(bytes, allowMalformed: true);
+    }
+
     return ComicReadout(
       pageCount: archive.pages.length,
       pdfInfo: archive is PdfComicArchive ? archive.info : const {},
-      comicInfoXml: info == null ? null : utf8.decode(info, allowMalformed: true),
+      comicInfoXml: await entryText(kComicInfoXml),
+      metronInfoXml: await entryText(kMetronInfoXml),
       cover: archive.pages.isEmpty
           ? null
           : archive is PdfComicArchive
@@ -106,7 +183,8 @@ class Comicbox {
     meta['page_count'] = readout.pageCount;
 
     try {
-      // comicbox's precedence: a PDF's info first, ComicInfo.xml over it.
+      // comicbox's precedence: a PDF's info first, ComicInfo.xml over it,
+      // MetronInfo.xml over both.
       final inner = <String, dynamic>{};
       final credits = <String, Map<String, dynamic>>{};
       _addPdfInfo(inner, credits, readout.pdfInfo);
@@ -181,8 +259,7 @@ class Comicbox {
           if (namesStr == null || namesStr.isEmpty) return;
           final names = namesStr.split(',').map((n) => n.trim()).where((n) => n.isNotEmpty);
           for (final name in names) {
-            credits.putIfAbsent(name, () => {'roles': <String, dynamic>{}});
-            credits[name]!['roles'][role] = <String, dynamic>{};
+            _addCredit(credits, name, role);
           }
         }
 
@@ -195,8 +272,11 @@ class Comicbox {
         addCredits(getVal('CoverArtist'), kRoleCoverArtist);
       }
 
+      final metronText = readout.metronInfoXml;
+      if (metronText != null) _addMetronInfo(inner, credits, metronText);
+
       if (credits.isNotEmpty) inner['credits'] = credits;
-      if (xmlText != null || inner.isNotEmpty) meta['comicbox'] = inner;
+      if (xmlText != null || metronText != null || inner.isNotEmpty) meta['comicbox'] = inner;
     } catch (e) {
       return {
         '_comicbox_status': kComicboxStatusError,

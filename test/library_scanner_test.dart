@@ -9,12 +9,16 @@ import 'package:comiccatcher_flutter/data/library/library_store.dart';
 import 'package:comiccatcher_flutter/data/local/comicbox.dart';
 import 'package:comiccatcher_flutter/data/local/library_scanner.dart';
 
-void createMockCbz(String path, {String? xmlContent}) {
+void createMockCbz(String path, {String? xmlContent, String? metronXml}) {
   final archive = Archive();
   
   if (xmlContent != null) {
     final xmlBytes = utf8.encode(xmlContent);
     archive.addFile(ArchiveFile('ComicInfo.xml', xmlBytes.length, xmlBytes));
+  }
+  if (metronXml != null) {
+    final xmlBytes = utf8.encode(metronXml);
+    archive.addFile(ArchiveFile('MetronInfo.xml', xmlBytes.length, xmlBytes));
   }
   
   // Two dummy image pages
@@ -70,6 +74,17 @@ void main() {
       expect(readout.pageCount, equals(2));
       expect(readout.cover, equals(kMockPage1));
       expect(readout.comicInfoXml, contains('Swamp Thing #57'));
+    });
+
+    test('a CBZ with MetronInfo.xml: read beside ComicInfo.xml', () async {
+      final cbzPath = p.join(tempDir.path, 'metron.cbz');
+      const metron = '<MetronInfo><Series><Name>Daredevil</Name></Series></MetronInfo>';
+      createMockCbz(cbzPath, xmlContent: kMockComicInfo, metronXml: metron);
+
+      final readout = await readComic(PathSourceRef(cbzPath));
+      expect(readout.metronInfoXml, metron);
+      expect(readout.comicInfoXml, contains('Swamp Thing #57'));
+      expect(readout.pageCount, 2, reason: 'neither XML is a page');
     });
 
     // Read natively: no unrar or 7z needed (Android has neither).
