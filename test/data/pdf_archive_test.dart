@@ -15,9 +15,15 @@ import 'package:pdfrx/pdfrx.dart' show Pdfrx;
 /// PDFium as pdfrx's build hook leaves it for this platform (Linux).
 const String kTestPdfium = 'build/native_assets/linux/libpdfium.so';
 
-/// A minimal PDF of [sizes] pages (in points), each a filled rectangle.
-Uint8List minimalPdf(List<(int, int)> sizes) {
-  final objects = <String>['<< /Type /Catalog /Pages 2 0 R >>'];
+/// Enough padding that PDFium's first read of a file doesn't reach past it.
+const int kTestPdfPadding = 8 * 1024 * 1024;
+
+/// A minimal PDF of [sizes] pages (in points), each a filled rectangle;
+/// with document [info] and [attachments] (embedded files) if given, after
+/// [padding] bytes of unused stream (so PDFium must read on to reach them).
+Uint8List minimalPdf(List<(int, int)> sizes,
+    {Map<String, String> info = const {}, Map<String, String> attachments = const {}, int padding = 0}) {
+  final objects = <String>[''];
   final kids = [for (var i = 0; i < sizes.length; i++) '${3 + 2 * i} 0 R'].join(' ');
   objects.add('<< /Type /Pages /Kids [$kids] /Count ${sizes.length} >>');
   for (var i = 0; i < sizes.length; i++) {
@@ -25,6 +31,21 @@ Uint8List minimalPdf(List<(int, int)> sizes) {
     const content = '0 0 1 rg 10 10 50 50 re f';
     objects.add('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 $w $h] /Contents ${4 + 2 * i} 0 R >>');
     objects.add('<< /Length ${content.length} >>\nstream\n$content\nendstream');
+  }
+  if (padding > 0) objects.add('<< /Length $padding >>\nstream\n${'x' * padding}\nendstream');
+  final names = <String>[];
+  attachments.forEach((name, text) {
+    objects.add('<< /Type /EmbeddedFile /Length ${text.length} >>\nstream\n$text\nendstream');
+    objects.add('<< /Type /Filespec /F ($name) /UF ($name) /EF << /F ${objects.length} 0 R >> >>');
+    names.add('($name) ${objects.length} 0 R');
+  });
+  objects[0] = names.isEmpty
+      ? '<< /Type /Catalog /Pages 2 0 R >>'
+      : '<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles << /Names [${names.join(' ')}] >> >> >>';
+  var infoRef = '';
+  if (info.isNotEmpty) {
+    objects.add('<< ${info.entries.map((e) => '/${e.key} (${e.value})').join(' ')} >>');
+    infoRef = ' /Info ${objects.length} 0 R';
   }
   final out = StringBuffer('%PDF-1.4\n');
   final offsets = <int>[];
@@ -37,7 +58,7 @@ Uint8List minimalPdf(List<(int, int)> sizes) {
   for (final o in offsets) {
     out.write('${o.toString().padLeft(10, '0')} 00000 n \n');
   }
-  out.write('trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n$xref\n%%EOF\n');
+  out.write('trailer\n<< /Size ${objects.length + 1} /Root 1 0 R$infoRef >>\nstartxref\n$xref\n%%EOF\n');
   return Uint8List.fromList(ascii.encode(out.toString()));
 }
 
@@ -80,6 +101,40 @@ void main() {
     expect(readout.comicInfoXml, isNull);
     expect(ascii.decode(readout.cover!.sublist(1, 4)), 'PNG');
     expect(await imageSize(readout.cover!), (kPdfCoverWidth, kPdfCoverWidth * 600 ~/ 400));
+  });
+
+  test("a PDF's own metadata: its document info and an embedded ComicInfo.xml", () async {
+    final dir = await Directory.systemTemp.createTemp('pdf_archive_test');
+    addTearDown(() => dir.delete(recursive: true));
+    const xml = '<ComicInfo><Series>Embedded</Series><Number>6</Number></ComicInfo>';
+    final file = File('${dir.path}/Tagged.pdf')
+      ..writeAsBytesSync(minimalPdf([(400, 600)],
+          info: {'Title': 'Info Title', 'Author': 'An Author', 'Producer': 'ignored'}, attachments: {'ComicInfo.xml': xml}));
+    final archive = await openComicArchive(file.path) as PdfComicArchive;
+    expect(archive.info, {'Title': 'Info Title', 'Author': 'An Author'});
+    expect(archive.entryNames, [pdfPageName(0), 'ComicInfo.xml']);
+    expect(archive.pages, [pdfPageName(0)]);
+    expect(utf8.decode((await archive.entry('ComicInfo.xml'))!), xml);
+    await archive.close();
+
+    final readout = await readComic(PathSourceRef(file.path));
+    expect(readout.comicInfoXml, xml);
+    expect(readout.pdfInfo['Title'], 'Info Title');
+  });
+
+  test("metadata past PDFium's first read: read on pdfrx's worker, no crash", () async {
+    // Called from the main isolate, PDFium's read of the rest of the file
+    // aborted the app ("Cannot invoke native callback from a different isolate").
+    final dir = await Directory.systemTemp.createTemp('pdf_archive_test');
+    addTearDown(() => dir.delete(recursive: true));
+    const xml = '<ComicInfo><Series>Far</Series></ComicInfo>';
+    final file = File('${dir.path}/Big.pdf')
+      ..writeAsBytesSync(minimalPdf([(400, 600)],
+          info: {'Title': 'Far Title'}, attachments: {'ComicInfo.xml': xml}, padding: kTestPdfPadding));
+    final archive = await openComicArchive(file.path) as PdfComicArchive;
+    expect(archive.info, {'Title': 'Far Title'});
+    expect(utf8.decode((await archive.entry('ComicInfo.xml'))!), xml);
+    await archive.close();
   });
 
   test('a broken PDF is an archive error', () async {

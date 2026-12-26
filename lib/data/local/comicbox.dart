@@ -4,6 +4,7 @@ import 'package:path/path.dart' as p;
 import 'package:xml/xml.dart';
 import '../archive/comic_archive.dart';
 import '../archive/pdf_archive.dart';
+import '../archive/pdf_metadata.dart';
 import '../library/library_store.dart';
 import '../../core/metadata/comic_labels.dart' as core_labels;
 import '../../core/metadata/comicbox_flatten.dart' as core_flatten;
@@ -28,13 +29,37 @@ const String kRoleCoverArtist = 'CoverArtist';
 final RegExp kFilenameRegex = RegExp(r'^(.*?)\s*#(\d+)\s*(?:\((\d{4})\))?');
 final RegExp kFilenameYearRegex = RegExp(r'^(.*?)\s*\((\d{4})\)');
 
-/// What the scanner reads from a comic: its page count, its ComicInfo.xml
-/// and its cover (the first page).
+/// What the scanner reads from a comic: its page count, its ComicInfo.xml,
+/// its cover (the first page) and, for a PDF, its document info.
 class ComicReadout {
   final int pageCount;
   final String? comicInfoXml;
   final Uint8List? cover;
-  const ComicReadout({required this.pageCount, this.comicInfoXml, this.cover});
+
+  /// A PDF's document info ([kPdfInfoKeys] that are set).
+  final Map<String, String> pdfInfo;
+  const ComicReadout({required this.pageCount, this.comicInfoXml, this.cover, this.pdfInfo = const {}});
+}
+
+/// comicbox's separators for list fields in a PDF's info (StringListField).
+final RegExp kPdfListSeparators = RegExp('[,;]');
+
+/// comicbox's PDF transform (MuPDFTransform): title, author as writers,
+/// subject as genres, keywords as tags, into [inner] and [credits].
+// port: comicbox formats/pdf/transform
+void _addPdfInfo(Map<String, dynamic> inner, Map<String, Map<String, dynamic>> credits, Map<String, String> info) {
+  List<String> list(String key) =>
+      (info[key] ?? '').split(kPdfListSeparators).map((v) => v.trim()).where((v) => v.isNotEmpty).toList();
+  final title = info[kPdfInfoTitle];
+  if (title != null) inner['title'] = title;
+  for (final name in list(kPdfInfoAuthor)) {
+    credits.putIfAbsent(name, () => {'roles': <String, dynamic>{}});
+    credits[name]!['roles'][kRoleWriter] = <String, dynamic>{};
+  }
+  final genres = list(kPdfInfoSubject);
+  if (genres.isNotEmpty) inner['genres'] = genres;
+  final tags = list(kPdfInfoKeywords);
+  if (tags.isNotEmpty) inner['tags'] = tags;
 }
 
 /// Reads [ref]'s page count, ComicInfo.xml and cover, through the reader's
@@ -52,6 +77,7 @@ Future<ComicReadout> readComic(ComicSourceRef ref, {Future<void> Function()? rel
     final info = infoName == null ? null : await archive.entry(infoName);
     return ComicReadout(
       pageCount: archive.pages.length,
+      pdfInfo: archive is PdfComicArchive ? archive.info : const {},
       comicInfoXml: info == null ? null : utf8.decode(info, allowMalformed: true),
       cover: archive.pages.isEmpty
           ? null
@@ -80,6 +106,11 @@ class Comicbox {
     meta['page_count'] = readout.pageCount;
 
     try {
+      // comicbox's precedence: a PDF's info first, ComicInfo.xml over it.
+      final inner = <String, dynamic>{};
+      final credits = <String, Map<String, dynamic>>{};
+      _addPdfInfo(inner, credits, readout.pdfInfo);
+
       final xmlText = readout.comicInfoXml;
       if (xmlText != null) {
         final document = XmlDocument.parse(xmlText);
@@ -94,8 +125,8 @@ class Comicbox {
           return null;
         }
 
-        final inner = <String, dynamic>{};
-        inner['title'] = getVal('Title');
+        final title = getVal('Title');
+        if (title != null) inner['title'] = title;
         
         final seriesName = getVal('Series');
         if (seriesName != null) {
@@ -146,7 +177,6 @@ class Comicbox {
 
         inner['web'] = getVal('Web');
 
-        final credits = <String, Map<String, dynamic>>{};
         void addCredits(String? namesStr, String role) {
           if (namesStr == null || namesStr.isEmpty) return;
           final names = namesStr.split(',').map((n) => n.trim()).where((n) => n.isNotEmpty);
@@ -163,13 +193,10 @@ class Comicbox {
         addCredits(getVal('Letterer'), kRoleLetterer);
         addCredits(getVal('Editor'), kRoleEditor);
         addCredits(getVal('CoverArtist'), kRoleCoverArtist);
-
-        if (credits.isNotEmpty) {
-          inner['credits'] = credits;
-        }
-
-        meta['comicbox'] = inner;
       }
+
+      if (credits.isNotEmpty) inner['credits'] = credits;
+      if (xmlText != null || inner.isNotEmpty) meta['comicbox'] = inner;
     } catch (e) {
       return {
         '_comicbox_status': kComicboxStatusError,
@@ -177,26 +204,25 @@ class Comicbox {
       };
     }
 
-    // Fallback if metadata has no title/series info
-    final inner = meta['comicbox'] as Map<String, dynamic>?;
-    if (inner == null ||
-        inner['title'] == null &&
-            (inner['series'] == null ||
-                (inner['series'] as Map)['name'] == null)) {
-      final fallback = parseMetadataFromFileName(filePath);
-      final fallbackInner = <String, dynamic>{};
-      fallbackInner['title'] = fallback['title'];
-      if (fallback['series'] != null) {
-        fallbackInner['series'] = {'name': fallback['series']};
-      }
-      if (fallback['issue'] != null) {
-        fallbackInner['issue'] = {'number': fallback['issue']};
-      }
-      if (fallback['year'] != null) {
-        fallbackInner['date'] = {'year': fallback['year']};
-      }
-      meta['comicbox'] = fallbackInner;
+    // The file name fills what the metadata lacks (comicbox merges its
+    // filename source under the others). With no title or series at all,
+    // the whole name stands in.
+    final inner = (meta['comicbox'] as Map<String, dynamic>?) ?? <String, dynamic>{};
+    final fallback = parseMetadataFromFileName(filePath);
+    final hasName = inner['title'] != null || (inner['series'] as Map?)?['name'] != null;
+    // The name matched a "Series #N (Year)" or "Series (Year)" pattern.
+    final parsed = fallback['issue'] != null || fallback['year'] != null;
+    if (!hasName) inner['title'] = fallback['title'];
+    if ((!hasName || parsed) && (inner['series'] as Map?)?['name'] == null && fallback['series'] != null) {
+      inner['series'] = {'name': fallback['series']};
     }
+    if ((inner['issue'] as Map?)?['number'] == null && fallback['issue'] != null) {
+      inner['issue'] = {'number': fallback['issue']};
+    }
+    if ((inner['date'] as Map?)?['year'] == null && fallback['year'] != null) {
+      inner['date'] = {...?(inner['date'] as Map?), 'year': fallback['year']};
+    }
+    meta['comicbox'] = inner;
 
     meta['_comicbox_status'] = kComicboxStatusOk;
     return meta;

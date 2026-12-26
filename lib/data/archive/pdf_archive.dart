@@ -13,6 +13,7 @@ import 'package:pdfrx/pdfrx.dart';
 
 import '../library/library_store.dart';
 import 'comic_archive.dart';
+import 'pdf_metadata.dart';
 
 /// PDF comics' file extension.
 const String kPdfExtension = '.pdf';
@@ -48,7 +49,9 @@ Future<ComicArchive> openPdfArchive(ComicSourceRef ref, {Future<void> Function()
       fileSize: source.length,
       sourceName: ref.name,
     );
-    return PdfComicArchive._(ref.name, doc, () async {
+    // Metadata is a bonus: a PDF whose info can't be read still opens.
+    final metadata = await readPdfMetadata(doc).catchError((_) => PdfMetadata.none);
+    return PdfComicArchive._(ref.name, doc, metadata, () async {
       await source.close();
       await release?.call();
     });
@@ -60,21 +63,27 @@ Future<ComicArchive> openPdfArchive(ComicSourceRef ref, {Future<void> Function()
   }
 }
 
-/// A PDF's pages as a [ComicArchive]; [cover] gives the library's cover.
+/// A PDF's pages as a [ComicArchive]; [cover] gives the library's cover,
+/// [info] its document info. Its embedded files (a ComicInfo.xml) are
+/// entries after the pages.
 class PdfComicArchive implements ComicArchive {
   @override
   final String name;
   final PdfDocument _doc;
+  final PdfMetadata _metadata;
   final Future<void> Function() _release;
   @override
   final List<String> pages;
   bool _closed = false;
 
-  PdfComicArchive._(this.name, this._doc, this._release)
+  PdfComicArchive._(this.name, this._doc, this._metadata, this._release)
       : pages = List.generate(_doc.pages.length, pdfPageName, growable: false);
 
+  /// The document info entries that are set ([kPdfInfoKeys]).
+  Map<String, String> get info => _metadata.info;
+
   @override
-  List<String> get entryNames => pages;
+  List<String> get entryNames => [...pages, ..._metadata.attachments.where((n) => n.isNotEmpty)];
 
   @override
   Future<Uint8List> page(int index, {bool prefetch = false}) =>
@@ -114,6 +123,9 @@ class PdfComicArchive implements ComicArchive {
 
   @override
   Future<Uint8List?> entry(String name, {bool prefetch = false}) async {
+    if (_closed) throw ComicArchiveException('$name is closed.');
+    final attachment = name.isEmpty ? -1 : _metadata.attachments.indexOf(name);
+    if (attachment >= 0) return readPdfAttachment(_doc, attachment);
     final i = pages.indexOf(name);
     return i < 0 ? null : page(i, prefetch: prefetch);
   }

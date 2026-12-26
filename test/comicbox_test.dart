@@ -59,6 +59,43 @@ void main() {
       expect(inner['date']['year'], equals('1987'));
     });
 
+    test("a PDF's info: title, writers, genres and tags; the file name fills the rest", () {
+      final meta = Comicbox('Traveling to Mars #005 (2023).pdf').dictFrom(const ComicReadout(
+        pageCount: 36,
+        pdfInfo: {'Title': 'Traveling to Mars #5', 'Author': 'Mark Russell; Roberto Meli', 'Subject': 'One, Two', 'Keywords': 'a,b'},
+      ));
+      final inner = meta['comicbox'] as Map<String, dynamic>;
+      expect(inner['title'], 'Traveling to Mars #5');
+      expect((inner['credits'] as Map).keys, ['Mark Russell', 'Roberto Meli']);
+      expect(inner['credits']['Roberto Meli']['roles'], contains(kRoleWriter));
+      expect(inner['genres'], ['One', 'Two']);
+      expect(inner['tags'], ['a', 'b']);
+      expect(inner['series'], {'name': 'Traveling to Mars'}, reason: 'from the file name');
+      expect(inner['issue'], {'number': '005'});
+      expect(inner['date'], {'year': '2023'});
+    });
+
+    test('ComicInfo.xml wins over the PDF info; credits from both', () {
+      final meta = Comicbox('x.pdf').dictFrom(ComicReadout(
+        pageCount: 1,
+        comicInfoXml: kMockComicInfo,
+        pdfInfo: const {'Title': 'PDF title', 'Author': 'Someone Else', 'Subject': 'PDF genre'},
+      ));
+      final inner = meta['comicbox'] as Map<String, dynamic>;
+      expect(inner['title'], 'Swamp Thing #57');
+      expect((inner['credits'] as Map).keys, containsAll(['Alan Moore', 'Someone Else']));
+    });
+
+    test('the file name fills only what ComicInfo lacks', () {
+      const xml = '<ComicInfo><Series>Tagged Series</Series></ComicInfo>';
+      final meta = Comicbox('Other Name #12 (1999).cbz').dictFrom(const ComicReadout(pageCount: 1, comicInfoXml: xml));
+      final inner = meta['comicbox'] as Map<String, dynamic>;
+      expect(inner['series'], {'name': 'Tagged Series'});
+      expect(inner['issue'], {'number': '12'});
+      expect(inner['date'], {'year': '1999'});
+      expect(inner['title'], isNull, reason: 'a series is a name: no title from the file');
+    });
+
     test('flatten() normalizes nested attributes and role names correctly', () async {
       final nested = {
         'page_count': 32,
