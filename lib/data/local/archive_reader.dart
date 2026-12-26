@@ -3,10 +3,12 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:pdfx/pdfx.dart';
 
+import '../archive/pdf_archive.dart' as pdf;
+
 /// PDF pages for the scanner (page count, cover). Archives are read with
 /// koni_archive (data/archive/comic_archive.dart).
 class ArchiveReader {
-  static const String kPdfExtension = '.pdf';
+  static const String kPdfExtension = pdf.kPdfExtension;
 
   /// PDF pages are rendered at this multiple of their size.
   static const double kPdfRenderScale = 2;

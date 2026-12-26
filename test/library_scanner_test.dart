@@ -21,10 +21,7 @@ void createMockCbz(String path, {String? xmlContent}) {
   archive.addFile(ArchiveFile('page_01.jpg', kMockPage1.length, kMockPage1));
   archive.addFile(ArchiveFile('page_02.jpg', kMockPage2.length, kMockPage2));
   
-  final zipData = ZipEncoder().encode(archive);
-  if (zipData != null) {
-    File(path).writeAsBytesSync(zipData);
-  }
+  File(path).writeAsBytesSync(ZipEncoder().encode(archive));
 }
 
 const List<int> kMockPage1 = [0, 1, 2, 3];

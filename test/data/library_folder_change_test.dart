@@ -18,7 +18,7 @@ Directory _folderWith(String name) {
   addTearDown(() => dir.deleteSync(recursive: true));
   final page = [0, 1, 2, 3];
   final zip = ZipEncoder().encode(Archive()..addFile(ArchiveFile('page_01.jpg', page.length, page)));
-  File('${dir.path}/$name').writeAsBytesSync(zip!);
+  File('${dir.path}/$name').writeAsBytesSync(zip);
   return dir;
 }
 

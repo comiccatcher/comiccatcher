@@ -19,6 +19,7 @@ import 'package:koni_archive/io.dart' as koni;
 import '../../core/archive/page_order.dart';
 
 import '../library/library_store.dart';
+import 'pdf_archive.dart';
 
 class ComicArchiveException implements Exception {
   final String message;
@@ -50,9 +51,10 @@ abstract interface class ComicArchive {
 /// Opens the archive at [path] in a background isolate.
 Future<ComicArchive> openComicArchive(String path) => openComicArchiveFrom(PathSourceRef(path));
 
-/// Opens the archive [ref] reaches in a background isolate; [release] runs
-/// once it is closed (or fails to open).
+/// Opens the archive [ref] reaches in a background isolate (a PDF through
+/// pdfrx); [release] runs once it is closed (or fails to open).
 Future<ComicArchive> openComicArchiveFrom(ComicSourceRef ref, {Future<void> Function()? release}) async {
+  if (isPdfName(ref.name)) return openPdfArchive(ref, release: release);
   try {
     return await _IsolateComicArchive.open(ref, release ?? () async {});
   } catch (_) {
