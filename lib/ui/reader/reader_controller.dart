@@ -1042,6 +1042,19 @@ class ReaderController extends ChangeNotifier {
     step(forward);
   }
 
+  /// Python's trackpad "basic emulation": a trackpad's smooth scroll with
+  /// no gesture start or end (X11) pans by [delta], within the page: no
+  /// rubber band, no page turn, no momentum.
+  void scrollPan(Offset delta) {
+    _stopMotion();
+    _device = InputDevice.trackpad;
+    _bumper.reset();
+    onReadingAction?.call();
+    _x = _rangeX.clamp(_x + delta.dx);
+    _y = _rangeY.clamp(_y + delta.dy);
+    notifyListeners();
+  }
+
   /// Python _zoom: one step about [at] (the screen centre if null), never
   /// below fit page; zooming in from a fit mode switches to custom.
   void zoomStep(bool zoomIn, Offset? at, InputDevice device) {

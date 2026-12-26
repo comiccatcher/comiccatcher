@@ -7,12 +7,32 @@
 
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show TargetPlatform, defaultTargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../../core/reader/reader_behavior.dart';
 import '../reader_controller.dart';
+
+/// One mouse wheel notch on Linux, in scroll pixels (Flutter's GTK
+/// embedder); a trackpad's scrolling on X11 comes in uneven steps.
+const double kLinuxWheelNotch = 53.0;
+
+/// How far from a whole number of notches still counts as one.
+const double _notchTolerance = 0.01;
+
+/// A trackpad's smooth scroll rather than wheel notches: on Linux, a step
+/// that is not a whole number of notches. Elsewhere not known yet (false).
+bool isSmoothScroll(Offset delta, TargetPlatform platform) {
+  if (platform != TargetPlatform.linux || delta == Offset.zero) return false;
+  bool notches(double v) {
+    final n = v / kLinuxWheelNotch;
+    return (n - n.roundToDouble()).abs() < _notchTolerance;
+  }
+
+  return !notches(delta.dx) || !notches(delta.dy);
+}
 
 /// The reader's device class for a Flutter pointer kind. A stylus behaves
 /// as touch.
@@ -99,14 +119,20 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
   }
 
   /// Python wheel handling: Ctrl+wheel zooms under the mouse; a mouse wheel
-  /// notch is a smart step. Trackpads arrive as pan/zoom gestures instead.
+  /// notch is a smart step. Trackpads arrive as pan/zoom gestures instead,
+  /// except on X11, where their scrolling comes as smooth "mouse" scroll:
+  /// that pans (Python's basic emulation).
   void _onWheel(PointerScrollEvent e) {
-    final dy = e.scrollDelta.dy;
-    if (dy == 0) return;
+    final delta = e.scrollDelta;
+    final dy = delta.dy;
     if (HardwareKeyboard.instance.isControlPressed) {
-      _c.zoomStep(dy < 0, e.localPosition, inputDeviceOf(e.kind));
+      if (dy != 0) _c.zoomStep(dy < 0, e.localPosition, inputDeviceOf(e.kind));
     } else if (e.kind == PointerDeviceKind.mouse) {
-      _c.wheelStep(dy > 0);
+      if (isSmoothScroll(delta, defaultTargetPlatform)) {
+        _c.scrollPan(delta);
+      } else if (dy != 0) {
+        _c.wheelStep(dy > 0);
+      }
     }
   }
 

@@ -5,6 +5,7 @@ import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/ui/reader/input/pointer_input.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -17,9 +18,13 @@ Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
 }
 
 Future<void> _wheel(WidgetTester tester, double dy, {PointerDeviceKind kind = PointerDeviceKind.mouse}) async {
+  await _scroll(tester, Offset(0, dy), kind: kind);
+}
+
+Future<void> _scroll(WidgetTester tester, Offset delta, {PointerDeviceKind kind = PointerDeviceKind.mouse}) async {
   final p = TestPointer(1, kind);
   await tester.sendEventToBinding(p.hover(const Offset(200, 400)));
-  await tester.sendEventToBinding(p.scroll(Offset(0, dy)));
+  await tester.sendEventToBinding(p.scroll(delta));
   await tester.pumpAndSettle();
 }
 
@@ -142,6 +147,50 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
       expect(readerState(tester).zoomed, isTrue);
       expect(h.index, 1);
+    });
+  });
+
+  group('X11 trackpad scroll (Python basic emulation)', () {
+    test('Linux notches are whole multiples of 53; anything else is smooth', () {
+      const linux = TargetPlatform.linux;
+      expect(isSmoothScroll(const Offset(0, kLinuxWheelNotch), linux), isFalse);
+      expect(isSmoothScroll(const Offset(0, -2 * kLinuxWheelNotch), linux), isFalse);
+      expect(isSmoothScroll(const Offset(-62.9, 0), linux), isTrue);
+      expect(isSmoothScroll(const Offset(0, 78.3), linux), isTrue);
+      expect(isSmoothScroll(Offset.zero, linux), isFalse);
+      expect(isSmoothScroll(const Offset(0, 78.3), TargetPlatform.windows), isFalse, reason: 'not measured yet');
+    });
+
+    testWidgets('smooth scroll pans a zoomed page both ways, never past the edge or to another page', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      try {
+        final h = await pumpReader(tester, start: 1);
+        await zoomAt(tester, const Offset(200, 400));
+        final s = readerState(tester);
+        final start = s.controller.pageRect.topLeft;
+        await _scroll(tester, const Offset(62.9, 0));
+        expect(s.controller.pageRect.left, lessThan(start.dx), reason: 'panned sideways');
+        await _scroll(tester, const Offset(0, 78.3));
+        expect(s.controller.pageRect.top, lessThan(start.dy), reason: 'panned down');
+        for (var i = 0; i < 100; i++) {
+          await _scroll(tester, const Offset(62.9, 0));
+        }
+        expect(h.index, 1, reason: 'no page turn at the edge');
+        expect(s.zoomed, isTrue);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('a notch still steps', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      try {
+        final h = await pumpReader(tester, start: 1);
+        await _wheel(tester, kLinuxWheelNotch);
+        expect(h.index, 2);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
   });
 

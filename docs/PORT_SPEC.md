@@ -335,13 +335,13 @@ One trackpad so far: an external USB pad on the main desktop (Ubuntu 26.04).
 | Momentum from the system | none: the gesture ends at lift, even mid-flick | none: events stop at lift |
 | Mouse wheel | – | 53.0 per notch, one event per notch |
 | Python wizard's verdict | clean gesture (momentum on, basic emulation off) | basic emulation (momentum on, basic emulation on) |
-| Reader today | works well: pan, pinch, flick glide, swipe turns, continuous scroll | swipe does nothing (horizontal wheel ignored); vertical does little (each event a wheel step) |
+| Reader today | works well: pan, pinch, flick glide, swipe turns, continuous scroll | pan (both directions, within the page) and pinch work; no swipe turns, rubber band or glide (Python's basic emulation) |
 
 Answers for this trackpad: pinch is a gesture on both; two-finger pan is a gesture on Wayland but wheel scroll on X11; momentum must be synthesised on both (we do); the gesture's end arrives reliably on Wayland and not at all on X11; two-finger page turns work on Wayland only.
 
 Pinch drift (Python's race, where a pinch's start is read as a scroll and turns a page) does not occur on either: the system reports the pinch as scale from its first event.
 
-**What X11 needs** (Python's "basic emulation"): smooth scroll steps (not multiples of the 53-pixel notch) taken as trackpad panning in both directions, and a short pause as the lift. Python, with no lift signal, turned off edge rubber-banding and pull/swipe page turns in this mode (`allow_overscroll` / `can_pull = not basic_emulation`). Since this pad sends nothing after lift, a pause can stand in for the lift, which would keep the full feature set; trackpads that keep sending motion after lift without saying so ("fake momentum") would break that, and fall back to panning only.
+**X11, done (2026-12-25):** smooth scroll steps pan the page (`isSmoothScroll` in `pointer_input.dart`, `scrollPan` in the controller), matching Python's basic emulation. **Possible later:** smooth scroll steps (not multiples of the 53-pixel notch) taken as trackpad panning in both directions, and a short pause as the lift. Python, with no lift signal, turned off edge rubber-banding and pull/swipe page turns in this mode (`allow_overscroll` / `can_pull = not basic_emulation`). Since this pad sends nothing after lift, a pause can stand in for the lift, which would keep the full feature set; trackpads that keep sending motion after lift without saying so ("fake momentum") would break that, and fall back to panning only.
 
 Still to test: the older laptop (Ubuntu 26.04, Wayland and X11; Windows 10 dual boot, an older non-Precision pad likely), the Windows 11 work laptop's Linux VM. Windows needs a Windows build.
 
