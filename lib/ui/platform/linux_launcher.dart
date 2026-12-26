@@ -7,6 +7,7 @@
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 
 /// The window's app id: APPLICATION_ID in linux/CMakeLists.txt (the runner
@@ -18,6 +19,15 @@ const List<String> kBundleIconPath = ['data', 'flutter_assets', 'assets', 'app_i
 
 /// The user's launcher folder, under their home.
 const List<String> kUserApplicationsPath = ['.local', 'share', 'applications'];
+
+/// Where an AppImage's icon is copied (its own files go when it quits).
+const List<String> kUserIconsPath = ['.local', 'share', 'icons'];
+
+/// Where an installed package (our .deb) puts its launcher entry.
+const List<String> kSystemApplicationsDirs = ['/usr/share/applications', '/usr/local/share/applications'];
+
+/// Set by an AppImage's runtime: the .AppImage file being run.
+const String kAppImageEnv = 'APPIMAGE';
 
 /// The launcher's name: apart from the Python app's "ComicCatcher" while
 /// both are installed.
@@ -42,18 +52,47 @@ String desktopEntryText({required String exePath, required String iconPath}) => 
 /// Writes the launcher entry into [applicationsDir] when it is missing or
 /// different (another build ran last); true if it wrote. Failures are
 /// ignored, as in Python: the app runs without it.
+///
+/// Run from an AppImage ([appImagePath]), the entry runs the .AppImage file
+/// and its icon is copied into [iconsDir]: the AppImage's own files are
+/// mounted only while it runs.
+///
+/// With the package installed (its entry in one of [systemApplicationsDirs]),
+/// none is written, and one written before is removed: a user entry of the
+/// same name would hide the package's.
 Future<bool> ensureDesktopEntry({
   String? exePath,
+  String? appImagePath,
   String? applicationsDir,
+  String? iconsDir,
+  List<String> systemApplicationsDirs = kSystemApplicationsDirs,
   Future<void> Function(String dir)? refresh,
 }) async {
   try {
-    final exe = exePath ?? Platform.resolvedExecutable;
-    final icon = p.joinAll([p.dirname(exe), ...kBundleIconPath]);
-    if (!File(icon).existsSync()) return false;
-    final dir = applicationsDir ?? p.joinAll([Platform.environment['HOME'] ?? '', ...kUserApplicationsPath]);
+    final home = Platform.environment['HOME'] ?? '';
+    final dir = applicationsDir ?? p.joinAll([home, ...kUserApplicationsPath]);
     final file = File(p.join(dir, '$kLinuxAppId.desktop'));
-    final text = desktopEntryText(exePath: exe, iconPath: icon);
+    if (systemApplicationsDirs.any((d) => File(p.join(d, '$kLinuxAppId.desktop')).existsSync())) {
+      if (file.existsSync()) {
+        await file.delete();
+        await (refresh ?? _updateDesktopDatabase)(dir);
+      }
+      return false;
+    }
+    final exe = exePath ?? Platform.resolvedExecutable;
+    final appImage = appImagePath ?? Platform.environment[kAppImageEnv];
+    var icon = p.joinAll([p.dirname(exe), ...kBundleIconPath]);
+    if (!File(icon).existsSync()) return false;
+    if (appImage != null) {
+      final kept = File(p.join(iconsDir ?? p.joinAll([home, ...kUserIconsPath]), '$kLinuxAppId.png'));
+      final bytes = File(icon).readAsBytesSync();
+      if (!kept.existsSync() || !listEquals(kept.readAsBytesSync(), bytes)) {
+        await kept.parent.create(recursive: true);
+        await kept.writeAsBytes(bytes);
+      }
+      icon = kept.path;
+    }
+    final text = desktopEntryText(exePath: appImage ?? exe, iconPath: icon);
     if (file.existsSync() && file.readAsStringSync() == text) return false;
     await Directory(dir).create(recursive: true);
     await file.writeAsString(text);
