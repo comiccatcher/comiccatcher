@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:koni_archive/io.dart' as koni;
 import 'package:pdfrx/pdfrx.dart';
 
 import '../library/library_store.dart';
@@ -36,27 +37,38 @@ String pdfPageName(int index) => 'page_${index + 1}';
 /// Opens the PDF [ref] reaches; [release] runs once it is closed (or fails
 /// to open).
 Future<ComicArchive> openPdfArchive(ComicSourceRef ref, {Future<void> Function()? release}) async {
-  final source = await ref.open();
+  koni.ByteSource? source;
   try {
     await pdfrxFlutterInitialize();
-    final doc = await PdfDocument.openCustom(
-      read: (buffer, position, size) async {
-        final count = math.min(size, source.length - position);
-        if (count <= 0) return 0;
-        buffer.setAll(0, await source.read(position, count));
-        return count;
-      },
-      fileSize: source.length,
-      sourceName: ref.name,
-    );
+    final PdfDocument doc;
+    switch (ref) {
+      // PDFium reads a file itself: through a Dart callback, each of the
+      // thousands of small reads a complex PDF needs is a trip to the main
+      // isolate (a magazine took 1.3 s to open instead of 0.2 s).
+      case PathSourceRef(:final path):
+        doc = await PdfDocument.openFile(path);
+      // A handle only (an Android granted folder): read through the source.
+      case FdSourceRef():
+        final opened = source = await ref.open();
+        doc = await PdfDocument.openCustom(
+          read: (buffer, position, size) async {
+            final count = math.min(size, opened.length - position);
+            if (count <= 0) return 0;
+            buffer.setAll(0, await opened.read(position, count));
+            return count;
+          },
+          fileSize: opened.length,
+          sourceName: ref.name,
+        );
+    }
     // Metadata is a bonus: a PDF whose info can't be read still opens.
     final metadata = await readPdfMetadata(doc).catchError((_) => PdfMetadata.none);
     return PdfComicArchive._(ref.name, doc, metadata, () async {
-      await source.close();
+      await source?.close();
       await release?.call();
     });
   } catch (e) {
-    await source.close();
+    await source?.close();
     await release?.call();
     if (e is ComicArchiveException) rethrow;
     throw ComicArchiveException('Can\'t open ${ref.name}: $e');

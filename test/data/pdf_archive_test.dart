@@ -1,6 +1,7 @@
 // PDF comics through the same opener as archives: pages rendered by pdfrx.
 
 import 'dart:convert';
+import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -9,6 +10,7 @@ import 'package:comiccatcher_flutter/data/archive/pdf_archive.dart';
 import 'package:comiccatcher_flutter/data/library/library_store.dart';
 import 'package:comiccatcher_flutter/data/local/comicbox.dart';
 import 'package:comiccatcher_flutter/data/reader/page_source.dart';
+import 'package:ffi/ffi.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pdfrx/pdfrx.dart' show Pdfrx;
 
@@ -60,6 +62,20 @@ Uint8List minimalPdf(List<(int, int)> sizes,
   }
   out.write('trailer\n<< /Size ${objects.length + 1} /Root 1 0 R$infoRef >>\nstartxref\n$xref\n%%EOF\n');
   return Uint8List.fromList(ascii.encode(out.toString()));
+}
+
+final _libc = DynamicLibrary.process();
+final _open = _libc.lookupFunction<Int32 Function(Pointer<Utf8>, Int32), int Function(Pointer<Utf8>, int)>('open');
+final _close = _libc.lookupFunction<Int32 Function(Int32), int Function(int)>('close');
+
+/// [path] opened read-only by libc, as Android hands out a document.
+int _openFd(String path) {
+  final c = path.toNativeUtf8();
+  try {
+    return _open(c, 0);
+  } finally {
+    malloc.free(c);
+  }
 }
 
 void main() {
@@ -122,19 +138,26 @@ void main() {
     expect(readout.pdfInfo['Title'], 'Info Title');
   });
 
-  test("metadata past PDFium's first read: read on pdfrx's worker, no crash", () async {
-    // Called from the main isolate, PDFium's read of the rest of the file
-    // aborted the app ("Cannot invoke native callback from a different isolate").
+  test("metadata past PDFium's first read, by path and by handle: no crash", () async {
+    // Read through the handle route's Dart callback from the main isolate,
+    // PDFium aborted the app ("Cannot invoke native callback from a
+    // different isolate"); a path is read by PDFium itself.
     final dir = await Directory.systemTemp.createTemp('pdf_archive_test');
     addTearDown(() => dir.delete(recursive: true));
     const xml = '<ComicInfo><Series>Far</Series></ComicInfo>';
     final file = File('${dir.path}/Big.pdf')
       ..writeAsBytesSync(minimalPdf([(400, 600)],
           info: {'Title': 'Far Title'}, attachments: {'ComicInfo.xml': xml}, padding: kTestPdfPadding));
-    final archive = await openComicArchive(file.path) as PdfComicArchive;
-    expect(archive.info, {'Title': 'Far Title'});
-    expect(utf8.decode((await archive.entry('ComicInfo.xml'))!), xml);
-    await archive.close();
+    final fd = _openFd(file.path);
+    addTearDown(() => _close(fd));
+    for (final ref in [PathSourceRef(file.path), FdSourceRef(fd, 'Big.pdf')]) {
+      final archive = await openComicArchiveFrom(ref) as PdfComicArchive;
+      expect(archive.info, {'Title': 'Far Title'}, reason: '$ref');
+      expect(archive.entryNames, ['page_1', 'ComicInfo.xml'], reason: '$ref');
+      expect(utf8.decode((await archive.entry('ComicInfo.xml'))!), xml, reason: '$ref');
+      expect(await archive.page(0), isNotEmpty, reason: '$ref');
+      await archive.close();
+    }
   });
 
   test('a broken PDF is an archive error', () async {
