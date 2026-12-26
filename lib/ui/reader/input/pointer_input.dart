@@ -14,30 +14,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/reader/reader_behavior.dart';
 import '../reader_controller.dart';
-
-/// One mouse wheel notch on Linux, in scroll pixels (Flutter's GTK
-/// embedder); a trackpad's scrolling on X11 comes in uneven steps.
-const double kLinuxWheelNotch = 53.0;
-
-/// A trackpad's scroll burst sometimes has a step of exactly one notch;
-/// within this time of an uneven step it still belongs to the burst. A
-/// real wheel sends nothing uneven in between.
-const Duration kSmoothScrollHold = Duration(milliseconds: 100);
-
-/// How far from a whole number of notches still counts as one.
-const double _notchTolerance = 0.01;
-
-/// A trackpad's smooth scroll rather than wheel notches: on Linux, a step
-/// that is not a whole number of notches. Elsewhere not known yet (false).
-bool isSmoothScroll(Offset delta, TargetPlatform platform) {
-  if (platform != TargetPlatform.linux || delta == Offset.zero) return false;
-  bool notches(double v) {
-    final n = v / kLinuxWheelNotch;
-    return (n - n.roundToDouble()).abs() < _notchTolerance;
-  }
-
-  return !notches(delta.dx) || !notches(delta.dy);
-}
+import 'wheel_notch.dart';
 
 /// The reader's device class for a Flutter pointer kind. A stylus behaves
 /// as touch.
@@ -72,11 +49,17 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
   /// When the last trackpad (smooth) scroll step arrived.
   Duration? _lastSmooth;
 
+  /// Windows' "lines to scroll", read once (as Flutter's embedder does).
+  late final int? _windowsWheelLines =
+      defaultTargetPlatform == TargetPlatform.windows ? readWindowsWheelLines() : null;
+
   /// Whether [e] is part of a trackpad's scroll: uneven, or a notch-sized
   /// step inside an uneven burst ([kSmoothScrollHold]).
   bool _isSmooth(PointerScrollEvent e) {
     final last = _lastSmooth;
-    final smooth = isSmoothScroll(e.scrollDelta, defaultTargetPlatform) ||
+    final notch = wheelNotch(defaultTargetPlatform, MediaQuery.devicePixelRatioOf(context),
+        windowsWheelLines: _windowsWheelLines);
+    final smooth = isSmoothScroll(e.scrollDelta, notch) ||
         (last != null && e.timeStamp - last < kSmoothScrollHold);
     if (smooth) _lastSmooth = e.timeStamp;
     return smooth;

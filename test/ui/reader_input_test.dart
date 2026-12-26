@@ -4,6 +4,7 @@
 import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/ui/reader/input/pointer_input.dart';
+import 'package:comiccatcher_flutter/ui/reader/input/wheel_notch.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
@@ -151,14 +152,23 @@ void main() {
   });
 
   group('X11 trackpad scroll (Python basic emulation)', () {
-    test('Linux notches are whole multiples of 53; anything else is smooth', () {
-      const linux = TargetPlatform.linux;
-      expect(isSmoothScroll(const Offset(0, kLinuxWheelNotch), linux), isFalse);
-      expect(isSmoothScroll(const Offset(0, -2 * kLinuxWheelNotch), linux), isFalse);
-      expect(isSmoothScroll(const Offset(-62.9, 0), linux), isTrue);
-      expect(isSmoothScroll(const Offset(0, 78.3), linux), isTrue);
-      expect(isSmoothScroll(Offset.zero, linux), isFalse);
-      expect(isSmoothScroll(const Offset(0, 78.3), TargetPlatform.windows), isFalse, reason: 'not measured yet');
+    test('a notch: 53 on Linux; on Windows lines x 100/3 over the screen scale', () {
+      expect(wheelNotch(TargetPlatform.linux, 2), kLinuxWheelNotch);
+      expect(wheelNotch(TargetPlatform.windows, 2), 50, reason: 'keylime: 3 lines, 200 %');
+      expect(wheelNotch(TargetPlatform.windows, 1, windowsWheelLines: 6), 200);
+      expect(wheelNotch(TargetPlatform.macOS, 1), isNull);
+    });
+
+    test('whole notches are a wheel; anything else is smooth', () {
+      const notch = kLinuxWheelNotch;
+      expect(isSmoothScroll(const Offset(0, notch), notch), isFalse);
+      expect(isSmoothScroll(const Offset(0, -2 * notch), notch), isFalse);
+      expect(isSmoothScroll(const Offset(-62.9, 0), notch), isTrue);
+      expect(isSmoothScroll(const Offset(0, 78.3), notch), isTrue);
+      expect(isSmoothScroll(Offset.zero, notch), isFalse);
+      expect(isSmoothScroll(const Offset(0, 78.3), null), isFalse, reason: 'unknown platform');
+      expect(isSmoothScroll(const Offset(0, -12.1), 50), isTrue, reason: "keylime's Windows glide");
+      expect(isSmoothScroll(const Offset(0, -50), 50), isFalse);
     });
 
     testWidgets('smooth scroll pans a zoomed page both ways, never past the edge or to another page', (tester) async {
