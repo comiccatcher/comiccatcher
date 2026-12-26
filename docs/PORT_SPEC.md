@@ -343,7 +343,9 @@ Pinch drift (Python's race, where a pinch's start is read as a scroll and turns 
 
 **X11, done (2026-12-25):** smooth scroll steps pan the page (`isSmoothScroll` in `pointer_input.dart`, `scrollPan` in the controller), matching Python's basic emulation. **Possible later:** smooth scroll steps (not multiples of the 53-pixel notch) taken as trackpad panning in both directions, and a short pause as the lift. Python, with no lift signal, turned off edge rubber-banding and pull/swipe page turns in this mode (`allow_overscroll` / `can_pull = not basic_emulation`). Since this pad sends nothing after lift, a pause can stand in for the lift, which would keep the full feature set; trackpads that keep sending motion after lift without saying so ("fake momentum") would break that, and fall back to panning only.
 
-Still to test: the older laptop (Ubuntu 26.04, Wayland and X11; Windows 10 dual boot, an older non-Precision pad likely), the Windows 11 work laptop's Linux VM. Windows needs a Windows build.
+**The older laptop's built-in pad** (keylime, Ubuntu 26.04) behaves the same: on Wayland, real gestures (clean pinch; swipes with an end at lift, no system momentum; events in clumps up to 20 ms apart, swipes up to ~10,000 px/s); on X11, pinch is still a gesture and two-finger pan comes as uneven mouse scroll. One X11 step was exactly 53.0, a notch by chance: a notch-sized step within `kSmoothScrollHold` (100 ms) of an uneven one counts as part of the trackpad burst, so a vertical swipe at fit never turns the page. Tested in the reader there: no turns on vertical swipes, smooth zoomed panning.
+
+Still to test: the older laptop's Windows 10 (an older non-Precision pad likely), the Windows 11 work laptop's Linux VM. Windows needs a Windows build.
 
 ## 10. Open questions
 

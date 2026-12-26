@@ -19,6 +19,11 @@ import '../reader_controller.dart';
 /// embedder); a trackpad's scrolling on X11 comes in uneven steps.
 const double kLinuxWheelNotch = 53.0;
 
+/// A trackpad's scroll burst sometimes has a step of exactly one notch;
+/// within this time of an uneven step it still belongs to the burst. A
+/// real wheel sends nothing uneven in between.
+const Duration kSmoothScrollHold = Duration(milliseconds: 100);
+
 /// How far from a whole number of notches still counts as one.
 const double _notchTolerance = 0.01;
 
@@ -63,6 +68,19 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
 
   Offset? _doubleTapAt;
   InputDevice _doubleTapDevice = InputDevice.touch;
+
+  /// When the last trackpad (smooth) scroll step arrived.
+  Duration? _lastSmooth;
+
+  /// Whether [e] is part of a trackpad's scroll: uneven, or a notch-sized
+  /// step inside an uneven burst ([kSmoothScrollHold]).
+  bool _isSmooth(PointerScrollEvent e) {
+    final last = _lastSmooth;
+    final smooth = isSmoothScroll(e.scrollDelta, defaultTargetPlatform) ||
+        (last != null && e.timeStamp - last < kSmoothScrollHold);
+    if (smooth) _lastSmooth = e.timeStamp;
+    return smooth;
+  }
 
   /// A click waiting out the device's click guard (Python _click_timer).
   Timer? _clickTimer;
@@ -128,7 +146,7 @@ class _ReaderPointerInputState extends State<ReaderPointerInput> {
     if (HardwareKeyboard.instance.isControlPressed) {
       if (dy != 0) _c.zoomStep(dy < 0, e.localPosition, inputDeviceOf(e.kind));
     } else if (e.kind == PointerDeviceKind.mouse) {
-      if (isSmoothScroll(delta, defaultTargetPlatform)) {
+      if (_isSmooth(e)) {
         _c.scrollPan(delta);
       } else if (dy != 0) {
         _c.wheelStep(dy > 0);

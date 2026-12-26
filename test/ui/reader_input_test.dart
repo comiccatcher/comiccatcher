@@ -182,6 +182,25 @@ void main() {
       }
     });
 
+    testWidgets('a notch-sized step inside a trackpad burst is not a wheel notch', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.linux;
+      try {
+        final h = await pumpReader(tester, start: 1);
+        final p = TestPointer(1, PointerDeviceKind.mouse);
+        await tester.sendEventToBinding(p.hover(const Offset(200, 400)));
+        await tester.sendEventToBinding(p.scroll(const Offset(0, 62.0), timeStamp: const Duration(seconds: 1)));
+        await tester.sendEventToBinding(
+            p.scroll(const Offset(0, kLinuxWheelNotch), timeStamp: const Duration(seconds: 1, milliseconds: 10)));
+        await tester.pumpAndSettle();
+        expect(h.index, 1, reason: 'part of the burst');
+        await tester.sendEventToBinding(p.scroll(const Offset(0, kLinuxWheelNotch), timeStamp: const Duration(seconds: 2)));
+        await tester.pumpAndSettle();
+        expect(h.index, 2, reason: 'a notch on its own steps');
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
     testWidgets('a notch still steps', (tester) async {
       debugDefaultTargetPlatformOverride = TargetPlatform.linux;
       try {
