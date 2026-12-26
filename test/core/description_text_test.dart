@@ -41,6 +41,18 @@ void main() {
     ]);
   });
 
+  test("relative links resolve against the page (Gutenberg's other editions); without one, plain text", () {
+    const html = '<p>Also as eBook <a href="/ebooks/42671.bibrec.mobile">#42671</a>.</p>';
+    expect(descriptionRuns(html, baseUrl: 'https://www.gutenberg.org/ebooks/1342.opds'), [
+      const DescriptionRun('Also as eBook '),
+      const DescriptionRun('#42671', link: 'https://www.gutenberg.org/ebooks/42671.bibrec.mobile'),
+      const DescriptionRun('.'),
+    ]);
+    expect(descriptionRuns(html), [const DescriptionRun('Also as eBook #42671.')]);
+    // Not a web link even with a base.
+    expect(descriptionRuns('<a href="mailto:a@b.c">mail</a>', baseUrl: 'https://x.org/'), [const DescriptionRun('mail')]);
+  });
+
   test('lists: an item a line, with a bullet', () {
     expect(plain(descriptionRuns('<p>Contents:</p><ul><li>One</li><li>Two</li></ul><p>End</p>')),
         'Contents:\n\n$kListBullet' 'One\n${kListBullet}Two\n\nEnd');

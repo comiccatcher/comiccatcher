@@ -63,17 +63,29 @@ class DescriptionRun {
 /// Python's test: HTML when it has a "<" and a ">".
 bool looksLikeHtml(String text) => text.contains('<') && text.contains('>');
 
-/// [text] as runs: HTML converted, plain text as one run.
-List<DescriptionRun> descriptionRuns(String text) {
+/// [text] as runs: HTML converted, plain text as one run. Relative links
+/// are resolved against [baseUrl] (the page the description came from,
+/// e.g. Gutenberg's "/ebooks/42671..."); without it they show as text.
+List<DescriptionRun> descriptionRuns(String text, {String? baseUrl}) {
   if (!looksLikeHtml(text)) return text.trim().isEmpty ? const [] : [DescriptionRun(text.trim())];
   final out = _RunWriter();
+  final base = baseUrl == null ? null : Uri.tryParse(baseUrl);
   for (final n in html.parseFragment(text).nodes) {
-    _walk(n, out, const DescriptionRun(''));
+    _walk(n, out, const DescriptionRun(''), base);
   }
   return out.runs;
 }
 
-void _walk(dom.Node node, _RunWriter out, DescriptionRun style) {
+/// [href] as a web link to open, resolved against [base]; null when it is
+/// not one (javascript:, mailto:, a relative link with no base...).
+String? _webLink(String href, Uri? base) {
+  final uri = Uri.tryParse(href);
+  if (uri == null) return null;
+  final resolved = uri.hasScheme || base == null ? uri : base.resolveUri(uri);
+  return _linkSchemes.contains(resolved.scheme) ? resolved.toString() : null;
+}
+
+void _walk(dom.Node node, _RunWriter out, DescriptionRun style, Uri? base) {
   if (node is dom.Text) {
     out.text(node.text, style);
     return;
@@ -92,7 +104,7 @@ void _walk(dom.Node node, _RunWriter out, DescriptionRun style) {
     out.text(kListBullet, style);
   }
   final href = tag == 'a' ? node.attributes['href']?.trim() : null;
-  final link = href != null && _linkSchemes.contains(Uri.tryParse(href)?.scheme) ? href : style.link;
+  final link = (href == null ? null : _webLink(href, base)) ?? style.link;
   final inner = DescriptionRun(
     '',
     bold: style.bold || _boldTags.contains(tag),
@@ -100,7 +112,7 @@ void _walk(dom.Node node, _RunWriter out, DescriptionRun style) {
     link: link,
   );
   for (final c in node.nodes) {
-    _walk(c, out, inner);
+    _walk(c, out, inner, base);
   }
   if (block) out.paragraphBreak();
 }

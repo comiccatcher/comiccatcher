@@ -21,6 +21,7 @@ import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
 import 'package:comiccatcher_flutter/ui/keys/page_keys.dart';
 import 'package:comiccatcher_flutter/ui/keys/view_help.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
+import 'package:comiccatcher_flutter/ui/components/description_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
@@ -79,7 +80,7 @@ String _respond(Uri uri) => switch (uri.toString()) {
       'http://s/opds/pubs/r1' => jsonEncode({
           'metadata': {
             'title': 'Constitution',
-            'description': '<h4>Review</h4><p>From the manifest.</p>',
+            'description': '<h4>Review</h4><p>From the <a href="/books/2">manifest</a>.</p>',
             'published': '2010-07-23T00:00:00+00:00',
           },
         }),
@@ -311,6 +312,9 @@ void main() {
           .text
           .toPlainText();
       expect(shown, 'Review\n\nFrom the manifest.');
+      // A relative link: against the manifest it came from.
+      final runs = tester.widget<DescriptionView>(find.byKey(const ValueKey('detail-description'))).runs;
+      expect(runs.where((r) => r.link != null).map((r) => r.link), ['http://s/books/2']);
       // The date too, month and year, though the feed gave none.
       expect(find.textContaining('July 2010', findRichText: true), findsOneWidget);
       await _leave(tester);

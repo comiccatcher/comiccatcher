@@ -114,6 +114,10 @@ class _QuickDetailsState extends State<QuickDetails> {
   late Publication _pub = widget.item.rawPub!;
   late String? _download = widget.item.downloadUrl;
 
+  /// What the shown publication's links are relative to: the page, then
+  /// the manifest once loaded.
+  late String _base = widget.baseUrl;
+
   @override
   void initState() {
     super.initState();
@@ -130,6 +134,7 @@ class _QuickDetailsState extends State<QuickDetails> {
       if (!mounted) return;
       setState(() {
         _pub = full;
+        _base = url;
         _download = FeedReconciler.findAcquisition(full, url, allowNonComics: widget.allowNonComics)?.url ?? _download;
       });
     } catch (e) {
@@ -146,6 +151,7 @@ class _QuickDetailsState extends State<QuickDetails> {
       colors: widget.colors,
       // Python: no cover in the browser's popover.
       showCover: false,
+      descriptionBaseUrl: _base,
       title: data['title'] as String?,
       subtitle: data['subtitle'] as String?,
       arrowSide: widget.arrowSide,

@@ -49,6 +49,9 @@ class MiniDetailPopover extends StatefulWidget {
   final int? pages;
   final int? bytes;
   final String? description;
+
+  /// What [description]'s relative links are relative to (a catalog page).
+  final String? descriptionBaseUrl;
   final String? webUrl;
   final List<PopoverAction> actions;
   final Map<String, Color> colors;
@@ -74,6 +77,7 @@ class MiniDetailPopover extends StatefulWidget {
     this.pages,
     this.bytes,
     this.description,
+    this.descriptionBaseUrl,
     this.webUrl,
     this.actions = const [],
     required this.colors,
@@ -296,7 +300,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                           // Python: rich text when it looks like HTML, links open.
                           if (widget.description != null && widget.description!.isNotEmpty)
                             DescriptionView(
-                              runs: descriptionRuns(widget.description!),
+                              runs: descriptionRuns(widget.description!, baseUrl: widget.descriptionBaseUrl),
                               linkColor: colors['brand_primary']!,
                               style: TextStyle(
                                 color: colors['content_primary'],
@@ -499,6 +503,7 @@ MiniDetailPopover miniDetailFromData(
   bool stacked = false,
   double textScale = 1.0,
   List<PopoverAction> actions = const [],
+  String? descriptionBaseUrl,
 }) {
   String? text(String k) {
     final v = data[k];
@@ -528,6 +533,7 @@ MiniDetailPopover miniDetailFromData(
     pages: number('pages'),
     bytes: number('bytes'),
     description: text('summary'),
+    descriptionBaseUrl: descriptionBaseUrl,
     webUrl: web,
     arrowSide: arrowSide,
     arrowPos: arrowPos,

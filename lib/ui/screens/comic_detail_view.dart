@@ -1010,7 +1010,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     // Python add_description: HTML shown formatted; cut at TRUNC_LIMIT
     // with Show More (here HTML too, cut after converting).
     Widget summaryWidget = const SizedBox.shrink();
-    final summaryRuns = descriptionRuns(summary);
+    // Relative links against the page the publication came from.
+    final summaryRuns = descriptionRuns(summary, baseUrl: activeLocalComic == null ? _baseUrl : null);
     if (summaryRuns.isNotEmpty) {
       final bool isLong = runsLength(summaryRuns) > kDescriptionTruncLimit;
       final displayRuns = (_isSummaryExpanded || !isLong) ? summaryRuns : truncateRuns(summaryRuns);
