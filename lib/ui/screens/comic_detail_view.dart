@@ -1380,7 +1380,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                         : const Text('Book Details'),
                     elevation: 0,
                     leading: IconButton(
-                      icon: const Icon(Icons.arrow_back),
+                      icon: Icon(getIconData('back')),
                       onPressed: _goBack,
                     ),
                     actions: [?feedSpaceSearchAction(context), const DownloadsButton()],

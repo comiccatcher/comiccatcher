@@ -148,15 +148,20 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     }
   }
 
+  /// The catalog this page is in, if any (told of select mode).
+  FeedSpaceState? _space;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    _space = FeedSpaceScope.read(context);
     // Browse's first page: reloaded when the header is clicked from Search.
-    if (widget.from == null) FeedSpaceScope.read(context)?.browseRootReload = () => _session.load(refresh: true);
+    if (widget.from == null) _space?.browseRootReload = () => _session.load(refresh: true);
   }
 
   @override
   void dispose() {
+    _space?.noteSelecting(this, false);
     _windowTitle?.clearSectionDetail(kNavSectionNames[kCatalogsSection], widget.feed.name);
     _labelTimer?.cancel();
     _session
@@ -698,10 +703,16 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   /// Python toggle_bulk_selection: leaving select mode drops the selection.
-  void _setSelecting(bool on) => setState(() => _selection.setOn(on));
+  void _setSelecting(bool on) {
+    setState(() => _selection.setOn(on));
+    _space?.noteSelecting(this, _selection.on);
+  }
 
   /// Python keyboard_toggle_bulk_item: select mode on, the card in or out.
-  void _toggleSelected(CardSpot spot) => setState(() => _selection.toggle(spot));
+  void _toggleSelected(CardSpot spot) {
+    setState(() => _selection.toggle(spot));
+    _space?.noteSelecting(this, _selection.on);
+  }
 
   /// Python _on_bulk_download: the selected books with a download link,
   /// after asking; then select mode ends.

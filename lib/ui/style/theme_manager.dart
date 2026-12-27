@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
@@ -275,6 +276,8 @@ class AppTheme {
       // Icons without their own colour (and AppIcon's white SVGs) use the
       // theme's text colour.
       iconTheme: IconThemeData(color: contentPrimary),
+      // Flutter's own back buttons draw the app's back icon too.
+      actionIconTheme: ActionIconThemeData(backButtonIconBuilder: (_) => Icon(getIconData('back'))),
       appBarTheme: AppBarTheme(
         backgroundColor: bgHeader,
         foregroundColor: contentPrimary,
@@ -300,13 +303,20 @@ final themeProvider = Provider<AppTheme>((ref) {
   return AppTheme.fromName(settings.theme);
 });
 
+/// The back arrow: Apple's chevron on iOS and macOS (as Flutter's own back
+/// button draws it there), Material's arrow elsewhere.
+IconData get _backIcon => switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.macOS => Icons.arrow_back_ios_new_rounded,
+      _ => Icons.arrow_back,
+    };
+
 // Icon Mapping helper from SVG name to Material icon data
 IconData getIconData(String name) {
   switch (name) {
     case 'action_delete': return Icons.delete;
     case 'action_read': return Icons.check_circle_outline;
     case 'action_unread': return Icons.radio_button_unchecked;
-    case 'back': return Icons.arrow_back;
+    case 'back': return _backIcon;
     case 'book': return Icons.book;
     case 'card_large': return Icons.grid_view;
     case 'card_medium': return Icons.grid_on;

@@ -135,6 +135,10 @@ Future<_Server> _pump(WidgetTester tester, {Size size = const Size(1600, 1000), 
   return server;
 }
 
+/// The catalog's own PopScope (around its tabs' pages).
+PopScope _spacePopScope(WidgetTester tester) => tester.widget<PopScope>(find.byWidgetPredicate(
+    (w) => w is PopScope && w.child is IndexedStack));
+
 /// The tab button labelled [label].
 Finder _tab(String label) => find.descendant(of: find.byType(FeedTabs), matching: find.text(label));
 
@@ -336,6 +340,31 @@ void main() {
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
     expect(find.byType(FeedSpace), findsNothing);
+  });
+
+  testWidgets("iOS: the edge swipe leaves the catalog from its first page, not in select mode", (tester) async {
+    await _pump(tester);
+    Future<void> swipe() async {
+      await tester.dragFrom(const Offset(5, 500), const Offset(1200, 0));
+      await tester.pumpAndSettle();
+    }
+
+    await _tap(tester, find.text('Go to Sub'));
+    expect(find.text('Back home'), findsOneWidget);
+    await swipe();
+    expect(find.text('Back home'), findsNothing, reason: 'a page in: back to the first page');
+    await _tap(tester, find.byTooltip(kSelectModeLabel));
+    await swipe();
+    expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget, reason: 'select mode: no swipe');
+    await _tap(tester, find.byTooltip(kSelectModeLabel));
+    expect(_spacePopScope(tester).canPop, isTrue);
+    await swipe();
+    expect(find.byType(FeedSpace), findsNothing);
+  }, variant: TargetPlatformVariant.only(TargetPlatform.iOS));
+
+  testWidgets("elsewhere the catalog's first page holds back for itself", (tester) async {
+    await _pump(tester);
+    expect(_spacePopScope(tester).canPop, isFalse);
   });
 
   testWidgets("the first page's back arrow leaves the catalog; Search's goes to Browse", (tester) async {

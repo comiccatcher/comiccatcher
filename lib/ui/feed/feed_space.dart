@@ -15,6 +15,8 @@
 //       _on_tab_clicked, search_histories, _on_server_pill_clicked) and the
 //       tab_button style in ui/theme_manager.py
 
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -97,6 +99,38 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
   /// Reloads the Browse tab's first page (it registers this).
   VoidCallback? browseRootReload;
 
+  /// Browse's pages in select mode (back leaves select mode first).
+  final Set<Object> _selecting = {};
+
+  /// Pages pushed and popped in Browse: [_swipeLeaves] is worked out again.
+  late final NavigatorObserver _browseStack = _StackObserver(_refresh);
+  bool _refreshScheduled = false;
+
+  /// Rebuilds after the current frame's work: a navigator or a page tells
+  /// this while the tree is being built or torn down.
+  void _refresh() {
+    if (_refreshScheduled) return;
+    _refreshScheduled = true;
+    scheduleMicrotask(() {
+      _refreshScheduled = false;
+      if (mounted) setState(() {});
+    });
+  }
+
+  /// A Browse page [page] entering or leaving select mode.
+  void noteSelecting(Object page, bool on) {
+    if (on ? _selecting.add(page) : _selecting.remove(page)) _refresh();
+  }
+
+  /// iOS's edge swipe closes the catalog from Browse's first page, as from
+  /// any page in an iOS app; else back stays in the catalog (Android's back
+  /// goes through [back], and iOS turns the swipe off for such a page).
+  bool get _swipeLeaves =>
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      _tab == FeedTab.browse &&
+      _selecting.isEmpty &&
+      !(_browseNav.currentState?.canPop() ?? false);
+
   FeedTab get tab => _tab;
   bool get tabsShown => _tabsShown;
   Feed get feed => widget.feed;
@@ -173,6 +207,7 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
 
   Navigator _navigator(GlobalKey<NavigatorState> key, WidgetBuilder first) => Navigator(
         key: key,
+        observers: [if (key == _browseNav) _browseStack],
         onGenerateRoute: (_) => MaterialPageRoute(builder: first),
       );
 
@@ -187,7 +222,7 @@ class FeedSpaceState extends ConsumerState<FeedSpace> {
           bindings: {const SingleActivator(LogicalKeyboardKey.keyB, control: true): () => select(FeedTab.browse)},
           // Android's back gesture: back within the tab first.
           child: PopScope(
-          canPop: false,
+          canPop: _swipeLeaves,
           onPopInvokedWithResult: (didPop, _) {
             if (!didPop) back();
           },
@@ -398,4 +433,22 @@ class _FeedTabButtonState extends State<_FeedTabButton> {
       ),
     );
   }
+}
+
+/// Tells [onChange] of every page pushed, popped, removed or replaced.
+class _StackObserver extends NavigatorObserver {
+  final VoidCallback onChange;
+  _StackObserver(this.onChange);
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) => onChange();
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => onChange();
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) => onChange();
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) => onChange();
 }
