@@ -1174,8 +1174,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           ];
 
     // Metadata Key-Value helper rows
-    Widget metadataRow(String label, String value) {
+    Widget metadataRow(String label, String value, {bool mono = false}) {
       if (value.trim().isEmpty) return const SizedBox.shrink();
+      final valueStyle = TextStyle(fontSize: s(13.0), color: colors['content_primary']);
       return Padding(
         padding: EdgeInsets.symmetric(vertical: s(4.0)),
         child: Row(
@@ -1195,10 +1196,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             Expanded(
               child: Text(
                 value,
-                style: TextStyle(
-                  fontSize: s(13.0),
-                  color: colors['content_primary'],
-                ),
+                style: mono ? monoText(valueStyle) : valueStyle,
               ),
             ),
           ],
@@ -1356,7 +1354,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         _buildWebLinksRow(activeLocalComic, colors, s),
 
         if (activeLocalComic != null) ...[
-          metadataRow('File Path', ref.read(libraryStoreProvider).displayPathOfComic(activeLocalComic.filePath)),
+          metadataRow('File Path', ref.read(libraryStoreProvider).displayPathOfComic(activeLocalComic.filePath), mono: true),
         ],
         SizedBox(height: s(16.0)),
         summaryWidget,

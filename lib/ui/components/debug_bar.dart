@@ -153,7 +153,7 @@ Future<void> showDebugLog(BuildContext context, WidgetRef ref) async {
           reverse: true, // the newest lines in view
           child: SelectableText(
             log.isEmpty ? kDebugLogEmpty : log,
-            style: TextStyle(fontFamily: 'monospace', fontSize: s(_kLogFont), color: colors['content_primary']),
+            style: monoText(TextStyle(fontSize: s(_kLogFont), color: colors['content_primary'])),
           ),
         ),
       ),

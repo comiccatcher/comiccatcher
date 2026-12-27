@@ -100,7 +100,7 @@ class _HelpPopoverState extends State<HelpPopover> {
                                   borderRadius: BorderRadius.circular(s(3)),
                                 ),
                                 child: Text(keys,
-                                    style: base.copyWith(fontFamily: 'monospace', fontWeight: FontWeight.bold)),
+                                    style: monoText(base.copyWith(fontWeight: FontWeight.bold))),
                               ),
                               SizedBox(width: s(6)),
                               Expanded(child: Text(action)),

@@ -3,6 +3,7 @@
 
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/library_folder_field.dart';
+import 'package:comiccatcher_flutter/ui/style/ui_constants.dart' show kMonoFontFamily;
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,12 +59,21 @@ void main() {
     expect(container.read(settingsProvider).libraryDir, '/typed');
   });
 
-  testWidgets('iOS: the folder as a label with the Files hint; nothing to type or pick', (tester) async {
+  testWidgets("iOS: the folder as a label; its info button says where it is in Files", (tester) async {
     await _pump(tester, LibraryFolderField(colors: _colors, canPick: false, filesHint: true));
     expect(find.byType(TextField), findsNothing);
     expect(find.text(kChangeFolderLabel), findsNothing);
     expect(find.text('/comics'), findsOneWidget);
-    expect(find.text(kFilesAppHint), findsOneWidget);
+    expect(find.textContaining(kFilesAppLocation, findRichText: true), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('library-files-info')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(kFilesAppLocation, findRichText: true), findsOneWidget);
+    expect(find.textContaining(kFilesAppInfoAfter, findRichText: true), findsOneWidget);
+  });
+
+  testWidgets('a folder path shows in the fixed-width font', (tester) async {
+    await _pump(tester, LibraryFolderField(colors: _colors, canPick: false));
+    expect(tester.widget<TextField>(find.byType(TextField)).style?.fontFamily, kMonoFontFamily);
   });
 
   testWidgets('an Android granted folder: the setting holds its reference, the field its name', (tester) async {

@@ -155,6 +155,8 @@ class DirectoryStore implements LibraryStore {
       }
       for (final e in children) {
         if (p.basename(e.path).startsWith('.')) continue;
+        // iOS's own folders in the documents folder (the library there).
+        if (Platform.isIOS && d.path == root && kIosDocumentsSystemFolders.contains(p.basename(e.path))) continue;
         final rel = p.relative(e.path, from: root).replaceAll(r'\', '/');
         if (e is Directory) {
           out.add(StoreEntry(id: e.absolute.path, relPath: rel, isDir: true));

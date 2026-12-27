@@ -1,5 +1,14 @@
 import 'package:flutter/widgets.dart';
 
+/// Fixed-width text (file paths, logs): the generic monospace family
+/// (Android, Linux), else the platform's own (iOS and macOS: Menlo;
+/// Windows: Consolas).
+const String kMonoFontFamily = 'monospace';
+const List<String> kMonoFontFallback = ['Menlo', 'Consolas', 'Courier New', 'Courier'];
+
+/// [style] in the fixed-width font.
+TextStyle monoText(TextStyle style) => style.copyWith(fontFamily: kMonoFontFamily, fontFamilyFallback: kMonoFontFallback);
+
 class UIConstants {
   static double _scaleFactor = 1.0;
 

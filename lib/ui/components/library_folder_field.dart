@@ -22,8 +22,13 @@ import '../style/ui_constants.dart';
 /// Python btn_browse_path's text.
 const String kChangeFolderLabel = 'Change Folder...';
 
-/// iOS: how comics get into the app's folder (Info.plist shares it).
-const String kFilesAppHint = 'Add comics with the Files app: On My iPad (or iPhone) > ComicCatcher.';
+/// iOS: where the app's folder is, and how comics get into it (Info.plist
+/// shares it), in a popup from the info button beside it.
+const String kFilesAppInfoTooltip = 'Where is it?';
+const String kFilesAppInfoBefore = 'The library is in the Files app, under';
+const String kFilesAppLocation = 'On My iPad (or iPhone) › ComicCatcher';
+const String kFilesAppInfoAfter =
+    'Comics you download are saved there, and you can also copy your own in with the Files app.';
 
 class LibraryFolderField extends ConsumerStatefulWidget {
   final Map<String, Color> colors;
@@ -36,8 +41,8 @@ class LibraryFolderField extends ConsumerStatefulWidget {
   /// rather than a field with the button beside it.
   final bool asLabel;
 
-  /// Without the dialog: the folder as a label with [kFilesAppHint] (iOS),
-  /// rather than the path to type.
+  /// Without the dialog: the folder as a label with an info button (where
+  /// it is in the Files app: iOS), rather than the path to type.
   final bool filesHint;
 
   LibraryFolderField(
@@ -69,20 +74,40 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
 
   Future<void> _change() => changeLibraryFolder(context, ref, widget.pick);
 
+  /// iOS: where the library is in the Files app.
+  void _showFilesInfo(BuildContext context) {
+    final colors = widget.colors;
+    final text = TextStyle(color: colors['content_primary'], fontSize: UIConstants.s(14.0));
+    showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        content: Text.rich(TextSpan(style: text, children: [
+          const TextSpan(text: '$kFilesAppInfoBefore '),
+          TextSpan(text: kFilesAppLocation, style: monoText(text)),
+          const TextSpan(text: '.\n\n$kFilesAppInfoAfter'),
+        ])),
+        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('OK'))],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
     final s = UIConstants.s;
-    // The app's private folder is shown by name once it is known.
-    ref.watch(appStorageLibraryDirProvider);
     // The field follows the setting (a folder chosen, or set elsewhere).
     ref.listen<String>(settingsProvider.select((st) => st.libraryDir), (_, dir) {
       if (_text.text != _shown(dir)) _text.text = _shown(dir);
     });
+    // A real path in the fixed-width font; the app's own folder by its name
+    // (once it is known).
+    final dir = ref.watch(settingsProvider.select((st) => st.libraryDir));
+    final isPath = dir != ref.watch(appStorageLibraryDirProvider);
+    final plain = TextStyle(color: colors['content_primary'], fontSize: s(14.0));
     final field = TextField(
       controller: _text,
       readOnly: widget.canPick,
-      style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)),
+      style: monoText(plain),
       decoration: InputDecoration(
         filled: true,
         fillColor: colors['card_bg'],
@@ -93,18 +118,18 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
       ),
       onSubmitted: widget.canPick ? null : (val) => _set(val.trim()),
     );
-    final label = SelectableText(_shown(ref.watch(settingsProvider.select((st) => st.libraryDir))),
-        style: TextStyle(color: colors['content_primary'], fontSize: s(14.0)));
+    final label = SelectableText(_shown(dir), style: isPath ? monoText(plain) : plain);
     if (!widget.canPick) {
       if (!widget.filesHint) return field;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          label,
-          SizedBox(height: UIConstants.layoutMarginDefault),
-          Text(kFilesAppHint, style: TextStyle(color: colors['content_secondary'], fontSize: s(12.0))),
-        ],
-      );
+      return Row(children: [
+        Flexible(child: label),
+        IconButton(
+          key: const ValueKey('library-files-info'),
+          tooltip: kFilesAppInfoTooltip,
+          icon: Icon(Icons.info_outline, size: s(20.0), color: colors['content_secondary']),
+          onPressed: () => _showFilesInfo(context),
+        ),
+      ]);
     }
     final button =
         OutlinedButton(onPressed: _change, child: Text(kChangeFolderLabel, style: TextStyle(color: colors['content_primary'])));

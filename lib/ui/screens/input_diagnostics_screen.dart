@@ -151,7 +151,7 @@ class _InputDiagnosticsScreenState extends ConsumerState<InputDiagnosticsScreen>
     final colors = ref.watch(themeProvider).colors;
     final s = UIConstants.s;
     final text = TextStyle(color: colors['content_primary'], fontSize: s(13.0));
-    final mono = text.copyWith(fontFamily: 'monospace', fontSize: s(12.0));
+    final mono = monoText(text.copyWith(fontSize: s(12.0)));
     final secondary = text.copyWith(color: colors['content_secondary']);
     return Scaffold(
       backgroundColor: colors['bg_main'],

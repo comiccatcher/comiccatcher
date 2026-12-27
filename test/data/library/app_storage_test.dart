@@ -64,6 +64,42 @@ void main() {
     expect(store.displayRoot, kAppStorageLabel);
     expect(store.displayPathOf('Sub'), '$kAppStorageLabel/Sub');
     expect(libraryStoreFor(chosen.path, appStorageDir: app.path).displayRoot, chosen.path);
-    expect(appStorageLibraryDir('/docs'), p.join('/docs', kAppLibraryFolder));
+    expect(appStorageLibraryDir('/docs', flat: false), p.join('/docs', kAppLibraryFolder));
+    expect(appStorageLibraryDir('/docs', flat: true), '/docs', reason: "iOS: Documents itself");
+  });
+
+  group('flattenAppLibrary (iOS: the library moves up into Documents)', () {
+    late Directory docs;
+    setUp(() => docs = Directory.systemTemp.createTempSync('cc_flatten'));
+    tearDown(() => docs.deleteSync(recursive: true));
+
+    File put(String rel) => File(p.join(docs.path, rel))
+      ..createSync(recursive: true)
+      ..writeAsStringSync(rel);
+
+    test('comics and folders move up; the old folder goes', () async {
+      put('$kAppLibraryFolder/A.cbz');
+      put('$kAppLibraryFolder/Series/B.cbr');
+      await flattenAppLibrary(docs.path);
+      expect(File(p.join(docs.path, 'A.cbz')).readAsStringSync(), '$kAppLibraryFolder/A.cbz');
+      expect(File(p.join(docs.path, 'Series', 'B.cbr')).existsSync(), isTrue);
+      expect(Directory(p.join(docs.path, kAppLibraryFolder)).existsSync(), isFalse);
+    });
+
+    test('a name already in Documents is left where it was, not overwritten', () async {
+      put('A.cbz');
+      put('$kAppLibraryFolder/A.cbz');
+      put('$kAppLibraryFolder/C.cbz');
+      await flattenAppLibrary(docs.path);
+      expect(File(p.join(docs.path, 'A.cbz')).readAsStringSync(), 'A.cbz');
+      expect(File(p.join(docs.path, kAppLibraryFolder, 'A.cbz')).existsSync(), isTrue);
+      expect(File(p.join(docs.path, 'C.cbz')).existsSync(), isTrue);
+    });
+
+    test('nothing to do without the old folder', () async {
+      put('A.cbz');
+      await flattenAppLibrary(docs.path);
+      expect(docs.listSync().map((e) => p.basename(e.path)), ['A.cbz']);
+    });
   });
 }
