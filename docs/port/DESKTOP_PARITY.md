@@ -77,7 +77,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Keys: arrows, PgUp/PgDn, Space, Home/End, + / - / 0, C, Enter, Esc, H, M, F, I, `[` `]` | ✓ |
 | Wheel steps through the page then turns; double-click zoom cycle; drag to pan or turn; cursor hides | ✓ |
 | Ctrl+wheel zoom | ✓ (5 % per wheel event about the mouse, as Python's ZOOM_STEP_IN; the earlier note was wrong) |
-| Trackpad pinch, two-finger pan with momentum, two-finger page drag | ◐ basic; the trackpad spike isn't done |
+| Trackpad pinch, two-finger pan with momentum, two-finger page drag | ✓ automatic: real gestures, smooth scroll and wheel notches told apart from the events themselves (PORT_SPEC.md, the trackpad findings); tested on Wayland, X11, Windows 10 and Windows 11; macOS untested |
 | Right-click anywhere opens the reader menu | ✓ |
 | (not in Python) Touch mode's Tap Page-Turn (Slide, Immediate, Disabled) and Swipe Page-Turn (Slide, Disabled), modelled on Chunky | ✓ in the reader menu, Touch mode only, for every book; defaults: taps Immediate, swipes Slide; Disabled: side taps do nothing (the middle still toggles the overlays), or a drag only pans within the page; continuous mode's strip is unchanged |
 | (not in Python) Touch tap zones, modelled on Chunky | ✓ side zones 15 % each by default; the reader menu's Tap Zone Width (Touch mode, every book) offers 5–35 % in 5 % steps; a side tap turns as the finger lifts, even on a zoomed page (no pan step; continuous mode still scrolls), with no double tap there; a middle tap waits 300 ms, and double-tap zoom is middle only. The mouse keeps Python's 20 %, 150 ms guard and stepping |
@@ -90,7 +90,7 @@ Audited 2026-12-22 at commit e5bd70b.
 | Background colour modes | ✓ all 12, saved; Custom Color... uses an RGB/hex chooser (no QColorDialog); pages sampled from a 256 px decode |
 | De-yellow filter | ✓ (per-channel autocontrast as a colour matrix; levels from a 256 px decode; per session, as Python) |
 | Page Quality menu | ✓ |
-| Trackpad menu (momentum, basic emulation, setup wizard) | ✗ depends on the spike |
+| Trackpad menu (momentum, basic emulation, setup wizard) | not needed (PORT_SPEC.md: the app tells the input apart itself; only a pad sending its fake glide as real gestures would need a setting, and none has been seen) |
 | Book info, next and previous book, scrubber preview, progress sync | ✓ on a phone the book info is the browser's quick details (no cover; the title and subtitle, which the header may cut short) |
 
 ## Feeds, search, downloads, settings
@@ -115,7 +115,7 @@ Audited 2026-12-22 at commit e5bd70b.
 
 | PyQt | Flutter |
 |---|---|
-| MSI / WinGet, deb / APT, AppImage, Homebrew / DMG | ✗ (last) |
+| MSI / WinGet, deb / APT, AppImage, Homebrew / DMG | ✓ the Build workflow makes an MSI and portable zip, a deb and AppImage, a signed APK, an unsigned IPA and a macOS zip; WinGet, APT, Homebrew and DMG later, if at all |
 
 ## Planned order
 
@@ -155,4 +155,11 @@ Noted 2026-12-23.
 - iOS install (noted 2026-12-26): the Build workflow's iOS job makes an unsigned .ipa; sideloaded from Linux with iloader (signs with a free Apple ID; the app lasts 7 days, then re-sign). The App Store or TestFlight needs a paid Apple developer account.
 - Filename parsing (noted 2026-12-26): we take only title, series, issue and year from a file name; comicbox uses comicfn2dict (volume, issue counts, dates, format, scan info, publisher, series/title splits). comicfn2dict is GPL-3.0-only: a port, even as its own Dart package, makes the app GPL when distributed (Dart compiles everything into one binary), and GPL apps conflict with Apple's App Store terms. Options: (1) ask its author (ajslater, who licenses comicbox as LGPL) to allow a Dart port under MIT/Apache, then port it faithfully with its tests, as a separate package; (2) write our own parser doing the same jobs (checked against the Python library, no copied code); (3) extend today's parser with volume, "of N" counts, publisher and dates. Settle the app's licence first (the Python app is Apache 2.0; the Flutter repo has none yet).
 - Settings survey (noted 2026-12-26): list every setting and its scope (library, catalog browser, catalogs, reader), then plan the Settings screen and which settings also get a quicker control in their own context (e.g. one view-options control shared by the library and catalog browser).
+- From the sessions of 2026-12-26:
+  - One view-options control for the library and the catalog browser (with the settings survey).
+  - Pinch: its sensitivity now that a step is 10 % (`kPinchStepRatio`); in the library, keep the first visible item in place after a resize, as the catalog does.
+  - iOS: check in Files that only the comics show now (the database and covers moved to Application Support); re-save the library folder only when it changed.
+  - macOS: raise the minimum to 13.0 (SQLite and objective_c need Ventura, PDFium Monterey; the project claims 10.15). A 2012 Intel Mac mini would need OpenCore Legacy Patcher.
+  - Packages: maybe an APK per processor type (89 MB for three; ~30–35 MB each); name the AppImage ComicCatcher2 like the rest.
+  - The app's licence; releases uploaded when a version is tagged; the Flutter upgrade (deferred); clear `C:\src` (dotnet, WiX) on keylime.
 - Touchscreen on the older laptop (keylime) (noted 2026-12-25, low priority): with the reader in touch mode, its touchscreen worked well on Linux (probably Wayland). On Windows 10 it was messy; look more closely there (the Input diagnostics screen shows what arrives).
