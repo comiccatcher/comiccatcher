@@ -16,6 +16,11 @@ class FakeImages implements HttpClientAdapter {
   final Map<String, Completer<void>> gates = {};
   final List<String> started = [];
   final List<String> cancelled = [];
+
+  /// Answers "still being made" (202 with this Retry-After) so many times
+  /// per URL before the image.
+  final Map<String, int> pending = {};
+  String retryAfter = '0';
   FakeImages(this.images);
 
   @override
@@ -33,6 +38,12 @@ class FakeImages implements HttpClientAdapter {
         cancelled.add(url);
         throw DioException.requestCancelled(requestOptions: o, reason: 'cancelled');
       }
+    }
+    if ((pending[url] ?? 0) > 0) {
+      pending[url] = pending[url]! - 1;
+      return ResponseBody.fromBytes(const [], 202, headers: {
+        HttpHeaders.retryAfterHeader: [retryAfter],
+      });
     }
     final data = images[url];
     if (data == null) return ResponseBody.fromString('', 404);
@@ -79,6 +90,56 @@ void main() {
 
   test('failures resolve to null', () async {
     expect(await _cache(FakeImages({})).request('http://s/missing').bytes, isNull);
+  });
+
+  group('a cover the server is still making (202 Accepted)', () {
+    test('is asked for again until it comes', () async {
+      final net = FakeImages({'http://s/a': [5]})..pending['http://s/a'] = 2;
+      expect(await _cache(net).request('http://s/a').bytes, [5]);
+      expect(net.started, ['http://s/a', 'http://s/a', 'http://s/a']);
+    });
+
+    test('is given up after so many tries', () async {
+      final net = FakeImages({'http://s/a': [5]})..pending['http://s/a'] = 99;
+      final c = _cache(net);
+      expect(await c.request('http://s/a').bytes, isNull);
+      expect(net.started, hasLength(kCoverPendingTries));
+      await Future<void>.delayed(Duration.zero);
+      expect(c.pending.value, 0);
+    });
+
+    test('waits without its slot: other covers load meanwhile', () async {
+      final net = FakeImages({'http://s/a': [1], 'http://s/b': [2]})
+        ..pending['http://s/a'] = 1
+        ..retryAfter = '1';
+      final c = _cache(net, maxConcurrent: 1);
+      final a = c.request('http://s/a');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(await c.request('http://s/b').bytes.timeout(const Duration(milliseconds: 500)), [2]);
+      expect(await a.bytes, [1]);
+      expect(net.started, ['http://s/a', 'http://s/b', 'http://s/a']);
+    });
+
+    test('released while waiting: not asked for again', () async {
+      final net = FakeImages({'http://s/a': [1]})
+        ..pending['http://s/a'] = 1
+        ..retryAfter = '1';
+      final c = _cache(net);
+      final a = c.request('http://s/a');
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      a.release();
+      expect(await a.bytes, isNull);
+      await Future<void>.delayed(const Duration(milliseconds: 1200));
+      expect(net.started, ['http://s/a']);
+      expect(c.pending.value, 0);
+    });
+
+    test("Retry-After: its seconds, capped; the default when absent or a date", () {
+      expect(coverRetryAfter('5'), const Duration(seconds: 5));
+      expect(coverRetryAfter('3600'), kCoverPendingMaxWait);
+      expect(coverRetryAfter(null), kCoverPendingWait);
+      expect(coverRetryAfter('Wed, 21 Oct 2026 07:28:00 GMT'), kCoverPendingWait);
+    });
   });
 
   test('concurrent requests share one download', () async {

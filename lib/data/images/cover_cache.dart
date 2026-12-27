@@ -12,6 +12,10 @@
 // - Waiting requests start newest first, so after a fast scroll the covers
 //   now on screen load before the ones scrolled past.
 // - The memory cache is bounded by bytes (least recently used dropped).
+// - A cover the server is still making (HTTP 202 Accepted with Retry-After,
+//   as Codex answers until its thumbnail exists) is asked for again after
+//   the wait it gives, without holding a download slot meanwhile. Python
+//   took the empty 202 as a failure.
 
 import 'dart:async';
 import 'dart:collection';
@@ -31,6 +35,17 @@ const Duration kImageTimeout = Duration(seconds: 15);
 
 /// Encoded image bytes kept in memory.
 const int kCoverMemoryBudgetBytes = 64 * 1024 * 1024;
+
+/// HTTP 202 Accepted: the server is still making the cover.
+const int _httpAccepted = 202;
+
+/// The wait before asking again for a cover still being made, when the
+/// server gives none (Codex gives 2 s), and the longest one obeyed.
+const Duration kCoverPendingWait = Duration(seconds: 2);
+const Duration kCoverPendingMaxWait = Duration(seconds: 30);
+
+/// How often a cover still being made is asked for before giving up.
+const int kCoverPendingTries = 10;
 
 const String _dataScheme = 'data:';
 const String _base64Marker = ';base64,';
@@ -61,8 +76,16 @@ class _Job {
   final CancelToken token = CancelToken();
   int refs = 0;
   bool started = false;
+
+  /// Answers "still being made" so far, and the wait before asking again.
+  int pendingAnswers = 0;
+  Timer? retry;
   _Job(this.url);
 }
+
+/// A download's outcome: the bytes (null: none), or the wait the server
+/// asked for before asking again.
+typedef _Fetched = ({Uint8List? bytes, Duration? retryAfter});
 
 class CoverCache {
   final Dio _dio;
@@ -130,7 +153,12 @@ class CoverCache {
     if (job.refs > 0 || job.completer.isCompleted) return;
     _jobs.remove(job.url);
     _countPending();
-    if (!job.started) {
+    if (job.retry != null) {
+      // Waiting to ask again: no download to cancel.
+      job.retry!.cancel();
+      job.retry = null;
+      job.completer.complete(null);
+    } else if (!job.started) {
       _waiting.remove(job);
       job.completer.complete(null);
     } else {
@@ -143,18 +171,44 @@ class CoverCache {
       final job = _waiting.removeLast(); // newest first
       job.started = true;
       _running++;
-      _load(job.url, job.token).then((bytes) {
+      _load(job.url, job.token).then((fetched) {
+        if (job.completer.isCompleted) return;
+        final wait = fetched.retryAfter;
+        if (wait != null && job.refs <= 0) {
+          // Released while asking: nobody to ask again for.
+          job.completer.complete(null);
+          return;
+        }
+        if (wait != null && ++job.pendingAnswers < kCoverPendingTries) {
+          _askAgain(job, wait);
+          return;
+        }
+        if (wait != null) _log.warning('Cover still being made after $kCoverPendingTries tries; given up');
+        final bytes = fetched.bytes;
         if (bytes != null) _remember(job.url, bytes);
-        if (!job.completer.isCompleted) job.completer.complete(bytes);
+        job.completer.complete(bytes);
       }, onError: (Object _) {
         if (!job.completer.isCompleted) job.completer.complete(null);
       }).whenComplete(() {
         _running--;
-        if (identical(_jobs[job.url], job)) _jobs.remove(job.url);
+        // A job waiting to ask again stays, still pending.
+        if (job.completer.isCompleted && identical(_jobs[job.url], job)) _jobs.remove(job.url);
         _countPending();
         _pump();
       });
     }
+  }
+
+  /// Queues [job] again after [wait], its slot free meanwhile.
+  void _askAgain(_Job job, Duration wait) {
+    _log.fine('Cover still being made; asking again in ${wait.inSeconds} s');
+    job.retry = Timer(wait, () {
+      job.retry = null;
+      if (job.completer.isCompleted) return;
+      job.started = false;
+      _waiting.add(job);
+      _pump();
+    });
   }
 
   void _remember(String url, Uint8List bytes) {
@@ -168,13 +222,13 @@ class CoverCache {
     }
   }
 
-  Future<Uint8List?> _load(String url, CancelToken token) async {
-    if (url.startsWith(_dataScheme)) return decodeDataUri(url);
+  Future<_Fetched> _load(String url, CancelToken token) async {
+    if (url.startsWith(_dataScheme)) return (bytes: decodeDataUri(url), retryAfter: null);
 
     final file = diskDir == null ? null : diskFileFor(diskDir!, url);
     if (file != null && await file.exists()) {
       try {
-        return await file.readAsBytes();
+        return (bytes: await file.readAsBytes(), retryAfter: null);
       } on FileSystemException {
         // Unreadable cache entry: fetch again.
       }
@@ -191,15 +245,18 @@ class CoverCache {
       if (e.type != DioExceptionType.cancel) {
         _log.warning('Cover fetch failed: ${e.type.name}${e.response == null ? '' : ' (HTTP ${e.response!.statusCode})'}');
       }
-      return null;
+      return (bytes: null, retryAfter: null);
+    }
+    if (resp.statusCode == _httpAccepted) {
+      return (bytes: null, retryAfter: coverRetryAfter(resp.headers.value(HttpHeaders.retryAfterHeader)));
     }
     if (resp.statusCode != _httpOk || resp.data == null) {
       _log.warning('Cover fetch failed: HTTP ${resp.statusCode}${resp.data == null ? ', no data' : ''}');
-      return null;
+      return (bytes: null, retryAfter: null);
     }
     final bytes = Uint8List.fromList(resp.data!);
     if (file != null) await writeFileAtomically(file, bytes);
-    return bytes;
+    return (bytes: bytes, retryAfter: null);
   }
 
   /// Keeps [bytes] already fetched for [url] (memory and disk), so a later
@@ -250,4 +307,12 @@ Uint8List? decodeDataUri(String url) {
   } on FormatException {
     return null;
   }
+}
+
+/// The wait a Retry-After header asks for: its seconds, at most
+/// [kCoverPendingMaxWait]; [kCoverPendingWait] when absent or a date.
+Duration coverRetryAfter(String? header) {
+  final seconds = int.tryParse(header?.trim() ?? '');
+  if (seconds == null) return kCoverPendingWait;
+  return Duration(seconds: seconds.clamp(0, kCoverPendingMaxWait.inSeconds));
 }
