@@ -2,8 +2,9 @@
 // (see ReaderBook): the viewport, the overlays (reader_chrome.dart), the
 // menu, help, full screen and progress.
 //
-// Overlays follow Python: shown when the reader opens, hidden after
-// OVERLAY_HIDE_MS when "Auto-Hide Controls" is on (not while scrubbing);
+// Overlays: not in Python, they stay until put away: any reading action
+// (a turn, a drag, a zoom) does that, so there is no hiding by time (Python
+// OVERLAY_HIDE_MS and its "Auto-Hide Controls" option left out);
 // the middle tap / click and Enter toggle them. On desktop the mouse
 // cursor hides after CURSOR_HIDE_MS without movement. On phones the
 // system bars come and go with the overlays.
@@ -14,7 +15,7 @@
 // [ / ] jump to it. The reader then reads that book in place.
 //
 // port: ui/base_reader.py (_bump_activity, _show_overlays, _hide_overlays,
-//       _bump_cursor, _toggle_help, _toggle_auto_hide, _toggle_fullscreen,
+//       _bump_cursor, _toggle_help, _toggle_fullscreen,
 //       _update_settings_menu, slider handlers, _setup_reader, _show_page
 //       counter, _handle_boundary, _jump_to_adjacent, _on_adjacent_clicked),
 //       ui/app_layout.py (_on_reader_boundary_reached,
@@ -53,8 +54,7 @@ import 'reader_viewport.dart';
 /// Progress is written this long after the page last changed.
 const Duration kProgressSaveDelay = Duration(seconds: 1);
 
-/// Python OVERLAY_HIDE_MS and CURSOR_HIDE_MS.
-const Duration kOverlayHide = Duration(milliseconds: 8000);
+/// Python CURSOR_HIDE_MS (below).
 
 /// The reader menu's Page Scaling option (not in Python).
 const String kResetZoomMenuLabel = 'Reset Zoom on Page Turn';
@@ -161,15 +161,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   final MenuController _menu = MenuController();
   late final SharedPreferences _prefs;
 
-  // Overlays (Python _overlays_visible, _auto_hide_controls, _overlay_timer).
+  // Overlays (Python _overlays_visible).
   // Not in Python: hidden when a book opens (Python shows them).
   bool _overlays = false;
   // Made in initState: a reader closed while opening never builds them,
   // and making one in dispose is not allowed.
   late final AnimationController _overlaySlide;
   late final Animation<double> _overlayCurve;
-  bool _autoHide = true;
-  Timer? _overlayTimer;
 
   // Scrubber: the page under a drag, whether dragging, and the preview.
   int? _scrubPage;
@@ -208,7 +206,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _overlayCurve = CurvedAnimation(parent: _overlaySlide, curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic);
     // Desktop window title: "ComicCatcher - <book>" while reading.
     _windowTitle = ref.read(windowTitleProvider)..setBook(_book.title);
-    _autoHide = _prefs.getBool(kSettingReaderAutoHide) ?? true;
     final savedFlow = widget.rtl == null ? _prefs.getString(kSettingReaderFlow) : null;
     _rtl = widget.rtl ?? savedFlow == kReaderFlowRtl;
     _continuous = savedFlow == kReaderFlowContinuous;
@@ -317,7 +314,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
 
   /// I, or a tap on the title: Python shows the overlays and the popup.
   void _toggleInfo() {
-    _bumpActivity();
+    _showOverlays();
     setState(() {
       _adjacent = null;
       _info = !_info;
@@ -346,7 +343,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   @override
   void dispose() {
     _saveTimer?.cancel();
-    _overlayTimer?.cancel();
     _overlaySlide.dispose();
     _cursorTimer?.cancel();
     _saveProgress();
@@ -380,22 +376,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _applySystemUi();
   }
 
-  /// Python _bump_activity: shows the overlays (unless [ensureOverlays] is
-  /// false) and restarts the auto-hide timer.
-  void _bumpActivity({bool ensureOverlays = true}) {
-    if (ensureOverlays && !_overlays) _setOverlays(true);
-    _overlayTimer?.cancel();
-    if (_autoHide) _overlayTimer = Timer(kOverlayHide, _hideOverlays);
-  }
-
-  /// Python _hide_overlays: not while the scrubber is being dragged or a
-  /// panel is up.
-  void _hideOverlays() {
-    if (_scrubDragging || _panelUp) {
-      if (_autoHide) _overlayTimer = Timer(kOverlayHide, _hideOverlays);
-      return;
-    }
-    _setOverlays(false);
+  /// Python _bump_activity's showing of the overlays (no timer here).
+  void _showOverlays() {
+    if (!_overlays) _setOverlays(true);
   }
 
   /// Not in Python: any reading action (a turn, a step, a drag, a zoom)
@@ -403,7 +386,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// panel is up).
   void _onReadingAction() {
     if (!_overlays || _scrubDragging || _panelUp) return;
-    _overlayTimer?.cancel();
     _setOverlays(false);
   }
 
@@ -420,10 +402,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// Middle tap / click and Enter.
   void _toggleOverlays() {
     if (_overlays) {
-      _hideOverlays();
-      _overlayTimer?.cancel();
+      // Python _hide_overlays: not while the scrubber is dragged or a
+      // panel is up.
+      if (!_scrubDragging && !_panelUp) _setOverlays(false);
     } else {
-      _bumpActivity();
+      _showOverlays();
     }
   }
 
@@ -538,12 +521,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     );
   }
 
-  void _toggleAutoHide() {
-    setState(() => _autoHide = !_autoHide);
-    _prefs.setBool(kSettingReaderAutoHide, _autoHide);
-    _bumpActivity();
-  }
-
   // ---- Cursor (desktop) -----------------------------------------------------------
 
   void _bumpCursor() {
@@ -558,7 +535,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   // ---- Help, menu, full screen ------------------------------------------------------
 
   void _toggleHelp() {
-    _bumpActivity();
+    _showOverlays();
     setState(() => _help = !_help);
     if (!_help) _viewport?.requestFocus();
   }
@@ -595,7 +572,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       case ReaderAction.showHelp:
         _toggleHelp();
       case ReaderAction.showMenu:
-        _bumpActivity(ensureOverlays: false);
         _openMenu(centred: true);
       case ReaderAction.toggleFullScreen:
         _toggleFullScreen();
@@ -693,7 +669,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           // Python: a right-click anywhere opens the reader menu there.
           child: GestureDetector(
             onSecondaryTapUp: (d) {
-              _bumpActivity(ensureOverlays: false);
               _openMenu(atGlobal: d.globalPosition);
             },
             child: ReaderViewport(
@@ -742,7 +717,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
                 icon: 'menu',
                 tooltip: 'Reader Settings',
                 onPressed: () {
-                  _bumpActivity();
+                  _showOverlays();
                   _openMenu();
                 },
               ),
@@ -776,10 +751,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
                       ? null
                       : (page: r.page, anchor: stack.globalToLocal(r.anchor)));
                 },
-                onDragging: (d) {
-                  _scrubDragging = d;
-                  if (!d) _bumpActivity();
-                },
+                onDragging: (d) => _scrubDragging = d,
               ),
             )),
           ),
@@ -1094,12 +1066,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           ),
         ],
         child: Text('Image Filters', style: text),
-      ),
-      const Divider(height: 1),
-      CheckboxMenuButton(
-        value: _autoHide,
-        onChanged: (_) => _toggleAutoHide(),
-        child: Text('Auto-Hide Controls', style: text),
       ),
     ];
   }

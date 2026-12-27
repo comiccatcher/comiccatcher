@@ -322,5 +322,13 @@ void main() {
       expect(slideCompletes(offset: -300, velocity: 900), isFalse);
       expect(slideCompletes(offset: 0, velocity: 900), isFalse);
     });
+
+    test('only a mostly sideways flick turns: within 30 degrees of horizontal', () {
+      // tan 30° = 0.577: 1000 sideways allows up to 577 up or down.
+      expect(slideCompletes(offset: 30, velocity: 1000, across: 570), isTrue);
+      expect(slideCompletes(offset: 30, velocity: 1000, across: -570), isTrue);
+      expect(slideCompletes(offset: 30, velocity: 1000, across: 585), isFalse);
+      expect(slideCompletes(offset: -30, velocity: -1000, across: -1000), isFalse, reason: '45 degrees');
+    });
   });
 }

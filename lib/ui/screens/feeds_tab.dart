@@ -383,7 +383,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
             ),
             trailing: IconButton(
               tooltip: kFeedMenuTooltip,
-              icon: Icon(Icons.more_vert, size: s(20.0), color: colors['content_secondary']),
+              icon: Icon(getIconData('menu'), size: s(20.0), color: colors['content_secondary']),
               onPressed: () => controller.isOpen ? controller.close() : controller.open(),
             ),
             onTap: onOpen,

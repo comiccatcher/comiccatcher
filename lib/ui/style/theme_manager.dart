@@ -338,7 +338,7 @@ IconData getIconData(String name) {
     case 'home': return Icons.home;
     case 'help': return Icons.help_outline;
     case 'library': return Icons.local_library;
-    case 'menu': return Icons.menu;
+    case 'menu': return Icons.more_vert; // as assets/icons/menu.svg: one menu icon app-wide
     case 'plus': return Icons.add;
     case 'refresh': return Icons.refresh;
     case 'search': return Icons.search;

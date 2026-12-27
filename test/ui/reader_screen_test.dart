@@ -248,7 +248,7 @@ void main() {
   testWidgets('opens at the saved page with the overlays hidden; turns; saves progress', (tester) async {
     final r = await _open(tester, overlays: false);
     // Not Python (it shows them): the overlays are hidden on open.
-    await tester.pump(kOverlayHide * 2);
+    await tester.pump(const Duration(seconds: 20));
     expect(find.byType(ReaderHeader), findsNothing);
     // The counter sits in the footer.
     await _showOverlays(tester);
@@ -270,7 +270,7 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('overlays: the middle tap toggles them; they hide after 8 s unless turned off', (tester) async {
+  testWidgets('overlays: the middle tap toggles them; they never hide by time', (tester) async {
     await _open(tester);
     await tester.tapAt(const Offset(200, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
@@ -279,9 +279,9 @@ void main() {
     await tester.tapAt(const Offset(200, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     expect(find.byType(ReaderHeader), findsOneWidget);
-    await tester.pump(kOverlayHide);
+    await tester.pump(const Duration(minutes: 1));
     await _slid(tester);
-    expect(find.byType(ReaderHeader), findsNothing, reason: 'auto-hide');
+    expect(find.byType(ReaderHeader), findsOneWidget, reason: 'no hiding by time');
     await _close(tester);
   });
 
@@ -444,13 +444,6 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('with Auto-Hide Controls off the overlays stay', (tester) async {
-    await _open(tester, prefs: {kSettingReaderAutoHide: false});
-    await tester.pump(kOverlayHide * 2);
-    expect(find.byType(ReaderHeader), findsOneWidget);
-    await _close(tester);
-  });
-
   testWidgets('scrubber: dragging moves only the counter; release goes to the page', (tester) async {
     await _open(tester);
     final scrubber = tester.getRect(find.byType(PageScrubber));
@@ -461,7 +454,7 @@ void main() {
     expect(find.text('6 / 6'), findsOneWidget, reason: 'the counter follows the drag');
     expect(find.byType(ScrubPreview), findsOneWidget);
     expect(tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index, 2, reason: 'no page load yet');
-    await tester.pump(kOverlayHide + const Duration(seconds: 1));
+    await tester.pump(const Duration(seconds: 20));
     expect(find.byType(ReaderHeader), findsOneWidget, reason: 'overlays stay up while scrubbing');
     await g.up();
     await _realTime(tester);
@@ -482,7 +475,7 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
     await tester.pump();
     expect(find.text('Page Scaling'), findsOneWidget);
-    expect(find.text('Auto-Hide Controls'), findsOneWidget);
+    expect(find.text('Auto-Hide Controls'), findsNothing, reason: 'the overlays always hide');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await _close(tester);

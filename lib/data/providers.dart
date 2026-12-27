@@ -66,9 +66,6 @@ const String kSettingAppMode = 'app_mode';
 /// The UI scale (Python ui_scale; core/platform/ui_scale.dart).
 const String kSettingUiScale = 'ui_scale';
 
-/// Reader overlays hide by themselves after a while (Python config
-/// reader_auto_hide_controls).
-const String kSettingReaderAutoHide = 'reader_auto_hide_controls';
 
 /// The reader's reading flow, for every book (Python config reader_flow):
 /// kReaderFlowLtr, kReaderFlowRtl or kReaderFlowContinuous.

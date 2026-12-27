@@ -38,6 +38,10 @@ const double kTapDeadzone = 5;
 /// (logical px/s) it slides away to reveal the next; slower, however far
 /// it was pulled, it springs back.
 const double kSlideFlickVelocity = 700;
+
+/// A flick turns only when mostly sideways: within this many degrees of
+/// horizontal, above or below (a diagonal flick springs back).
+const double kSlideFlickMaxAngle = 30;
 const Duration kSlideTurnDuration = Duration(milliseconds: 160);
 
 /// Side tap zones' share of the width each (thirds by default).
@@ -130,9 +134,14 @@ PageTurn pullTurn({
 }
 
 /// Whether a slide released [offset] past the edge (scroll sign) at
-/// [velocity] (scroll sign, logical px/s) turns: only a flick further off.
-bool slideCompletes({required double offset, required double velocity, double flick = kSlideFlickVelocity}) =>
-    offset != 0 && velocity * offset.sign >= flick;
+/// [velocity] (scroll sign, logical px/s) turns: only a flick further off,
+/// and only a mostly sideways one ([across], the vertical speed, within
+/// [kSlideFlickMaxAngle] of horizontal).
+bool slideCompletes(
+        {required double offset, required double velocity, double across = 0, double flick = kSlideFlickVelocity}) =>
+    offset != 0 &&
+    velocity * offset.sign >= flick &&
+    across.abs() <= velocity.abs() * math.tan(kSlideFlickMaxAngle * math.pi / 180);
 
 // ---- Momentum -------------------------------------------------------------
 

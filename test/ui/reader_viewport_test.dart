@@ -76,6 +76,23 @@ void main() {
     expect(h.index, 1);
   });
 
+  testWidgets('a sideways flick turns; a diagonal one (past 30 degrees) does not', (tester) async {
+    final h = await pumpReader(tester, start: 1);
+    await tester.fling(find.byType(ReaderViewport), const Offset(-150, -60), 3000);
+    await tester.pumpAndSettle();
+    expect(h.index, 2, reason: 'about 22 degrees: mostly sideways');
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+
+    await tester.fling(find.byType(ReaderViewport), const Offset(-150, -150), 3000);
+    await tester.pumpAndSettle();
+    expect(h.index, 2, reason: '45 degrees: no turn');
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+
+    await tester.fling(find.byType(ReaderViewport), const Offset(150, 150), 3000);
+    await tester.pumpAndSettle();
+    expect(h.index, 2, reason: 'nor back');
+  });
+
   testWidgets('past the last page: boundary reported, page kept', (tester) async {
     final h = await pumpReader(tester, start: 4, pages: 5);
     await tester.fling(find.byType(ReaderViewport), const Offset(-100, 0), 1500);
@@ -169,6 +186,26 @@ void main() {
     await d.up();
     await tester.pumpAndSettle();
     expect(readerState(tester).zoomed, isFalse, reason: 'pinched below fit rubber-bands back to fit');
+  });
+
+  testWidgets('a pinch zooms from its first movement: no still start, then no leap', (tester) async {
+    await pumpReader(tester, start: 0);
+    final s = readerState(tester);
+    final fit = s.controller.pageRect.width;
+    // Fingers 100 apart, spread 2 px each a step: under Flutter's 18 px
+    // scale slop, which used to hold the page still, then jump.
+    final a = await tester.startGesture(const Offset(150, 400), pointer: 1);
+    final b = await tester.startGesture(const Offset(250, 400), pointer: 2);
+    for (var step = 1; step <= 3; step++) {
+      await a.moveBy(const Offset(-2, 0));
+      await b.moveBy(const Offset(2, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+      expect(s.controller.pageRect.width, moreOrLessEquals(fit * (100 + 4 * step) / 100, epsilon: 0.5),
+          reason: 'step $step: the zoom follows the fingers\' spread');
+    }
+    await a.up();
+    await b.up();
+    await tester.pumpAndSettle();
   });
 
   testWidgets('pinched below fit, lifting one finger then the other still springs back to fit', (tester) async {

@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../style/theme_manager.dart' show getIconData;
 import '../style/window_size.dart';
 
 const String kHeaderMoreTooltip = 'More';
@@ -30,7 +31,7 @@ class _HeaderOverflowMenuState extends State<HeaderOverflowMenu> {
         builder: (context, controller, _) => IconButton(
           key: _button,
           tooltip: kHeaderMoreTooltip,
-          icon: const Icon(Icons.more_vert),
+          icon: Icon(getIconData('menu')),
           onPressed: () => controller.isOpen ? controller.close() : controller.open(),
         ),
       );

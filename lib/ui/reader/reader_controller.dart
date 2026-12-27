@@ -948,7 +948,7 @@ class ReaderController extends ChangeNotifier {
       final over = overscrollOf(_x, _rangeX);
       // Only a flick turns (velocity.dx is the finger's; the scroll sign
       // is its opposite); a slower release springs back.
-      if (over != 0 && !_slideLocked(over > 0) && slideCompletes(offset: over, velocity: -velocity.dx)) {
+      if (over != 0 && !_slideLocked(over > 0) && slideCompletes(offset: over, velocity: -velocity.dx, across: velocity.dy)) {
         final target = _neighbour(over > 0);
         // At the end of the book: the next book; the page springs back.
         target == null ? turn((over > 0) != rtl) : _slideOff(over > 0, target);
