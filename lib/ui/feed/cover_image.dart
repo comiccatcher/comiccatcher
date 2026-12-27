@@ -21,6 +21,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
+import 'package:logging/logging.dart';
 
 import '../../data/images/cover_cache.dart';
 
@@ -32,6 +33,8 @@ const double kCoverMaxDecodeLogical = 400;
 
 /// Images narrower than this are treated as icons (Python: pw < 64).
 const int kSmallImageWidth = 64;
+
+final Logger _log = Logger('comiccatcher.net.covers');
 
 /// Icons are enlarged at most this much (Python: min(scale, 2.0)).
 const double kSmallImageMaxScale = 2.0;
@@ -78,6 +81,9 @@ class _CoverImageState extends State<CoverImage> {
       _reset();
       _start();
     }
+    // A cover already in memory (from _start), or the box's new width: no
+    // download will come to decode it, so decode now.
+    _resolve();
   }
 
   @override
@@ -133,6 +139,7 @@ class _CoverImageState extends State<CoverImage> {
         });
       },
       onError: (error, stack) {
+        _log.warning('Cover decode failed: $error');
         if (mounted) setState(() => _failed = true);
       },
     );

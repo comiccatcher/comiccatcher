@@ -21,6 +21,7 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
+import 'package:logging/logging.dart';
 
 /// Python ImageManager's download semaphore.
 const int kMaxConcurrentImageFetches = 4;
@@ -34,6 +35,10 @@ const int kCoverMemoryBudgetBytes = 64 * 1024 * 1024;
 const String _dataScheme = 'data:';
 const String _base64Marker = ';base64,';
 const int _httpOk = 200;
+
+/// Failed cover fetches, so a cover left blank can be told from one never
+/// painted. Without the URL: a catalog's may carry its API key.
+final Logger _log = Logger('comiccatcher.net.covers');
 
 /// A caller's claim on a cover request; call [release] when no longer needed.
 class CoverRequest {
@@ -182,10 +187,16 @@ class CoverCache {
         cancelToken: token,
         options: Options(responseType: ResponseType.bytes, receiveTimeout: kImageTimeout, sendTimeout: kImageTimeout),
       );
-    } on DioException {
+    } on DioException catch (e) {
+      if (e.type != DioExceptionType.cancel) {
+        _log.warning('Cover fetch failed: ${e.type.name}${e.response == null ? '' : ' (HTTP ${e.response!.statusCode})'}');
+      }
       return null;
     }
-    if (resp.statusCode != _httpOk || resp.data == null) return null;
+    if (resp.statusCode != _httpOk || resp.data == null) {
+      _log.warning('Cover fetch failed: HTTP ${resp.statusCode}${resp.data == null ? ', no data' : ''}');
+      return null;
+    }
     final bytes = Uint8List.fromList(resp.data!);
     if (file != null) await writeFileAtomically(file, bytes);
     return bytes;

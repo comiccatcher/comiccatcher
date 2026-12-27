@@ -2,9 +2,12 @@
 // width (landscape); cards are their cover box (UIConstants.cardCoverAspect)
 // plus padding.
 
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
+import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/ui/feed/cover_image.dart';
+import 'package:dio/dio.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,5 +71,42 @@ void main() {
     expect(s.width, 120);
     expect(s.height, closeTo(92.2, 0.1));
     expect(tester.getCenter(find.byType(RawImage)), tester.getCenter(find.byType(FittedCover)));
+  });
+
+  testWidgets("a card given another book's cover, already loaded, paints it", (tester) async {
+    // A card's widget is reused when another book lands in its place (a
+    // refresh, a section reloading); the cover was left blank when the new
+    // one was already in memory, until the card was rebuilt.
+    final cache = CoverCache(Dio());
+    Future<Uint8List> png(int w, int h) async {
+      final recorder = ui.PictureRecorder();
+      Canvas(recorder).drawRect(Rect.fromLTWH(0, 0, w.toDouble(), h.toDouble()), Paint());
+      final image = await recorder.endRecording().toImage(w, h);
+      return (await image.toByteData(format: ui.ImageByteFormat.png))!.buffer.asUint8List();
+    }
+
+    await tester.runAsync(() async {
+      await cache.store('https://example.test/a.jpg', await png(20, 30));
+      await cache.store('https://example.test/b.jpg', await png(30, 20));
+    });
+    Future<void> show(String url) async {
+      await tester.pumpWidget(Center(
+        child: SizedBox.fromSize(
+          size: box,
+          child: CoverImage(url: url, cache: cache, displayWidth: box.width),
+        ),
+      ));
+      for (var i = 0; i < 5; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+    }
+
+    await show('https://example.test/a.jpg');
+    expect(find.byType(FittedCover), findsOneWidget);
+    await show('https://example.test/b.jpg');
+    expect(find.byType(FittedCover), findsOneWidget, reason: 'the new cover, not the placeholder');
+    final image = tester.widget<FittedCover>(find.byType(FittedCover)).info.image;
+    expect(image.width, greaterThan(image.height), reason: "b's landscape cover, not a's");
   });
 }
