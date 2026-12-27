@@ -30,6 +30,10 @@ on:
         description: 'iOS: unsigned .ipa, to sideload (a Mac runner: minutes count 10x)'
         type: boolean
         default: false
+      macos:
+        description: 'macOS: app in a zip, not notarized (a Mac runner: minutes count 10x)'
+        type: boolean
+        default: false
 
 env:
   FLUTTER_VERSION: '3.44.4'
@@ -163,3 +167,31 @@ jobs:
         with:
           name: ios
           path: build/*.ipa
+
+  macos:
+    if: inputs.macos
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # One app for Apple silicon and Intel Macs.
+      - name: Build
+        run: tool/build.sh macos
+      # Signed only ad hoc (no paid Apple developer account, so not
+      # notarized): the first time, a Mac user opens it with right-click >
+      # Open, or System Settings > Privacy & Security > Open Anyway. ditto
+      # keeps the app's signature and attributes in the zip.
+      - name: Zip
+        run: |
+          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
+          ditto -c -k --keepParent build/macos/Build/Products/Release/ComicCatcher2.app \
+            "build/ComicCatcher2-$version-macos.zip"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: macos
+          path: build/*-macos.zip
