@@ -9,6 +9,7 @@ import '../../data/local/database.dart';
 import '../../data/local/local_covers.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
+import '../../core/platform/card_scale.dart';
 import '../components/book_card.dart';
 import '../components/card_grid.dart';
 import '../feed/cover_image.dart' show FileCoverImage;
@@ -25,6 +26,7 @@ import '../style/header_theme.dart';
 import '../components/header_overflow_menu.dart';
 import '../../core/feed/card_cursor.dart';
 import '../../core/feed/card_selection.dart';
+import '../components/scale_stepper.dart';
 import '../components/selection_bar.dart';
 import '../components/tab_navigator.dart';
 import '../window_title.dart' show kLibrarySection;
@@ -178,6 +180,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               LogicalKeyboardKey.keyU: () => _bulkMarkRead(false),
             },
             viewKeys: _viewKeys,
+            shiftViewKeys: {LogicalKeyboardKey.keyZ: (_) => stepCardScale(ref, -1)},
           ),
           child: Scaffold(
             backgroundColor: colors['bg_main'],
@@ -750,25 +753,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         ],
         child: Text('View Mode', style: TextStyle(fontSize: s(14.0))),
       ),
-      SubmenuButton(
-        menuChildren: [
-          MenuItemButton(
-            leadingIcon: settings.cardSize == kCardSizeSmall ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-            onPressed: () => ref.read(settingsProvider.notifier).setCardSize(kCardSizeSmall),
-            child: Text('Small', style: TextStyle(fontSize: s(14.0))),
-          ),
-          MenuItemButton(
-            leadingIcon: settings.cardSize == kCardSizeMedium ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-            onPressed: () => ref.read(settingsProvider.notifier).setCardSize(kCardSizeMedium),
-            child: Text('Medium', style: TextStyle(fontSize: s(14.0))),
-          ),
-          MenuItemButton(
-            leadingIcon: settings.cardSize == kCardSizeLarge ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
-            onPressed: () => ref.read(settingsProvider.notifier).setCardSize(kCardSizeLarge),
-            child: Text('Large', style: TextStyle(fontSize: s(14.0))),
-          ),
-        ],
-        child: Text('Card Size', style: TextStyle(fontSize: s(14.0))),
+      // The card size, stepped in place (the menu stays open).
+      Padding(
+        padding: EdgeInsets.only(left: s(12.0)),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Card Size', style: TextStyle(fontSize: s(14.0))),
+            ScaleStepper(
+              value: settings.cardScale,
+              range: kCardScaleRange,
+              onChanged: ref.read(settingsProvider.notifier).setCardScale,
+              colors: colors,
+              keyPrefix: 'card-scale',
+              downTooltip: 'Smaller cards (Shift+Z)',
+              upTooltip: 'Larger cards (Z)',
+            ),
+          ],
+        ),
       ),
       SubmenuButton(
         menuChildren: [
@@ -1044,7 +1046,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     LogicalKeyboardKey.keyP: (_) => _cycle(kLibraryLayouts, ref.read(settingsProvider).viewMode, ref.read(settingsProvider.notifier).setViewMode),
     LogicalKeyboardKey.keyG: (_) => _cycle(kLibraryGroupings, ref.read(settingsProvider).groupBy, ref.read(settingsProvider.notifier).setGroupBy),
     LogicalKeyboardKey.keyT: (_) => toggleCardLabels(ref),
-    LogicalKeyboardKey.keyZ: (_) => cycleCardSize(ref),
+    LogicalKeyboardKey.keyZ: (_) => stepCardScale(ref, 1),
     LogicalKeyboardKey.backslash: (_) => _toggleAllGroups(),
     LogicalKeyboardKey.bracketLeft: (section) {
       if (section == null || ref.read(settingsProvider).viewMode != kViewModeGroup) return;
@@ -1176,7 +1178,7 @@ const double kLibraryListPadding = 16;
 /// The library's cards: the catalog's, with Python's progress strip
 /// (LibraryCardDelegate reserves it).
 CardMetrics libraryCardMetrics(SettingsState settings) =>
-    CardMetrics.of(settings.cardSize, showLabels: settings.showLabels, reserveProgress: true);
+    CardMetrics.of(settings.cardScale, showLabels: settings.showLabels, reserveProgress: true);
 
 /// How far into [comic] the reader is (Python: current page / pages, once
 /// begun).

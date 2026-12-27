@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import '../core/platform/app_mode.dart';
+import '../core/platform/card_scale.dart';
 import '../core/platform/ui_scale.dart';
 import 'local/database.dart';
 import 'local/local_covers.dart';
@@ -17,7 +18,10 @@ import 'library/library_store.dart';
 // Named constants for settings keys and defaults
 const String kSettingLibraryDir = 'library_dir';
 const String kSettingTheme = 'theme';
-const String kSettingCardSize = 'card_size';
+/// The card size as a scale of the base card (not Python's: it saves
+/// small / medium / large under card_size, read once to carry it over).
+const String kSettingCardScale = 'card_scale';
+const String kSettingLegacyCardSize = 'card_size';
 const String kSettingShowLabels = 'show_labels';
 
 /// Catalogs: the breadcrumb row (the path bar) shown, where the layout has one.
@@ -94,7 +98,6 @@ const String kSettingReaderTapZone = 'reader_tap_zone';
 const String kSettingReaderResetZoom = 'reader_reset_zoom_on_turn';
 
 const String kDefaultTheme = 'teal';
-const String kDefaultCardSize = 'medium';
 const String kDefaultGroupBy = 'series';
 const String kDefaultLabelFocus = 'series';
 const String kDefaultViewMode = 'grid';
@@ -120,10 +123,6 @@ const String kFallbackPublisher = 'Unknown Publisher';
 const String kFallbackWriter = 'Unknown Writer';
 const String kFallbackArtist = 'Unknown Artist';
 
-const String kCardSizeSmall = 'small';
-const String kCardSizeMedium = 'medium';
-const String kCardSizeLarge = 'large';
-
 const String kThemeLight = 'light';
 const String kThemeDark = 'dark';
 const String kThemeOled = 'oled';
@@ -139,7 +138,8 @@ final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
 class SettingsState {
   final String libraryDir;
   final String theme;
-  final String cardSize;
+  /// The card size: a scale of the base card (kCardScaleRange).
+  final double cardScale;
   final bool showLabels;
   /// The path bar; null until switched, when it follows the mode
   /// (pathBarShown).
@@ -170,7 +170,7 @@ class SettingsState {
   SettingsState({
     required this.libraryDir,
     required this.theme,
-    required this.cardSize,
+    required this.cardScale,
     required this.showLabels,
     this.showPathBar,
     required this.groupBy,
@@ -192,7 +192,7 @@ class SettingsState {
   SettingsState copyWith({
     String? libraryDir,
     String? theme,
-    String? cardSize,
+    double? cardScale,
     bool? showLabels,
     bool? showPathBar,
     String? groupBy,
@@ -213,7 +213,7 @@ class SettingsState {
     return SettingsState(
       libraryDir: libraryDir ?? this.libraryDir,
       theme: theme ?? this.theme,
-      cardSize: cardSize ?? this.cardSize,
+      cardScale: cardScale ?? this.cardScale,
       showLabels: showLabels ?? this.showLabels,
       showPathBar: showPathBar ?? this.showPathBar,
       groupBy: groupBy ?? this.groupBy,
@@ -241,7 +241,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
       : super(SettingsState(
           libraryDir: _prefs.getString(kSettingLibraryDir) ?? '',
           theme: _prefs.getString(kSettingTheme) ?? kDefaultTheme,
-          cardSize: _prefs.getString(kSettingCardSize) ?? kDefaultCardSize,
+          cardScale: cardScaleFrom(_prefs.getDouble(kSettingCardScale), _prefs.getString(kSettingLegacyCardSize)),
           showLabels: _prefs.getBool(kSettingShowLabels) ?? true,
           showPathBar: _prefs.getBool(kSettingShowPathBar),
           groupBy: _prefs.getString(kSettingGroupBy) ?? kDefaultGroupBy,
@@ -315,9 +315,10 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     await _prefs.setString(kSettingTheme, themeName);
   }
 
-  Future<void> setCardSize(String size) async {
-    state = state.copyWith(cardSize: size);
-    await _prefs.setString(kSettingCardSize, size);
+  Future<void> setCardScale(double scale) async {
+    final value = kCardScaleRange.clamp(scale);
+    state = state.copyWith(cardScale: value);
+    await _prefs.setDouble(kSettingCardScale, value);
   }
 
   Future<void> setShowLabels(bool show) async {

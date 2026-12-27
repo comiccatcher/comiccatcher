@@ -75,7 +75,7 @@ void main() {
       await cache.store(_iconUrl, _png);
       await covers.store('http://s/thumb.jpg', _png);
     });
-    final metrics = CardMetrics.of('medium', showLabels: true);
+    final metrics = CardMetrics.of(1.0, showLabels: true);
     Widget card(String? cover) => FeedCard(
           item: FeedItem(type: ItemType.folder, title: 'Series', identifier: 's', coverUrl: cover),
           metrics: metrics,

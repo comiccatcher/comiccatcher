@@ -15,7 +15,7 @@ void main() {
   testWidgets('expanded: header, then the cards, and nothing else', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
-    final metrics = CardMetrics.of('medium', showLabels: true);
+    final metrics = CardMetrics.of(1.0, showLabels: true);
     await tester.pumpWidget(ProviderScope(
       overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
       child: MaterialApp(

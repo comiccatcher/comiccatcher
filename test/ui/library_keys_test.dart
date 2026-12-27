@@ -160,10 +160,10 @@ void main() {
         viewMode: kViewModeGroup,
         dir: _dir(),
         misc: true,
-        width: 1290,
+        width: 1000,
         series: ['Alpha', 'Alpha', for (var i = 1; i <= 9; i++) 'S0$i']);
     // The catalog's column rule; Miscellaneous holds S01 #3 ... S09 #11.
-    final columns = cardColumns(1290, libraryCardMetrics(container.read(settingsProvider)));
+    final columns = cardColumns(1000, libraryCardMetrics(container.read(settingsProvider)));
     expect(columns, lessThan(9), reason: 'a second row to go down to');
     final below = 'S0${1 + columns} #${3 + columns}';
     expect(tester.getTopLeft(find.text(below)).dy, greaterThan(tester.getTopLeft(find.text('S01 #3')).dy),
@@ -235,7 +235,7 @@ void main() {
     final (container, _) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
     final settings = container.read(settingsProvider);
     final metrics = libraryCardMetrics(settings);
-    final catalog = CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
+    final catalog = CardMetrics.of(settings.cardScale, showLabels: settings.showLabels);
     expect(metrics.width, catalog.width);
     expect(metrics.height, catalog.height + metrics.progressStrip);
     expect(tester.getSize(_card('Alpha #1')), Size(metrics.width, metrics.height));
@@ -278,7 +278,7 @@ void main() {
     await _key(tester, LogicalKeyboardKey.keyT);
     expect(settings().showLabels, isFalse);
     await _key(tester, LogicalKeyboardKey.keyZ);
-    expect(settings().cardSize, kCardSizeLarge);
+    expect(settings().cardScale, 1.1);
     await _end(tester);
   });
 

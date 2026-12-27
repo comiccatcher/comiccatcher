@@ -1,7 +1,6 @@
 // The one card painter (Python BaseCardDelegate.paint_card): the progress
 // strip and the read (dimmed) cover the library's cards use.
 
-import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/book_card.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -25,7 +24,7 @@ Future<void> _pump(WidgetTester tester, {double progress = 0, bool finished = fa
       home: Center(
         child: BookCard(
           title: 'Saga #1',
-          metrics: CardMetrics.of(kCardSizeMedium, showLabels: true, reserveProgress: reserve),
+          metrics: CardMetrics.of(1.0, showLabels: true, reserveProgress: reserve),
           colors: _colors,
           branding: (size, _) => SizedBox(width: size, height: size),
           cover: (_) => const ColoredBox(key: ValueKey('cover'), color: Color(0xFF808080)),
@@ -59,7 +58,7 @@ void main() {
       home: Center(
         child: BookCard(
           title: long,
-          metrics: CardMetrics.of(kCardSizeMedium, showLabels: true),
+          metrics: CardMetrics.of(1.0, showLabels: true),
           colors: _colors,
           branding: (size, _) => SizedBox(width: size, height: size),
           onMenu: () => menus++,
@@ -93,7 +92,7 @@ void main() {
       home: Center(
         child: BookCard(
           title: long,
-          metrics: CardMetrics.of(kCardSizeMedium, showLabels: true),
+          metrics: CardMetrics.of(1.0, showLabels: true),
           colors: _colors,
           branding: (size, _) => SizedBox(width: size, height: size),
         ),
@@ -106,8 +105,8 @@ void main() {
   });
 
   test("the progress strip makes the card taller by Python's gap and bar area", () {
-    final plain = CardMetrics.of(kCardSizeMedium, showLabels: true);
-    final reserved = CardMetrics.of(kCardSizeMedium, showLabels: true, reserveProgress: true);
+    final plain = CardMetrics.of(1.0, showLabels: true);
+    final reserved = CardMetrics.of(1.0, showLabels: true, reserveProgress: true);
     expect(reserved.width, plain.width);
     expect(reserved.height - plain.height, reserved.progressStrip);
     expect(reserved.progressStrip, greaterThan(0));

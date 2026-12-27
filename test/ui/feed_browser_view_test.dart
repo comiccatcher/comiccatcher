@@ -395,7 +395,7 @@ void main() {
     final server = await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
     expect(find.text('Book 0'), findsOneWidget);
 
-    final metrics = CardMetrics.of('medium', showLabels: true);
+    final metrics = CardMetrics.of(1.0, showLabels: true);
     final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
     // Two columns on a phone: row 200 holds items 400-401 (page 9).
     scrollable.position.jumpTo(200 * metrics.height);
@@ -412,12 +412,13 @@ void main() {
   testWidgets('dragging the scrollbar thumb fetches only where it is released', (tester) async {
     final server = await _pump(tester, sizes['desktop']!, _feed('$_books?page=1', 'All Books'));
     final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
-    final before = server.requested.length;
 
     // Show the thumb, then press it at the top right and drag to the bottom.
     scrollable.position.jumpTo(1);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300)); // thumb fades in
+    await tester.pumpAndSettle(); // what the first screen needs is fetched
+    final before = server.requested.length;
     final area = tester.getRect(find.byType(FeedScrollbar));
     final g = await tester.startGesture(Offset(area.right - 3, area.top + 20));
     await tester.pump(const Duration(milliseconds: 200));
@@ -720,23 +721,23 @@ void main() {
     });
   });
 
-  testWidgets('selecting a card size does not make its label wrap', (tester) async {
-    // A check mark before the selected label made "Medium" wrap, and the
-    // buttons grew taller. (The test font is wider than real ones, so
-    // compare each label with itself unselected.)
+  testWidgets('view options: the card size steps by 10 %, and resets', (tester) async {
     await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+    double scale() => ProviderScope.containerOf(tester.element(find.byType(FeedBrowserView).first)).read(settingsProvider).cardScale;
+    double cardWidth() => tester.getSize(find.byType(FeedCard).first).width;
+    final before = cardWidth();
     await tester.tap(find.byTooltip('View options'));
     await tester.pumpAndSettle();
-    const all = ['Small', 'Medium', 'Large'];
-    for (final size in all) {
-      final other = all.firstWhere((s) => s != size);
-      await tester.tap(find.text(other));
-      await tester.pumpAndSettle();
-      final unselected = tester.getSize(find.text(size)).height;
-      await tester.tap(find.text(size));
-      await tester.pumpAndSettle();
-      expect(tester.getSize(find.text(size)).height, unselected, reason: '$size selected');
-    }
+    expect(find.text('100 %'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('card-scale-up')));
+    await tester.pumpAndSettle();
+    expect(scale(), 1.1);
+    expect(find.text('110 %'), findsOneWidget);
+    expect(cardWidth(), greaterThan(before));
+    await tester.tap(find.byKey(const ValueKey('card-scale-reset')));
+    await tester.pumpAndSettle();
+    expect(scale(), 1.0);
+    expect(cardWidth(), before);
   });
 
   testWidgets('paged to scrolled keeps the place', (tester) async {
@@ -1141,7 +1142,7 @@ void main() {
     SettingsState settings(WidgetTester tester) =>
         ProviderScope.containerOf(tester.element(find.byType(FeedBrowserView).first)).read(settingsProvider);
 
-    testWidgets('P switches paging, T labels, Z card size S M L and round', (tester) async {
+    testWidgets('P switches paging, T labels, Z card size up, Shift+Z down', (tester) async {
       await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
       await key(tester, LogicalKeyboardKey.keyP);
       expect(find.text('Page 1 of 10'), findsOneWidget);
@@ -1152,11 +1153,15 @@ void main() {
       await key(tester, LogicalKeyboardKey.keyT);
       expect(settings(tester).showLabels, !labels);
 
-      expect(settings(tester).cardSize, kCardSizeMedium);
+      expect(settings(tester).cardScale, 1.0);
       await key(tester, LogicalKeyboardKey.keyZ);
-      expect(settings(tester).cardSize, kCardSizeLarge);
+      expect(settings(tester).cardScale, 1.1);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
       await key(tester, LogicalKeyboardKey.keyZ);
-      expect(settings(tester).cardSize, kCardSizeSmall);
+      await key(tester, LogicalKeyboardKey.keyZ);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+      await tester.pumpAndSettle();
+      expect(settings(tester).cardScale, 0.9);
     });
 
     testWidgets('\\ collapses all sections then expands them; [ the first on screen', (tester) async {

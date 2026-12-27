@@ -12,7 +12,6 @@
 
 import 'package:flutter/material.dart';
 
-import '../../data/providers.dart';
 import '../feed/elided_label.dart';
 import '../style/ui_constants.dart';
 import 'app_icon.dart';
@@ -49,7 +48,7 @@ const Color kProgressTrack = Color.fromARGB(100, 0, 0, 0);
 /// Python shows the bar only for 0 < progress < 0.99.
 const double kProgressShownBelow = 0.99;
 
-/// Card geometry for a size setting ("small", "medium", "large").
+/// Card geometry for a card scale (the card size setting).
 class CardMetrics {
   final double width;
   final double coverHeight;
@@ -61,11 +60,8 @@ class CardMetrics {
 
   const CardMetrics._(this.width, this.coverHeight, this.showLabels, this.reserveProgress);
 
-  factory CardMetrics.of(String size, {required bool showLabels, bool reserveProgress = false}) => switch (size) {
-        kCardSizeSmall => CardMetrics._(UIConstants.cardWidthSmall, UIConstants.cardCoverHeightSmall, showLabels, reserveProgress),
-        kCardSizeLarge => CardMetrics._(UIConstants.cardWidthLarge, UIConstants.cardCoverHeightLarge, showLabels, reserveProgress),
-        _ => CardMetrics._(UIConstants.cardWidthMedium, UIConstants.cardCoverHeightMedium, showLabels, reserveProgress),
-      };
+  factory CardMetrics.of(double cardScale, {required bool showLabels, bool reserveProgress = false}) =>
+      CardMetrics._(UIConstants.cardWidthAt(cardScale), UIConstants.cardCoverHeightAt(cardScale), showLabels, reserveProgress);
 
   double get _p => UIConstants.cardPadding;
 
@@ -82,6 +78,9 @@ class CardMetrics {
 
   /// Insets of the rounded card box within the card's cell.
   EdgeInsets get boxInsets => EdgeInsets.fromLTRB(_p, _p + UIConstants.cardMarginTop, _p, _p);
+
+  /// A card's slot in a carousel: the card and the gap after it.
+  double get ribbonExtent => width + UIConstants.ribbonCardGap;
 }
 
 /// Python draw_keyboard_focus_ring: the cursor's ring is this much wider

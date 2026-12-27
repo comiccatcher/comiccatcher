@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/platform/card_scale.dart';
 import '../../data/library/library_store.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
@@ -207,7 +208,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
         if (items == null || items.isEmpty) return const SizedBox.shrink();
 
         final colors = ref.watch(themeProvider).colors;
-        final metrics = CardMetrics.of(kCardSizeSmall, showLabels: true);
+        final metrics = CardMetrics.of(kDetailCardScale, showLabels: true);
         final covers = ref.read(coverCacheProvider(_auth));
         double s(double val) => UIConstants.s(val);
 
@@ -245,7 +246,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
             CardRibbon(
               itemCount: items.length,
               cardHeight: metrics.height,
-              itemExtent: metrics.width,
+              itemExtent: metrics.ribbonExtent,
               itemBuilder: (context, index) => Builder(
                 builder: (card) => FeedCard(
                   item: items[index],

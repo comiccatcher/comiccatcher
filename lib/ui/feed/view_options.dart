@@ -10,8 +10,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/platform/card_scale.dart';
 import '../../data/providers.dart';
 import '../components/adaptive_panel.dart';
+import '../components/scale_stepper.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import 'browse_trail.dart';
@@ -19,13 +21,15 @@ import 'browse_trail.dart';
 /// The breadcrumb row's switch.
 const String kShowPathBarLabel = 'Show path bar';
 
-/// Card sizes in cycle order (Python `cycle_card_size`).
-const List<String> kCardSizes = [kCardSizeSmall, kCardSizeMedium, kCardSizeLarge];
-
-/// Python cycle_card_size (Z): S, M, L, then S again.
-void cycleCardSize(WidgetRef ref) {
-  final i = kCardSizes.indexOf(ref.read(settingsProvider).cardSize);
-  ref.read(settingsProvider.notifier).setCardSize(kCardSizes[(i + 1) % kCardSizes.length]);
+/// The card size one step larger ([direction] 1) or smaller (-1); false
+/// at a limit. Python cycle_card_size (Z) went S, M, L, then S again; the
+/// sizes are percentages here, so Z steps up and Shift+Z down.
+bool stepCardScale(WidgetRef ref, int direction) {
+  final current = ref.read(settingsProvider).cardScale;
+  final next = kCardScaleRange.stepped(current, direction);
+  if (next == current) return false;
+  ref.read(settingsProvider.notifier).setCardScale(next);
+  return true;
 }
 
 /// Python toggle_labels (T).
@@ -81,7 +85,6 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
     final colors = ref.watch(themeProvider).colors;
     final label = TextStyle(color: colors['content_secondary'], fontSize: UIConstants.fontSizeSectionHeader);
     final pad = EdgeInsets.symmetric(horizontal: UIConstants.s(20), vertical: UIConstants.s(8));
-    final size = kCardSizes.contains(settings.cardSize) ? settings.cardSize : kCardSizeMedium;
 
     return SafeArea(
       child: Padding(
@@ -93,17 +96,18 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
             Padding(padding: pad, child: Text('Card size', style: label)),
             Padding(
               padding: pad,
-              child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: kCardSizeSmall, label: Text('Small')),
-                  ButtonSegment(value: kCardSizeMedium, label: Text('Medium')),
-                  ButtonSegment(value: kCardSizeLarge, label: Text('Large')),
-                ],
-                selected: {size},
-                // No check mark: it made "Medium" wrap onto two lines when
-                // selected; the fill already shows the choice.
-                showSelectedIcon: false,
-                onSelectionChanged: (s) => notifier.setCardSize(s.first),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: ScaleStepper(
+                  value: settings.cardScale,
+                  range: kCardScaleRange,
+                  onChanged: notifier.setCardScale,
+                  colors: colors,
+                  keyPrefix: 'card-scale',
+                  downTooltip: 'Smaller cards (Shift+Z)',
+                  upTooltip: 'Larger cards (Z)',
+                  resetLabel: 'Reset',
+                ),
               ),
             ),
             if (_paged != null && widget.onPagedChanged != null) ...[

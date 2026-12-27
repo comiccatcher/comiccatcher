@@ -105,7 +105,7 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
               itemCount: widget.itemCount,
               itemBuilder: widget.itemBuilder,
               cardHeight: widget.metrics.height,
-              itemExtent: widget.metrics.width,
+              itemExtent: widget.metrics.ribbonExtent,
               padding: cardGridPadding,
             ),
         ],

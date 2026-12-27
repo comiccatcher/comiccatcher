@@ -163,7 +163,8 @@ class _CardRibbonState extends ConsumerState<CardRibbon> with SingleTickerProvid
       padding: padding,
       itemExtent: widget.itemExtent,
       itemCount: widget.itemCount,
-      itemBuilder: widget.itemBuilder,
+      // Centred in its slot (itemExtent may leave room around the card).
+      itemBuilder: (context, i) => Center(child: widget.itemBuilder(context, i)),
     );
 
     return SizedBox(

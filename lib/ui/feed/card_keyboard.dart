@@ -37,6 +37,9 @@ class CardKeyActions {
   /// Plain keys (P, T, Z, \, [ ...), each leaving cursor mode.
   final Map<LogicalKeyboardKey, ViewKeyAction> viewKeys;
 
+  /// The same with Shift held (Shift+Z).
+  final Map<LogicalKeyboardKey, ViewKeyAction> shiftViewKeys;
+
   const CardKeyActions({
     required this.shapes,
     required this.open,
@@ -46,6 +49,7 @@ class CardKeyActions {
     required this.toggleSelecting,
     required this.bulkKeys,
     this.viewKeys = const {},
+    this.shiftViewKeys = const {},
   });
 }
 
@@ -91,7 +95,17 @@ KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKe
     cursor.move(move, a.shapes());
     return KeyEventResult.handled;
   }
-  final plain = !keys.isControlPressed && !keys.isShiftPressed && !keys.isAltPressed && !keys.isMetaPressed;
+  final noOthers = !keys.isControlPressed && !keys.isAltPressed && !keys.isMetaPressed;
+  final plain = noOthers && !keys.isShiftPressed;
+  if (noOthers && keys.isShiftPressed) {
+    final act = a.shiftViewKeys[key];
+    if (act != null) {
+      final section = (cursor.spot ?? cursor.firstVisible())?.section;
+      cursor.clear();
+      act(section);
+      return KeyEventResult.handled;
+    }
+  }
   if (plain) {
     final act = a.viewKeys[key];
     if (act != null) {
@@ -169,7 +183,7 @@ List<HelpSection> cardKeysHelp({
         [
           ('P', layout),
           ('T', 'Toggle item labels'),
-          ('Z', 'Cycle card size (S, M, L)'),
+          ('Z / Shift+Z', 'Larger / smaller cards'),
           ('S', 'Toggle bulk-selection mode'),
           ('D', bulk),
           ('\\', 'Toggle all sections (expand/collapse)'),

@@ -1,8 +1,12 @@
-// A cover loaded through CoverCache, fitted inside its box.
+// A cover loaded through CoverCache, fitted to its box: a portrait cover
+// fills the box's height (its sides trimmed if it is wider than the box),
+// a landscape one the box's width; centred. Not Python's, which fits the
+// whole cover inside a wider box (draw_cover_pixmap); the boxes are
+// narrower here, near a comic's shape, so cards take less width.
 //
-// port: ui/components/base_card_delegate.py (draw_cover_pixmap: aspect fit,
-//       centred, small images enlarged at most 2x), api/image_manager.py
-//       (THUMBNAIL_SIZE 400, high-quality downscale)
+// port: ui/components/base_card_delegate.py (draw_cover_pixmap: small
+//       images enlarged at most 2x), api/image_manager.py (THUMBNAIL_SIZE
+//       400, high-quality downscale)
 //
 // Covers are decoded at twice their on-screen pixel size (capped) and drawn
 // with mipmapped filtering. Decoding straight to the final size uses a
@@ -162,19 +166,49 @@ class _CoverImageState extends State<CoverImage> {
   Widget build(BuildContext context) {
     final info = _info;
     if (info == null || _failed) return widget.placeholder;
+    return FittedCover(info: info);
+  }
+}
+
+/// The size a cover of [image] (logical pixels; the decoded size stands in
+/// for the original's proportions, as decoding never enlarges) is drawn at
+/// in [box]: portrait fills the height, landscape the width; an icon-sized
+/// image is enlarged at most [kSmallImageMaxScale].
+Size coverFitSize(Size image, Size box, {bool small = false}) {
+  final portrait = image.height >= image.width;
+  var scale = portrait ? box.height / image.height : box.width / image.width;
+  if (small) scale = math.min(scale, kSmallImageMaxScale);
+  return image * scale;
+}
+
+/// A decoded cover drawn at [coverFitSize], centred, anything past the box
+/// (a wide portrait cover's sides) trimmed.
+class FittedCover extends StatelessWidget {
+  final ImageInfo info;
+
+  const FittedCover({super.key, required this.info});
+
+  @override
+  Widget build(BuildContext context) {
     final image = info.image;
     return LayoutBuilder(builder: (context, box) {
-      // Aspect fit in logical pixels; the decoded size stands in for the
-      // original's proportions (decoding never enlarges).
-      final w = image.width / info.scale;
-      final h = image.height / info.scale;
-      var scale = math.min(box.maxWidth / w, box.maxHeight / h);
-      if (image.width < kSmallImageWidth) scale = math.min(scale, kSmallImageMaxScale);
-      return Center(
-        child: SizedBox(
-          width: w * scale,
-          height: h * scale,
-          child: RawImage(image: image, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
+      final size = coverFitSize(
+        Size(image.width / info.scale, image.height / info.scale),
+        box.biggest,
+        small: image.width < kSmallImageWidth,
+      );
+      // Exactly that size, smaller than the box (landscape) or bigger
+      // (a wide portrait cover's sides), centred.
+      return ClipRect(
+        child: OverflowBox(
+          minWidth: size.width,
+          maxWidth: size.width,
+          minHeight: size.height,
+          maxHeight: size.height,
+          child: SizedBox.fromSize(
+            size: size,
+            child: RawImage(image: image, fit: BoxFit.fill, filterQuality: FilterQuality.medium),
+          ),
         ),
       );
     });
@@ -182,9 +216,9 @@ class _CoverImageState extends State<CoverImage> {
 }
 
 /// A cover from a file (the library's cover cache), decoded at the size
-/// [CoverImage] decodes at, aspect-fit and centred (Python
-/// draw_cover_pixmap); [placeholder] until it shows, or if it fails.
-class FileCoverImage extends StatelessWidget {
+/// [CoverImage] decodes at and fitted as it is ([FittedCover]);
+/// [placeholder] until it shows, or if it fails.
+class FileCoverImage extends StatefulWidget {
   final File file;
 
   /// Logical width of the box the cover is shown in.
@@ -194,15 +228,70 @@ class FileCoverImage extends StatelessWidget {
   const FileCoverImage({super.key, required this.file, required this.displayWidth, required this.placeholder});
 
   @override
-  Widget build(BuildContext context) {
+  State<FileCoverImage> createState() => _FileCoverImageState();
+}
+
+class _FileCoverImageState extends State<FileCoverImage> {
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  ImageInfo? _info;
+  bool _failed = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(FileCoverImage old) {
+    super.didUpdateWidget(old);
+    if (old.file.path != widget.file.path || old.displayWidth != widget.displayWidth) _resolve();
+  }
+
+  void _resolve() {
     final dpr = MediaQuery.devicePixelRatioOf(context);
-    final width = (math.min(displayWidth * kCoverDecodeOversample, kCoverMaxDecodeLogical) * dpr).round();
-    return Image(
-      image: ResizeImage(FileImage(file), width: width, policy: ResizeImagePolicy.fit),
-      fit: BoxFit.contain,
-      filterQuality: FilterQuality.medium,
-      frameBuilder: (context, child, frame, sync) => frame == null && !sync ? placeholder : child,
-      errorBuilder: (context, error, stack) => placeholder,
+    final width = (math.min(widget.displayWidth * kCoverDecodeOversample, kCoverMaxDecodeLogical) * dpr).round();
+    final stream = ResizeImage(FileImage(widget.file), width: width, policy: ResizeImagePolicy.fit)
+        .resolve(createLocalImageConfiguration(context));
+    if (stream.key == _stream?.key) return;
+    _unlisten();
+    _failed = false;
+    _listener = ImageStreamListener(
+      (info, _) {
+        if (!mounted) {
+          info.dispose();
+          return;
+        }
+        setState(() {
+          _info?.dispose();
+          _info = info;
+        });
+      },
+      onError: (error, stack) {
+        if (mounted) setState(() => _failed = true);
+      },
     );
+    _stream = stream..addListener(_listener!);
+  }
+
+  void _unlisten() {
+    if (_stream != null && _listener != null) _stream!.removeListener(_listener!);
+    _stream = null;
+    _listener = null;
+  }
+
+  @override
+  void dispose() {
+    _unlisten();
+    _info?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final info = _info;
+    if (info == null || _failed) return widget.placeholder;
+    return FittedCover(info: info);
   }
 }

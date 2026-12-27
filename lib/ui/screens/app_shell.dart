@@ -27,6 +27,7 @@ import '../style/header_theme.dart';
 import '../platform/open_link.dart';
 import '../components/library_folder_field.dart';
 import '../components/confirm_dialog.dart';
+import '../components/scale_stepper.dart';
 
 
 // Providers for navigation index tracking
@@ -278,33 +279,18 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
           SizedBox(height: s(10.0)),
           // Ctrl + / - / 0 on a keyboard; here for touch screens too.
-          Row(
-            children: [
-              IconButton(
-                key: const ValueKey('ui-scale-down'),
-                tooltip: 'Smaller (Ctrl + -)',
-                icon: Icon(Icons.remove, color: colors['content_primary']),
-                onPressed: settings.uiScale <= kUiScaleMin
-                    ? null
-                    : () => ref.read(settingsProvider.notifier).setUiScale(stepUiScale(settings.uiScale, -1)),
-              ),
-              Text(uiScaleLabel(settings.uiScale), style: TextStyle(color: colors['content_primary'])),
-              IconButton(
-                key: const ValueKey('ui-scale-up'),
-                tooltip: 'Larger (Ctrl + +)',
-                icon: Icon(Icons.add, color: colors['content_primary']),
-                onPressed: settings.uiScale >= kUiScaleMax
-                    ? null
-                    : () => ref.read(settingsProvider.notifier).setUiScale(stepUiScale(settings.uiScale, 1)),
-              ),
-              TextButton(
-                key: const ValueKey('ui-scale-reset'),
-                onPressed: settings.uiScale == kUiScaleDefault
-                    ? null
-                    : () => ref.read(settingsProvider.notifier).setUiScale(kUiScaleDefault),
-                child: const Text('Reset (Ctrl + 0)'),
-              ),
-            ],
+          Align(
+            alignment: Alignment.centerLeft,
+            child: ScaleStepper(
+              value: settings.uiScale,
+              range: kUiScaleRange,
+              onChanged: ref.read(settingsProvider.notifier).setUiScale,
+              colors: colors,
+              keyPrefix: 'ui-scale',
+              downTooltip: 'Smaller (Ctrl + -)',
+              upTooltip: 'Larger (Ctrl + +)',
+              resetLabel: 'Reset (Ctrl + 0)',
+            ),
           ),
           SizedBox(height: s(20.0)),
           Text(

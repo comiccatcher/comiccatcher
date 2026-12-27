@@ -197,7 +197,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   void _scrollToMainIndex(int index, {CardMetrics? metrics}) {
     if (!mounted || !_scroll.hasClients || _session.sections.length != 1) return;
     final settings = ref.read(settingsProvider);
-    final m = metrics ?? CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
+    final m = metrics ?? CardMetrics.of(settings.cardScale, showLabels: settings.showLabels);
     final columns = cardColumns(context.size?.width ?? 0, m);
     final target = (index ~/ columns) * m.height;
     _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
@@ -246,14 +246,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   /// One card-size step bigger (+1) or smaller (-1), from a gesture. In a
   /// single-section grid the first visible item stays at the top.
   void _stepCardSize(int delta) {
-    final settings = ref.read(settingsProvider);
-    final i = kCardSizes.indexOf(settings.cardSize);
-    final next = ((i < 0 ? kCardSizes.indexOf(kCardSizeMedium) : i) + delta).clamp(0, kCardSizes.length - 1);
-    if (kCardSizes[next] == settings.cardSize) return;
     final first = _session.firstVisibleIndex;
-    ref.read(settingsProvider.notifier).setCardSize(kCardSizes[next]);
-    if (first == null) return;
-    final m = CardMetrics.of(kCardSizes[next], showLabels: settings.showLabels);
+    if (!stepCardScale(ref, delta) || first == null) return;
+    final settings = ref.read(settingsProvider);
+    final m = CardMetrics.of(settings.cardScale, showLabels: settings.showLabels);
     WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToMainIndex(first, metrics: m));
   }
 
@@ -542,7 +538,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
   Widget _content(Map<String, Color> colors) {
     final settings = ref.watch(settingsProvider);
-    final metrics = CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
+    final metrics = CardMetrics.of(settings.cardScale, showLabels: settings.showLabels);
     final sections = _session.sections;
     final multi = sections.length > 1;
 
@@ -585,7 +581,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                 itemCount: s.items.length,
                 itemBuilder: (context, index) => card(index),
                 cardHeight: metrics.height,
-                itemExtent: metrics.width,
+                itemExtent: metrics.ribbonExtent,
                 padding: cardGridPadding,
               ),
             ),
@@ -617,6 +613,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         toggleSelecting: () => _setSelecting(!_selection.on),
         bulkKeys: {LogicalKeyboardKey.keyD: _bulkDownload},
         viewKeys: _viewKeys,
+        shiftViewKeys: {LogicalKeyboardKey.keyZ: (_) => stepCardScale(ref, -1)},
       ),
         child: CardSizeGestures(
       onStep: _stepCardSize,
@@ -678,7 +675,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   late final Map<LogicalKeyboardKey, ViewKeyAction> _viewKeys = {
     LogicalKeyboardKey.keyP: (_) => _setPaged(!_session.paged),
     LogicalKeyboardKey.keyT: (_) => toggleCardLabels(ref),
-    LogicalKeyboardKey.keyZ: (_) => cycleCardSize(ref),
+    LogicalKeyboardKey.keyZ: (_) => stepCardScale(ref, 1),
     // Python base_browser: / switches to the Search tab.
     LogicalKeyboardKey.slash: (_) => FeedSpaceScope.read(context)?.select(FeedTab.search),
     LogicalKeyboardKey.backslash: (_) => _toggleAllSections(),
@@ -791,7 +788,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   /// The sections as the keyboard cursor sees them (collapsed ones empty).
   List<CardSectionShape> _cursorShapes() {
     final settings = ref.read(settingsProvider);
-    final metrics = CardMetrics.of(settings.cardSize, showLabels: settings.showLabels);
+    final metrics = CardMetrics.of(settings.cardScale, showLabels: settings.showLabels);
     final columns = cardColumns(_cursor.viewportKey.currentContext?.size?.width ?? 0, metrics);
     final sections = _session.sections;
     return [

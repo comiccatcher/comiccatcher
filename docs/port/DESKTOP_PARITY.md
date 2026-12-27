@@ -29,13 +29,13 @@ Audited 2026-12-22 at commit e5bd70b.
 
 | PyQt | Flutter |
 |---|---|
-| Card size, labels, scrolled/paged mode, facets | ✓ |
+| Card size, labels, scrolled/paged mode, facets | ✓ not in Python: the card size is one percentage (60–200 % in 10 % steps; − / + in View options and the library's menu, pinch or Ctrl + wheel), not small / medium / large (a saved size carries over: 70 / 100 / 140 %); covers are 1.5 tall to wide, a portrait cover filling the height (a wider one's sides trimmed), a landscape one the width |
 | Header subtitle and breadcrumbs | ✓ the breadcrumb row is a band of its own, and View options' "Show path bar" hides it (until switched: on in Desktop mode, off in Touch mode, phones included; Python has no switch); the refresh button is in the header (Python: the crumb row's end), in desktop mode only: touch pulls the page down |
 | Card hover tooltip (BaseCardDelegate.helpEvent: the full primary label) | ✓ every card in the browser and library, on mouse hover only (a touch long press opens quick details) |
 | Right-click a card: quick details popup (Details, Select, Download) | ✓ filled in from the manifest; plus a long press on touch |
 | Section header menu (Expand All, Collapse All) | ✓ right-click the header, or a long press on touch |
 | Select mode, bulk Download (S, D) | ✓ Select Mode button (in ⋮ on phones), click or Space selects, selection bar, Download asks first, Esc leaves it |
-| Keys P / T / Z (paging mode / labels / card size) | ✓ |
+| Keys P / T / Z (paging mode / labels / card size) | ✓ Z steps the card size up, Shift+Z down (Python cycles S, M, L) |
 | Keys `\` / `[` / `]` (all sections / this section / follow its link) | ✓ the cursor's section, else the first on screen |
 | Keyboard cursor: Ctrl+arrows across cards, Enter opens, Menu or Shift+F10 opens its menu, Space selects | ✓ |
 | Plain arrows / PgUp / PgDn / Home / End scroll | ✓ (the catalog and the library: keys the cards leave scroll the view) |
@@ -138,7 +138,7 @@ Not parity items: things to settle once the pieces are in place.
 Noted 2026-12-24.
 
 - Card painting without the borders.
-- Card sizes adjusted more continuously than small / medium / large.
+- Card size, maybe: the cover shape as a setting (Stump offers 1.6, 1.5 and sqrt 2; ours is fixed at 1.5).
 - OPDS2 browsing: a feed's top-level navigation shown as a vertical list rather than a grid.
 - TV mode (noted 2026-12-25): reading with a standard TV remote (Android TV / Google TV). Flutter gets the D-pad as arrow keys and the centre button as `select`, so the reader's keys mostly cover it: Left/Right turn (or step a zoomed page), Up/Down pan or scroll, Back leaves (already handled). Reader gaps: handle `select` (toggle the overlays; we handle Enter only), zoom with no zoom keys (long Select to cycle the levels, or the menu), the overlays, menu and scrubber reachable by D-pad focus with a visible focus, optional media keys (play/pause, rewind/fast-forward for pages). The wider job: D-pad focus and focus highlights across the library, catalogs and Settings (the card grids' keyboard cursor helps), text entry by the TV's on-screen keyboard, and the Android TV manifest (leanback launcher entry, banner, touchscreen not required); perhaps a third Interface Mode (TV) with larger text. First step: the reader only (add `select`), tried on an Android TV emulator.
 - Keeping a download's catalog metadata (noted 2026-12-26): a book downloaded from an OPDS feed often has better metadata in the feed (title, authors, series, summary, subjects) than in the file, especially PDFs and EPUBs, which may have none or junk (an InDesign file name as the title). Ways to keep it, to try: written into the file (ComicInfo.xml added to a CBZ, or embedded in / the info of a PDF; changes the user's file), kept only in the app's database (simple, but lost on a rescan of another device or a fresh database), a sidecar file next to the book (e.g. `<name>.ComicInfo.xml`; portable, but clutters the folder), or just naming the downloaded file from the feed's metadata in a form the filename parser reads (e.g. `Series #N (Year).pdf`; nothing extra to store, the name survives everywhere, but holds only what a name can: series, issue, year, title). That name could be extended with a few more basic fields (author, publisher), a middle way between a bare name and the other options: a readable name that still carries most of what matters. comicfn2dict reads series, volume, issue, year, title, format and scan info, so extra fields need a convention of our own that stays readable by it (other tools would ignore or misread them). Then where it ranks against the file's own metadata and the file name.

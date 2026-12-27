@@ -51,19 +51,24 @@ class UIConstants {
   static double get readerIconSize => s(20.0);
   static double get readerFontCounter => s(16.0);
   
-  static double get cardWidth => s(150.0);
-  static double get cardWidthSmall => s(110.0);
-  static double get cardWidthMedium => s(150.0);
-  static double get cardWidthLarge => s(210.0);
+  /// The cover box's height over its width (Python: 1.2). 1.5 is close to
+  /// US comics (about 1.55) and trades; Stump offers 1.6, 1.5 and sqrt 2
+  /// (manga, European albums). A card is its cover box plus its padding.
+  static const double cardCoverAspect = 1.5;
+
+  /// A card's cover height and width at [cardScale] (the card size
+  /// setting; 1 is Python's medium).
+  static double cardCoverHeightAt(double cardScale) => cardCoverHeight * cardScale;
+  static double cardWidthAt(double cardScale) => cardCoverHeightAt(cardScale) / cardCoverAspect + 2 * cardPadding;
 
   static double get cardHeight => s(250.0);
   static double get cardSpacing => s(10.0);
+  /// Extra room between a carousel's cards (a grid shares out its spare
+  /// width; a carousel has none).
+  static double get ribbonCardGap => s(6.0);
   static double get cardLabelHeight => s(55.0);
 
   static double get cardCoverHeight => s(180.0);
-  static double get cardCoverHeightSmall => s(132.0);
-  static double get cardCoverHeightMedium => s(180.0);
-  static double get cardCoverHeightLarge => s(252.0);
 
   static double get cardPadding => s(5.0);
   static double get cardMarginTop => s(2.0);
