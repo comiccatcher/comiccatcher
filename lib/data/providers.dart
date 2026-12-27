@@ -51,6 +51,8 @@ const String kSettingLibrarySortDirection = 'library_sort_direction';
 const String kSortAlpha = 'alpha';
 const String kSortPubDate = 'pub_date';
 const String kSortAddedDate = 'added_date';
+/// Not in Python: by when each comic was last opened (never read as oldest).
+const String kSortLastRead = 'last_read';
 const String kSortDescending = 'desc';
 const String kSortAscending = 'asc';
 
@@ -160,7 +162,7 @@ class SettingsState {
   /// The UI scale (Ctrl + / - / 0, Settings).
   final double uiScale;
 
-  /// kSortAlpha, kSortPubDate or kSortAddedDate; and its direction.
+  /// kSortAlpha, kSortPubDate, kSortAddedDate or kSortLastRead; and its direction.
   final String librarySortOrder;
   final bool librarySortAscending;
 

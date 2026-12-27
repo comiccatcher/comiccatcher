@@ -97,28 +97,37 @@ class _SectionHeaderRowState extends State<SectionHeaderRow> {
                 size: s(_kChevronSize),
               ),
               SizedBox(width: s(_kChevronGap)),
-              Flexible(
-                child: Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: UIConstants.fontSizeSectionHeader,
-                    fontWeight: FontWeight.bold,
-                    color: colors['content_primary'],
-                  ),
+              // The title takes all the room the rest leaves (with a Spacer
+              // beside it, it got only half), and the button stays after it.
+              Expanded(
+                child: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: UIConstants.fontSizeSectionHeader,
+                          fontWeight: FontWeight.bold,
+                          color: colors['content_primary'],
+                        ),
+                      ),
+                    ),
+                    if (afterTitle != null) ...[
+                      SizedBox(width: s(_kAfterTitleGap)),
+                      afterTitle,
+                    ],
+                  ],
                 ),
               ),
-              if (afterTitle != null) ...[
+              if (trailingText != null) ...[
                 SizedBox(width: s(_kAfterTitleGap)),
-                afterTitle,
-              ],
-              const Spacer(),
-              if (trailingText != null)
                 Text(
                   trailingText,
                   style: TextStyle(fontSize: s(_kTrailingFont), color: colors['content_secondary']),
                 ),
+              ],
             ],
           ),
         ),

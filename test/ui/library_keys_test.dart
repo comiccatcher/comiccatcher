@@ -284,6 +284,15 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('A-Z sorts by the card labels, numbers by value', (tester) async {
+    await _pump(tester, viewMode: kViewModeGrid, dir: _dir(), series: List.filled(10, 'Alpha'));
+    final titles = [for (final c in tester.widgetList<BookCard>(find.byType(BookCard))) c.title];
+    expect(titles.take(3), ['Alpha #1', 'Alpha #2', 'Alpha #3'], reason: 'not #1, #10, #2');
+    expect(titles, contains('Alpha #10'));
+    expect(titles.indexOf('Alpha #10'), greaterThan(titles.indexOf('Alpha #9')));
+    await _end(tester);
+  });
+
   testWidgets('pinch and Ctrl + wheel change card size, in Grid and Grouped', (tester) async {
     final (container, _) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
     double scale() => container.read(settingsProvider).cardScale;

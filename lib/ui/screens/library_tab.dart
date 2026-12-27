@@ -35,6 +35,7 @@ import '../feed/card_keyboard.dart';
 import '../feed/card_size_gestures.dart';
 import '../feed/view_options.dart';
 import '../components/downloads_button.dart';
+import '../../core/util/natural_compare.dart';
 import '../../core/metadata/formatting.dart' show formatLibraryMetadata, formatRanges, wholeIssueNumber;
 import '../../data/local/comic_metadata.dart';
 
@@ -699,9 +700,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   List<Comic> _sortComics(List<Comic> list) {
     final store = ref.read(libraryStoreProvider);
     final sorted = List<Comic>.from(list);
+    // A-Z: by the card's main label as shown (Python's rule for its
+    // Miscellaneous group; its grid went by series, its folders by file
+    // name, both what those cards show), in natural order.
+    final settings = ref.read(settingsProvider);
+    final labels = Map<Comic, String>.identity();
+    if (_sortBy == kSortAlpha) {
+      for (final c in list) {
+        labels[c] = _labelsOf(c, settings).$1;
+      }
+    }
     sorted.sort((a, b) {
       int cmp = 0;
-      if (_sortBy == kSortAddedDate) {
+      if (_sortBy == kSortAlpha) {
+        cmp = naturalCompare(labels[a]!, labels[b]!);
+      } else if (_sortBy == kSortLastRead) {
+        // Never read counts as read longest ago.
+        cmp = (a.lastRead ?? 0).compareTo(b.lastRead ?? 0);
+      } else if (_sortBy == kSortAddedDate) {
         cmp = a.fileMtime.compareTo(b.fileMtime);
       } else if (_sortBy == kSortPubDate) {
         final yearA = int.tryParse(a.year ?? '') ?? 0;
@@ -717,7 +733,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       if (cmp == 0) {
         final titleA = a.title ?? store.stemOf(a.filePath);
         final titleB = b.title ?? store.stemOf(b.filePath);
-        cmp = titleA.toLowerCase().compareTo(titleB.toLowerCase());
+        cmp = naturalCompare(titleA, titleB);
       }
       return _sortAscending ? cmp : -cmp;
     });
@@ -826,7 +842,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               child: _sortBy == kSortAlpha ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
             onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortAlpha),
-            child: Text('Title', style: TextStyle(fontSize: s(14.0))),
+            child: Text('A-Z', style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: SizedBox(
@@ -843,6 +859,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ),
             onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortPubDate),
             child: Text('Publication Date', style: TextStyle(fontSize: s(14.0))),
+          ),
+          MenuItemButton(
+            leadingIcon: SizedBox(
+              width: s(24.0),
+              child: _sortBy == kSortLastRead ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
+            ),
+            onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortLastRead),
+            child: Text('Last Read', style: TextStyle(fontSize: s(14.0))),
           ),
         ],
         child: Text('Sort By', style: TextStyle(fontSize: s(14.0))),
