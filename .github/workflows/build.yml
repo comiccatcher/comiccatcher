@@ -1,0 +1,197 @@
+# Builds the app's packages: started by hand (Actions > Build > Run workflow,
+# choosing the branch and platforms), or by pushing a version tag (v*; not
+# iOS). The packages are this run's artifacts.
+#
+# port: comiccatcher .github/workflows/release.yml
+#
+# This file is on main too: GitHub offers "Run workflow" only for workflows
+# on the default branch. Keep both copies the same.
+
+name: Build
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      linux:
+        description: 'Linux: AppImage and .deb'
+        type: boolean
+        default: true
+      windows:
+        description: 'Windows: MSI and portable zip'
+        type: boolean
+        default: true
+      android:
+        description: 'Android: signed APK'
+        type: boolean
+        default: true
+      ios:
+        description: 'iOS: unsigned .ipa, to sideload (a Mac runner: minutes count 10x)'
+        type: boolean
+        default: false
+      macos:
+        description: 'macOS: app in a zip, not notarized (a Mac runner: minutes count 10x)'
+        type: boolean
+        default: false
+
+env:
+  FLUTTER_VERSION: '3.44.4'
+  WIX_VERSION: '6.0.2'
+
+jobs:
+  linux:
+    if: github.event_name == 'push' || inputs.linux
+    # The oldest supported runner: the packages then run on older systems too.
+    runs-on: ubuntu-22.04
+    env:
+      # appimagetool is itself an AppImage: run it without FUSE.
+      APPIMAGE_EXTRACT_AND_RUN: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - name: Linux build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev patchelf dpkg-dev
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        run: tool/build.sh linux
+      # After the build: the PDF tests load its PDFium.
+      - name: Test
+        run: flutter test
+      - name: AppImage
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/appimagetool" \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x "$RUNNER_TEMP/appimagetool"
+          APPIMAGETOOL="$RUNNER_TEMP/appimagetool" tool/appimage.sh
+      - name: .deb
+        run: tool/deb.sh
+      - uses: actions/upload-artifact@v5
+        with:
+          name: linux
+          path: |
+            build/*.AppImage
+            build/*.deb
+
+  windows:
+    if: github.event_name == 'push' || inputs.windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        shell: bash
+        run: tool/build.sh windows
+      - name: WiX
+        run: |
+          dotnet tool install --global wix --version $env:WIX_VERSION
+          wix extension add -g WixToolset.UI.wixext/$env:WIX_VERSION
+      - name: MSI and zip
+        run: tool\windows_package.ps1
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: |
+            build/*.msi
+            build/*.zip
+
+  android:
+    if: github.event_name == 'push' || inputs.android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # The release key (android/app/build.gradle.kts reads CC_ANDROID_*).
+      - name: Release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.CC_ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "CC_ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - name: Build
+        env:
+          CC_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.CC_ANDROID_KEYSTORE_PASSWORD }}
+          CC_ANDROID_KEY_ALIAS: ${{ secrets.CC_ANDROID_KEY_ALIAS }}
+          CC_ANDROID_KEY_PASSWORD: ${{ secrets.CC_ANDROID_KEY_PASSWORD }}
+        run: |
+          tool/build.sh apk
+          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
+          mv build/app/outputs/flutter-apk/app-release.apk "build/ComicCatcher2-$version.apk"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: android
+          path: build/*.apk
+
+  ios:
+    if: inputs.ios
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build
+        run: tool/build.sh ios --no-codesign
+      # An .ipa is the app in a Payload folder, zipped. Unsigned: a sideloading
+      # tool (Sideloadly, AltStore) signs it with the user's Apple ID.
+      - name: .ipa
+        run: |
+          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
+          mkdir -p build/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
+          (cd build/ipa && zip -qr "../ComicCatcher2-$version.ipa" Payload)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: ios
+          path: build/*.ipa
+
+  macos:
+    if: inputs.macos
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      # One app for Apple silicon and Intel Macs.
+      - name: Build
+        run: tool/build.sh macos
+      # Signed only ad hoc (no paid Apple developer account, so not
+      # notarized): the first time, a Mac user opens it with right-click >
+      # Open, or System Settings > Privacy & Security > Open Anyway. ditto
+      # keeps the app's signature and attributes in the zip.
+      - name: Zip
+        run: |
+          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
+          ditto -c -k --keepParent build/macos/Build/Products/Release/ComicCatcher2.app \
+            "build/ComicCatcher2-$version-macos.zip"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: macos
+          path: build/*-macos.zip
