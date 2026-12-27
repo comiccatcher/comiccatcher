@@ -259,7 +259,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           debugZoomLevel: _prefs.getBool(kSettingDebugZoomLevel) ?? false,
           allowNonComics: _prefs.getBool(kSettingAllowNonComics) ?? false,
         )) {
-    if (state.libraryDir.isEmpty) {
+    if (state.libraryDir.isEmpty || appStorageMoves) {
       _initDefaultLibraryDir();
     }
     if (state.deviceId.isEmpty) {

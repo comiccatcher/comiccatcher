@@ -25,6 +25,12 @@ String get appStorageLabel => Platform.isIOS ? kAppStorageFilesLabel : kAppStora
 /// The app's library folder under the documents folder [docsDir].
 String appStorageLibraryDir(String docsDir) => p.join(docsDir, kAppLibraryFolder);
 
+/// Whether the app's own folder moves: iOS gives the app a new container
+/// (a new id in its path) on each install or update, so a saved path to
+/// it goes stale. The library there is always the app's folder (no folder
+/// chooser yet), so it is worked out again at each launch.
+bool get appStorageMoves => Platform.isIOS;
+
 /// Whether the app's own folder is the app's (phones): the default, and it
 /// goes when the app is uninstalled (on iOS, visible in Files).
 bool get appStorageIsPrivate => Platform.isAndroid || Platform.isIOS;
