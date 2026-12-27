@@ -16,6 +16,7 @@ import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show navIndexProvider;
@@ -279,6 +280,37 @@ void main() {
     expect(settings().showLabels, isFalse);
     await _key(tester, LogicalKeyboardKey.keyZ);
     expect(settings().cardScale, 1.1);
+    await _end(tester);
+  });
+
+  testWidgets('pinch and Ctrl + wheel change card size, in Grid and Grouped', (tester) async {
+    final (container, _) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
+    double scale() => container.read(settingsProvider).cardScale;
+    final c = tester.getCenter(find.byType(Scrollable).first);
+    final a = await tester.startGesture(c - const Offset(60, 0), pointer: 1);
+    final b = await tester.startGesture(c + const Offset(60, 0), pointer: 2);
+    for (var i = 1; i <= 5; i++) {
+      final d = 60 + 30 * i / 5; // x1.5: one step
+      await a.moveTo(c - Offset(d, 0));
+      await b.moveTo(c + Offset(d, 0));
+      await tester.pump();
+    }
+    await a.up();
+    await b.up();
+    await _settle(tester);
+    expect(scale(), 1.1);
+
+    container.read(settingsProvider.notifier).setViewMode(kViewModeGroup);
+    await _settle(tester);
+    final scrollable = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+    final mouse = TestPointer(3, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(mouse.hover(c));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 100)));
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+    await _settle(tester);
+    expect(scale(), 1.0);
+    expect(scrollable.position.pixels, 0, reason: 'the wheel resized and did not scroll');
     await _end(tester);
   });
 

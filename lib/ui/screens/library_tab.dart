@@ -32,6 +32,7 @@ import '../components/tab_navigator.dart';
 import '../window_title.dart' show kLibrarySection;
 import '../feed/card_cursor_controller.dart';
 import '../feed/card_keyboard.dart';
+import '../feed/card_size_gestures.dart';
 import '../feed/view_options.dart';
 import '../components/downloads_button.dart';
 import '../../core/metadata/formatting.dart' show formatLibraryMetadata, formatRanges, wholeIssueNumber;
@@ -258,7 +259,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               SelectionBarAction(label: 'Delete Selected', iconName: 'action_delete', onPressed: _bulkDelete),
             ],
           ),
-        Expanded(child: Stack(
+        // Pinch and Ctrl + wheel resize the cards, as in the catalog browser.
+        Expanded(child: CardSizeGestures(
+        onStep: (delta) => stepCardScale(ref, delta),
+        child: Stack(
         children: [
           comicsAsync.when(
             data: (rawComicsList) {
@@ -349,6 +353,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 return ListView.builder(
                   key: _cursor.viewportKey,
                   controller: _scroll,
+                  physics: const CardSizeScrollPhysics(),
                   // Sideways the sections keep the catalog's gutters.
                   padding: EdgeInsets.symmetric(vertical: s(kLibraryListPadding)),
                   itemCount: sortedEntries.length,
@@ -446,7 +451,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           if (scanState.isScanning)
             _buildScanOverlay(context, scanState, s, colors),
         ],
-      )),
+      ))),
       ]),
     ));
   }
@@ -987,6 +992,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       builder: (context, constraints) => GridView.builder(
         key: _cursor.viewportKey,
         controller: _scroll,
+        physics: const CardSizeScrollPhysics(),
         padding: cardGridPadding,
         gridDelegate: cardGridDelegate(cardColumns(constraints.maxWidth, metrics), metrics),
         itemCount: count,
