@@ -160,6 +160,7 @@ Future<_Server> _pump(
       databaseProvider.overrideWithValue(db),
       // No platform folders in tests (no covers there).
       appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+      appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
       progressionSyncForProvider.overrideWith((ref, auth) => ProgressionSync(Dio()..httpClientAdapter = server, 'test')),

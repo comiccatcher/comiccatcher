@@ -74,6 +74,7 @@ Future<(ProviderContainer, AppDatabase)> _pump(
     sharedPreferencesProvider.overrideWithValue(prefs),
     databaseProvider.overrideWithValue(db),
     appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+    appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
   ]);
   addTearDown(container.dispose);
   // With the app-wide keys (Esc), as the app has them.

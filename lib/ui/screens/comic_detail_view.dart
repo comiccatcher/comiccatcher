@@ -612,7 +612,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;
     final settings = ref.watch(settingsProvider);
-    final docsDirAsync = ref.watch(appDocumentsDirProvider);
+    final dataDirAsync = ref.watch(appDataDirProvider);
     final comicsAsync = ref.watch(comicsStreamProvider);
     final downloadTasks = ref.watch(downloadTasksProvider);
     final trail = _trail;
@@ -733,8 +733,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     // 2. Setup Cover Image
     Widget coverWidget;
     File? coverFile;
-    if (activeLocalComic != null && docsDirAsync.value != null) {
-      final coverPath = localCoverPath(docsDirAsync.value!, activeLocalComic.filePath);
+    if (activeLocalComic != null && dataDirAsync.value != null) {
+      final coverPath = localCoverPath(dataDirAsync.value!, activeLocalComic.filePath);
       final file = File(coverPath);
       if (file.existsSync()) {
         coverFile = file;

@@ -154,7 +154,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget _buildView(BuildContext context) {
     final comicsAsync = ref.watch(comicsStreamProvider);
     final scanState = ref.watch(scanStateProvider);
-    final docsDirAsync = ref.watch(appDocumentsDirProvider);
+    final dataDirAsync = ref.watch(appDataDirProvider);
     final theme = ref.watch(themeProvider);
     final colors = theme.colors;
     final settings = ref.watch(settingsProvider);
@@ -326,9 +326,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
               final comicsList = _sortComics(rawComicsList);
               final shelves = _shelves(comicsList, settings);
-              final docsDir = docsDirAsync.value;
+              final dataDir = dataDirAsync.value;
               Widget card(int section, int index) =>
-                  _card((section: section, index: index), shelves[section], settings, colors, docsDir);
+                  _card((section: section, index: index), shelves[section], settings, colors, dataDir);
 
               if (settings.viewMode == kViewModeFile) {
                 final items = shelves.single.items;
@@ -535,13 +535,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   /// The card at [spot] of [shelf]: a folder or a comic, the cursor's
   /// target.
-  Widget _card(CardSpot spot, _Shelf shelf, SettingsState settings, Map<String, Color> colors, String? docsDir) {
+  Widget _card(CardSpot spot, _Shelf shelf, SettingsState settings, Map<String, Color> colors, String? dataDir) {
     final item = shelf.items[spot.index];
     return CardCursorTarget(
       cursor: _cursor,
       spot: spot,
       builder: (context, atCursor) => item is Comic
-          ? _buildComicCard(context, item, docsDir, colors, settings, shelf.comics, atCursor)
+          ? _buildComicCard(context, item, dataDir, colors, settings, shelf.comics, atCursor)
           // Python LibraryCardDelegate: a folder is the folder drawing with
           // the app's logo (its "generic" icon, never a thumbnail).
           : BookCard(
@@ -586,7 +586,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget _buildComicCard(
     BuildContext context,
     Comic comic,
-    String? docsDir,
+    String? dataDir,
     Map<String, Color> colors,
     SettingsState settings,
     // The list the card is shown in (Python context_paths).
@@ -594,8 +594,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     bool atCursor,
   ) {
     File? coverFile;
-    if (docsDir != null) {
-      final file = File(localCoverPath(docsDir, comic.filePath));
+    if (dataDir != null) {
+      final file = File(localCoverPath(dataDir, comic.filePath));
       if (file.existsSync()) coverFile = file;
     }
     final (labelTitle, _) = _labelsOf(comic, settings);

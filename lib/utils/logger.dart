@@ -1,6 +1,6 @@
 import 'dart:io';
 import 'package:logging/logging.dart';
-import 'package:path_provider/path_provider.dart';
+import '../data/local/app_data.dart';
 import 'package:path/path.dart' as p;
 
 final Map<String, String> kLogCategories = {
@@ -26,8 +26,7 @@ Future<void> setupLogging(String debugSpec) async {
 
   File? logFile;
   try {
-    final supportDir = await getApplicationSupportDirectory();
-    final appDir = Directory(p.join(supportDir.path, 'comiccatcher'));
+    final appDir = Directory(await appDataDir());
     if (!appDir.existsSync()) {
       appDir.createSync(recursive: true);
     }

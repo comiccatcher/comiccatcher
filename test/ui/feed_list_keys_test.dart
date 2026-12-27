@@ -57,6 +57,7 @@ Future<void> _pump(WidgetTester tester, {AppMode mode = AppMode.desktop}) async 
       appModeProvider.overrideWithValue(mode),
       feedsStreamProvider.overrideWith((ref) => Stream.value([for (var i = 0; i < _feedCount; i++) _feed(i)])),
       appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+      appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = _Offline())),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = _Offline())),
     ],

@@ -15,6 +15,7 @@ import '../splash_screen.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
 import '../style/theme_manager.dart';
+import '../../data/local/app_data.dart' show kLocalCoversFolder;
 import '../../data/providers.dart';
 import '../../core/platform/app_mode.dart';
 import '../../data/opds/opds_providers.dart';
@@ -417,8 +418,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                 ),
                 onPressed: () async {
                   await clearCoverCaches(ref.read(liveCoverCachesProvider), ref.read(coverDiskDirProvider));
-                  final docsDir = await ref.read(appDocumentsDirProvider.future);
-                  final coverCacheDir = Directory(p.join(docsDir, 'comiccatcher', 'covers'));
+                  final dataDir = await ref.read(appDataDirProvider.future);
+                  final coverCacheDir = Directory(p.join(dataDir, kLocalCoversFolder));
                   if (await coverCacheDir.exists()) {
                     await coverCacheDir.delete(recursive: true);
                   }

@@ -12,6 +12,7 @@ import 'ui/keys/app_keys.dart';
 import 'ui/keys/ui_scale_keys.dart';
 import 'ui/style/ui_constants.dart';
 import 'data/images/image_providers.dart';
+import 'data/local/app_data.dart';
 import 'data/providers.dart';
 import 'utils/logger.dart';
 import 'package:window_manager/window_manager.dart';
@@ -50,6 +51,14 @@ void main(List<String> args) async {
   
   print('MAIN: Calling setupLogging...');
   await setupLogging(debugSpec);
+
+  // Before the database opens: its old place was under Documents.
+  try {
+    await moveOldAppData(
+        from: appDataDirIn((await getApplicationDocumentsDirectory()).path), to: await appDataDir());
+  } catch (e) {
+    print('MAIN: Could not move old app data: $e');
+  }
   
   print('MAIN: Calling SharedPreferences.getInstance()...');
   final prefs = await SharedPreferences.getInstance();

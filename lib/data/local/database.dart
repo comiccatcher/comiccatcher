@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
-import 'package:path_provider/path_provider.dart';
+import 'app_data.dart';
 import 'package:path/path.dart' as p;
 
 part 'database.g.dart';
@@ -207,8 +207,7 @@ class AppDatabase extends _$AppDatabase {
 
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
-    final dbFolder = await getApplicationDocumentsDirectory();
-    final file = File(p.join(dbFolder.path, 'comiccatcher', 'comiccatcher.sqlite'));
+    final file = File(p.join(await appDataDir(), kDatabaseFile));
     if (!await file.parent.exists()) {
       await file.parent.create(recursive: true);
     }

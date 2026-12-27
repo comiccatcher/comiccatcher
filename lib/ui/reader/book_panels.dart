@@ -63,9 +63,9 @@ class BookCoverView extends ConsumerWidget {
     return switch (cover) {
       RemoteBookCover(:final url, :final auth) =>
         CoverImage(url: url, cache: ref.read(coverCacheProvider(auth)), displayWidth: width, placeholder: none),
-      LocalBookCover(:final filePath) => switch (ref.watch(appDocumentsDirProvider).valueOrNull) {
-          final docs? when File(localCoverPath(docs, filePath)).existsSync() =>
-            Image.file(File(localCoverPath(docs, filePath)), fit: BoxFit.contain),
+      LocalBookCover(:final filePath) => switch (ref.watch(appDataDirProvider).valueOrNull) {
+          final dataDir? when File(localCoverPath(dataDir, filePath)).existsSync() =>
+            Image.file(File(localCoverPath(dataDir, filePath)), fit: BoxFit.contain),
           _ => none,
         },
       null => none,

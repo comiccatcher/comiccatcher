@@ -50,6 +50,7 @@ Future<_Env> _pump(WidgetTester tester, Widget child, {bool comics = true, bool 
     databaseProvider.overrideWithValue(db),
     appStorageLibraryDirProvider.overrideWithValue(app.path),
     appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+    appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
     noScan(db),
   ]);
   addTearDown(container.dispose);

@@ -110,6 +110,7 @@ void main() {
         databaseProvider.overrideWithValue(db),
       noScan(db),
         appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+        appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
       ],
       child: const MaterialApp(home: LibraryTab()),
     ));
@@ -158,6 +159,7 @@ void main() {
         databaseProvider.overrideWithValue(db),
       noScan(db),
         appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+        appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
       ],
       child: const MaterialApp(home: LibraryTab()),
     ));
@@ -215,6 +217,7 @@ void main() {
         databaseProvider.overrideWithValue(db),
       noScan(db),
         appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+        appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
       ],
       child: const MaterialApp(home: LibraryTab()),
     ));

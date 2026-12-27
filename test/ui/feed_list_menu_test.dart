@@ -30,6 +30,7 @@ Future<AppDatabase> _pump(WidgetTester tester) async {
       sharedPreferencesProvider.overrideWithValue(prefs),
       databaseProvider.overrideWithValue(db),
       appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
+      appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio())),
     ],
     child: const MaterialApp(home: FeedsListScreen()),

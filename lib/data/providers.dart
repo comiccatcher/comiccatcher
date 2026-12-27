@@ -9,6 +9,7 @@ import '../core/platform/app_mode.dart';
 import '../core/platform/card_scale.dart';
 import '../core/platform/ui_scale.dart';
 import 'local/database.dart';
+import 'local/app_data.dart';
 import 'local/local_covers.dart';
 import 'local/library_scanner.dart';
 import 'api/download_manager.dart';
@@ -526,6 +527,9 @@ final appDocumentsDirProvider = FutureProvider<String>((ref) async {
   return dir.path;
 });
 
+/// The app's own folder (appDataDir): the database and local covers.
+final appDataDirProvider = FutureProvider<String>((ref) => appDataDir());
+
 // ScanState holds scanning progress information
 class ScanState {
   final bool isScanning;
@@ -576,8 +580,7 @@ class ScanNotifier extends StateNotifier<ScanState> {
 
     _scanner.onCover = (filePath, coverBytes) async {
       try {
-        final dbFolder = await getApplicationDocumentsDirectory();
-        final coverFile = File(localCoverPath(dbFolder.path, filePath));
+        final coverFile = File(localCoverPath(await appDataDir(), filePath));
         await coverFile.parent.create(recursive: true);
         await coverFile.writeAsBytes(coverBytes);
       } catch (_) {}
