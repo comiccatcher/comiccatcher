@@ -146,5 +146,62 @@ void main() {
       expect(comics2.length, equals(1));
       expect(comics2.first.filePath, equals(swampThingCbz));
     });
+
+    test('the library folder moved (an iOS install, a renamed folder): progress and covers follow', () async {
+      final old = Directory(p.join(tempDir.path, 'old', 'ComicCatcher'))..createSync(recursive: true);
+      Directory(p.join(old.path, 'Series')).createSync();
+      createMockCbz(p.join(old.path, 'Series', 'A #1.cbz'));
+      createMockCbz(p.join(old.path, 'B #2.cbz'));
+      final scanner = LibraryScanner(db: db, libraryDir: old.path);
+      await scanner.scan();
+      final a = (await db.getAllComics()).firstWhere((c) => c.filePath.endsWith('A #1.cbz'));
+      await db.updateComicProgress(a.id, 7);
+
+      // The folder moves up and to another place; the scan finds it there.
+      final moved = Directory(p.join(tempDir.path, 'new'));
+      old.renameSync(moved.path);
+      final followed = <(String, String)>[];
+      scanner
+        ..libraryDir = moved.path
+        ..onMoved = (from, to) async => followed.add((from, to));
+      expect(await scanner.scan(), isTrue);
+
+      final comics = await db.getAllComics();
+      expect(comics.map((c) => c.filePath).toSet(),
+          {p.join(moved.path, 'Series', 'A #1.cbz'), p.join(moved.path, 'B #2.cbz')});
+      expect(comics.firstWhere((c) => c.filePath.endsWith('A #1.cbz')).currentPage, 7, reason: 'progress kept');
+      expect(followed, hasLength(2), reason: 'each cover follows its comic');
+    });
+  });
+
+  group('pairMovedComics', () {
+    test('a row pairs with the file whose inside path ends it', () {
+      expect(
+          pairMovedComics(
+            missing: ['/c/OLD/Documents/ComicCatcher/Series/A.cbz', '/c/OLD/Documents/ComicCatcher/B.cbz'],
+            found: {'/c/NEW/Documents/Series/A.cbz': 'Series/A.cbz', '/c/NEW/Documents/B.cbz': 'B.cbz'},
+          ),
+          {
+            '/c/OLD/Documents/ComicCatcher/Series/A.cbz': '/c/NEW/Documents/Series/A.cbz',
+            '/c/OLD/Documents/ComicCatcher/B.cbz': '/c/NEW/Documents/B.cbz',
+          });
+    });
+
+    test('only whole path parts match: XA.cbz is not A.cbz', () {
+      expect(pairMovedComics(missing: ['/old/XA.cbz'], found: {'/new/A.cbz': 'A.cbz'}), isEmpty);
+    });
+
+    test('nothing ambiguous pairs: two rows one file could be, or two files one row could be', () {
+      expect(pairMovedComics(missing: ['/one/A.cbz', '/two/A.cbz'], found: {'/new/A.cbz': 'A.cbz'}), isEmpty);
+      expect(
+          pairMovedComics(missing: ['/old/S/A.cbz'], found: {'/new/S/A.cbz': 'S/A.cbz', '/new/A.cbz': 'A.cbz'}),
+          isEmpty,
+          reason: 'the row ends in both S/A.cbz and A.cbz');
+    });
+
+    test('Windows separators in a row match the inside path', () {
+      expect(pairMovedComics(missing: [r'C:\old\S\A.cbz'], found: {r'D:\new\S\A.cbz': 'S/A.cbz'}),
+          {r'C:\old\S\A.cbz': r'D:\new\S\A.cbz'});
+    });
   });
 }

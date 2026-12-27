@@ -599,6 +599,14 @@ class ScanNotifier extends StateNotifier<ScanState> {
       }
     };
 
+    _scanner.onMoved = (from, to) async {
+      try {
+        final dataDir = await appDataDir();
+        final cover = File(localCoverPath(dataDir, from));
+        if (await cover.exists()) await cover.rename(localCoverPath(dataDir, to));
+      } catch (_) {}
+    };
+
     _scanner.onCover = (filePath, coverBytes) async {
       try {
         final coverFile = File(localCoverPath(await appDataDir(), filePath));

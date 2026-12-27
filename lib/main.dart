@@ -13,7 +13,6 @@ import 'ui/keys/ui_scale_keys.dart';
 import 'ui/style/ui_constants.dart';
 import 'data/images/image_providers.dart';
 import 'data/local/app_data.dart';
-import 'data/library/app_storage.dart' show appStorageFlat, flattenAppLibrary;
 import 'data/providers.dart';
 import 'utils/logger.dart';
 import 'package:window_manager/window_manager.dart';
@@ -59,14 +58,6 @@ void main(List<String> args) async {
         from: appDataDirIn((await getApplicationDocumentsDirectory()).path), to: await appDataDir());
   } catch (e) {
     print('MAIN: Could not move old app data: $e');
-  }
-  // iOS: the library moved up from Documents/ComicCatcher to Documents.
-  if (appStorageFlat) {
-    try {
-      await flattenAppLibrary((await getApplicationDocumentsDirectory()).path);
-    } catch (e) {
-      print('MAIN: Could not move the library up: $e');
-    }
   }
   
   print('MAIN: Calling SharedPreferences.getInstance()...');

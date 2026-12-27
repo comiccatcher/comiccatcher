@@ -10,6 +10,33 @@ const String kUnknownComic = 'Unknown Comic';
 const String kStatusError = 'error';
 const String kDiscoveringFilesMessage = 'Discovering files...';
 
+/// The library's comics that moved: each row no longer found ([missing],
+/// full paths) paired with a file found without a row ([found]: full path
+/// to its path inside the library), when the row's path ends with that
+/// inside path. Only unique pairs: a row two files could be, or a file two
+/// rows could be, is left unpaired (a new row, as before). Catches the
+/// library folder itself moving (iOS gives the app a new container path
+/// with each install; a desktop library folder moved or renamed), keeping
+/// each comic's reading progress. Old full path to new.
+Map<String, String> pairMovedComics({required Iterable<String> missing, required Map<String, String> found}) {
+  String norm(String path) => path.replaceAll(r'\', '/');
+  final rowsOf = <String, List<String>>{}; // found file -> rows it could be
+  final filesOf = <String, int>{}; // row -> how many files it could be
+  for (final MapEntry(key: file, value: rel) in found.entries) {
+    final tail = '/${norm(rel)}';
+    for (final row in missing) {
+      if (norm(row).endsWith(tail)) {
+        (rowsOf[file] ??= []).add(row);
+        filesOf[row] = (filesOf[row] ?? 0) + 1;
+      }
+    }
+  }
+  return {
+    for (final MapEntry(key: file, value: rows) in rowsOf.entries)
+      if (rows.length == 1 && filesOf[rows.single] == 1) rows.single: file,
+  };
+}
+
 class LibraryScanner {
   final AppDatabase db;
   String libraryDir;
@@ -19,6 +46,10 @@ class LibraryScanner {
   void Function(int current, int total, String message) onProgress = (c, t, m) {};
   void Function(bool changed) onFinished = (c) {};
   void Function(String filePath, Uint8List coverBytes) onCover = (f, b) {};
+
+  /// A comic found moved (pairMovedComics): its row now has the new path;
+  /// its cover follows.
+  Future<void> Function(String from, String to) onMoved = (f, t) async {};
 
   /// The library's folders as the scan found them (relative paths).
   void Function(List<String> folders) onFolders = (f) {};
@@ -66,6 +97,19 @@ class LibraryScanner {
       final dbState = {
         for (final c in dbComics) c.filePath: c.fileMtime
       };
+
+      // Comics whose library folder moved: their rows follow them.
+      final foundPaths = {for (final f in files) f.id};
+      final moved = pairMovedComics(
+        missing: dbState.keys.where((path) => !foundPaths.contains(path)),
+        found: {for (final f in files) if (!dbState.containsKey(f.id)) f.id: f.relPath},
+      );
+      for (final MapEntry(key: from, value: to) in moved.entries) {
+        await db.renameComicPath(from, to);
+        await onMoved(from, to);
+        dbState[to] = dbState.remove(from)!;
+        hasChanges = true;
+      }
 
       final toUpdate = <StoreEntry>[];
       final currentPaths = <String>{};
