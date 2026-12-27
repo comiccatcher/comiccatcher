@@ -40,6 +40,7 @@ import '../feed/feed_icon.dart';
 import '../feed/feed_scrollbar.dart';
 import '../feed/facets_panel.dart';
 import '../feed/card_size_gestures.dart';
+import '../components/debug_bar.dart';
 import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
@@ -512,6 +513,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       ),
       body: BrowseScope(trail: trail, child: Column(children: [
         if (crumbs) BreadcrumbBar(crumbs: trail.crumbs, colors: colors),
+        DebugBar(position: trail.crumbs.length, urls: [(label: kDebugPageLabel, url: _session.url)]),
         if (_selection.on)
           SelectionBar(
             count: _selection.count,

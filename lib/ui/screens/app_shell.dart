@@ -29,6 +29,7 @@ import '../platform/open_link.dart';
 import '../components/library_folder_field.dart';
 import '../components/confirm_dialog.dart';
 import '../components/scale_stepper.dart';
+import '../components/debug_bar.dart' show kDebugLogLines, showDebugLog;
 
 
 // Providers for navigation index tracking
@@ -53,6 +54,10 @@ bool navBarAtBottom(Size window, AppMode mode) =>
 /// Settings > Debug (Python: the DEBUG environment variable).
 const String kDebugSection = 'DEBUG';
 const String kDebugZoomLevelLabel = 'Show zoom level in reader';
+const String kDebugBarLabel = 'Show debug bar on catalog pages';
+const String kDebugBarSubtitle = "The page's address, with Copy; also on with --debug";
+const String kDebugLogLabel = 'View recent log';
+const String kDebugLogSubtitle = 'The last $kDebugLogLines lines since the app started, with Copy';
 
 /// Settings > Misc. (Python settings.py misc_group).
 const String kMiscSection = 'MISC. SETTINGS';
@@ -378,6 +383,22 @@ class _AppShellState extends ConsumerState<AppShell> {
             title: Text(kDebugZoomLevelLabel, style: TextStyle(color: colors['content_primary'])),
             value: settings.debugZoomLevel,
             onChanged: ref.read(settingsProvider.notifier).setDebugZoomLevel,
+          ),
+          SwitchListTile(
+            key: const ValueKey('setting-debug-bar'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(kDebugBarLabel, style: TextStyle(color: colors['content_primary'])),
+            subtitle: Text(kDebugBarSubtitle, style: TextStyle(color: colors['content_secondary'])),
+            value: settings.debugBar,
+            onChanged: ref.read(settingsProvider.notifier).setDebugBar,
+          ),
+          ListTile(
+            key: const ValueKey('setting-debug-log'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(kDebugLogLabel, style: TextStyle(color: colors['content_primary'])),
+            subtitle: Text(kDebugLogSubtitle, style: TextStyle(color: colors['content_secondary'])),
+            trailing: Icon(Icons.chevron_right, color: colors['content_secondary']),
+            onTap: () => showDebugLog(context, ref),
           ),
           ListTile(
             key: const ValueKey('setting-input-diagnostics'),

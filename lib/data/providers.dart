@@ -31,6 +31,10 @@ const String kSettingShowPathBar = 'show_path_bar';
 /// Settings > Debug: the reader shows its zoom level (Python: DEBUG set).
 const String kSettingDebugZoomLevel = 'debug_show_zoom_level';
 
+/// Settings > Debug: the debug bar on catalog pages (Python: shown with
+/// DEBUG=1 or --debug).
+const String kSettingDebugBar = 'debug_show_bar';
+
 /// Settings > Misc.: catalogs' EPUB and MOBI downloads allowed (Python
 /// allow_non_comic_downloads; off by default).
 const String kSettingAllowNonComics = 'allow_non_comic_downloads';
@@ -168,6 +172,7 @@ class SettingsState {
 
   /// Settings > Debug: the reader's zoom level badge.
   final bool debugZoomLevel;
+  final bool debugBar;
   final bool allowNonComics;
 
   SettingsState({
@@ -189,6 +194,7 @@ class SettingsState {
     this.librarySortOrder = kSortAlpha,
     this.librarySortAscending = true,
     this.debugZoomLevel = false,
+    this.debugBar = false,
     this.allowNonComics = false,
   });
 
@@ -211,6 +217,7 @@ class SettingsState {
     String? librarySortOrder,
     bool? librarySortAscending,
     bool? debugZoomLevel,
+    bool? debugBar,
     bool? allowNonComics,
   }) {
     return SettingsState(
@@ -232,6 +239,7 @@ class SettingsState {
       librarySortOrder: librarySortOrder ?? this.librarySortOrder,
       librarySortAscending: librarySortAscending ?? this.librarySortAscending,
       debugZoomLevel: debugZoomLevel ?? this.debugZoomLevel,
+      debugBar: debugBar ?? this.debugBar,
       allowNonComics: allowNonComics ?? this.allowNonComics,
     );
   }
@@ -260,6 +268,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           librarySortOrder: _prefs.getString(kSettingLibrarySortOrder) ?? kSortAlpha,
           librarySortAscending: _prefs.getString(kSettingLibrarySortDirection) != kSortDescending,
           debugZoomLevel: _prefs.getBool(kSettingDebugZoomLevel) ?? false,
+          debugBar: _prefs.getBool(kSettingDebugBar) ?? false,
           allowNonComics: _prefs.getBool(kSettingAllowNonComics) ?? false,
         )) {
     if (state.libraryDir.isEmpty || appStorageMoves) {
@@ -337,6 +346,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setDebugZoomLevel(bool show) async {
     state = state.copyWith(debugZoomLevel: show);
     await _prefs.setBool(kSettingDebugZoomLevel, show);
+  }
+
+  Future<void> setDebugBar(bool show) async {
+    state = state.copyWith(debugBar: show);
+    await _prefs.setBool(kSettingDebugBar, show);
   }
 
   Future<void> setAllowNonComics(bool allow) async {
@@ -528,6 +542,14 @@ final appDocumentsDirProvider = FutureProvider<String>((ref) async {
   final dir = await getApplicationDocumentsDirectory();
   return dir.path;
 });
+
+/// The app was started with --debug=... (main overrides this): the debug
+/// bar shows whatever the setting says (Python: DEBUG=1 or --debug).
+final launchedWithDebugProvider = Provider<bool>((ref) => false);
+
+/// The debug bar on catalog pages: Settings > Debug, or --debug.
+final debugBarShownProvider = Provider<bool>((ref) =>
+    ref.watch(launchedWithDebugProvider) || ref.watch(settingsProvider.select((s) => s.debugBar)));
 
 /// The app's own folder (appDataDir): the database and local covers.
 final appDataDirProvider = FutureProvider<String>((ref) => appDataDir());

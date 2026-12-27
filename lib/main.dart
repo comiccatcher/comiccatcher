@@ -70,6 +70,7 @@ void main(List<String> args) async {
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
+        launchedWithDebugProvider.overrideWithValue(debugSpec.isNotEmpty),
         coverDiskDirProvider.overrideWithValue(coverDir),
         feedIconDirProvider.overrideWithValue(feedIconDir),
       ],

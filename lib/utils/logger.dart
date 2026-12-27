@@ -30,7 +30,7 @@ Future<void> setupLogging(String debugSpec) async {
     if (!appDir.existsSync()) {
       appDir.createSync(recursive: true);
     }
-    logFile = File(p.join(appDir.path, 'comiccatcher.log'));
+    logFile = File(p.join(appDir.path, kLogFile));
   } catch (e) {
     stderr.writeln('Warning: Failed to setup file logging: $e');
   }

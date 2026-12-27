@@ -11,6 +11,7 @@ import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,6 +67,31 @@ void main() {
     await _menu(tester, 'Feed 2');
     expect(find.text(kEditFeedLabel), findsOneWidget);
     expect(find.text(kDeleteFeedLabel), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets("a row shows its catalog's server, not its whole address", (tester) async {
+    await _pump(tester);
+    expect(find.text('http://s1/…'), findsOneWidget);
+    expect(find.text('http://s1/opds'), findsNothing);
+    await _end(tester);
+  });
+
+  testWidgets('a long press on a row opens its menu on a touch screen', (tester) async {
+    await _pump(tester);
+    await tester.longPress(find.text('Feed 2'));
+    await tester.pumpAndSettle();
+    expect(find.text(kEditFeedLabel), findsOneWidget);
+    expect(find.text(kDeleteFeedLabel), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('a long press with a mouse opens no menu', (tester) async {
+    await _pump(tester);
+    final mouse = await tester.startGesture(tester.getCenter(find.text('Feed 2')), kind: PointerDeviceKind.mouse);
+    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
+    expect(find.text(kEditFeedLabel), findsNothing);
+    await mouse.up();
     await _end(tester);
   });
 

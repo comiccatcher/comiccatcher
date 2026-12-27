@@ -175,7 +175,7 @@ class _RecordingIcons extends FeedIconStore {
 late AppDatabase _db;
 
 /// [appKeys]: with the app-wide keys (Esc, F5), as the app has them.
-Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false, AppMode? mode, FeedIconStore? icons}) async {
+Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false, AppMode? mode, FeedIconStore? icons, bool debugBar = false}) async {
   final navigator = GlobalKey<NavigatorState>();
   SharedPreferences.setMockInitialValues({});
   _db = AppDatabase(NativeDatabase.memory());
@@ -189,6 +189,7 @@ Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle
   await tester.pumpWidget(ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(prefs),
+      launchedWithDebugProvider.overrideWithValue(debugBar),
       databaseProvider.overrideWithValue(_db),
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
@@ -486,6 +487,13 @@ void main() {
     expect(cardWidth(), greaterThan(medium));
     await pinch(90, 30); // x0.33: two steps
     expect(cardWidth(), lessThan(medium));
+  });
+
+  testWidgets("the debug bar, when on, shows the page's address", (tester) async {
+    await _pump(tester, sizes['desktop']!, _feed('$_books?page=1', 'All Books'));
+    expect(find.byKey(const ValueKey('debug-bar')), findsNothing);
+    await _pump(tester, sizes['desktop']!, _feed('$_books?page=1', 'All Books'), debugBar: true);
+    expect(find.text('$_books?page=1'), findsOneWidget);
   });
 
   testWidgets('Ctrl + mouse wheel changes card size without scrolling', (tester) async {

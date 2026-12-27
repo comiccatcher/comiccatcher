@@ -19,6 +19,9 @@ const String kAppDataFolder = 'comiccatcher';
 /// The library's database, in the app's folder.
 const String kDatabaseFile = 'comiccatcher.sqlite';
 
+/// The app's log, in the app's folder.
+const String kLogFile = 'comiccatcher.log';
+
 /// The library's cover thumbnails, in the app's folder.
 const String kLocalCoversFolder = 'covers';
 

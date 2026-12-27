@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
+import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +28,7 @@ import '../keys/view_help.dart';
 import '../style/header_theme.dart';
 import '../components/downloads_button.dart';
 import '../../core/platform/app_mode.dart';
+import '../../core/feed/catalog_address.dart';
 import '../feed/feed_card.dart' show cardOutline;
 import '../components/help_popover.dart';
 
@@ -335,50 +337,58 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
         // The current feed: the card cursor's accent ring.
         side: current ? cardOutline(colors, atCursor: true) : BorderSide(color: colors['card_border']!, width: s(1.0)),
       ),
-      child: ListTile(
-        contentPadding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(8.0)),
-        // Python feed_list.py: the catalog's icon at FEED_ICON_SIZE_LARGE.
-        leading: FeedIcon(feed: feed, size: UIConstants.feedIconSizeLarge),
-        title: Text(
-          feed.name,
-          style: TextStyle(
-            fontWeight: FontWeight.bold,
-            fontSize: s(16.0),
-            color: colors['content_primary'],
+      // One quiet button, its menu holding Edit and Delete (not in Python:
+      // its main list has none; Edit and Delete are in Settings). On a touch
+      // screen a long press on the row opens it too, where pressed.
+      child: MenuAnchor(
+        style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
+        menuChildren: [
+          MenuItemButton(
+            leadingIcon: AppIcon('settings', size: s(18.0), color: colors['content_primary']),
+            onPressed: () => _showFeedDialog(context, ref, feed),
+            child: Text(kEditFeedLabel, style: TextStyle(color: colors['content_primary'])),
           ),
-        ),
-        subtitle: Text(
-          feed.url,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: s(13.0),
-            color: colors['content_secondary'],
+          MenuItemButton(
+            leadingIcon: AppIcon('action_delete', size: s(18.0), color: colors['status_danger']),
+            onPressed: () => _confirmDeleteFeed(context, ref, feed, colors),
+            child: Text(kDeleteFeedLabel, style: TextStyle(color: colors['status_danger'])),
           ),
-        ),
-        // One quiet button, its menu holding Edit and Delete (not in
-        // Python: its main list has none; Edit and Delete are in Settings).
-        trailing: MenuAnchor(
-          style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
-          menuChildren: [
-            MenuItemButton(
-              leadingIcon: AppIcon('settings', size: s(18.0), color: colors['content_primary']),
-              onPressed: () => _showFeedDialog(context, ref, feed),
-              child: Text(kEditFeedLabel, style: TextStyle(color: colors['content_primary'])),
+        ],
+        builder: (context, controller, _) => GestureDetector(
+          supportedDevices: const {PointerDeviceKind.touch},
+          onLongPressStart: (d) {
+            Feedback.forLongPress(context);
+            controller.open(position: d.localPosition);
+          },
+          child: ListTile(
+            contentPadding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(8.0)),
+            // Python feed_list.py: the catalog's icon at FEED_ICON_SIZE_LARGE.
+            leading: FeedIcon(feed: feed, size: UIConstants.feedIconSizeLarge),
+            title: Text(
+              feed.name,
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: s(16.0),
+                color: colors['content_primary'],
+              ),
             ),
-            MenuItemButton(
-              leadingIcon: AppIcon('action_delete', size: s(18.0), color: colors['status_danger']),
-              onPressed: () => _confirmDeleteFeed(context, ref, feed, colors),
-              child: Text(kDeleteFeedLabel, style: TextStyle(color: colors['status_danger'])),
+            subtitle: Text(
+              catalogServerAddress(feed.url),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: s(13.0),
+                color: colors['content_secondary'],
+              ),
             ),
-          ],
-          builder: (context, controller, _) => IconButton(
-            tooltip: kFeedMenuTooltip,
-            icon: Icon(Icons.more_vert, size: s(20.0), color: colors['content_secondary']),
-            onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+            trailing: IconButton(
+              tooltip: kFeedMenuTooltip,
+              icon: Icon(Icons.more_vert, size: s(20.0), color: colors['content_secondary']),
+              onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+            ),
+            onTap: onOpen,
           ),
         ),
-        onTap: onOpen,
       ),
     );
   }

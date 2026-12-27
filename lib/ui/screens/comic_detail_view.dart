@@ -11,6 +11,7 @@ import '../../data/local/local_covers.dart';
 import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
+import '../components/debug_bar.dart';
 import '../../data/opds/opds_http.dart';
 import '../../core/metadata/comic_labels.dart';
 import '../../data/reader/reader_book.dart';
@@ -456,6 +457,14 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         _remoteProgressionPage = ((pct * total).toInt() + 1).clamp(1, total);
       }
     });
+  }
+
+  /// A catalog book's own address (the debug bar): its manifest, else its
+  /// self link, else the page it came from.
+  String? get _bookUrl {
+    final pub = _activeRemotePub;
+    if (pub == null) return _pageUrl;
+    return manifestUrl(pub, _baseUrl) ?? selfBaseUrl(pub, _baseUrl);
   }
 
   /// A catalog book's cover: the card's, else the book's first image.
@@ -1531,6 +1540,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       trail: trail,
       child: Column(children: [
         if (showBreadcrumbs(ref)) BreadcrumbBar(crumbs: trail.crumbs, colors: colors),
+        DebugBar(position: trail.crumbs.length, urls: [
+          (label: kDebugBookLabel, url: _bookUrl),
+          (label: kDebugCoverLabel, url: _remoteCoverUrl),
+        ]),
         Expanded(child: body),
       ]),
     );

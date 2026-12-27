@@ -2,6 +2,8 @@
 // UI scaling (saved, applied everywhere at once), and letter keys standing
 // aside while the user types.
 
+import 'dart:io';
+
 import 'package:comiccatcher_flutter/core/platform/ui_scale.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
@@ -15,6 +17,8 @@ import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/style/window_size.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
+import 'package:comiccatcher_flutter/ui/components/debug_bar.dart' show kDebugLogsTitle;
+import 'package:comiccatcher_flutter/data/local/app_data.dart' show kLogFile;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -22,7 +26,7 @@ import 'package:comiccatcher_flutter/ui/screens/input_diagnostics_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<SharedPreferences> _app(WidgetTester tester, {Map<String, Object> prefs = const {}}) async {
+Future<SharedPreferences> _app(WidgetTester tester, {Map<String, Object> prefs = const {}, String? dataDir}) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
   tester.view.physicalSize = const Size(WindowSizeClass.mediumMinWidth + 400, 900);
@@ -30,7 +34,10 @@ Future<SharedPreferences> _app(WidgetTester tester, {Map<String, Object> prefs =
   addTearDown(tester.view.reset);
   addTearDown(() => UIConstants.setScaleFactor(kUiScaleDefault));
   await tester.pumpWidget(ProviderScope(
-    overrides: [sharedPreferencesProvider.overrideWithValue(sp)],
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(sp),
+      if (dataDir != null) appDataDirProvider.overrideWith((ref) async => dataDir),
+    ],
     child: const ComicCatcherApp(),
   ));
   await tester.pump();
@@ -181,6 +188,25 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(InputDiagnosticsScreen), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('Settings > Debug > View recent log opens the log', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('cc_settings_log');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/$kLogFile').writeAsStringSync('a logged line');
+    await _app(tester, prefs: {kSettingLastNavIndex: kSettingsSection}, dataDir: dir.path);
+    final entry = find.byKey(const ValueKey('setting-debug-log'));
+    await tester.ensureVisible(entry);
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(entry);
+    // The log is read from disk: real time for the file, frames between.
+    for (var i = 0; i < 10 && find.text(kDebugLogsTitle).evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text(kDebugLogsTitle), findsOneWidget);
+    expect(find.text('a logged line'), findsOneWidget);
     await _end(tester);
   });
 
