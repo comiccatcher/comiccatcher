@@ -248,8 +248,9 @@ class AppTheme {
   }
 
   /// [tv]: a focused control stands out from across the room (worked by
-  /// a remote's D-pad, not pointed at): buttons are ringed, and rows and
-  /// the rail's sections filled.
+  /// a remote's D-pad, not pointed at): buttons are ringed (a filled
+  /// button in the text colour: the brand's would vanish against its
+  /// fill), and rows and the rail's sections filled.
   ThemeData toThemeData({bool tv = false}) {
     final bgMain = colors['bg_main']!;
     final bgHeader = colors['bg_header']!;
@@ -269,6 +270,13 @@ class AppTheme {
       iconButtonTheme: tv
           ? IconButtonThemeData(
               style: ButtonStyle(side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? ring : null)),
+            )
+          : null,
+      elevatedButtonTheme: tv
+          ? ElevatedButtonThemeData(
+              style: ButtonStyle(
+                  side: WidgetStateProperty.resolveWith((s) =>
+                      s.contains(WidgetState.focused) ? ring.copyWith(color: contentPrimary) : null)),
             )
           : null,
       colorScheme: ColorScheme(

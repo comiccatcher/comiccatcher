@@ -548,6 +548,22 @@ void main() {
     }
 
     expect(onButton(), isTrue, reason: 'the main button, not the header');
+    final read = FocusManager.instance.primaryFocus!;
+    final button = find.byWidget(read.context!.findAncestorWidgetOfExactType<ElevatedButton>()!);
+    final shape = tester.widget<Material>(find.descendant(of: button, matching: find.byType(Material)).first).shape as OutlinedBorder;
+    expect(shape.side.width, greaterThan(0), reason: 'ringed');
+    expect(shape.side.color, Theme.of(tester.element(button)).colorScheme.onSurface,
+        reason: "in the text colour (the brand's would vanish against the button)");
+
+    // The page itself takes no Select (only while it loads has it focus).
+    final page = FocusManager.instance.primaryFocus!.ancestors.firstWhere((n) => n.debugLabel == 'page keys');
+    page.requestFocus();
+    await tester.pump();
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 6);
+    expect(find.byType(ReaderScreen), findsNothing, reason: "Read is Read's alone");
+    read.requestFocus();
+    await tester.pump();
     expect(FocusManager.instance.primaryFocus!.nearestScope!.traversalDescendants.where((n) => n.debugLabel == 'page keys'),
         isEmpty,
         reason: 'the page itself (it spans the page) is no stop for the arrows');

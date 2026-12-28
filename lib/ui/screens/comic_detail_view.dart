@@ -1376,8 +1376,10 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           tv: ref.watch(appModeProvider) == AppMode.tv,
           keys: {
             LogicalKeyboardKey.keyR: readAction,
-            // Enter, and a remote's Select.
-            for (final key in kTvActivateKeys) key: readAction,
+            // Enter (not in TV mode: there a remote's Select is the
+            // focused button's, and Read only Read's).
+            if (ref.watch(appModeProvider) != AppMode.tv)
+              for (final key in kTvActivateKeys) key: readAction,
             LogicalKeyboardKey.keyD: downloadAction,
           },
           child: Scaffold(

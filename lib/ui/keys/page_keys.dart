@@ -47,13 +47,19 @@ class _PageKeysState extends State<PageKeys> {
     super.dispose();
   }
 
-  /// TV: while nothing on the page has focus (the page itself, or none),
-  /// its first control below the header takes it; with none yet (still
-  /// loading), the page, and the next build tries again.
+  /// TV: the page's first control below the header has taken the focus:
+  /// from then on the focus is the user's (or the rail's, or a page
+  /// pushed over this one: the reader).
+  bool _tvStarted = false;
+
+  /// TV: once, while this is the top page, its first control below the
+  /// header takes the focus; with none yet (still loading), the page, and
+  /// the next build tries again.
   void _tvStart() {
-    if (!mounted || (_node.hasFocus && !_node.hasPrimaryFocus)) return;
+    if (!mounted || _tvStarted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
     final first = tvFirstControl(_node);
     (first ?? _node).requestFocus();
+    _tvStarted = first != null;
   }
 
   @override
