@@ -20,6 +20,7 @@ import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
 import 'package:comiccatcher_flutter/ui/feed/card_keyboard.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/keys/tv_focus.dart';
+import 'package:comiccatcher_flutter/ui/keys/tv_text_input.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
@@ -512,6 +513,7 @@ void main() {
   testWidgets('Settings: Down runs through every control to the last, past the folder field; Up back to the first',
       (tester) async {
     await _pump(tester, kSettingsSection);
+    expect(find.byType(TvTextInput), findsOneWidget, reason: "text fields are told to Android (the Chromecast's keyboard)");
     final scope = FocusManager.instance.primaryFocus!.nearestScope!;
     final first = FocusManager.instance.primaryFocus;
     final last = scope.traversalDescendants.reduce((a, b) => b.rect.top > a.rect.top ? b : a);

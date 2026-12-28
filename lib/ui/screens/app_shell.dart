@@ -33,6 +33,7 @@ import '../components/scale_stepper.dart';
 import '../components/debug_bar.dart' show showDebugLog;
 import '../../data/platform/ui_sounds.dart';
 import '../keys/tv_click_sounds.dart';
+import '../keys/tv_text_input.dart';
 
 /// Settings: TV mode's interface sounds.
 const String kUiSoundsSection = 'INTERFACE SOUNDS';
@@ -306,7 +307,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         },
       ),
     ));
-    return tv ? TvNav(toRail: _toRail, child: TvClickSounds(child: Shortcuts(shortcuts: kTvUpDownShortcuts, child: _tvBack(shell)))) : shell;
+    return tv ? TvNav(toRail: _toRail, child: TvClickSounds(child: TvTextInput(child: Shortcuts(shortcuts: kTvUpDownShortcuts, child: _tvBack(shell))))) : shell;
   }
 
   Widget _buildSettingsView(BuildContext context, WidgetRef ref) {

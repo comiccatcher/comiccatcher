@@ -15,6 +15,12 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputMethodManager
+import android.widget.FrameLayout
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -36,6 +42,17 @@ class MainActivity : FlutterActivity() {
     private var click = 0
     private var clickLoaded = false
 
+    // TV: typing. On low-memory Google TVs (the Chromecast with Google TV)
+    // Android refuses a keyboard session to a focused view that isn't a
+    // text editor, and FlutterView never says it is one: the keyboard shows
+    // but gets no text, and the D-pad moves behind it (flutter/flutter#177360).
+    // A tiny view inside FlutterView holds Android's focus in its place and
+    // says it is a text editor while a Flutter text field has the focus
+    // (Dart tells: lib/ui/keys/tv_text_input.dart), handing the keyboard
+    // Flutter's own connection. (The idea is Plezy's; this is our own.)
+    private var textEditing = false
+    private var editorProxy: View? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler(::onCall)
@@ -43,6 +60,10 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "isTelevision" -> result.success(isTelevision())
+                "textEditing" -> {
+                    setTextEditing(call.argument<Boolean>("on")!!)
+                    result.success(null)
+                }
                 "click" -> {
                     playClick(call.argument<Double>("volume")!!.toFloat())
                     result.success(null)
@@ -71,6 +92,47 @@ class MainActivity : FlutterActivity() {
             event.downTime, event.eventTime, event.action, event.keyCode, event.repeatCount,
             event.metaState, event.deviceId, 0, event.flags, event.source,
         )
+    }
+
+    private inner class EditorProxy(private val flutterView: View) : View(flutterView.context) {
+        init {
+            isFocusable = true
+            isFocusableInTouchMode = true
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        }
+
+        override fun onCheckIsTextEditor(): Boolean = textEditing
+
+        override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? =
+            flutterView.onCreateInputConnection(outAttrs)
+
+        // Flutter asks the keyboard for FlutterView; this view vouches for it.
+        override fun checkInputConnectionProxy(view: View?): Boolean = view === flutterView
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (editorProxy != null || !isTelevision()) return
+        val flutterView = findViewById<View>(FLUTTER_VIEW_ID) as? ViewGroup ?: return
+        // The keys still reach FlutterView first; only Android's focus moves.
+        flutterView.descendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS
+        val proxy = EditorProxy(flutterView)
+        flutterView.addView(proxy, FrameLayout.LayoutParams(1, 1))
+        proxy.requestFocus()
+        editorProxy = proxy
+    }
+
+    /** A Flutter text field took the focus ([on]) or lost it. */
+    private fun setTextEditing(on: Boolean) {
+        if (on == textEditing) return
+        textEditing = on
+        val proxy = editorProxy ?: return
+        val flutterView = findViewById<View>(FLUTTER_VIEW_ID) ?: return
+        val keyboard = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        if (!proxy.hasFocus()) proxy.requestFocus()
+        // Flutter may have asked for the keyboard before this news came.
+        keyboard.restartInput(flutterView)
+        if (on) keyboard.showSoftInput(flutterView, 0)
     }
 
     /** Plays the interface click at [volume] (0 to 1). */
