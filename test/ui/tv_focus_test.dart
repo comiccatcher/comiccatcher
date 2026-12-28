@@ -23,6 +23,7 @@ import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
+import 'package:comiccatcher_flutter/ui/screens/tv_setup_screen.dart';
 import 'package:comiccatcher_flutter/ui/splash_screen.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:dio/dio.dart';
@@ -329,6 +330,24 @@ void main() {
     await _settle(tester);
     expect(UIConstants.s(1), closeTo(720 / kTvReferenceHeight, 1e-9));
     expect(rail(), lessThan(at1080), reason: 'drawn at the new scale');
+    await _end(tester);
+  });
+
+  testWidgets("the catalog list: Up from the first catalog to its header, whose QR button opens the setup screen",
+      (tester) async {
+    await _pump(tester, kCatalogsSection);
+    expect(_focusIn<FeedsListScreen>(), isTrue);
+    await _key(tester, _up);
+    expect(_focusIn<TvHeader>(), isTrue);
+    for (var i = 0; i < 4; i++) {
+      if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip == kTvSetupTitle) break;
+      await _key(tester, _right);
+    }
+    await _key(tester, _enter);
+    expect(find.byType(TvSetupScreen), findsOneWidget);
+    await _key(tester, _esc);
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(TvSetupScreen), findsNothing);
     await _end(tester);
   });
 }

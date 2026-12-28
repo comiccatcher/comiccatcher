@@ -1,17 +1,16 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:drift/drift.dart' as drift;
 import '../keys/tv_focus.dart';
+import 'tv_setup_screen.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../../data/feed/connection_test.dart';
-import '../../data/feed/feed_icon_discovery.dart';
+import '../../data/feed/feed_save.dart';
 import '../../data/images/image_providers.dart';
 import '../../data/opds/opds_http.dart';
 import '../../core/util/header_lines.dart';
@@ -131,6 +130,9 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
   /// D-pad is on the list (not on the rail).
   final FocusNode _focus = FocusNode(debugLabel: 'feed list');
 
+  /// TV mode: the header's buttons, Up from the first catalog.
+  final FocusNode _headerFocus = FocusNode(debugLabel: 'feed list header');
+
   @override
   void initState() {
     super.initState();
@@ -152,6 +154,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
   void dispose() {
     _scroll.dispose();
     _focus.dispose();
+    _headerFocus.dispose();
     super.dispose();
   }
 
@@ -180,6 +183,10 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     }
     if (key == LogicalKeyboardKey.keyA) {
       if (event is KeyDownEvent) _showFeedDialog(context, ref, null);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.arrowUp && _current == 0 && ref.read(appModeProvider) == AppMode.tv) {
+      TvHeader.enter(_headerFocus);
       return KeyEventResult.handled;
     }
     if (_feeds.isEmpty) return KeyEventResult.ignored;
@@ -254,9 +261,14 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
 
     double s(double val) => UIConstants.s(val);
 
+    final tv = ref.watch(appModeProvider) == AppMode.tv;
     return Scaffold(
       backgroundColor: colors['bg_main'],
-      appBar: AppBar(
+      appBar: TvHeader(
+        node: _headerFocus,
+        onExit: _focus.requestFocus,
+        enabled: tv,
+        child: AppBar(
         title: Text(
           'Catalogs',
           style: TextStyle(
@@ -265,6 +277,14 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
           ),
         ),
         actions: [
+          // TV mode: typing on a remote is slow; another device's browser
+          // does it instead.
+          if (tv)
+            IconButton(
+              icon: Icon(Icons.qr_code, size: headerIconSize(context, 24.0), color: colors['brand_primary']),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TvSetupScreen())),
+              tooltip: kTvSetupTitle,
+            ),
           const DownloadsButton(),
           IconButton(
             icon: Icon(
@@ -276,7 +296,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
             tooltip: 'Add Catalog',
           ),
         ],
-      ),
+      )),
       body: feedsAsync.when(
         data: (feedsList) {
           if (feedsList.isEmpty) {
@@ -623,49 +643,24 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                         isSaving = true;
                       });
 
-                      final db = ref.read(databaseProvider);
-                      final id = existingFeed?.id ??
-                          DateTime.now().toUtc().millisecondsSinceEpoch.toString();
-
-                      final companion = FeedsCompanion(
-                        id: drift.Value(id),
-                        name: drift.Value(nameController.text.trim()),
-                        url: drift.Value(urlController.text.trim()),
-                        authType: drift.Value(authType),
-                        username: drift.Value(usernameController.text.isEmpty
-                            ? null
-                            : usernameController.text.trim()),
-                        password: drift.Value(passwordController.text.isEmpty
-                            ? null
-                            : passwordController.text.trim()),
-                        bearerToken: drift.Value(tokenController.text.isEmpty
-                            ? null
-                            : tokenController.text.trim()),
-                        apiKey: drift.Value(apiKeyController.text.isEmpty
-                            ? null
-                            : apiKeyController.text.trim()),
-                        customHeaders: drift.Value(jsonEncode(parseHeaderLines(headersController.text))),
-                        // Kept until the search below finds another.
-                        iconUrl: drift.Value(existingFeed?.iconUrl),
-                        verifySsl: drift.Value(verifySsl),
-                        pagingMode: drift.Value(pagingMode),
-                        skipDetailView: drift.Value(skipDetailView),
+                      await saveFeed(
+                        ref.read(databaseProvider),
+                        ref.read(feedIconStoreProvider),
+                        FeedDraft(
+                          name: nameController.text,
+                          url: urlController.text,
+                          authType: authType,
+                          username: usernameController.text,
+                          password: passwordController.text,
+                          bearerToken: tokenController.text,
+                          apiKey: apiKeyController.text,
+                          customHeaders: parseHeaderLines(headersController.text),
+                          verifySsl: verifySsl,
+                          pagingMode: pagingMode,
+                          skipDetailView: skipDetailView,
+                        ),
+                        existing: existingFeed,
                       );
-
-                      await db.upsertFeed(companion);
-                      // Python _discover_and_save_icon: look for the icon
-                      // again on every save, in the background.
-                      final saved = await db.getFeedById(id);
-                      if (saved != null) {
-                        final auth = FeedAuth.fromFeed(saved);
-                        final dio = createOpdsDio(auth);
-                        unawaited(discoverAndSaveFeedIcon(
-                          feed: saved,
-                          dio: dio,
-                          db: db,
-                          icons: ref.read(feedIconStoreProvider),
-                        ).whenComplete(dio.close));
-                      }
                       if (context.mounted) {
                         Navigator.pop(context);
                       }
