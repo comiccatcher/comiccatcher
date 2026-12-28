@@ -83,6 +83,15 @@ class CardCursorController extends ChangeNotifier {
 
   void _register(CardSpot spot, BuildContext context) => _built[spot] = context;
 
+  /// The sections' headers, while built: shown with their top row's cards.
+  final Map<int, BuildContext> _headers = {};
+
+  void _registerHeader(int section, BuildContext context) => _headers[section] = context;
+
+  void _unregisterHeader(int section, BuildContext context) {
+    if (identical(_headers[section], context)) _headers.remove(section);
+  }
+
   void _unregister(CardSpot spot, BuildContext context) {
     if (identical(_built[spot], context)) _built.remove(spot);
   }
@@ -112,7 +121,11 @@ class CardCursorController extends ChangeNotifier {
     _spot = next;
     _more = null;
     notifyListeners();
-    _reveal(next, move, kCursorRevealTries);
+    // Up (or Left) onto a section's top row: its header shows too (the
+    // card alone, scrolled to the top, would leave it just off screen).
+    final backwards = move == CardMove.up || move == CardMove.left;
+    _reveal(next, move, kCursorRevealTries,
+        header: backwards && card_cursor.atSectionTop(sections, next) ? next.section : null);
     return true;
   }
 
@@ -170,14 +183,20 @@ class CardCursorController extends ChangeNotifier {
     return best?.$1 ?? (down ? 0 : sections[section].count - 1);
   }
 
-  /// Scroll [spot] into view, towards where [move] went; a card not built
-  /// yet is scrolled towards first.
-  void _reveal(CardSpot spot, CardMove move, int tries) {
+  /// Scroll [spot] into view, towards where [move] went, with section
+  /// [header]'s header above it if given (and built); a card not built yet
+  /// is scrolled towards first.
+  void _reveal(CardSpot spot, CardMove move, int tries, {int? header}) {
     SchedulerBinding.instance.addPostFrameCallback((_) {
       if (_spot != spot) return;
       final context = _built[spot];
       final forwards = move == CardMove.down || move == CardMove.right;
       if (context != null && context.mounted) {
+        final above = header == null ? null : _headers[header];
+        if (above != null && above.mounted) {
+          Scrollable.ensureVisible(above, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+          return;
+        }
         Scrollable.ensureVisible(
           context,
           alignmentPolicy: forwards ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd : ScrollPositionAlignmentPolicy.keepVisibleAtStart,
@@ -188,7 +207,7 @@ class CardCursorController extends ChangeNotifier {
       final p = scroll.position;
       final step = p.viewportDimension * kCursorRevealStep * (forwards ? 1 : -1);
       scroll.jumpTo((p.pixels + step).clamp(p.minScrollExtent, p.maxScrollExtent));
-      _reveal(spot, move, tries - 1);
+      _reveal(spot, move, tries - 1, header: header);
     });
   }
 }
@@ -234,4 +253,43 @@ class _CardCursorTargetState extends State<CardCursorTarget> {
         builder: (context, _) => widget.builder(
             context, widget.cursor.shown && widget.cursor.more == null && widget.cursor.spot == widget.spot),
       );
+}
+
+/// A section's header: registers while built, so the cursor shows it with
+/// the section's top row.
+class CardSectionHeaderTarget extends StatefulWidget {
+  final CardCursorController cursor;
+  final int section;
+  final Widget child;
+
+  const CardSectionHeaderTarget({super.key, required this.cursor, required this.section, required this.child});
+
+  @override
+  State<CardSectionHeaderTarget> createState() => _CardSectionHeaderTargetState();
+}
+
+class _CardSectionHeaderTargetState extends State<CardSectionHeaderTarget> {
+  @override
+  void initState() {
+    super.initState();
+    widget.cursor._registerHeader(widget.section, context);
+  }
+
+  @override
+  void didUpdateWidget(CardSectionHeaderTarget old) {
+    super.didUpdateWidget(old);
+    if (old.section != widget.section || old.cursor != widget.cursor) {
+      old.cursor._unregisterHeader(old.section, context);
+      widget.cursor._registerHeader(widget.section, context);
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.cursor._unregisterHeader(widget.section, context);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }

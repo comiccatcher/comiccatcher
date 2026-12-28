@@ -400,6 +400,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       key: ValueKey('${settings.groupBy}/$groupName'),
                       title: librarySectionTitle(groupName, groupComics, settings.groupBy),
                       metrics: libraryCardMetrics(settings),
+                      cursor: _cursor,
+                      section: groupIndex,
                       initialCollapsed: isCollapsed,
                       onToggleCollapsed: (val) {
                         _collapsedSections[groupName] = val;

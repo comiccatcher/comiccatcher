@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'section_header.dart';
+import '../feed/card_cursor_controller.dart';
 import '../style/theme_manager.dart';
 import 'book_card.dart';
 import 'card_grid.dart';
@@ -21,6 +22,11 @@ class GroupedSection extends ConsumerStatefulWidget {
   /// Its cards' geometry: the same grid and ribbon as the catalog's.
   final CardMetrics metrics;
 
+  /// The card cursor, and this section's number to it: the header shows
+  /// with the section's top row.
+  final CardCursorController? cursor;
+  final int? section;
+
   const GroupedSection({
     super.key,
     required this.title,
@@ -32,6 +38,8 @@ class GroupedSection extends ConsumerStatefulWidget {
     this.displayCount,
     this.onToggleCollapsed,
     this.contextMenuItems,
+    this.cursor,
+    this.section,
   });
 
   @override
@@ -78,7 +86,7 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
     final colors = theme.colors;
 
     // Lined up with the cards below, as the catalog's headers.
-    final header = Padding(
+    final row = Padding(
       padding: cardGridPadding,
       child: SectionHeaderRow(
         title: widget.title,
@@ -89,6 +97,10 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
         menuItems: widget.contextMenuItems,
       ),
     );
+    final cursor = widget.cursor, section = widget.section;
+    final header = cursor == null || section == null
+        ? row
+        : CardSectionHeaderTarget(cursor: cursor, section: section, child: row);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -279,13 +279,15 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   void _showViewOptions(BuildContext anchor) {
-    final multi = _session.sections.length > 1;
+    // TV mode: no collapsing (a header takes no focus, so a collapsed
+    // section couldn't be opened again by remote).
+    final collapsible = _session.sections.length > 1 && ref.read(appModeProvider) != AppMode.tv;
     showViewOptions(
       anchor,
       paged: _session.paged,
       onPagedChanged: _setPaged,
-      onExpandAll: multi ? () => _setCollapsed({}) : null,
-      onCollapseAll: multi ? () => _setCollapsed({for (final s in _session.sections) s.sectionId}) : null,
+      onExpandAll: collapsible ? () => _setCollapsed({}) : null,
+      onCollapseAll: collapsible ? () => _setCollapsed({for (final s in _session.sections) s.sectionId}) : null,
       pathBar: true,
     );
   }
@@ -952,7 +954,10 @@ class _SectionHeader extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => Padding(
+  Widget build(BuildContext context) => CardSectionHeaderTarget(
+        cursor: cursor,
+        section: section,
+        child: Padding(
         // Lined up with the cards below.
         padding: EdgeInsets.symmetric(horizontal: UIConstants.gridGutter),
         child: SectionHeaderRow(
@@ -978,7 +983,7 @@ class _SectionHeader extends StatelessWidget {
                 ),
           menuItems: menuItems,
         ),
-      );
+      ));
 }
 
 class _Footer extends StatelessWidget {

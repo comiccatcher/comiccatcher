@@ -3,6 +3,8 @@
 
 import 'dart:convert';
 import 'dart:io';
+
+import 'package:archive/archive.dart';
 import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
 import 'package:comiccatcher_flutter/core/platform/ui_scale.dart';
@@ -16,6 +18,7 @@ import 'package:comiccatcher_flutter/data/platform/ui_sounds.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/components/meta_badge.dart';
+import 'package:comiccatcher_flutter/ui/components/section_header.dart';
 import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
 import 'package:comiccatcher_flutter/ui/feed/card_keyboard.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
@@ -136,12 +139,21 @@ Future<void> _pump(WidgetTester tester, int tab,
     String mode = 'tv',
     Map<String, Object> settings = const {},
     List<String> searchHistory = const [],
-    List<String> pinnedSearches = const []}) async {
+    List<String> pinnedSearches = const [],
+    List<String> library = const ['Starfall Rangers #1.cbz', 'Starfall Rangers #2.cbz'],
+    Map<String, String> series = const {}}) async {
   _clicks.clear();
   final dir = (await tester.runAsync(() => Directory.systemTemp.createTemp('cc_tv_focus')))!;
   addTearDown(() => dir.deleteSync(recursive: true));
-  for (final name in ['Starfall Rangers #1.cbz', 'Starfall Rangers #2.cbz']) {
+  for (final name in library) {
     File('test/fixtures/reader_book.cbz').copySync('${dir.path}/$name');
+  }
+  // Books in a series (a ComicInfo.xml naming it), for grouping.
+  for (final MapEntry(key: name, value: title) in series.entries) {
+    final book = ZipDecoder().decodeBytes(File('test/fixtures/reader_book.cbz').readAsBytesSync());
+    final xml = utf8.encode('<ComicInfo><Series>$title</Series></ComicInfo>');
+    book.addFile(ArchiveFile('ComicInfo.xml', xml.length, xml));
+    File('${dir.path}/$name').writeAsBytesSync(ZipEncoder().encode(book));
   }
   SharedPreferences.setMockInitialValues({
     kSettingAppMode: mode,
@@ -843,5 +855,66 @@ void main() {
       await _end(tester);
     });
   }
+
+
+  for (final mode in ['tv', 'desktop']) {
+    testWidgets("the catalog browser's View Options ($mode): Expand all and Collapse all ${mode == 'tv' ? 'hidden' : 'shown'}",
+        (tester) async {
+      await _pump(tester, kCatalogsSection, reopen: true, mode: mode);
+      await tester.tap(find.byTooltip('View options'));
+      await _settle(tester, 10);
+      final shown = mode == 'tv' ? findsNothing : findsOneWidget;
+      expect(find.text('Expand all'), shown);
+      expect(find.text('Collapse all'), shown);
+      await _end(tester);
+    });
+  }
+
+
+  testWidgets("scrolled down and back up, a section's header shows with its top row (not left just off screen)",
+      (tester) async {
+    await _pump(tester, kCatalogsSection, reopen: true);
+    final headers = find.byType(SectionHeaderRow, skipOffstage: false);
+    double top(int i) => (headers.evaluate().elementAt(i).renderObject! as RenderBox).localToGlobal(Offset.zero).dy;
+    final listTop = top(0); // at the start, the first header is at the list's top
+    for (var i = 0; i < 4; i++) {
+      await _key(tester, _down);
+      await _settle(tester, 8);
+    }
+    expect(top(1), lessThan(listTop), reason: 'both headers scrolled off');
+    // Up until the second section's top row: its header shows; on up to
+    // the first's, its header.
+    for (var i = 0; i < 3; i++) {
+      await _key(tester, _up);
+      await _settle(tester, 8);
+    }
+    expect(top(1), greaterThanOrEqualTo(listTop - 0.5), reason: "the second section's header");
+    await _key(tester, _up);
+    await _settle(tester, 8);
+    expect(top(0), greaterThanOrEqualTo(listTop - 0.5), reason: "the first section's header");
+    await _end(tester);
+  });
+
+
+  testWidgets("the library grouped: scrolled down and back up, a group's header shows with its cards", (tester) async {
+    await _pump(tester, kLibrarySection,
+        settings: {kSettingViewMode: kViewModeGroup, kSettingGroupBy: kGroupBySeries},
+        library: const [],
+        series: {
+          for (final title in ['Amber Coast', 'Brass Harbor', 'Cinder Vale', 'Dusk Meadow', 'Ember Reach'])
+            for (final n in [1, 2]) '$title $n.cbz': title,
+        });
+    double topOf(String title) => tester.getTopLeft(find.widgetWithText(SectionHeaderRow, title)).dy;
+    final listTop = tester.getTopLeft(find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical)).dy;
+    for (var i = 0; i < 6; i++) {
+      await _key(tester, _down); // to the last group
+      await _settle(tester, 8);
+    }
+    expect(topOf('Dusk Meadow'), lessThan(listTop), reason: "the next-to-last group's header scrolled off");
+    await _key(tester, _up);
+    await _settle(tester, 8);
+    expect(topOf('Dusk Meadow'), greaterThanOrEqualTo(listTop - 0.5), reason: "Up onto its cards: its header shows");
+    await _end(tester);
+  });
 
 }
