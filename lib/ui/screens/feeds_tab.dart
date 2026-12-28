@@ -127,6 +127,20 @@ class FeedsListScreen extends ConsumerStatefulWidget {
 class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
   final ScrollController _scroll = ScrollController();
 
+  /// The list's keys. In TV mode the current feed is marked only while the
+  /// D-pad is on the list (not on the rail).
+  final FocusNode _focus = FocusNode(debugLabel: 'feed list');
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_onFocus);
+  }
+
+  void _onFocus() {
+    if (ref.read(appModeProvider) == AppMode.tv) setState(() {});
+  }
+
   /// The current feed's place in the list (Python setCurrentRow(0)).
   int _current = 0;
 
@@ -137,6 +151,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
   @override
   void dispose() {
     _scroll.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
@@ -145,6 +160,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
         title: 'Catalog Selection Controls',
         sections: kFeedListHelp,
         child: Focus(
+          focusNode: _focus,
           autofocus: true,
           onKeyEvent: (_, event) => _onKey(event),
           child: _buildView(context, ref),
@@ -296,7 +312,8 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
           }
 
           _feeds = feedsList;
-          final marked = ref.watch(appModeProvider) != AppMode.touch;
+          final mode = ref.watch(appModeProvider);
+          final marked = mode == AppMode.desktop || (mode == AppMode.tv && _focus.hasPrimaryFocus);
           return ListView.separated(
             controller: _scroll,
             padding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(12.0)),

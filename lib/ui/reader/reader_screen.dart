@@ -417,11 +417,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     }
   }
 
-  /// TV: the bars are worked by D-pad focus. A focused button shows a ring
-  /// and Back (Esc) hides the overlays.
+  /// TV: the bars are worked by D-pad focus (a focused button is ringed,
+  /// by the app's TV theme); Back (Esc) hides the overlays.
   Widget _tvBar(Map<String, Color> colors, Widget bar) {
     if (_mode != AppMode.tv) return bar;
-    final ring = BorderSide(color: colors['brand_primary']!, width: UIConstants.s(kTvFocusRingWidth));
     return Actions(
       actions: {
         DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) {
@@ -429,14 +428,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           return null;
         }),
       },
-      child: Theme(
-        data: Theme.of(context).copyWith(
-          iconButtonTheme: IconButtonThemeData(
-            style: ButtonStyle(side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? ring : null)),
-          ),
-        ),
-        child: bar,
-      ),
+      child: bar,
     );
   }
 

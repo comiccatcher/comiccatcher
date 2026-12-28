@@ -7,6 +7,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../style/theme_manager.dart';
+import '../style/ui_constants.dart';
+
 /// The keys a remote's Select sends.
 final Set<LogicalKeyboardKey> kTvActivateKeys = {
   LogicalKeyboardKey.select,
@@ -71,7 +74,9 @@ void _activateFocused() {
   if (context != null) Actions.maybeInvoke(context, const ActivateIntent());
 }
 
-/// The side rail's keys: Up / Down move between the sections, Select
+/// The side rail's keys (its focused section ringed, as the TV theme rings
+/// a focused button: Flutter's rail has no focus mark of its own to
+/// speak of): Up / Down move between the sections, Select
 /// opens the focused one ([onSelect], which goes into it); Right and Back
 /// go into the current section's page.
 class TvRail extends StatelessWidget {
@@ -111,8 +116,39 @@ class TvRail extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      Focus(focusNode: node, skipTraversal: true, onKeyEvent: (_, event) => _onKey(event), child: child);
+  Widget build(BuildContext context) => Focus(
+        focusNode: node,
+        skipTraversal: true,
+        onKeyEvent: (_, event) => _onKey(event),
+        child: ListenableBuilder(
+          listenable: FocusManager.instance,
+          builder: (context, child) {
+            final focused = FocusManager.instance.primaryFocus;
+            final box = context.findRenderObject();
+            Rect? ring;
+            if (focused != null && focused != node && node.hasFocus && box is RenderBox && box.hasSize) {
+              ring = focused.rect.shift(-box.localToGlobal(Offset.zero));
+            }
+            return Stack(children: [
+              child!,
+              if (ring != null)
+                Positioned.fromRect(
+                  rect: ring,
+                  child: IgnorePointer(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                            color: Theme.of(context).colorScheme.primary, width: UIConstants.s(kTvFocusRingWidth)),
+                        borderRadius: BorderRadius.circular(UIConstants.s(kTvFocusRingRadius)),
+                      ),
+                    ),
+                  ),
+                ),
+            ]);
+          },
+          child: child,
+        ),
+      );
 }
 
 /// A page header's keys in TV mode: Left / Right move along its buttons

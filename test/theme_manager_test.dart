@@ -87,6 +87,20 @@ void main() {
     expect(t.colors['brand_primary'], const Color(0xff0a667f));
   });
 
+  test('TV: a focused button is ringed and a focused row filled, in the accent; not off TV', () {
+    final t = AppTheme.fromName('teal');
+    final accent = t.colors['brand_primary']!;
+    final tv = t.toThemeData(tv: true);
+    final side = tv.iconButtonTheme.style!.side!;
+    expect(side.resolve({WidgetState.focused})?.color, accent);
+    expect(side.resolve({}), isNull, reason: 'only when focused');
+    expect(tv.focusColor, accent.withValues(alpha: kTvFocusFillOpacity));
+
+    final desktop = t.toThemeData();
+    expect(desktop.iconButtonTheme.style, isNull);
+    expect(desktop.focusColor, isNot(tv.focusColor));
+  });
+
   test('Dark Teal is the default, and stands in for an unknown theme', () {
     expect(kDefaultTheme, 'teal');
     expect(AppTheme.fromName('gone').colors, AppTheme.fromName('teal').colors);

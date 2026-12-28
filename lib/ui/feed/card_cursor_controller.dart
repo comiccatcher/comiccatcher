@@ -42,6 +42,16 @@ class CardCursorController extends ChangeNotifier {
 
   bool get active => _spot != null;
 
+  /// Whether the cards show the cursor: TV mode hides it while the D-pad
+  /// is elsewhere (the rail, the header), keeping its place.
+  bool get shown => _shown;
+  bool _shown = true;
+  set shown(bool value) {
+    if (value == _shown) return;
+    _shown = value;
+    notifyListeners();
+  }
+
   /// Where [spot]'s card is on screen (a global rect), when built.
   Rect? rectOf(CardSpot spot) => _rectOf(_built[spot]);
 
@@ -203,6 +213,6 @@ class _CardCursorTargetState extends State<CardCursorTarget> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: widget.cursor,
-        builder: (context, _) => widget.builder(context, widget.cursor.spot == widget.spot),
+        builder: (context, _) => widget.builder(context, widget.cursor.shown && widget.cursor.spot == widget.spot),
       );
 }

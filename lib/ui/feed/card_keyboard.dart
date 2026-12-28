@@ -56,7 +56,7 @@ class CardKeyActions {
 
 /// Takes a view's keys (focused at once) and leaves cursor mode on a
 /// click or wheel.
-class CardKeyboard extends StatelessWidget {
+class CardKeyboard extends StatefulWidget {
   final FocusNode focusNode;
   final CardCursorController cursor;
   final CardKeyActions actions;
@@ -78,9 +78,40 @@ class CardKeyboard extends StatelessWidget {
       this.header,
       required this.child});
 
+  @override
+  State<CardKeyboard> createState() => _CardKeyboardState();
+}
+
+class _CardKeyboardState extends State<CardKeyboard> {
+  @override
+  void initState() {
+    super.initState();
+    widget.focusNode.addListener(_showCursor);
+    _showCursor();
+  }
+
+  @override
+  void didUpdateWidget(CardKeyboard old) {
+    super.didUpdateWidget(old);
+    if (old.focusNode != widget.focusNode) {
+      old.focusNode.removeListener(_showCursor);
+      widget.focusNode.addListener(_showCursor);
+    }
+    _showCursor();
+  }
+
+  @override
+  void dispose() {
+    widget.focusNode.removeListener(_showCursor);
+    super.dispose();
+  }
+
+  /// TV: the cursor shows only while the D-pad is on the cards.
+  void _showCursor() => widget.cursor.shown = !widget.tv || widget.focusNode.hasPrimaryFocus;
+
   /// TV: the D-pad leaves the cards past their edge ([move] went nowhere).
   void _leave(BuildContext context, CardMove move) {
-    final header = this.header;
+    final header = widget.header;
     if (move == CardMove.left) {
       TvNav.maybeOf(context)?.toRail();
     } else if (move == CardMove.up && header != null) {
@@ -92,6 +123,7 @@ class CardKeyboard extends StatelessWidget {
   Widget build(BuildContext context) {
     // Cards may be built in a later frame (a page still loading): each
     // rebuild of the view tries again.
+    final CardKeyboard(:focusNode, :cursor, :actions, :tv, :child) = widget;
     if (tv && !cursor.active) WidgetsBinding.instance.addPostFrameCallback((_) => cursor.start());
     return Focus(
         focusNode: focusNode,

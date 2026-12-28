@@ -116,7 +116,7 @@ class ComicCatcherApp extends ConsumerWidget {
     return MaterialApp(
       title: 'ComicCatcher',
       debugShowCheckedModeBanner: false,
-      theme: appTheme.toThemeData(),
+      theme: appTheme.toThemeData(tv: ref.watch(appModeProvider) == AppMode.tv),
       navigatorKey: _navigatorKey,
       builder: (context, navigator) => UiScaleKeys(child: HeaderTheme(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!))),
       home: splash ? const SplashGate(child: AppShell()) : const AppShell(),

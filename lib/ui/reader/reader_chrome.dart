@@ -200,10 +200,6 @@ class ReaderHeader extends StatelessWidget {
 }
 
 /// A white icon button on the dark bars (Python "reader_button").
-/// TV: the ring round the reader bars' focused button or scrubber.
-const double kTvFocusRingWidth = 2;
-const double kTvFocusRingRadius = 6;
-
 class ReaderBarButton extends StatelessWidget {
   final ReaderChromeMetrics metrics;
   final Map<String, Color> colors;

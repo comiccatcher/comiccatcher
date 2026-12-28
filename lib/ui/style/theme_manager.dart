@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
 import 'page_transitions.dart';
+import 'ui_constants.dart';
 
 /// The reader's colours, the same in every theme: the overlays sit over
 /// the page, so they stay dark whatever the app theme. Python hard-codes
@@ -246,7 +247,10 @@ class AppTheme {
     return AppTheme(name: name, colors: colorsMap);
   }
 
-  ThemeData toThemeData() {
+  /// [tv]: a focused control stands out from across the room (worked by
+  /// a remote's D-pad, not pointed at): buttons are ringed, and rows and
+  /// the rail's sections filled.
+  ThemeData toThemeData({bool tv = false}) {
     final bgMain = colors['bg_main']!;
     final bgHeader = colors['bg_header']!;
     final contentPrimary = colors['content_primary']!;
@@ -254,12 +258,19 @@ class AppTheme {
     final divider = colors['layout_divider']!;
     
     final isDark = kDarkThemes.contains(name);
+    final ring = BorderSide(color: brandPrimary, width: UIConstants.s(kTvFocusRingWidth));
 
     return ThemeData(
       pageTransitionsTheme: kPageTransitionsTheme,
       brightness: isDark ? Brightness.dark : Brightness.light,
       scaffoldBackgroundColor: bgMain,
       dividerColor: divider,
+      focusColor: tv ? brandPrimary.withValues(alpha: kTvFocusFillOpacity) : null,
+      iconButtonTheme: tv
+          ? IconButtonThemeData(
+              style: ButtonStyle(side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? ring : null)),
+            )
+          : null,
       colorScheme: ColorScheme(
         brightness: isDark ? Brightness.dark : Brightness.light,
         primary: brandPrimary,
@@ -297,6 +308,14 @@ class AppTheme {
     );
   }
 }
+
+/// TV: the ring round a focused button (and the reader's scrubber).
+const double kTvFocusRingWidth = 2;
+const double kTvFocusRingRadius = 6;
+
+/// TV: the fill behind a focused row or rail section (the theme's
+/// accent, see-through).
+const double kTvFocusFillOpacity = 0.3;
 
 final themeProvider = Provider<AppTheme>((ref) {
   final settings = ref.watch(settingsProvider);

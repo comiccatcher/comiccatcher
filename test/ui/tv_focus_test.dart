@@ -142,6 +142,20 @@ bool _railOn(WidgetTester tester, String label) {
   return find.descendant(of: find.byElementPredicate((e) => e == focused), matching: find.text(label)).evaluate().isNotEmpty;
 }
 
+/// The ring drawn round the rail's focused section.
+Finder _railRing() => find.descendant(
+    of: find.byType(TvRail),
+    matching: find.byWidgetPredicate((w) => w is DecoratedBox && (w.decoration as BoxDecoration).border != null));
+
+/// The catalog list marks its current row (the accent outline).
+bool _listMarked(WidgetTester tester) => find
+    .descendant(
+        of: find.byType(FeedsListScreen),
+        matching: find.byWidgetPredicate((w) =>
+            w is Card && (w.shape as RoundedRectangleBorder?)?.side.color == Theme.of(tester.element(find.byType(FeedsListScreen))).colorScheme.primary))
+    .evaluate()
+    .isNotEmpty;
+
 int _section(WidgetTester tester) =>
     ProviderScope.containerOf(tester.element(find.byType(AppShell))).read(navIndexProvider);
 
@@ -162,8 +176,10 @@ void main() {
     expect(_section(tester), kCatalogsSection);
     expect(_focusIn<FeedsListScreen>(), isTrue, reason: 'never focused before: it starts in the page, not its header');
 
+    expect(_listMarked(tester), isTrue);
     await _key(tester, _left);
     expect(_railOn(tester, 'Catalogs'), isTrue, reason: 'Left from the catalog list');
+    expect(_listMarked(tester), isFalse, reason: 'its current row is marked only while the D-pad is on it');
     await _key(tester, _right);
     expect(_focusIn<FeedsListScreen>(), isTrue);
     await _key(tester, _left);
@@ -190,9 +206,12 @@ void main() {
     expect(second, isNot('Lantern Bay #1'), reason: 'a second row');
     await _key(tester, _left);
     expect(_railOn(tester, 'Catalogs'), isTrue, reason: "from a row's first card, not on to the row above");
+    expect(_catalogCursor(tester), isNull, reason: 'the cursor hides while the D-pad is on the rail');
+    expect(_railRing(), findsOneWidget);
     await _key(tester, _right);
     expect(_focusIn<FeedBrowserView>(), isTrue);
     expect(_catalogCursor(tester), second, reason: 'the cursor stayed');
+    expect(_railRing(), findsNothing);
     await _end(tester);
   });
 
@@ -203,6 +222,7 @@ void main() {
     expect(_catalogCursor(tester), 'New Arrivals');
     await _key(tester, _up);
     expect(_focusIn<TvHeader>(), isTrue);
+    expect(_catalogCursor(tester), isNull, reason: 'one thing marked at a time');
     final first = FocusManager.instance.primaryFocus;
     await _key(tester, _down);
     expect(_focusIn<TvHeader>(), isFalse);
