@@ -15,6 +15,7 @@ import 'local/library_scanner.dart';
 import 'api/download_manager.dart';
 import 'library/app_storage.dart';
 import 'library/library_store.dart';
+import 'platform/ui_sounds.dart';
 
 // Named constants for settings keys and defaults
 const String kSettingLibraryDir = 'library_dir';
@@ -65,6 +66,9 @@ const String kSettingAppMode = 'app_mode';
 
 /// The UI scale (Python ui_scale; core/platform/ui_scale.dart).
 const String kSettingUiScale = 'ui_scale';
+
+/// TV mode's interface sounds: a UiSoundLevel value (data/platform/ui_sounds.dart).
+const String kSettingUiSounds = 'ui_sounds';
 
 
 /// The reader's reading flow, for every book (Python config reader_flow):
@@ -176,6 +180,9 @@ class SettingsState {
   final bool debugBar;
   final bool allowNonComics;
 
+  /// TV mode's interface sounds.
+  final UiSoundLevel uiSounds;
+
   SettingsState({
     required this.libraryDir,
     required this.theme,
@@ -197,6 +204,7 @@ class SettingsState {
     this.debugZoomLevel = false,
     this.debugBar = false,
     this.allowNonComics = false,
+    this.uiSounds = kDefaultUiSoundLevel,
   });
 
   SettingsState copyWith({
@@ -220,6 +228,7 @@ class SettingsState {
     bool? debugZoomLevel,
     bool? debugBar,
     bool? allowNonComics,
+    UiSoundLevel? uiSounds,
   }) {
     return SettingsState(
       libraryDir: libraryDir ?? this.libraryDir,
@@ -242,6 +251,7 @@ class SettingsState {
       debugZoomLevel: debugZoomLevel ?? this.debugZoomLevel,
       debugBar: debugBar ?? this.debugBar,
       allowNonComics: allowNonComics ?? this.allowNonComics,
+      uiSounds: uiSounds ?? this.uiSounds,
     );
   }
 }
@@ -271,6 +281,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           debugZoomLevel: _prefs.getBool(kSettingDebugZoomLevel) ?? false,
           debugBar: _prefs.getBool(kSettingDebugBar) ?? false,
           allowNonComics: _prefs.getBool(kSettingAllowNonComics) ?? false,
+          uiSounds: UiSoundLevel.parse(_prefs.getString(kSettingUiSounds)),
         )) {
     if (state.libraryDir.isEmpty || appStorageMoves) {
       _initDefaultLibraryDir();
@@ -359,6 +370,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
     await _prefs.setBool(kSettingAllowNonComics, allow);
   }
 
+  Future<void> setUiSounds(UiSoundLevel level) async {
+    state = state.copyWith(uiSounds: level);
+    await _prefs.setString(kSettingUiSounds, level.value);
+  }
+
   Future<void> setLibrarySortOrder(String order) async {
     state = state.copyWith(librarySortOrder: order);
     await _prefs.setString(kSettingLibrarySortOrder, order);
@@ -430,6 +446,10 @@ final hostOperatingSystemProvider = Provider<String>((ref) => kIsWeb ? 'web' : P
 
 /// The mode asked for on the command line (--mode=), for this launch only.
 final launchAppModeProvider = Provider<AppMode?>((ref) => null);
+
+/// Plays the interface click at a volume (data/platform/ui_sounds.dart);
+/// tests stand in for it.
+final uiClickProvider = Provider<Future<void> Function(double volume)>((ref) => playUiClick);
 
 /// The device is a TV (Android TV and its kin; data/platform/television.dart).
 final televisionProvider = Provider<bool>((ref) => false);

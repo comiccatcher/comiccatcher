@@ -12,6 +12,7 @@ import 'package:comiccatcher_flutter/data/images/image_providers.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
+import 'package:comiccatcher_flutter/data/platform/ui_sounds.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
@@ -81,14 +82,20 @@ Future<void> _settle(WidgetTester tester, [int frames = 4]) async {
 /// The app in TV mode at 1080p, on section [tab]; [reopen]: with the
 /// catalog open at start (the one last open); [splash]: after the start-up
 /// animation, as the app starts.
-Future<void> _pump(WidgetTester tester, int tab, {bool reopen = false, bool splash = false}) async {
+/// The interface clicks asked for (their volumes), since the last _pump.
+final List<double> _clicks = [];
+
+Future<void> _pump(WidgetTester tester, int tab,
+    {bool reopen = false, bool splash = false, String mode = 'tv', Map<String, Object> settings = const {}}) async {
+  _clicks.clear();
   final dir = (await tester.runAsync(() => Directory.systemTemp.createTemp('cc_tv_focus')))!;
   addTearDown(() => dir.deleteSync(recursive: true));
   for (final name in ['Starfall Rangers #1.cbz', 'Starfall Rangers #2.cbz']) {
     File('test/fixtures/reader_book.cbz').copySync('${dir.path}/$name');
   }
   SharedPreferences.setMockInitialValues({
-    kSettingAppMode: 'tv',
+    kSettingAppMode: mode,
+    ...settings,
     kSettingLibraryDir: dir.path,
     kSettingLastNavIndex: tab,
     if (reopen) kSettingLastFeedId: 'f1',
@@ -119,6 +126,7 @@ Future<void> _pump(WidgetTester tester, int tab, {bool reopen = false, bool spla
       appDataDirProvider.overrideWith((ref) async => dir.path),
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
+      uiClickProvider.overrideWithValue((volume) async => _clicks.add(volume)),
     ],
     child: ComicCatcherApp(splash: splash),
   ));
@@ -412,5 +420,63 @@ void main() {
     await _settle(tester, 20);
     expect(find.byType(ComicDetailView), findsOneWidget);
     await _end(tester);
+  });
+
+  group('interface clicks', () {
+    testWidgets('loaded silently at the start; a press clicks (Quiet by default); a held key clicks once; Select '
+        "and the remote's Back key click", (tester) async {
+      await _pump(tester, kCatalogsSection, reopen: true);
+      expect(_clicks, [0], reason: 'loaded');
+      _clicks.clear();
+      await _key(tester, _down);
+      expect(_clicks, [UiSoundLevel.quiet.volume]);
+      await tester.sendKeyDownEvent(_right);
+      await tester.sendKeyRepeatEvent(_right);
+      await tester.sendKeyRepeatEvent(_right);
+      await tester.sendKeyUpEvent(_right);
+      expect(_clicks, hasLength(2), reason: 'once for the hold');
+      await _key(tester, LogicalKeyboardKey.select);
+      await _settle(tester, 20);
+      expect(_clicks, hasLength(3));
+      // The physical key: any the simulator knows (Back has no Android scan code here).
+      await tester.sendKeyEvent(LogicalKeyboardKey.goBack, physicalKey: PhysicalKeyboardKey.escape);
+      await _settle(tester);
+      expect(_clicks, hasLength(4));
+      await _end(tester);
+    });
+
+    testWidgets('the level set is the volume; Off: none (not even the silent load)', (tester) async {
+      await _pump(tester, kCatalogsSection, settings: {kSettingUiSounds: UiSoundLevel.imperceptible.value});
+      await _key(tester, _down);
+      expect(_clicks.last, UiSoundLevel.imperceptible.volume);
+      await _end(tester);
+
+      await _pump(tester, kCatalogsSection, settings: {kSettingUiSounds: UiSoundLevel.off.value});
+      await _key(tester, _down);
+      await _key(tester, _esc);
+      expect(_clicks, isEmpty);
+      await _end(tester);
+    });
+
+    testWidgets('only in TV mode; Settings offers the levels only there, and saves the one chosen', (tester) async {
+      await _pump(tester, kSettingsSection, mode: 'desktop');
+      expect(find.byKey(const ValueKey('setting-ui-sounds')), findsNothing);
+      await _key(tester, _down);
+      expect(_clicks, isEmpty);
+      await _end(tester);
+
+      await _pump(tester, kSettingsSection);
+      final field = find.byKey(const ValueKey('setting-ui-sounds'));
+      await tester.ensureVisible(field);
+      await tester.pumpAndSettle();
+      await tester.tap(field);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(UiSoundLevel.normal.label).last);
+      await tester.pumpAndSettle();
+      final container = ProviderScope.containerOf(tester.element(find.byType(AppShell)));
+      expect(container.read(settingsProvider).uiSounds, UiSoundLevel.normal);
+      expect(container.read(sharedPreferencesProvider).getString(kSettingUiSounds), UiSoundLevel.normal.value);
+      await _end(tester);
+    });
   });
 }

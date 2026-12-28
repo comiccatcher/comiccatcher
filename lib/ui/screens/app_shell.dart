@@ -31,6 +31,11 @@ import '../components/library_folder_field.dart';
 import '../components/confirm_dialog.dart';
 import '../components/scale_stepper.dart';
 import '../components/debug_bar.dart' show showDebugLog;
+import '../../data/platform/ui_sounds.dart';
+import '../keys/tv_click_sounds.dart';
+
+/// Settings: TV mode's interface sounds.
+const String kUiSoundsSection = 'INTERFACE SOUNDS';
 
 
 // Providers for navigation index tracking
@@ -301,7 +306,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         },
       ),
     ));
-    return tv ? TvNav(toRail: _toRail, child: _tvBack(shell)) : shell;
+    return tv ? TvNav(toRail: _toRail, child: TvClickSounds(child: _tvBack(shell))) : shell;
   }
 
   Widget _buildSettingsView(BuildContext context, WidgetRef ref) {
@@ -422,6 +427,41 @@ class _AppShellState extends ConsumerState<AppShell> {
               if (val != null) ref.read(settingsProvider.notifier).setAppMode(AppMode.parse(val));
             },
           ),
+          // TV mode only: a click on each press of the remote (Android).
+          if (ref.watch(appModeProvider) == AppMode.tv) ...[
+            SizedBox(height: s(20.0)),
+            Text(
+              kUiSoundsSection,
+              style: TextStyle(
+                fontSize: s(12.0),
+                fontWeight: FontWeight.bold,
+                color: colors['content_secondary'],
+              ),
+            ),
+            SizedBox(height: s(10.0)),
+            DropdownButtonFormField<UiSoundLevel>(
+              key: const ValueKey('setting-ui-sounds'),
+              initialValue: settings.uiSounds,
+              dropdownColor: colors['bg_header'],
+              decoration: InputDecoration(
+                filled: true,
+                fillColor: colors['card_bg'],
+                border: OutlineInputBorder(
+                  borderSide: BorderSide(color: colors['card_border']!, width: s(1.0)),
+                ),
+              ),
+              items: [
+                for (final level in UiSoundLevel.values)
+                  DropdownMenuItem(
+                    value: level,
+                    child: Text(level.label, style: TextStyle(color: colors['content_primary'])),
+                  ),
+              ],
+              onChanged: (level) {
+                if (level != null) ref.read(settingsProvider.notifier).setUiSounds(level);
+              },
+            ),
+          ],
           SizedBox(height: s(20.0)),
           Text(
             'LIBRARY FOLDER',

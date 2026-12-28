@@ -5,6 +5,8 @@ import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
+import android.media.AudioAttributes
+import android.media.SoundPool
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -26,6 +28,12 @@ class MainActivity : FlutterActivity() {
     private val main = Handler(Looper.getMainLooper())
     private var pending: MethodChannel.Result? = null
 
+    // TV mode's interface click (res/raw/ui_click.wav, tool/make_ui_click.py),
+    // loaded on the first one asked for; until loaded, clicks are skipped.
+    private var sounds: SoundPool? = null
+    private var click = 0
+    private var clickLoaded = false
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler(::onCall)
@@ -33,9 +41,38 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "isTelevision" -> result.success(isTelevision())
+                "click" -> {
+                    playClick(call.argument<Double>("volume")!!.toFloat())
+                    result.success(null)
+                }
                 else -> result.notImplemented()
             }
         }
+    }
+
+    /** Plays the interface click at [volume] (0 to 1). */
+    private fun playClick(volume: Float) {
+        val pool = sounds ?: SoundPool.Builder()
+            .setMaxStreams(CLICK_STREAMS)
+            .setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+            )
+            .build()
+            .also {
+                sounds = it
+                it.setOnLoadCompleteListener { _, _, status -> clickLoaded = status == 0 }
+                click = it.load(this, R.raw.ui_click, 1)
+            }
+        if (clickLoaded) pool.play(click, volume, volume, 1, 0, 1f)
+    }
+
+    override fun onDestroy() {
+        sounds?.release()
+        sounds = null
+        super.onDestroy()
     }
 
     /** Android TV, Google TV and Fire TV run in the television UI mode. */
@@ -176,6 +213,7 @@ class MainActivity : FlutterActivity() {
         private const val CHANNEL = "comiccatcher/library"
         private const val DEVICE_CHANNEL = "comiccatcher/device"
         private const val PICK_REQUEST = 4711
+        private const val CLICK_STREAMS = 2
         private const val GRANT_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
         // Any bytes: the provider keeps the name as given (a known type
