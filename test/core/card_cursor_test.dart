@@ -33,6 +33,16 @@ void main() {
     expect(_move(_at(2, 9), CardMove.right), isNull, reason: "the grid's end, not the next section");
   });
 
+  test("a row's start and a section's top row (TV mode's ways off the cards)", () {
+    expect(atRowStart(_page, _at(0, 0)), isTrue);
+    expect(atRowStart(_page, _at(0, 1)), isFalse, reason: 'a ribbon is one row');
+    expect(atRowStart(_page, _at(2, 4)), isTrue, reason: "a grid's second row");
+    expect(atRowStart(_page, _at(2, 5)), isFalse);
+    expect(atSectionTop(_page, _at(0, 5)), isTrue, reason: 'all of a ribbon');
+    expect(atSectionTop(_page, _at(2, 3)), isTrue);
+    expect(atSectionTop(_page, _at(2, 4)), isFalse, reason: "a grid's second row");
+  });
+
   test('up and down: a grid row, then a shorter last row\'s last card', () {
     expect(_move(_at(2, 1), CardMove.down), _at(2, 5));
     expect(_move(_at(2, 5), CardMove.up), _at(2, 1));

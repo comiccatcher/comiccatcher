@@ -10,6 +10,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 
 import '../../core/feed/card_cursor.dart';
+import '../../core/feed/card_cursor.dart' as card_cursor show atRowStart, atSectionTop;
 
 /// Python _is_fully_visible_in_view GRACE_MARGIN: a card this far past
 /// the viewport's top or bottom still counts as visible when seeding.
@@ -59,7 +60,25 @@ class CardCursorController extends ChangeNotifier {
   void clear() {
     if (_spot == null) return;
     _spot = null;
+    _more = null;
     notifyListeners();
+  }
+
+  /// TV mode: the section whose header's More button has the D-pad (Up
+  /// from its top row), the cursor keeping its card for Down; null on the
+  /// cards.
+  int? get more => _more;
+  int? _more;
+  set more(int? section) {
+    if (section == _more) return;
+    _more = section;
+    notifyListeners();
+  }
+
+  /// The cursor's card is on its section's top row ([atSectionTop]).
+  bool atSectionTop(List<CardSectionShape> sections) {
+    final spot = _spot;
+    return spot != null && card_cursor.atSectionTop(sections, spot);
   }
 
   void _register(CardSpot spot, BuildContext context) => _built[spot] = context;
@@ -91,6 +110,7 @@ class CardCursorController extends ChangeNotifier {
     }
     if (next == null) return false;
     _spot = next;
+    _more = null;
     notifyListeners();
     _reveal(next, move, kCursorRevealTries);
     return true;
@@ -100,9 +120,7 @@ class CardCursorController extends ChangeNotifier {
   /// or off: Left there leaves the cards in TV mode.
   bool atRowStart(List<CardSectionShape> sections) {
     final spot = _spot;
-    if (spot == null || spot.section >= sections.length) return true;
-    final columns = sections[spot.section].columns;
-    return columns == null ? spot.index == 0 : spot.index % columns == 0;
+    return spot == null || card_cursor.atRowStart(sections, spot);
   }
 
   /// TV mode: the cursor is always on, so it starts on the first card on
@@ -213,6 +231,7 @@ class _CardCursorTargetState extends State<CardCursorTarget> {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: widget.cursor,
-        builder: (context, _) => widget.builder(context, widget.cursor.shown && widget.cursor.spot == widget.spot),
+        builder: (context, _) => widget.builder(
+            context, widget.cursor.shown && widget.cursor.more == null && widget.cursor.spot == widget.spot),
       );
 }

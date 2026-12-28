@@ -8,6 +8,7 @@
 import 'package:flutter/material.dart';
 
 import '../style/ui_constants.dart';
+import 'book_card.dart' show cardOutline;
 
 // Sizes (before UI scaling).
 const double _kFont = 12;
@@ -35,7 +36,11 @@ class SeeAllButton extends StatelessWidget {
   final VoidCallback onPressed;
   final Map<String, Color> colors;
 
-  const SeeAllButton({super.key, required this.label, required this.onPressed, required this.colors});
+  /// TV mode: the D-pad is on it (the card cursor's ring).
+  final bool atCursor;
+
+  const SeeAllButton(
+      {super.key, required this.label, required this.onPressed, required this.colors, this.atCursor = false});
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +48,7 @@ class SeeAllButton extends StatelessWidget {
     final brand = colors['brand_primary']!;
     return Material(
       color: colors['brand_subtle'],
-      shape: const StadiumBorder(),
+      shape: StadiumBorder(side: atCursor ? cardOutline(colors, atCursor: true) : BorderSide.none),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onPressed,

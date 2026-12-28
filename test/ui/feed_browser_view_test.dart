@@ -868,6 +868,52 @@ void main() {
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget, reason: 'one Esc: back');
     });
 
+    testWidgets("TV: Up from a section's top row goes to its More button; Down and Esc back to the card, Up on "
+        'past it, Enter opens the section', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'), mode: AppMode.tv);
+      await tester.pumpAndSettle();
+      Future<void> press(LogicalKeyboardKey k) async {
+        await tester.sendKeyEvent(k);
+        await tester.pumpAndSettle();
+      }
+
+      bool moreRinged() => tester.widget<SeeAllButton>(find.byType(SeeAllButton)).atCursor;
+      expect(cursorTitle(tester), 'All Books');
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(cursorTitle(tester), 'Book 0');
+      expect(moreRinged(), isFalse);
+
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(moreRinged(), isTrue);
+      expect(cursorTitle(tester), isNull, reason: 'one mark at a time');
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(moreRinged(), isFalse);
+      expect(cursorTitle(tester), 'Book 0');
+
+      await press(LogicalKeyboardKey.arrowRight);
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(moreRinged(), isTrue, reason: 'from any card of a ribbon');
+      await press(LogicalKeyboardKey.escape);
+      expect(cursorTitle(tester), 'Book 1', reason: 'Back: to the card, not a page back');
+      await press(LogicalKeyboardKey.arrowUp);
+      await press(LogicalKeyboardKey.arrowLeft);
+      expect(moreRinged(), isFalse, reason: 'Left leaves it (for the rail, where there is one)');
+      expect(cursorTitle(tester), 'Book 1');
+
+      await press(LogicalKeyboardKey.arrowUp);
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(moreRinged(), isFalse);
+      expect(cursorTitle(tester), anyOf('All Books', 'Series'), reason: 'on up to the section above (no More of its own)');
+
+      await press(LogicalKeyboardKey.arrowDown);
+      await press(LogicalKeyboardKey.arrowUp);
+      expect(moreRinged(), isTrue);
+      await press(LogicalKeyboardKey.enter);
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: "the section's own feed");
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('Ctrl + Left starts at the last visible card', (tester) async {
       await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
       await ctrl(tester, LogicalKeyboardKey.arrowLeft);

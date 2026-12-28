@@ -22,6 +22,22 @@ class CardSectionShape {
   bool get isRibbon => columns == null;
 }
 
+/// [spot] is a row's first card (a grid row's, or a ribbon's first): Left
+/// there leaves the cards in TV mode.
+bool atRowStart(List<CardSectionShape> sections, CardSpot spot) {
+  if (spot.section < 0 || spot.section >= sections.length) return true;
+  final columns = sections[spot.section].columns;
+  return columns == null ? spot.index == 0 : spot.index % columns == 0;
+}
+
+/// [spot] is on its section's top row (a ribbon's only row): Up there goes
+/// to the section header's More button in TV mode.
+bool atSectionTop(List<CardSectionShape> sections, CardSpot spot) {
+  if (spot.section < 0 || spot.section >= sections.length) return false;
+  final columns = sections[spot.section].columns;
+  return columns == null || spot.index < columns;
+}
+
 /// Where [move] takes the cursor from [from], or null when it can't go
 /// (the page's edge).
 ///

@@ -573,6 +573,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               collapsed: collapsed,
               colors: colors,
               onToggle: () => _toggleSection(s.sectionId),
+              cursor: _cursor,
+              section: i,
               seeAllLabel: s.selfUrl == null ? null : seeAllLabel(s.totalItems, shown: s.items.length),
               onSeeAll: s.selfUrl == null ? null : () => _openSection(s),
               // Python _show_header_context_menu.
@@ -634,6 +636,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         toggleSelecting: () => _setSelecting(!_selection.on),
         bulkKeys: {LogicalKeyboardKey.keyD: _bulkDownload},
         viewKeys: _viewKeys,
+        hasMore: _hasMore,
+        openMore: (section) => _openSection(_session.sections[section]),
         shiftViewKeys: {LogicalKeyboardKey.keyZ: (_) => stepCardScale(ref, -1)},
       ),
         child: CardSizeGestures(
@@ -704,11 +708,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       if (section != null && _session.sections.length > 1) _toggleSection(_session.sections[section].sectionId);
     },
     LogicalKeyboardKey.bracketRight: (section) {
-      if (section == null || _session.sections.length < 2) return;
-      final s = _session.sections[section];
-      if (s.selfUrl != null) _openSection(s);
+      if (section != null && _hasMore(section)) _openSection(_session.sections[section]);
     },
   };
+
+  /// Section [section]'s header has a More button: it has its own feed,
+  /// and there are headers (more than one section).
+  bool _hasMore(int section) =>
+      _session.sections.length > 1 && section < _session.sections.length && _session.sections[section].selfUrl != null;
 
   /// Python toggle_all_sections: by the first section's state, all
   /// expanded or all collapsed.
@@ -906,6 +913,11 @@ class _SectionHeader extends StatelessWidget {
   final Map<String, Color> colors;
   final VoidCallback onToggle;
 
+  /// TV mode: the D-pad reaches the See All button from the cards (Up from
+  /// section [section]'s top row).
+  final CardCursorController cursor;
+  final int section;
+
   /// A section with its own feed (Python self_url) offers See All.
   final String? seeAllLabel;
   final VoidCallback? onSeeAll;
@@ -918,6 +930,8 @@ class _SectionHeader extends StatelessWidget {
     required this.collapsed,
     required this.colors,
     required this.onToggle,
+    required this.cursor,
+    required this.section,
     this.seeAllLabel,
     this.onSeeAll,
     this.menuItems,
@@ -932,7 +946,22 @@ class _SectionHeader extends StatelessWidget {
           collapsed: collapsed,
           colors: colors,
           onToggle: onToggle,
-          afterTitle: onSeeAll == null ? null : SeeAllButton(label: seeAllLabel!, onPressed: onSeeAll!, colors: colors),
+          afterTitle: onSeeAll == null
+              ? null
+              : ListenableBuilder(
+                  listenable: cursor,
+                  builder: (context, _) {
+                    final atCursor = cursor.shown && cursor.more == section;
+                    if (atCursor) {
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (context.mounted) {
+                          Scrollable.ensureVisible(context, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+                        }
+                      });
+                    }
+                    return SeeAllButton(label: seeAllLabel!, onPressed: onSeeAll!, colors: colors, atCursor: atCursor);
+                  },
+                ),
           menuItems: menuItems,
         ),
       );
