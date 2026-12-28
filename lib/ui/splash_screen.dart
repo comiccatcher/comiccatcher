@@ -1,8 +1,8 @@
 // The launch animation: the comic reeled up out of the water (made by
 // tool/make_splash_gif.py), played once over the icon's teal before the
 // app fades in (a tap or a key skips it); and on a tap of the About icon,
-// staying until a tap or key clears it. At launch, Touch mode only (phones and tablets): a desktop
-// app starts straight away.
+// staying until a tap or key clears it. At launch, Touch and TV modes only (phones, tablets,
+// TVs): a desktop app starts straight away.
 //
 // A trial: the animation is a GIF for now.
 
@@ -111,7 +111,7 @@ Future<void> showSplashAnimation(BuildContext context) {
   ));
 }
 
-/// The app, after the animation at launch (Touch mode).
+/// The app, after the animation at launch (Touch and TV modes).
 class SplashGate extends ConsumerStatefulWidget {
   final Widget child;
   const SplashGate({super.key, required this.child});
@@ -127,7 +127,7 @@ class _SplashGateState extends ConsumerState<SplashGate> {
   void initState() {
     super.initState();
     // Decided once, at launch: a later change of mode does not replay it.
-    _done = ref.read(appModeProvider) != AppMode.touch;
+    _done = ref.read(appModeProvider) == AppMode.desktop;
   }
 
   @override

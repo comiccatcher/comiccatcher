@@ -44,6 +44,11 @@ enum ReaderAction {
   // right-to-left), not in reading order.
   bookLeft,
   bookRight,
+  // TV (a remote's Select): step through the zoom levels, as a
+  // mouse's double click does, and back to fit.
+  cycleZoom,
+  // TV (a remote's Back): zoomed, back to fit; at fit, leave the reader.
+  back,
 }
 
 class ReaderBehavior {

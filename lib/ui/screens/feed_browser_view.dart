@@ -41,6 +41,7 @@ import '../feed/feed_scrollbar.dart';
 import '../feed/facets_panel.dart';
 import '../feed/card_size_gestures.dart';
 import '../components/debug_bar.dart';
+import '../components/position_pill.dart';
 import '../feed/view_options.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
@@ -645,7 +646,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                 Positioned(
                   top: UIConstants.s(8),
                   right: UIConstants.s(24),
-                  child: _PositionPill(text: _positionLabel!, colors: colors),
+                  child: PositionPill(text: _positionLabel!, colors: colors),
                 ),
             ],
           ),
@@ -978,32 +979,6 @@ class _ErrorView extends StatelessWidget {
             SizedBox(height: UIConstants.s(12)),
             FilledButton(onPressed: onRetry, child: const Text('Retry')),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PositionPill extends StatelessWidget {
-  final String text;
-  final Map<String, Color> colors;
-  const _PositionPill({required this.text, required this.colors});
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: colors['bg_header']!.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(UIConstants.s(14)),
-          border: Border.all(color: colors['layout_divider']!),
-        ),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: UIConstants.s(12), vertical: UIConstants.s(6)),
-          child: Text(
-            text,
-            style: TextStyle(color: colors['content_primary'], fontSize: UIConstants.fontSizeStatus),
-          ),
         ),
       ),
     );

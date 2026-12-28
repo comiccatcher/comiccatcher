@@ -42,6 +42,7 @@ import '../../data/reader/page_source.dart';
 import '../../data/reader/reader_book.dart';
 import '../components/app_icon.dart';
 import '../components/color_picker_dialog.dart';
+import '../components/position_pill.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
@@ -58,6 +59,17 @@ const Duration kProgressSaveDelay = Duration(seconds: 1);
 
 /// The reader menu's Page Scaling option (not in Python).
 const String kResetZoomMenuLabel = 'Reset Zoom on Page Turn';
+
+/// The reader menu's option for the page number shown briefly on a turn
+/// while the bars are hidden (not in Python).
+const String kPageNumberMenuLabel = 'Show Page Number on Turn';
+
+/// How long that page number stays after the last turn, and its fade.
+const Duration kPageNumberLinger = Duration(milliseconds: 1200);
+const Duration kPageNumberFade = Duration(milliseconds: 200);
+
+/// Its gap above the bottom edge (or the system's gesture bar).
+const double kPageNumberMargin = 16;
 
 /// The reader menu's Touch-mode page-turn entries.
 const String kTapTurnMenuLabel = 'Tap Page-Turn';
@@ -120,9 +132,18 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   int _index = 0;
   Timer? _saveTimer;
 
+  /// The page number shown briefly on a turn (while the bars are hidden).
+  bool _pageNumberShown = false;
+  Timer? _pageNumberTimer;
+
   // A new viewport for each book.
   var _viewportKey = GlobalKey<ReaderViewportState>();
   final _headerKey = GlobalKey();
+
+  /// TV: where D-pad focus starts when the overlays show (the menu, and
+  /// with it the reader's settings), and the scrubber, reachable from it.
+  final FocusNode _menuFocus = FocusNode(debugLabel: 'reader menu button');
+  final FocusNode _scrubFocus = FocusNode(debugLabel: 'reader scrubber');
 
   /// Right-to-left reading (Python _rtl), and continuous vertical reading
   /// (Python reader_flow continuous); R and the menu change them. In
@@ -189,9 +210,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       !kIsWeb && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
   bool get _windowed => !kIsWeb && (Platform.isLinux || Platform.isWindows || Platform.isMacOS);
 
-  // Behaviour by interface mode (build watches it): bar sizes, cursor hiding.
-  bool get _desktopMode => ref.read(appModeProvider) == AppMode.desktop;
-  ReaderChromeMetrics get _metrics => _desktopMode ? ReaderChromeMetrics.desktop : ReaderChromeMetrics.touch;
+  // Behaviour by interface mode (build watches it). TV reads from the sofa
+  // by remote or controller: Touch's larger bars, Desktop's pointer
+  // handling (a controller's trackpad drives a cursor), no finger settings.
+  AppMode get _mode => ref.read(appModeProvider);
+  ReaderChromeMetrics get _metrics => _mode == AppMode.desktop ? ReaderChromeMetrics.desktop : ReaderChromeMetrics.touch;
+
+  /// Fingers on the page: Touch mode's page-turn settings apply.
+  bool get _touchMode => _mode == AppMode.touch;
   ReaderViewportState? get _viewport => _viewportKey.currentState;
 
   @override
@@ -343,7 +369,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   @override
   void dispose() {
     _saveTimer?.cancel();
+    _pageNumberTimer?.cancel();
     _overlaySlide.dispose();
+    _menuFocus.dispose();
+    _scrubFocus.dispose();
     _cursorTimer?.cancel();
     _saveProgress();
     _source?.close();
@@ -371,9 +400,75 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     setState(() {
       _overlays = visible;
       if (!visible) _preview = null;
+      if (visible) _pageNumberShown = false; // the bar shows it
     });
     visible ? _overlaySlide.forward() : _overlaySlide.reverse();
     _applySystemUi();
+    // TV: the D-pad moves between the bars' buttons while they show, and
+    // turns pages again once they hide.
+    if (_mode == AppMode.tv) {
+      if (visible) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && _overlays) _menuFocus.requestFocus();
+        });
+      } else {
+        _viewport?.requestFocus();
+      }
+    }
+  }
+
+  /// TV: the bars are worked by D-pad focus. A focused button shows a ring
+  /// and Back (Esc) hides the overlays.
+  Widget _tvBar(Map<String, Color> colors, Widget bar) {
+    if (_mode != AppMode.tv) return bar;
+    final ring = BorderSide(color: colors['brand_primary']!, width: UIConstants.s(kTvFocusRingWidth));
+    return Actions(
+      actions: {
+        DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) {
+          _setOverlays(false);
+          return null;
+        }),
+      },
+      child: Theme(
+        data: Theme.of(context).copyWith(
+          iconButtonTheme: IconButtonThemeData(
+            style: ButtonStyle(side: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.focused) ? ring : null)),
+          ),
+        ),
+        child: bar,
+      ),
+    );
+  }
+
+  /// TV: the scrubber takes D-pad focus (ringed); Left and Right go to the
+  /// spread before or after (mirrored right to left), held to run through.
+  Widget _tvScrubber(PageSource s, Map<String, Color> colors, Widget scrubber) {
+    if (_mode != AppMode.tv) return scrubber;
+    return Focus(
+      focusNode: _scrubFocus,
+      onKeyEvent: (node, e) {
+        if (e is KeyUpEvent) return KeyEventResult.ignored;
+        final right = e.logicalKey == LogicalKeyboardKey.arrowRight;
+        if (!right && e.logicalKey != LogicalKeyboardKey.arrowLeft) return KeyEventResult.ignored;
+        final pairing = _pairing(s);
+        final to = right != _flowRtl ? pairing.next(_index) : pairing.prev(_index);
+        if (to != null) _onIndexChanged(to);
+        return KeyEventResult.handled;
+      },
+      child: ListenableBuilder(
+        listenable: _scrubFocus,
+        builder: (context, child) => DecoratedBox(
+          decoration: BoxDecoration(
+            border: _scrubFocus.hasFocus
+                ? Border.all(color: colors['brand_primary']!, width: UIConstants.s(kTvFocusRingWidth))
+                : null,
+            borderRadius: BorderRadius.circular(UIConstants.s(kTvFocusRingRadius)),
+          ),
+          child: child,
+        ),
+        child: scrubber,
+      ),
+    );
   }
 
   /// Python _bump_activity's showing of the overlays (no timer here).
@@ -483,15 +578,35 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _prefs.setString(kSettingReaderSwipeTurn, t.value);
   }
 
+  /// Show Page Number on Turn: as set, else on in TV mode only (there is
+  /// no quicker way there to see where you are).
+  bool get _pageNumberOnTurn => _prefs.getBool(kSettingReaderPageNumber) ?? _mode == AppMode.tv;
+
+  void _setPageNumberOnTurn(bool on) {
+    setState(() {});
+    _prefs.setBool(kSettingReaderPageNumber, on);
+  }
+
+  /// A turn with the bars hidden: the page number, which fades away a
+  /// moment after the last turn.
+  void _flashPageNumber() {
+    if (!_pageNumberOnTurn || _overlays) return;
+    _pageNumberTimer?.cancel();
+    _pageNumberTimer = Timer(kPageNumberLinger, () {
+      if (mounted) setState(() => _pageNumberShown = false);
+    });
+    if (!_pageNumberShown) setState(() => _pageNumberShown = true);
+  }
+
   void _setResetZoom(bool on) {
     setState(() => _resetZoom = on);
     _prefs.setBool(kSettingReaderResetZoom, on);
   }
 
   /// How each input device behaves: Touch mode's page-turn settings apply
-  /// to fingers; in Desktop mode the standard ones.
+  /// to fingers; in Desktop and TV modes the standard ones.
   ReaderBehaviors get _behaviors =>
-      _desktopMode ? ReaderBehaviors.standard : touchModeBehaviors(tap: _tapTurn, swipe: _swipeTurn, tapZone: _tapZone);
+      !_touchMode ? ReaderBehaviors.standard : touchModeBehaviors(tap: _tapTurn, swipe: _swipeTurn, tapZone: _tapZone);
 
   /// Python _toggle_deyellow.
   void _toggleDeYellow() => setState(() => _deYellow = !_deYellow);
@@ -524,7 +639,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   // ---- Cursor (desktop) -----------------------------------------------------------
 
   void _bumpCursor() {
-    if (!_desktopMode) return;
+    if (_touchMode) return;
     if (_cursorHidden) setState(() => _cursorHidden = false);
     _cursorTimer?.cancel();
     _cursorTimer = Timer(kCursorHide, () {
@@ -608,6 +723,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       _index = i;
       _adjacent = null; // turned back into the book
     });
+    _flashPageNumber();
     _saveTimer?.cancel();
     _saveTimer = Timer(kProgressSaveDelay, _saveProgress);
   }
@@ -687,6 +803,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               quality: _quality,
               deYellow: _deYellow,
               sampleNeighbours: _bgMode.inLayout(continuous: _continuous).sampled,
+              tv: _mode == AppMode.tv,
               behaviors: _behaviors,
               resetZoomOnTurn: _resetZoom,
               showZoomLevel: ref.watch(settingsProvider).debugZoomLevel,
@@ -695,12 +812,26 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         ),
         // Built while shown or still sliding out; a sliding-out bar takes
         // no input, so a tap goes to the page.
+        if (_pageNumberOnTurn)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: MediaQuery.paddingOf(context).bottom + UIConstants.s(kPageNumberMargin),
+            child: Center(
+              child: AnimatedOpacity(
+                key: const ValueKey('reader-page-number'),
+                opacity: _pageNumberShown ? 1 : 0,
+                duration: kPageNumberFade,
+                child: PositionPill(text: _pairing(s).counter(_index), colors: colors),
+              ),
+            ),
+          ),
         if (_overlays || !_overlaySlide.isDismissed) ...[
           Positioned(
             left: 0,
             right: 0,
             top: 0,
-            child: _slideIn(fromTop: true, child: ReaderHeader(
+            child: _slideIn(fromTop: true, child: _tvBar(colors, ReaderHeader(
               key: _headerKey,
               metrics: _metrics,
               colors: colors,
@@ -710,6 +841,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               onTitleTap: _toggleInfo,
               menuButton: ReaderBarButton(
                 key: _menuButtonKey,
+                focusNode: _menuFocus,
                 metrics: _metrics,
                 colors: colors,
                 icon: 'menu',
@@ -719,17 +851,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
                   _openMenu();
                 },
               ),
-            )),
+            ))),
           ),
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: _slideIn(fromTop: false, child: ReaderFooter(
+            child: _slideIn(fromTop: false, child: _tvBar(colors, ReaderFooter(
               metrics: _metrics,
               colors: colors,
               counter: _pairing(s).counter(shown),
-              scrubber: PageScrubber(
+              scrubber: _tvScrubber(s, colors, PageScrubber(
                 pageCount: s.pageCount,
                 index: shown,
                 rtl: _flowRtl,
@@ -750,8 +882,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
                       : (page: r.page, anchor: stack.globalToLocal(r.anchor)));
                 },
                 onDragging: (d) => _scrubDragging = d,
-              ),
-            )),
+              )),
+            ))),
           ),
           if (_preview != null)
             ScrubPreview(
@@ -799,7 +931,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       ),
     ]);
 
-    if (!_desktopMode) return menu;
+    if (_touchMode) return menu;
     return Listener(
       onPointerDown: (_) => _bumpCursor(),
       onPointerMove: (_) => _bumpCursor(),
@@ -910,9 +1042,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           child: Text(_fullScreen ? 'Exit Full Screen (F11)' : 'Enter Full Screen (F11)', style: text),
         ),
       // Keyboard entries: in Touch mode the header's back button leaves, and
-      // the help lists keys.
-      if (_desktopMode) ...[
+      // the help lists keys (a remote has none of them: TV has no help yet).
+      if (!_touchMode)
         MenuItemButton(leadingIcon: icon('back'), onPressed: _exit, child: Text('Exit Reader (Esc)', style: text)),
+      if (_mode == AppMode.desktop) ...[
         MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text('Show Help (H)', style: text)),
       ],
       const Divider(height: 1),
@@ -996,8 +1129,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         ],
         child: Text('Reading Flow', style: text),
       ),
+      CheckboxMenuButton(
+        value: _pageNumberOnTurn,
+        onChanged: (v) => _setPageNumberOnTurn(v ?? false),
+        child: Text(kPageNumberMenuLabel, style: text),
+      ),
       // Touch mode only (modelled on Chunky; not in Python).
-      if (!_desktopMode) ...[
+      if (_touchMode) ...[
         SubmenuButton(
           leadingIcon: Icon(Icons.touch_app, size: size, color: fg),
           menuStyle: _menuStyle(colors),

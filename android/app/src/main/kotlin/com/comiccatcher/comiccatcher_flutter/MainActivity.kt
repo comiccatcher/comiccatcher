@@ -1,7 +1,10 @@
 package com.comiccatcher.comiccatcher_flutter
 
 import android.app.Activity
+import android.app.UiModeManager
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -26,6 +29,19 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler(::onCall)
+        // Dart's side is lib/data/platform/television.dart.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "isTelevision" -> result.success(isTelevision())
+                else -> result.notImplemented()
+            }
+        }
+    }
+
+    /** Android TV, Google TV and Fire TV run in the television UI mode. */
+    private fun isTelevision(): Boolean {
+        val modes = getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+        return modes.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
     }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
@@ -158,6 +174,7 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val CHANNEL = "comiccatcher/library"
+        private const val DEVICE_CHANNEL = "comiccatcher/device"
         private const val PICK_REQUEST = 4711
         private const val GRANT_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 

@@ -106,6 +106,9 @@ class ReaderViewport extends StatefulWidget {
   /// the page.
   final bool sampleNeighbours;
 
+  /// TV mode's keys (ReaderKeyboardInput.tv).
+  final bool tv;
+
   /// Per-device behaviour; defaults to [ReaderBehaviors.standard].
   final ReaderBehaviors? behaviors;
 
@@ -134,6 +137,7 @@ class ReaderViewport extends StatefulWidget {
     this.quality = PageQuality.smooth,
     this.deYellow = false,
     this.sampleNeighbours = false,
+    this.tv = false,
     this.behaviors,
     this.resetZoomOnTurn = false,
     this.showZoomLevel = false,
@@ -248,6 +252,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
         controller: controller,
         focusNode: _focus,
         zoomAnchor: () => _hover,
+        tv: widget.tv,
         child: ReaderPointerInput(
           controller: controller,
           onHover: (p) => _hover = p,

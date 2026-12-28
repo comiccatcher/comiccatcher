@@ -164,6 +164,9 @@ class ReaderController extends ChangeNotifier {
   FitMode get fit => _fit;
   bool get zoomed => _scale > _minScale * kSnapToFitFactor;
 
+  /// The page can pan up or down (taller than the screen, or the strip).
+  bool get pansVertically => _rangeY.hasRange;
+
   set source(PageSource s) {
     if (identical(s, _source)) return;
     _source = s;
@@ -1033,12 +1036,7 @@ class ReaderController extends ChangeNotifier {
     if (b.doubleTapCyclesZoom) {
       final zone = tapZoneAt(focal.dx, _vp.width, rtl: rtl, sideFraction: b.tapSideFraction);
       if (zone != TapZone.menu) return;
-      onReadingAction?.call();
-      // port: _cycle_zoom
-      final next = cycleZoom(_zoomCycle, _minScale);
-      _animateZoom(next.scale, focal, fit: next.fit);
-      _zoomCycle = next.levelIndex;
-      return;
+      return _cycleZoomAt(focal);
     }
     onReadingAction?.call();
     if (zoomed) {
@@ -1046,6 +1044,15 @@ class ReaderController extends ChangeNotifier {
     } else {
       _animateZoom(_minScale * _b.doubleTapZoom, focal, fit: FitMode.custom);
     }
+  }
+
+  /// The next of kZoomLevels on [focal], after the last back to fit
+  /// (port: _cycle_zoom).
+  void _cycleZoomAt(Offset focal) {
+    onReadingAction?.call();
+    final next = cycleZoom(_zoomCycle, _minScale);
+    _animateZoom(next.scale, focal, fit: next.fit);
+    _zoomCycle = next.levelIndex;
   }
 
   /// One mouse wheel notch: a smart step (Python _smart_scroll).
@@ -1095,24 +1102,25 @@ class ReaderController extends ChangeNotifier {
   // ---- Commands: actions (keyboard, later buttons) -------------------------------
 
   /// Performs [action]; [zoomAt] anchors zoom actions (the mouse position,
-  /// as Python's AnchorUnderMouse), else the screen centre.
-  void perform(ReaderAction action, {InputDevice device = InputDevice.keyboard, Offset? zoomAt}) {
+  /// as Python's AnchorUnderMouse), else the screen centre. With [canTurn]
+  /// false (TV: a held arrow) a pan stops at the edge rather than turning.
+  void perform(ReaderAction action, {InputDevice device = InputDevice.keyboard, Offset? zoomAt, bool canTurn = true}) {
     _landSlide();
     _device = device;
     final stepX = _vp.width * _b.panStepFraction, stepY = _vp.height * _b.panStepFraction;
     switch (action) {
       case ReaderAction.panRight:
-        return _keyPan(action, horizontal: true, delta: stepX, forward: !rtl);
+        return _keyPan(action, horizontal: true, delta: stepX, forward: !rtl, canTurn: canTurn);
       case ReaderAction.panLeft:
-        return _keyPan(action, horizontal: true, delta: -stepX, forward: rtl);
+        return _keyPan(action, horizontal: true, delta: -stepX, forward: rtl, canTurn: canTurn);
       case ReaderAction.panDown:
-        return _keyPan(action, horizontal: false, delta: stepY, forward: true);
+        return _keyPan(action, horizontal: false, delta: stepY, forward: true, canTurn: canTurn);
       case ReaderAction.panUp:
-        return _keyPan(action, horizontal: false, delta: -stepY, forward: false);
+        return _keyPan(action, horizontal: false, delta: -stepY, forward: false, canTurn: canTurn);
       case ReaderAction.pageDown:
-        return _keyPan(action, horizontal: false, delta: _vp.height, forward: true);
+        return _keyPan(action, horizontal: false, delta: _vp.height, forward: true, canTurn: canTurn);
       case ReaderAction.pageUp:
-        return _keyPan(action, horizontal: false, delta: -_vp.height, forward: false);
+        return _keyPan(action, horizontal: false, delta: -_vp.height, forward: false, canTurn: canTurn);
       default:
         break;
     }
@@ -1135,6 +1143,14 @@ class ReaderController extends ChangeNotifier {
         onToggleChrome?.call();
       case ReaderAction.exit:
         onExit?.call();
+      case ReaderAction.cycleZoom:
+        _cycleZoomAt(zoomAt ?? _vp.center(Offset.zero));
+      case ReaderAction.back:
+        if (zoomed) {
+          _animateZoom(_minScale, zoomAt ?? _vp.center(Offset.zero), fit: FitMode.fitPage);
+        } else {
+          onExit?.call();
+        }
       case ReaderAction.firstPage:
         jumpTo(0);
       case ReaderAction.lastPage:
@@ -1156,11 +1172,13 @@ class ReaderController extends ChangeNotifier {
 
   /// Pan by [delta] along one axis, or at the edge go through the edge
   /// bumper (port: keyPressEvent arrow/page keys).
-  void _keyPan(ReaderAction action, {required bool horizontal, required double delta, required bool forward}) {
+  void _keyPan(ReaderAction action,
+      {required bool horizontal, required double delta, required bool forward, bool canTurn = true}) {
     _stopMotion();
     final range = horizontal ? _rangeX : _rangeY;
     final value = range.clamp(horizontal ? _x : _y);
     final canScroll = delta > 0 ? value < range.max : value > range.min;
+    if (!canScroll && !canTurn) return; // at the edge: neither arm nor turn
     switch (_bumper.press(action, canScroll: canScroll, hasRange: range.hasRange)) {
       case BumperAction.scroll:
         onReadingAction?.call();

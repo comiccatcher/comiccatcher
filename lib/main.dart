@@ -11,8 +11,10 @@ import 'ui/platform/linux_launcher.dart';
 import 'ui/keys/app_keys.dart';
 import 'ui/keys/ui_scale_keys.dart';
 import 'ui/style/ui_constants.dart';
+import 'core/platform/app_mode.dart';
 import 'data/images/image_providers.dart';
 import 'data/local/app_data.dart';
+import 'data/platform/television.dart';
 import 'data/providers.dart';
 import 'utils/logger.dart';
 import 'package:window_manager/window_manager.dart';
@@ -28,6 +30,7 @@ void main(List<String> args) async {
     print('Options:');
     print('  -h, --help       Show this help message');
     print('  --debug=<spec>   Set logging level/modules (e.g., --debug=all, --debug=scanner)');
+    print('  --mode=<mode>    Interface mode for this launch: ${AppMode.values.map((m) => m.value).join(', ')}');
     exit(0);
   }
 
@@ -60,6 +63,12 @@ void main(List<String> args) async {
     print('MAIN: Could not move old app data: $e');
   }
   
+  final launchMode = appModeFromArgs(args);
+  if (launchMode == null && args.any((a) => a.startsWith(kModeOption))) {
+    print('MAIN: Unknown interface mode ignored; use ${AppMode.values.map((m) => m.value).join(', ')}');
+  }
+  final television = await isTelevision();
+
   print('MAIN: Calling SharedPreferences.getInstance()...');
   final prefs = await SharedPreferences.getInstance();
   final coverDir = Directory('${(await getApplicationCacheDirectory()).path}/$kCoverCacheFolder');
@@ -71,6 +80,8 @@ void main(List<String> args) async {
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         launchedWithDebugProvider.overrideWithValue(debugSpec.isNotEmpty),
+        launchAppModeProvider.overrideWithValue(launchMode),
+        televisionProvider.overrideWithValue(television),
         coverDiskDirProvider.overrideWithValue(coverDir),
         feedIconDirProvider.overrideWithValue(feedIconDir),
       ],

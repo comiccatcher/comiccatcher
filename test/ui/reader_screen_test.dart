@@ -12,6 +12,7 @@ import 'package:comiccatcher_flutter/ui/reader/book_panels.dart';
 import 'package:comiccatcher_flutter/ui/reader/page_scrubber.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_background.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
+import 'package:comiccatcher_flutter/ui/components/position_pill.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
@@ -830,8 +831,9 @@ void main() {
     await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
     await tester.pump();
     expect(find.text('Page Scaling'), findsOneWidget);
-    // On the forward tap zone, away from the menu.
-    await tester.tapAt(const Offset(390, 700));
+    // On the forward tap zone, above the menu (which opens downwards from
+    // the click) and below the header.
+    await tester.tapAt(const Offset(390, 150));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     await _realTime(tester, rounds: 5);
     expect(find.text('Page Scaling'), findsNothing);
@@ -962,6 +964,114 @@ void main() {
       await _realTime(tester, rounds: 5);
       expect(r.prefs.getBool(kSettingReaderFirstPageCover), isFalse);
       expect(await _counterIs(tester, '3–4 / 6'), isTrue);
+      await _close(tester);
+    });
+  });
+
+  group('TV mode (remote or controller: arrows, Enter, Esc)', () {
+    String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
+
+    /// Opens the reader in TV mode and brings the overlays up with Down.
+    Future<void> openTv(WidgetTester tester) async {
+      await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+      await _slid(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await _slid(tester);
+      expect(find.byType(ReaderHeader), findsOneWidget);
+    }
+    int page(WidgetTester t) => t.widget<ReaderViewport>(find.byType(ReaderViewport)).index;
+
+    testWidgets('the overlays take D-pad focus on the menu button; Esc hides them and the arrows turn again',
+        (tester) async {
+      await openTv(tester);
+      expect(focused(), 'reader menu button');
+      final at = page(tester);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(page(tester), at, reason: 'with the overlays up, the arrows move focus, not pages');
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(focused(), 'reader', reason: 'at once, not once the bars have slid away');
+      await _slid(tester);
+      expect(find.byType(ReaderHeader), findsNothing);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(page(tester), at + 1);
+      await _close(tester);
+    });
+
+    testWidgets('down from the menu button to the scrubber, where Left and Right move through the book',
+        (tester) async {
+      await openTv(tester);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(focused(), 'reader scrubber');
+      final at = page(tester);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(page(tester), at + 1);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(page(tester), at - 1);
+      expect(find.byType(ReaderHeader), findsOneWidget, reason: 'the overlays stay up');
+      await _close(tester);
+    });
+
+    testWidgets('Enter on the menu button opens the menu: Exit Reader, but no keyboard help or touch settings',
+        (tester) async {
+      await openTv(tester);
+      await _key(tester, LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(find.text('Page Scaling'), findsOneWidget, reason: 'the menu is open');
+      expect(find.text('Exit Reader (Esc)'), findsOneWidget);
+      expect(find.text('Show Help (H)'), findsNothing);
+      expect(find.text(kTapTurnMenuLabel), findsNothing);
+      await _close(tester);
+    });
+  });
+
+  group('Show Page Number on Turn', () {
+    Finder pill() => find.byKey(const ValueKey('reader-page-number'));
+    double opacity(WidgetTester t) => t.widget<AnimatedOpacity>(pill()).opacity;
+    String text(WidgetTester t) => t.widget<PositionPill>(find.descendant(of: pill(), matching: find.byType(PositionPill))).text;
+
+    testWidgets('TV: on by default; a turn shows the page number, which fades a moment after the last turn',
+        (tester) async {
+      await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+      await _slid(tester);
+      expect(opacity(tester), 0);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(opacity(tester), 1);
+      expect(text(tester), '4 / 6');
+      await tester.pump(kPageNumberLinger - const Duration(milliseconds: 100));
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(text(tester), '5 / 6');
+      await tester.pump(kPageNumberLinger - const Duration(milliseconds: 100));
+      expect(opacity(tester), 1, reason: 'each turn keeps it up');
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(opacity(tester), 0);
+      await _close(tester);
+    });
+
+    testWidgets('not while the bars are up: the bar shows the page', (tester) async {
+      await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+      await _slid(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); // the bars
+      await _slid(tester);
+      await _key(tester, LogicalKeyboardKey.arrowDown); // to the scrubber
+      await _key(tester, LogicalKeyboardKey.arrowRight); // a page on
+      expect(find.byType(ReaderHeader), findsOneWidget);
+      expect(opacity(tester), 0);
+      await _close(tester);
+    });
+
+    testWidgets('Desktop and Touch: off until switched on in the menu, which is saved', (tester) async {
+      final r = await _open(tester, prefs: {kSettingAppMode: 'desktop'});
+      expect(pill(), findsNothing);
+      await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
+      await tester.pump();
+      await tester.tap(find.text(kPageNumberMenuLabel));
+      await tester.pump();
+      expect(r.prefs.getBool(kSettingReaderPageNumber), isTrue);
+      await _close(tester);
+
+      await _open(tester, prefs: {kSettingAppMode: 'touch'}, overlays: false);
+      expect(pill(), findsNothing);
       await _close(tester);
     });
   });

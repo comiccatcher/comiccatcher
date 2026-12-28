@@ -323,7 +323,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               DropdownMenuItem<String>(
                 value: kAppModeAuto,
                 child: Text(
-                  'Automatic (${detectAppMode(ref.watch(hostOperatingSystemProvider)).label})',
+                  'Automatic (${detectAppMode(ref.watch(hostOperatingSystemProvider), television: ref.watch(televisionProvider)).label})',
                   style: TextStyle(color: colors['content_primary']),
                 ),
               ),

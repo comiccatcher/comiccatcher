@@ -1,5 +1,5 @@
-// The launch animation plays (Touch mode), then the app fades in; a tap or
-// key skips it. In Desktop mode the app starts straight away.
+// The launch animation plays (Touch and TV modes), then the app fades in; a
+// tap or key skips it. In Desktop mode the app starts straight away.
 
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/splash_screen.dart';
@@ -40,6 +40,16 @@ void main() {
   testWidgets('a tap skips it', (tester) async {
     await _pump(tester);
     await tester.tap(find.byKey(const ValueKey('splash')));
+    await tester.pump();
+    await tester.pump(kSplashFade);
+    expect(find.text('the app'), findsOneWidget);
+  });
+
+  testWidgets('TV mode plays it too; Enter (a remote\'s Select) skips it', (tester) async {
+    await _pump(tester, mode: 'tv');
+    expect(find.byKey(const ValueKey('splash')), findsOneWidget);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
     await tester.pump(kSplashFade);
     expect(find.text('the app'), findsOneWidget);

@@ -48,13 +48,35 @@ final Map<ShortcutActivator, ReaderAction> kReaderKeyBindings = {
   const SingleActivator(LogicalKeyboardKey.bracketRight): ReaderAction.bookRight,
 };
 
-class ReaderKeyboardInput extends StatelessWidget {
+/// TV mode: the remote's Select (Enter on a keyboard or a mapped game
+/// controller). Zooming is what a reader does most, so a press steps
+/// through the zoom levels (on release); held until it repeats, it shows
+/// the overlays instead (settings, the scrubber).
+final Set<LogicalKeyboardKey> kTvSelectKeys = {
+  LogicalKeyboardKey.select,
+  LogicalKeyboardKey.enter,
+  LogicalKeyboardKey.numpadEnter,
+};
+
+/// TV mode: Up and Down, which show the overlays when there is nothing to
+/// pan up or down.
+final Set<LogicalKeyboardKey> kTvShowKeys = {LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowDown};
+
+/// TV mode: the remote's Back (Esc): zoomed, back to fit; else leave.
+final Set<LogicalKeyboardKey> kTvBackKeys = {LogicalKeyboardKey.escape, LogicalKeyboardKey.goBack};
+
+class ReaderKeyboardInput extends StatefulWidget {
   final ReaderController controller;
   final FocusNode focusNode;
   final Map<ShortcutActivator, ReaderAction> bindings;
 
   /// Zoom anchor for zoom keys (the mouse position), if any.
   final Offset? Function() zoomAnchor;
+
+  /// TV mode: Select, Up / Down and Back as above, and a held arrow pans
+  /// but never turns the page (on a keyboard it repeats, as Qt's
+  /// auto-repeat does).
+  final bool tv;
   final Widget child;
 
   ReaderKeyboardInput({
@@ -63,22 +85,80 @@ class ReaderKeyboardInput extends StatelessWidget {
     required this.focusNode,
     required this.zoomAnchor,
     required this.child,
+    this.tv = false,
     Map<ShortcutActivator, ReaderAction>? bindings,
   }) : bindings = bindings ?? kReaderKeyBindings;
 
+  @override
+  State<ReaderKeyboardInput> createState() => _ReaderKeyboardInputState();
+}
+
+class _ReaderKeyboardInputState extends State<ReaderKeyboardInput> {
+  /// TV: Select is down, and whether its hold has already zoomed.
+  bool _selectDown = false, _selectHeld = false;
+
+  void _perform(ReaderAction action, {bool canTurn = true}) =>
+      widget.controller.perform(action, zoomAt: widget.zoomAnchor(), canTurn: canTurn);
+
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    if (widget.tv) {
+      final tv = _onTvKey(e);
+      if (tv != null) return tv;
+    }
     if (e is KeyUpEvent) return KeyEventResult.ignored;
-    for (final MapEntry(key: activator, value: action) in bindings.entries) {
+    for (final MapEntry(key: activator, value: action) in widget.bindings.entries) {
       if (activator.accepts(e, HardwareKeyboard.instance)) {
-        controller.perform(action, zoomAt: zoomAnchor());
+        // TV: a repeat (held) pans, but stops at the edge.
+        _perform(action, canTurn: !(widget.tv && e is KeyRepeatEvent));
         return KeyEventResult.handled;
       }
     }
     return KeyEventResult.ignored;
   }
 
+  /// Select, Up / Down (with nothing to pan) and Back in TV mode; null for
+  /// any other key.
+  KeyEventResult? _onTvKey(KeyEvent e) {
+    final key = e.logicalKey;
+    if (kTvSelectKeys.contains(key)) {
+      switch (e) {
+        case KeyDownEvent():
+          _selectDown = true;
+          _selectHeld = false;
+        case KeyRepeatEvent():
+          if (_selectDown && !_selectHeld) {
+            _selectHeld = true;
+            _perform(ReaderAction.toggleChrome);
+          }
+        case KeyUpEvent():
+          if (_selectDown && !_selectHeld) _perform(ReaderAction.cycleZoom);
+          _selectDown = _selectHeld = false;
+      }
+      return KeyEventResult.handled;
+    }
+    // Up and Down on a page with nothing to pan up or down show the
+    // overlays: an easy way to find them (zoomed, they pan).
+    if (kTvShowKeys.contains(key) && !widget.controller.pansVertically) {
+      if (e is KeyDownEvent) _perform(ReaderAction.toggleChrome);
+      return KeyEventResult.handled;
+    }
+    if (kTvBackKeys.contains(key)) {
+      if (e is KeyDownEvent) _perform(ReaderAction.back);
+      return KeyEventResult.handled;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Focus(focusNode: focusNode, autofocus: true, onKeyEvent: _onKey, child: child);
+    // TV: the D-pad's moves between the bars' buttons skip the page (it is
+    // given focus back when they hide).
+    return Focus(
+      focusNode: widget.focusNode,
+      autofocus: true,
+      skipTraversal: widget.tv,
+      onKeyEvent: _onKey,
+      child: widget.child,
+    );
   }
 }

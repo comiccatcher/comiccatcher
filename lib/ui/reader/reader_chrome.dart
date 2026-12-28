@@ -16,7 +16,6 @@ import '../../data/reader/page_source.dart';
 import '../components/app_icon.dart';
 import '../components/help_popover.dart';
 import '../style/ui_constants.dart';
-import 'page_scrubber.dart';
 import 'reader_viewport.dart' show pageImageProvider;
 import '../style/window_size.dart';
 
@@ -201,12 +200,19 @@ class ReaderHeader extends StatelessWidget {
 }
 
 /// A white icon button on the dark bars (Python "reader_button").
+/// TV: the ring round the reader bars' focused button or scrubber.
+const double kTvFocusRingWidth = 2;
+const double kTvFocusRingRadius = 6;
+
 class ReaderBarButton extends StatelessWidget {
   final ReaderChromeMetrics metrics;
   final Map<String, Color> colors;
   final String icon;
   final String tooltip;
   final VoidCallback onPressed;
+
+  /// TV: so the reader can put D-pad focus here.
+  final FocusNode? focusNode;
 
   const ReaderBarButton({
     super.key,
@@ -215,6 +221,7 @@ class ReaderBarButton extends StatelessWidget {
     required this.icon,
     required this.tooltip,
     required this.onPressed,
+    this.focusNode,
   });
 
   @override
@@ -227,6 +234,7 @@ class ReaderBarButton extends StatelessWidget {
         padding: EdgeInsets.zero,
         tooltip: tooltip,
         onPressed: onPressed,
+        focusNode: focusNode,
         icon: AppIcon(icon, size: UIConstants.s(metrics.iconSize), color: colors['reader_overlay_text']),
       ),
     );
@@ -237,7 +245,9 @@ class ReaderFooter extends StatelessWidget {
   final ReaderChromeMetrics metrics;
   final Map<String, Color> colors;
   final String counter;
-  final PageScrubber scrubber;
+
+  /// The PageScrubber (in TV mode wrapped to take D-pad focus).
+  final Widget scrubber;
 
   const ReaderFooter({super.key, required this.metrics, required this.colors, required this.counter, required this.scrubber});
 

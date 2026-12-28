@@ -101,6 +101,10 @@ const String kSettingReaderTapZone = 'reader_tap_zone';
 /// Reset Zoom on Page Turn (bool; not in Python, which keeps the zoom).
 const String kSettingReaderResetZoom = 'reader_reset_zoom_on_turn';
 
+/// Show Page Number on Turn (bool; not in Python): unset, on in TV mode
+/// only.
+const String kSettingReaderPageNumber = 'reader_page_number_on_turn';
+
 const String kDefaultTheme = 'teal';
 const String kDefaultGroupBy = 'series';
 const String kDefaultLabelFocus = 'series';
@@ -424,9 +428,20 @@ final settingsProvider = StateNotifierProvider<SettingsNotifier, SettingsState>(
 /// browser). Tests override it to stand in for another platform.
 final hostOperatingSystemProvider = Provider<String>((ref) => kIsWeb ? 'web' : Platform.operatingSystem);
 
+/// The mode asked for on the command line (--mode=), for this launch only.
+final launchAppModeProvider = Provider<AppMode?>((ref) => null);
+
+/// The device is a TV (Android TV and its kin; data/platform/television.dart).
+final televisionProvider = Provider<bool>((ref) => false);
+
 /// The interface mode in effect (core/platform/app_mode.dart).
 final appModeProvider = Provider<AppMode>(
-  (ref) => resolveAppMode(ref.watch(settingsProvider.select((s) => s.appMode)), ref.watch(hostOperatingSystemProvider)),
+  (ref) => resolveAppMode(
+    ref.watch(settingsProvider.select((s) => s.appMode)),
+    ref.watch(hostOperatingSystemProvider),
+    launch: ref.watch(launchAppModeProvider),
+    television: ref.watch(televisionProvider),
+  ),
 );
 
 // Relational database provider

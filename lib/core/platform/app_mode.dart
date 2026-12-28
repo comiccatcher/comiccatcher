@@ -7,11 +7,15 @@
 // mode; what the platform can or cannot do (window management, system bars,
 // file locations) stays a platform check.
 
-/// An interface mode. A mode for TV (remote control, D-pad focus) would
-/// join here once something behaves differently in it.
+/// An interface mode. TV is read from the sofa with a remote (D-pad,
+/// Select, Back) or a game controller mapped to the arrows, Enter and Esc:
+/// otherwise like Desktop (no pull to refresh, the side rail), with Touch's
+/// larger reader bars, the launch animation, and the path bar off (Back
+/// goes back).
 enum AppMode {
   desktop('desktop', 'Desktop'),
-  touch('touch', 'Touch');
+  touch('touch', 'Touch'),
+  tv('tv', 'TV');
 
   /// The saved value.
   final String value;
@@ -31,12 +35,27 @@ enum AppMode {
 const String kAppModeAuto = 'auto';
 
 /// The mode a platform starts in, by Dart's Platform.operatingSystem name
-/// ('web' for a browser): phones and tablets are touch, the rest desktop.
-AppMode detectAppMode(String operatingSystem) => switch (operatingSystem) {
+/// ('web' for a browser): a TV (Android TV, Google TV, Fire TV) is TV,
+/// phones and tablets touch, the rest desktop.
+AppMode detectAppMode(String operatingSystem, {bool television = false}) => switch (operatingSystem) {
+      _ when television => AppMode.tv,
       'android' || 'ios' || 'fuchsia' => AppMode.touch,
       _ => AppMode.desktop,
     };
 
-/// The mode in effect: the saved choice, or else the platform's.
-AppMode resolveAppMode(String? saved, String operatingSystem) =>
-    AppMode.parse(saved) ?? detectAppMode(operatingSystem);
+/// The mode in effect: one given at launch, else the saved choice, else
+/// the platform's.
+AppMode resolveAppMode(String? saved, String operatingSystem, {AppMode? launch, bool television = false}) =>
+    launch ?? AppMode.parse(saved) ?? detectAppMode(operatingSystem, television: television);
+
+/// The command-line option that sets the mode for one launch (not saved),
+/// e.g. TV for an app started from Steam on a TV: --mode=tv.
+const String kModeOption = '--mode=';
+
+/// The mode [args] ask for, or null (none, or not a mode).
+AppMode? appModeFromArgs(List<String> args) {
+  for (final arg in args) {
+    if (arg.startsWith(kModeOption)) return AppMode.parse(arg.substring(kModeOption.length));
+  }
+  return null;
+}

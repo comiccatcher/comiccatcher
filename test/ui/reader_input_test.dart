@@ -65,6 +65,81 @@ void main() {
     });
   });
 
+  group('TV (remote or controller: arrows, Enter, Esc)', () {
+    testWidgets('a press of Select steps through the zoom levels; held, it shows the overlays once instead',
+        (tester) async {
+      final h = await pumpReader(tester, start: 1, tv: true);
+      final fit = readerState(tester).controller.scale;
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(readerState(tester).controller.scale, closeTo(fit * kZoomLevels[1], 0.001), reason: 'the first level');
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(readerState(tester).controller.scale, closeTo(fit * kZoomLevels[2], 0.001), reason: 'the next');
+      expect(h.chromeToggles, 0);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      for (var i = 0; i < 5; i++) {
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+      }
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(h.chromeToggles, 1, reason: 'once, however long the hold');
+      expect(readerState(tester).controller.scale, closeTo(fit * kZoomLevels[2], 0.001), reason: 'a hold does not zoom');
+    });
+
+    testWidgets('Up and Down show the overlays on a page with nothing to pan; zoomed, they pan', (tester) async {
+      final h = await pumpReader(tester, start: 1, tv: true);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      expect(h.chromeToggles, 2);
+      expect(h.index, 1, reason: 'no turn');
+      await zoomAt(tester, const Offset(200, 10)); // zoomed, at the top
+      final y0 = readerState(tester).controller.pageRect.top;
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(readerState(tester).controller.pageRect.top, lessThan(y0), reason: 'panned down');
+      expect(h.chromeToggles, 2);
+    });
+
+    testWidgets('Back (Esc): zoomed, back to fit; at fit, leaves', (tester) async {
+      final h = await pumpReader(tester, start: 1, tv: true);
+      await zoomAt(tester, const Offset(200, 400));
+      expect(readerState(tester).zoomed, isTrue);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(readerState(tester).zoomed, isFalse);
+      expect(h.exits, 0);
+      await _key(tester, LogicalKeyboardKey.escape);
+      expect(h.exits, 1);
+    });
+
+    testWidgets('a held arrow never turns the page; a press does', (tester) async {
+      final h = await pumpReader(tester, start: 1, tv: true);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(h.index, 1);
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(h.index, 2);
+    });
+
+    testWidgets('zoomed, a held arrow pans to the edge and stops there', (tester) async {
+      final h = await pumpReader(tester, start: 0, tv: true);
+      await zoomAt(tester, const Offset(10, 400)); // zoomed, at the left edge
+      final x0 = readerState(tester).controller.pageRect.left;
+      for (var i = 0; i < 100; i++) {
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+      }
+      await tester.pumpAndSettle();
+      expect(readerState(tester).controller.pageRect.left, lessThan(x0), reason: 'panned');
+      expect(h.index, 0, reason: 'stopped at the edge');
+    });
+
+    testWidgets('off TV, a held arrow repeats as on a keyboard and turns', (tester) async {
+      final h = await pumpReader(tester, start: 1);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
+      await tester.pumpAndSettle();
+      expect(h.index, 2);
+    });
+  });
+
   group('keyboard', () {
     testWidgets('arrows turn at once on a page that fits', (tester) async {
       final h = await pumpReader(tester, start: 1);
