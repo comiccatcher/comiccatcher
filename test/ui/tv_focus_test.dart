@@ -359,6 +359,15 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets("a game controller's A opens the cursor's card, as Select does", (tester) async {
+    await _pump(tester, kCatalogsSection, reopen: true);
+    await _key(tester, _down);
+    await _key(tester, LogicalKeyboardKey.gameButtonA);
+    await _settle(tester, 20);
+    expect(find.byType(ComicDetailView), findsOneWidget);
+    await _end(tester);
+  });
+
   testWidgets("the catalog list: a remote's Select opens the catalog", (tester) async {
     await _pump(tester, kCatalogsSection);
     expect(_focusIn<FeedsListScreen>(), isTrue);

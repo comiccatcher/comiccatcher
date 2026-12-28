@@ -1,6 +1,6 @@
 // Whether the app runs on a TV: Android TV, Google TV (the Chromecast with
 // Google TV, the Google TV Streamer) and Fire TV report a television UI mode
-// (MainActivity.kt). TV mode is then the automatic one.
+// or a TV's features (MainActivity.kt). TV mode is then the automatic one.
 
 import 'dart:io';
 

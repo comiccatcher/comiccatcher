@@ -10,11 +10,16 @@ import 'package:flutter/services.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 
-/// The keys a remote's Select sends.
+/// The keys of a remote's Select: its own, Enter (a keyboard, or Steam
+/// Input's mapping) and a game controller's A. Flutter's default shortcuts
+/// already make each press a focused button; our own key handlers (grids,
+/// lists, the reader) check this set. (Back needs no set: Android makes
+/// the remote's Back, and a controller's B, a system back.)
 final Set<LogicalKeyboardKey> kTvActivateKeys = {
   LogicalKeyboardKey.select,
   LogicalKeyboardKey.enter,
   LogicalKeyboardKey.numpadEnter,
+  LogicalKeyboardKey.gameButtonA,
 };
 
 /// The shell's side rail, for a page to hand the D-pad to (Left at its

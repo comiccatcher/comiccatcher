@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.UiModeManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.media.AudioAttributes
 import android.media.SoundPool
@@ -13,6 +14,7 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
@@ -50,6 +52,27 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    // Some TV remotes (the Mi Box's) send Select with the scan code of a Ctrl
+    // or Shift key. Flutter names the key by its scan code, so it sees Ctrl
+    // pressed; on the release it finds no Ctrl in the event's modifier state,
+    // lets go of its Ctrl, and drops the real release, and Select then looks
+    // held. Such a key goes on without its scan code (Flutter then goes by the
+    // key code). An event that needs no change goes on as itself: Flutter
+    // knows the events it hands back to Android by identity.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean = super.dispatchKeyEvent(withoutModifierScanCode(event))
+
+    private fun withoutModifierScanCode(event: KeyEvent): KeyEvent {
+        if (event.scanCode !in MODIFIER_SCAN_CODES || KeyEvent.isModifierKey(event.keyCode) ||
+            event.keyCode == KeyEvent.KEYCODE_UNKNOWN
+        ) {
+            return event
+        }
+        return KeyEvent(
+            event.downTime, event.eventTime, event.action, event.keyCode, event.repeatCount,
+            event.metaState, event.deviceId, 0, event.flags, event.source,
+        )
+    }
+
     /** Plays the interface click at [volume] (0 to 1). */
     private fun playClick(volume: Float) {
         val pool = sounds ?: SoundPool.Builder()
@@ -75,10 +98,19 @@ class MainActivity : FlutterActivity() {
         super.onDestroy()
     }
 
-    /** Android TV, Google TV and Fire TV run in the television UI mode. */
+    /**
+     * Android TV, Google TV and Fire TV: the television UI mode, or a TV's
+     * features (some boxes report another mode). Never a car, whatever its
+     * image claims. Having no touchscreen is not enough (a Chromebook).
+     */
     private fun isTelevision(): Boolean {
+        if (packageManager.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)) return false
         val modes = getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
-        return modes.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION
+        @Suppress("DEPRECATION") // FEATURE_TELEVISION: older TVs report it alone.
+        return modes.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK) ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_TELEVISION) ||
+            packageManager.hasSystemFeature(FIRE_TV_FEATURE)
     }
 
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
@@ -214,6 +246,11 @@ class MainActivity : FlutterActivity() {
         private const val DEVICE_CHANNEL = "comiccatcher/device"
         private const val PICK_REQUEST = 4711
         private const val CLICK_STREAMS = 2
+
+        private const val FIRE_TV_FEATURE = "amazon.hardware.fire_tv"
+
+        // Linux scan codes of Ctrl, Shift and Alt (left and right).
+        private val MODIFIER_SCAN_CODES = setOf(29, 97, 42, 54, 56, 100)
         private const val GRANT_FLAGS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
 
         // Any bytes: the provider keeps the name as given (a known type
