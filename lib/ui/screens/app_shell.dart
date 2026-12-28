@@ -1,5 +1,6 @@
 import 'input_diagnostics_screen.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
+import '../../l10n/l10n.dart';
 import '../components/app_storage_comics.dart';
 import '../../core/build_info.dart';
 import 'package:flutter/material.dart';
@@ -237,15 +238,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                   destinations: [
                     NavigationRailDestination(
                       icon: AppIcon('library'),
-                      label: Text(kNavSectionNames[kLibrarySection]),
+                      label: Text(context.l10n.navLibrary),
                     ),
                     NavigationRailDestination(
                       icon: AppIcon('feeds'),
-                      label: Text(kNavSectionNames[kCatalogsSection]),
+                      label: Text(context.l10n.navCatalogs),
                     ),
                     NavigationRailDestination(
                       icon: AppIcon('settings'),
-                      label: Text(kNavSectionNames[kSettingsSection]),
+                      label: Text(context.l10n.navSettings),
                     ),
                   ],
                 )),
@@ -295,15 +296,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                   destinations: [
                     NavigationDestination(
                       icon: AppIcon('library', size: s(24.0)),
-                      label: kNavSectionNames[kLibrarySection],
+                      label: context.l10n.navLibrary,
                     ),
                     NavigationDestination(
                       icon: AppIcon('feeds', size: s(24.0)),
-                      label: kNavSectionNames[kCatalogsSection],
+                      label: context.l10n.navCatalogs,
                     ),
                     NavigationDestination(
                       icon: AppIcon('settings', size: s(24.0)),
-                      label: kNavSectionNames[kSettingsSection],
+                      label: context.l10n.navSettings,
                     ),
                   ],
                 ),

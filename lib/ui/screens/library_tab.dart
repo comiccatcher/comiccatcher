@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
+import '../../l10n/l10n.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../../data/local/local_covers.dart';
@@ -124,16 +125,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// Python LocalLibraryView get_help_popover_*.
   @override
   Widget build(BuildContext context) => ViewHelp(
-        title: 'Library Controls',
+        title: context.l10n.libraryHelpTitle,
         sections: cardKeysHelp(
-          layout: 'Cycle layout (Folders, Grouped, Grid)',
-          bulk: 'Perform bulk action (Delete)',
+          layout: context.l10n.libraryHelpLayout,
+          bulk: context.l10n.libraryHelpBulk,
           followLink: false,
-          extra: const [
-            ('G', 'Cycle grouping mode (Series, Publisher, Writer, Artist)'),
-            ('R', 'Mark selection as read'),
-            ('U', 'Mark selection as unread'),
-            ('Esc', 'Leave selection, or go up a folder'),
+          extra: [
+            ('G', context.l10n.libraryHelpGrouping),
+            ('R', context.l10n.libraryHelpMarkRead),
+            ('U', context.l10n.libraryHelpMarkUnread),
+            ('Esc', context.l10n.libraryHelpEscape),
           ],
         ),
         onBack: _goBack,
@@ -219,7 +220,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   )
                 : null),
         title: Text(
-          'Library',
+          context.l10n.libraryTitle,
           style: TextStyle(
             fontSize: headerTitleSize(context),
             color: colors['content_primary'],
@@ -238,7 +239,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 MenuItemButton(
                   leadingIcon: AppIcon(kScanLibraryIcon, size: s(18.0)),
                   onPressed: scanState.isScanning ? null : _scan,
-                  child: Text('Scan Library', style: TextStyle(fontSize: s(14.0))),
+                  child: Text(context.l10n.libraryScan, style: TextStyle(fontSize: s(14.0))),
                 ),
                 const Divider(),
                 ..._viewPreferenceItems(settings, colors),
@@ -257,7 +258,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             MenuAnchor(
               builder: (context, controller, child) => IconButton(
                 icon: Icon(Icons.tune, size: s(24.0)),
-                tooltip: 'View Preferences',
+                tooltip: context.l10n.libraryViewPreferences,
                 onPressed: () {
                   if (controller.isOpen) controller.close();
                   else controller.open();
@@ -268,7 +269,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             IconButton(
               icon: AppIcon(kScanLibraryIcon, size: headerIconSize(context, 24.0), color: colors['brand_primary']),
               onPressed: scanState.isScanning ? null : _scan,
-              tooltip: 'Scan Library',
+              tooltip: context.l10n.libraryScan,
             ),
           ],
         ],
@@ -283,9 +284,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             tvDown: _focusNode.requestFocus,
             tvUp: () => TvHeader.enter(_headerFocus),
             actions: [
-              SelectionBarAction(label: 'Mark Read', iconName: 'action_read', onPressed: () => _bulkMarkRead(true)),
-              SelectionBarAction(label: 'Mark Unread', iconName: 'action_unread', onPressed: () => _bulkMarkRead(false)),
-              SelectionBarAction(label: 'Delete Selected', iconName: 'action_delete', onPressed: _bulkDelete),
+              SelectionBarAction(label: context.l10n.commonMarkRead, iconName: 'action_read', onPressed: () => _bulkMarkRead(true)),
+              SelectionBarAction(label: context.l10n.commonMarkUnread, iconName: 'action_unread', onPressed: () => _bulkMarkRead(false)),
+              SelectionBarAction(label: context.l10n.libraryDeleteSelected, iconName: 'action_delete', onPressed: _bulkDelete),
             ],
           ),
         // Pinch and Ctrl + wheel resize the cards, as in the catalog browser.
@@ -307,7 +308,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                       SizedBox(height: s(16.0)),
                       Text(
-                        'Your library is empty',
+                        context.l10n.libraryEmpty,
                         style: TextStyle(
                           fontSize: s(18.0),
                           color: colors['content_primary'],
@@ -332,7 +333,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ] else ...[
                       SizedBox(height: s(8.0)),
                       Text(
-                        'Tap the scan icon above to search your library folder.',
+                        context.l10n.libraryEmptyHint,
                         style: TextStyle(
                           fontSize: s(14.0),
                           color: colors['content_secondary'],
@@ -340,7 +341,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                       SizedBox(height: s(8.0)),
                       Text(
-                        'Folder: ${ref.read(libraryStoreProvider).displayRoot}',
+                        context.l10n.libraryFolder(ref.read(libraryStoreProvider).displayRoot),
                         style: TextStyle(
                           fontSize: s(12.0),
                           fontStyle: FontStyle.italic,
@@ -370,7 +371,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     ),
                     Expanded(
                       child: items.isEmpty
-                          ? Center(child: Text('This folder is empty', style: TextStyle(color: colors['content_secondary'])))
+                          ? Center(child: Text(context.l10n.libraryFolderEmpty, style: TextStyle(color: colors['content_secondary'])))
                           : _grid(items.length, settings, (index) => card(0, index)),
                     ),
                   ],
@@ -410,7 +411,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       gridView: groupName == kMiscGroup,
                       contextMenuItems: [
                         MenuItemButton(
-                          child: Text('Mark Group as Read', style: TextStyle(fontSize: s(14.0))),
+                          child: Text(context.l10n.libraryMarkGroupRead, style: TextStyle(fontSize: s(14.0))),
                           onPressed: () async {
                             final db = ref.read(databaseProvider);
                             for (final comic in groupComics) {
@@ -419,7 +420,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           },
                         ),
                         MenuItemButton(
-                          child: Text('Mark Group as Unread', style: TextStyle(fontSize: s(14.0))),
+                          child: Text(context.l10n.libraryMarkGroupUnread, style: TextStyle(fontSize: s(14.0))),
                           onPressed: () async {
                             final db = ref.read(databaseProvider);
                             for (final comic in groupComics) {
@@ -428,7 +429,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           },
                         ),
                         MenuItemButton(
-                          child: Text('Expand All', style: TextStyle(fontSize: s(14.0))),
+                          child: Text(context.l10n.commonExpandAll, style: TextStyle(fontSize: s(14.0))),
                           onPressed: () {
                             setState(() {
                               for (final entry in sortedEntries) {
@@ -438,7 +439,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           },
                         ),
                         MenuItemButton(
-                          child: Text('Collapse All', style: TextStyle(fontSize: s(14.0))),
+                          child: Text(context.l10n.commonCollapseAll, style: TextStyle(fontSize: s(14.0))),
                           onPressed: () {
                             setState(() {
                               for (final entry in sortedEntries) {
@@ -448,14 +449,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           },
                         ),
                         MenuItemButton(
-                          child: Text('Delete Group', style: TextStyle(color: colors['status_danger'], fontSize: s(14.0))),
+                          child: Text(context.l10n.libraryDeleteGroup, style: TextStyle(color: colors['status_danger'], fontSize: s(14.0))),
                           onPressed: () async {
                             final confirm = await confirmDialog(
                               context,
                               colors: colors,
-                              title: 'Confirm Deletion',
-                              message: 'Delete all comics in "$groupName"? This will remove the files permanently.',
-                              confirmLabel: 'Delete',
+                              title: context.l10n.libraryConfirmDeletion,
+                              message: context.l10n.libraryDeleteGroupMessage(groupName),
+                              confirmLabel: context.l10n.commonDelete,
                               destructive: true,
                             );
                             if (confirm) {
@@ -474,7 +475,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (err, stack) => Center(
               child: Text(
-                'Error loading library: $err',
+                context.l10n.libraryLoadError('$err'),
                 style: TextStyle(color: colors['status_danger']),
               ),
             ),
@@ -511,7 +512,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      'Scanning Library...',
+                      context.l10n.libraryScanning,
                       style: TextStyle(
                         fontSize: s(16.0),
                         fontWeight: FontWeight.bold,
@@ -531,7 +532,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                       SizedBox(height: s(8.0)),
                       Text(
-                        '${state.current} / ${state.total}',
+                        context.l10n.libraryScanProgress(state.current, state.total),
                         style: TextStyle(
                           fontSize: s(12.0),
                           fontWeight: FontWeight.bold,
@@ -683,7 +684,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         actions: [
           PopoverAction(
             iconName: 'eye',
-            tooltip: 'Details',
+            tooltip: context.l10n.commonDetails,
             onPressed: () {
               Navigator.push(
                 context,
@@ -695,29 +696,29 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
           PopoverAction(
             iconName: 'select',
-            tooltip: 'Select',
+            tooltip: context.l10n.commonSelect,
             onPressed: () => setState(() => _selection.add(comic.filePath)),
           ),
           PopoverAction(
             iconName: 'action_read',
-            tooltip: 'Mark Read',
+            tooltip: context.l10n.commonMarkRead,
             onPressed: () => ref.read(databaseProvider).markRead(comic),
           ),
           PopoverAction(
             iconName: 'action_unread',
-            tooltip: 'Mark Unread',
+            tooltip: context.l10n.commonMarkUnread,
             onPressed: () => ref.read(databaseProvider).markUnread(comic),
           ),
           PopoverAction(
             iconName: 'action_delete',
-            tooltip: 'Delete',
+            tooltip: context.l10n.commonDelete,
             onPressed: () async {
               final yes = await confirmDialog(
                 context,
                 colors: colors,
-                title: 'Delete Comic',
-                message: 'Are you sure you want to delete ${comic.title ?? 'this comic'} from disk and library?',
-                confirmLabel: 'Delete',
+                title: context.l10n.libraryDeleteComic,
+                message: context.l10n.libraryDeleteComicMessage(comic.title ?? context.l10n.libraryThisComic),
+                confirmLabel: context.l10n.commonDelete,
                 destructive: true,
               );
               if (yes) await _deleteComics([comic.filePath]);
@@ -777,32 +778,32 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       MenuItemButton(
         leadingIcon: settings.showLabels ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
         onPressed: () => ref.read(settingsProvider.notifier).setShowLabels(!settings.showLabels),
-        child: Text('Show Labels', style: TextStyle(fontSize: s(14.0))),
+        child: Text(context.l10n.libraryShowLabels, style: TextStyle(fontSize: s(14.0))),
       ),
       MenuItemButton(
         leadingIcon: settings.showMiscGroup ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
         onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setShowMiscGroup(!settings.showMiscGroup) : null,
-        child: Text('Misc Grouping', style: TextStyle(fontSize: s(14.0))),
+        child: Text(context.l10n.libraryMiscGrouping, style: TextStyle(fontSize: s(14.0))),
       ),
       SubmenuButton(
         menuChildren: [
           MenuItemButton(
             leadingIcon: settings.viewMode == kViewModeFile ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
             onPressed: () => ref.read(settingsProvider.notifier).setViewMode(kViewModeFile),
-            child: Text('File Mode', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryFileMode, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: settings.viewMode == kViewModeGrid ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
             onPressed: () => ref.read(settingsProvider.notifier).setViewMode(kViewModeGrid),
-            child: Text('Grid Mode', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryGridMode, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: settings.viewMode == kViewModeGroup ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
             onPressed: () => ref.read(settingsProvider.notifier).setViewMode(kViewModeGroup),
-            child: Text('Group Mode', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryGroupMode, style: TextStyle(fontSize: s(14.0))),
           ),
         ],
-        child: Text('View Mode', style: TextStyle(fontSize: s(14.0))),
+        child: Text(context.l10n.libraryViewMode, style: TextStyle(fontSize: s(14.0))),
       ),
       // The card size, stepped in place (the menu stays open).
       Padding(
@@ -810,15 +811,15 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Card Size', style: TextStyle(fontSize: s(14.0))),
+            Text(context.l10n.libraryCardSize, style: TextStyle(fontSize: s(14.0))),
             ScaleStepper(
               value: settings.cardScale,
               range: kCardScaleRange,
               onChanged: ref.read(settingsProvider.notifier).setCardScale,
               colors: colors,
               keyPrefix: 'card-scale',
-              downTooltip: 'Smaller cards (Shift+Z)',
-              upTooltip: 'Larger cards (Z)',
+              downTooltip: context.l10n.librarySmallerCards,
+              upTooltip: context.l10n.libraryLargerCards,
             ),
           ],
         ),
@@ -828,40 +829,40 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           MenuItemButton(
             leadingIcon: settings.groupBy == kGroupBySeries ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
             onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupBySeries) : null,
-            child: Text('Series', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.librarySeries, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: settings.groupBy == kGroupByPublisher ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
             onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupByPublisher) : null,
-            child: Text('Publisher', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryPublisher, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: settings.groupBy == kGroupByWriter ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
             onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupByWriter) : null,
-            child: Text('Writer', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryWriter, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: settings.groupBy == kGroupByArtist ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
             onPressed: settings.viewMode == kViewModeGroup ? () => ref.read(settingsProvider.notifier).setGroupBy(kGroupByArtist) : null,
-            child: Text('Artist', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryArtist, style: TextStyle(fontSize: s(14.0))),
           ),
         ],
-        child: Text('Group By', style: TextStyle(fontSize: s(14.0))),
+        child: Text(context.l10n.libraryGroupBy, style: TextStyle(fontSize: s(14.0))),
       ),
       SubmenuButton(
         menuChildren: [
           MenuItemButton(
             leadingIcon: settings.labelFocus == 'series' ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
             onPressed: () => ref.read(settingsProvider.notifier).setLabelFocus('series'),
-            child: Text('Series', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.librarySeries, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: settings.labelFocus == 'title' ? Icon(Icons.check, size: s(18.0)) : SizedBox(width: s(18.0)),
             onPressed: () => ref.read(settingsProvider.notifier).setLabelFocus('title'),
-            child: Text('Title', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryTitleLabel, style: TextStyle(fontSize: s(14.0))),
           ),
         ],
-        child: Text('Label Focus', style: TextStyle(fontSize: s(14.0))),
+        child: Text(context.l10n.libraryLabelFocus, style: TextStyle(fontSize: s(14.0))),
       ),
 
       SubmenuButton(
@@ -872,7 +873,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               child: _sortBy == kSortAlpha ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
             onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortAlpha),
-            child: Text('A-Z', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.librarySortAlpha, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: SizedBox(
@@ -880,7 +881,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               child: _sortBy == kSortAddedDate ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
             onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortAddedDate),
-            child: Text('Date Added', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryDateAdded, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: SizedBox(
@@ -888,7 +889,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               child: _sortBy == kSortPubDate ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
             onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortPubDate),
-            child: Text('Publication Date', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryPublicationDate, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: SizedBox(
@@ -896,10 +897,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               child: _sortBy == kSortLastRead ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
             onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortOrder(kSortLastRead),
-            child: Text('Last Read', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryLastRead, style: TextStyle(fontSize: s(14.0))),
           ),
         ],
-        child: Text('Sort By', style: TextStyle(fontSize: s(14.0))),
+        child: Text(context.l10n.librarySortBy, style: TextStyle(fontSize: s(14.0))),
       ),
       SubmenuButton(
         menuChildren: [
@@ -909,7 +910,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               child: _sortAscending ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
             onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortAscending(true),
-            child: Text('Ascending', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryAscending, style: TextStyle(fontSize: s(14.0))),
           ),
           MenuItemButton(
             leadingIcon: SizedBox(
@@ -917,10 +918,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               child: !_sortAscending ? Icon(Icons.check, size: s(16.0), color: colors['brand_primary']) : null,
             ),
             onPressed: () => ref.read(settingsProvider.notifier).setLibrarySortAscending(false),
-            child: Text('Descending', style: TextStyle(fontSize: s(14.0))),
+            child: Text(context.l10n.libraryDescending, style: TextStyle(fontSize: s(14.0))),
           ),
         ],
-        child: Text('Sort Direction', style: TextStyle(fontSize: s(14.0))),
+        child: Text(context.l10n.librarySortDirection, style: TextStyle(fontSize: s(14.0))),
       ),
     ];
   }
@@ -957,11 +958,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final confirmed = await confirmDialog(
       context,
       colors: ref.read(themeProvider).colors,
-      title: 'Confirm Bulk Delete',
-      message: 'Are you sure you want to permanently delete $n comic${n == 1 ? '' : 's'}?\n'
-          'This action cannot be undone and will delete the files from your disk.',
-      confirmLabel: 'Yes',
-      cancelLabel: 'No',
+      title: context.l10n.libraryBulkDelete,
+      message: context.l10n.libraryBulkDeleteMessage(n),
+      confirmLabel: context.l10n.commonYes,
+      cancelLabel: context.l10n.commonNo,
       destructive: true,
     );
     if (!confirmed || !mounted) return;

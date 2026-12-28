@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'l10n/l10n.dart';
 import 'ui/style/theme_manager.dart';
 import 'ui/screens/app_shell.dart';
 import 'ui/splash_screen.dart';
@@ -128,6 +129,10 @@ class ComicCatcherApp extends ConsumerWidget {
       title: 'ComicCatcher',
       debugShowCheckedModeBanner: false,
       theme: appTheme.toThemeData(tv: tv),
+      // The app's text, and Flutter's own (tooltips, dialogs), in the
+      // device's language where there is a translation; else English.
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       navigatorKey: _navigatorKey,
       builder: (context, navigator) => UiScaleKeys(scale: scale, child: HeaderTheme(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!))),
       home: splash ? const SplashGate(child: AppShell()) : const AppShell(),

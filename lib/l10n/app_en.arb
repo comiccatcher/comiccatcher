@@ -1,0 +1,292 @@
+{
+  "@@locale": "en",
+  "navLibrary": "Library",
+  "@navLibrary": {
+    "description": "The navigation rail's (or bar's) item for the library of downloaded comics."
+  },
+  "navCatalogs": "Catalogs",
+  "@navCatalogs": {
+    "description": "The navigation item for the OPDS catalogs (servers)."
+  },
+  "navSettings": "Settings",
+  "@navSettings": {
+    "description": "The navigation item for the settings."
+  },
+  "commonDelete": "Delete",
+  "@commonDelete": {
+    "description": "A button or menu item that deletes something."
+  },
+  "commonYes": "Yes",
+  "@commonYes": {
+    "description": "Confirms a question."
+  },
+  "commonNo": "No",
+  "@commonNo": {
+    "description": "Declines a question."
+  },
+  "commonDetails": "Details",
+  "@commonDetails": {
+    "description": "A card's button that opens the comic's details page."
+  },
+  "commonSelect": "Select",
+  "@commonSelect": {
+    "description": "A card's button that starts selecting cards for a bulk action."
+  },
+  "commonMarkRead": "Mark Read",
+  "@commonMarkRead": {
+    "description": "Marks comics as read."
+  },
+  "commonMarkUnread": "Mark Unread",
+  "@commonMarkUnread": {
+    "description": "Marks comics as unread."
+  },
+  "commonExpandAll": "Expand All",
+  "@commonExpandAll": {
+    "description": "Opens every collapsed section."
+  },
+  "commonCollapseAll": "Collapse All",
+  "@commonCollapseAll": {
+    "description": "Collapses every section."
+  },
+  "libraryTitle": "Library",
+  "@libraryTitle": {
+    "description": "The library screen's title in its top bar."
+  },
+  "libraryHelpTitle": "Library Controls",
+  "@libraryHelpTitle": {
+    "description": "The title of the library's keyboard help sheet."
+  },
+  "libraryHelpLayout": "Cycle layout (Folders, Grouped, Grid)",
+  "@libraryHelpLayout": {
+    "description": "Help: what the layout key does."
+  },
+  "libraryHelpBulk": "Perform bulk action (Delete)",
+  "@libraryHelpBulk": {
+    "description": "Help: what the bulk-action key does."
+  },
+  "libraryHelpGrouping": "Cycle grouping mode (Series, Publisher, Writer, Artist)",
+  "@libraryHelpGrouping": {
+    "description": "Help: what the G key does."
+  },
+  "libraryHelpMarkRead": "Mark selection as read",
+  "@libraryHelpMarkRead": {
+    "description": "Help: what the R key does."
+  },
+  "libraryHelpMarkUnread": "Mark selection as unread",
+  "@libraryHelpMarkUnread": {
+    "description": "Help: what the U key does."
+  },
+  "libraryHelpEscape": "Leave selection, or go up a folder",
+  "@libraryHelpEscape": {
+    "description": "Help: what the Esc key does."
+  },
+  "libraryScan": "Scan Library",
+  "@libraryScan": {
+    "description": "Searches the library folder for comics (a button and its tooltip)."
+  },
+  "libraryViewPreferences": "View Preferences",
+  "@libraryViewPreferences": {
+    "description": "Tooltip of the button that opens the library's view menu."
+  },
+  "libraryDeleteSelected": "Delete Selected",
+  "@libraryDeleteSelected": {
+    "description": "Select mode: deletes the selected comics."
+  },
+  "libraryEmpty": "Your library is empty",
+  "@libraryEmpty": {
+    "description": "Shown when the library has no comics."
+  },
+  "libraryEmptyHint": "Tap the scan icon above to search your library folder.",
+  "@libraryEmptyHint": {
+    "description": "Shown under libraryEmpty."
+  },
+  "libraryFolder": "Folder: {path}",
+  "@libraryFolder": {
+    "description": "The library folder's location, under libraryEmptyHint.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryFolderEmpty": "This folder is empty",
+  "@libraryFolderEmpty": {
+    "description": "Folder view: a folder with no comics."
+  },
+  "libraryMarkGroupRead": "Mark Group as Read",
+  "@libraryMarkGroupRead": {
+    "description": "A group's menu: marks its comics as read."
+  },
+  "libraryMarkGroupUnread": "Mark Group as Unread",
+  "@libraryMarkGroupUnread": {
+    "description": "A group's menu: marks its comics as unread."
+  },
+  "libraryDeleteGroup": "Delete Group",
+  "@libraryDeleteGroup": {
+    "description": "A group's menu: deletes its comics."
+  },
+  "libraryConfirmDeletion": "Confirm Deletion",
+  "@libraryConfirmDeletion": {
+    "description": "Title of the dialog asking before a group is deleted."
+  },
+  "libraryDeleteGroupMessage": "Delete all comics in \"{group}\"? This will remove the files permanently.",
+  "@libraryDeleteGroupMessage": {
+    "description": "Asks before a group (e.g. a series) is deleted.",
+    "placeholders": {
+      "group": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryLoadError": "Error loading library: {error}",
+  "@libraryLoadError": {
+    "description": "The library could not be read; error is the technical reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryScanning": "Scanning Library...",
+  "@libraryScanning": {
+    "description": "Shown while the library folder is scanned."
+  },
+  "libraryScanProgress": "{current} / {total}",
+  "@libraryScanProgress": {
+    "description": "Scan progress: comics scanned out of all found.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "libraryDeleteComic": "Delete Comic",
+  "@libraryDeleteComic": {
+    "description": "Title of the dialog asking before one comic is deleted."
+  },
+  "libraryDeleteComicMessage": "Are you sure you want to delete {title} from disk and library?",
+  "@libraryDeleteComicMessage": {
+    "description": "Asks before one comic is deleted; title is the comic's title or libraryThisComic.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryThisComic": "this comic",
+  "@libraryThisComic": {
+    "description": "Stands for a comic with no title in libraryDeleteComicMessage."
+  },
+  "libraryShowLabels": "Show Labels",
+  "@libraryShowLabels": {
+    "description": "View menu: shows titles under the covers."
+  },
+  "libraryMiscGrouping": "Misc Grouping",
+  "@libraryMiscGrouping": {
+    "description": "View menu: groups comics without the grouping field together."
+  },
+  "libraryFileMode": "File Mode",
+  "@libraryFileMode": {
+    "description": "View menu: the folder layout."
+  },
+  "libraryGridMode": "Grid Mode",
+  "@libraryGridMode": {
+    "description": "View menu: one grid of all comics."
+  },
+  "libraryGroupMode": "Group Mode",
+  "@libraryGroupMode": {
+    "description": "View menu: comics in groups (by series etc.)."
+  },
+  "libraryViewMode": "View Mode",
+  "@libraryViewMode": {
+    "description": "View menu: the submenu of layouts."
+  },
+  "libraryCardSize": "Card Size",
+  "@libraryCardSize": {
+    "description": "View menu: the cards' size."
+  },
+  "librarySmallerCards": "Smaller cards (Shift+Z)",
+  "@librarySmallerCards": {
+    "description": "Tooltip: makes cards smaller; Shift+Z is the key."
+  },
+  "libraryLargerCards": "Larger cards (Z)",
+  "@libraryLargerCards": {
+    "description": "Tooltip: makes cards larger; Z is the key."
+  },
+  "librarySeries": "Series",
+  "@librarySeries": {
+    "description": "A comic's series (grouping or label choice)."
+  },
+  "libraryPublisher": "Publisher",
+  "@libraryPublisher": {
+    "description": "A comic's publisher (grouping choice)."
+  },
+  "libraryWriter": "Writer",
+  "@libraryWriter": {
+    "description": "A comic's writer (grouping choice)."
+  },
+  "libraryArtist": "Artist",
+  "@libraryArtist": {
+    "description": "A comic's artist (grouping choice)."
+  },
+  "libraryGroupBy": "Group By",
+  "@libraryGroupBy": {
+    "description": "View menu: the submenu of grouping choices."
+  },
+  "libraryTitleLabel": "Title",
+  "@libraryTitleLabel": {
+    "description": "Label focus choice: the comic's own title."
+  },
+  "libraryLabelFocus": "Label Focus",
+  "@libraryLabelFocus": {
+    "description": "View menu: what a card's label shows first."
+  },
+  "librarySortAlpha": "A-Z",
+  "@librarySortAlpha": {
+    "description": "Sort choice: alphabetical."
+  },
+  "libraryDateAdded": "Date Added",
+  "@libraryDateAdded": {
+    "description": "Sort choice."
+  },
+  "libraryPublicationDate": "Publication Date",
+  "@libraryPublicationDate": {
+    "description": "Sort choice."
+  },
+  "libraryLastRead": "Last Read",
+  "@libraryLastRead": {
+    "description": "Sort choice."
+  },
+  "librarySortBy": "Sort By",
+  "@librarySortBy": {
+    "description": "View menu: the submenu of sort choices."
+  },
+  "libraryAscending": "Ascending",
+  "@libraryAscending": {
+    "description": "Sort direction choice."
+  },
+  "libraryDescending": "Descending",
+  "@libraryDescending": {
+    "description": "Sort direction choice."
+  },
+  "librarySortDirection": "Sort Direction",
+  "@librarySortDirection": {
+    "description": "View menu: the submenu of sort directions."
+  },
+  "libraryBulkDelete": "Confirm Bulk Delete",
+  "@libraryBulkDelete": {
+    "description": "Title of the dialog asking before selected comics are deleted."
+  },
+  "libraryBulkDeleteMessage": "{count, plural, =1{Are you sure you want to permanently delete 1 comic?} other{Are you sure you want to permanently delete {count} comics?}}\nThis action cannot be undone and will delete the files from your disk.",
+  "@libraryBulkDeleteMessage": {
+    "description": "Asks before the selected comics are deleted.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
+}

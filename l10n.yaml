@@ -1,0 +1,9 @@
+# Flutter's gen-l10n: the app's text, one ARB file per language in
+# lib/l10n (app_en.arb is the template: every message, with a description
+# for translators). The generated Dart sits beside them, committed like
+# the database's generated code (tool/build.sh builds with --no-pub).
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+nullable-getter: false
