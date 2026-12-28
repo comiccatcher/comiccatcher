@@ -1821,7 +1821,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     required Map<String, Color> colors,
     required double Function(double) s,
   }) =>
-      MetaBadge(label, onTap: onTap, colors: colors);
+      MetaBadge(label, onTap: onTap, colors: colors, focusable: ref.watch(appModeProvider) == AppMode.tv);
 
   Widget _buildGenreRow(
     Comic? activeLocalComic,

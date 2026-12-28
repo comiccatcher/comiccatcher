@@ -15,7 +15,7 @@ import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/platform/ui_sounds.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
-import 'package:comiccatcher_flutter/ui/components/see_all_button.dart';
+import 'package:comiccatcher_flutter/ui/components/meta_badge.dart';
 import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
 import 'package:comiccatcher_flutter/ui/feed/card_keyboard.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
@@ -23,6 +23,7 @@ import 'package:comiccatcher_flutter/ui/keys/tv_focus.dart';
 import 'package:comiccatcher_flutter/ui/keys/tv_text_input.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
+import 'package:comiccatcher_flutter/ui/style/theme_manager.dart' show kTvFocusRingWidth;
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_space.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
@@ -64,6 +65,27 @@ class _Server implements HttpClientAdapter {
                 'metadata': {
                   'title': 'Lantern Bay #$i',
                   'identifier': 'lb$i',
+                  // The first book's details: credit and subject pills that
+                  // lead to catalog pages (two on one row).
+                  if (i == 1) ...{
+                    'author': [
+                      {
+                        'name': 'Invented Writer',
+                        'links': [
+                          {'href': '$_root/writer', 'type': 'application/opds+json'},
+                        ],
+                      },
+                    ],
+                    'subject': [
+                      for (final g in ['Mystery', 'Harbor Tales'])
+                        {
+                          'name': g,
+                          'links': [
+                            {'href': '$_root/subject/$g', 'type': 'application/opds+json'},
+                          ],
+                        },
+                    ],
+                  },
                   // The first book's details: a series carousel (of this feed's books).
                   if (i == 1)
                     'belongsTo': {
@@ -574,9 +596,14 @@ void main() {
     expect(FocusManager.instance.primaryFocus!.nearestScope!.traversalDescendants.where((n) => n.debugLabel == 'page keys'),
         isEmpty,
         reason: 'the page itself (it spans the page) is no stop for the arrows');
-    await press(_down);
-    expect(_focusIn<SeeAllButton>(), isTrue, reason: "the carousel's See All, under the button");
-    await press(_down);
+    // Down past the link pills' rows (and See All) to the carousel.
+    Future<void> downToCarousel() async {
+      for (var i = 0; i < 6 && ringed().isEmpty; i++) {
+        await press(_down);
+      }
+    }
+
+    await downToCarousel();
     final below = ringed();
     expect(below, hasLength(1));
     await press(_down);
@@ -586,8 +613,8 @@ void main() {
     expect(ringed(), isNot(below), reason: 'along the carousel');
     await press(_up);
     expect(ringed(), isEmpty);
-    for (var i = 0; i < 3 && !onButton(); i++) {
-      await press(_up); // up past See All
+    for (var i = 0; i < 6 && !onButton(); i++) {
+      await press(_up); // up past the pills (and See All)
     }
     expect(onButton(), isTrue);
     await press(_up);
@@ -595,7 +622,8 @@ void main() {
     await press(_down);
     expect(onButton(), isTrue, reason: 'from the header: the main button');
     await press(_down);
-    await press(_down);
+    expect(onButton(), isFalse, reason: 'and Down from it moves on (not undoing the Up before)');
+    await downToCarousel();
     expect(ringed(), hasLength(1), reason: 'then on down, as before');
     final opening = ringed().single;
     await press(LogicalKeyboardKey.select);
@@ -765,6 +793,43 @@ void main() {
         await _end(tester);
       });
     }
+  });
+
+
+  testWidgets("the detail page's link pills: Down a row at a time (the buttons, a credit, the subjects, the "
+      'carousel), Right and Left along a row (ringed), Up back; Select opens the pill\'s catalog page', (tester) async {
+    await _pump(tester, kCatalogsSection, reopen: true);
+    await _key(tester, _down);
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 20);
+    Future<void> press(LogicalKeyboardKey key) async {
+      await _key(tester, key);
+      await _settle(tester, 6);
+    }
+
+    String? pill() => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<MetaBadge>()?.label;
+    await press(_down);
+    expect(pill(), 'Invented Writer');
+    final ring = tester.widget<Container>(find.descendant(of: find.widgetWithText(MetaBadge, 'Invented Writer'), matching: find.byType(Container)).first);
+    expect(((ring.decoration as BoxDecoration).border as Border).top.width, UIConstants.s(kTvFocusRingWidth), reason: 'ringed');
+    await press(_down);
+    expect(pill(), 'Mystery', reason: 'the next row, not the next pill');
+    await press(_right);
+    expect(pill(), 'Harbor Tales');
+    await press(_left);
+    expect(pill(), 'Mystery');
+    await press(_down);
+    expect(pill(), isNull);
+    expect(tester.widgetList<FeedCard>(find.byType(FeedCard)).where((c) => c.atCursor), hasLength(1), reason: 'the carousel');
+    await press(_up);
+    expect(pill(), 'Mystery');
+    await press(_up);
+    expect(pill(), 'Invented Writer');
+    await press(LogicalKeyboardKey.select);
+    await _settle(tester, 20);
+    expect(find.byType(ComicDetailView), findsNothing, reason: "the writer's catalog page, over the details");
+    expect(find.byType(FeedBrowserView), findsOneWidget);
+    await _end(tester);
   });
 
 }

@@ -3,6 +3,7 @@
 
 import 'package:comiccatcher_flutter/ui/keys/page_keys.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _nav = GlobalKey<NavigatorState>();
@@ -80,4 +81,28 @@ void main() {
     await tester.pump();
     expect(_onPageButton(), isTrue, reason: 'on top again, it starts');
   });
+
+  testWidgets("TV: Select on a focused control is the control's, not the page's own Select key", (tester) async {
+    var pressed = 0, pageSelect = 0;
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: PageKeys(
+        scroll: scroll,
+        tv: true,
+        keys: {LogicalKeyboardKey.select: () => pageSelect++},
+        child: SingleChildScrollView(
+          controller: scroll,
+          child: ElevatedButton(onPressed: () => pressed++, child: const Text('Download')),
+        ),
+      ),
+    ));
+    await tester.pump();
+    expect(_onPageButton(), isTrue);
+    await tester.sendKeyEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    expect(pressed, 1);
+    expect(pageSelect, 0);
+  });
+
 }

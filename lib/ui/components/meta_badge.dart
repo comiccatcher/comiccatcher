@@ -2,12 +2,14 @@
 // links. A clickable one is in the sidebar's colour with a divider-coloured
 // edge and the primary text colour; under the mouse it takes the hover
 // colour and an accent edge. One that leads nowhere is a faint grey pill
-// with secondary text.
+// with secondary text. In TV mode ([MetaBadge.focusable]) a clickable one
+// takes the D-pad's focus, ringed, and Select opens it.
 //
 // port: ui/components/badge.py (Badge)
 
 import 'package:flutter/material.dart';
 
+import '../style/theme_manager.dart' show kTvFocusRingWidth;
 import '../style/ui_constants.dart';
 
 /// Python: border-radius s(10), padding s(1) s(10), a 1 px edge.
@@ -26,7 +28,10 @@ class MetaBadge extends StatefulWidget {
   final VoidCallback? onTap;
   final Map<String, Color> colors;
 
-  const MetaBadge(this.label, {super.key, this.onTap, required this.colors});
+  /// TV mode: a clickable pill takes the focus (ringed); Select opens it.
+  final bool focusable;
+
+  const MetaBadge(this.label, {super.key, this.onTap, required this.colors, this.focusable = false});
 
   @override
   State<MetaBadge> createState() => _MetaBadgeState();
@@ -34,6 +39,7 @@ class MetaBadge extends StatefulWidget {
 
 class _MetaBadgeState extends State<MetaBadge> {
   bool _hovered = false;
+  bool _focused = false;
 
   @override
   Widget build(BuildContext context) {
@@ -41,7 +47,7 @@ class _MetaBadgeState extends State<MetaBadge> {
     final s = UIConstants.s;
     final onTap = widget.onTap;
     final clickable = onTap != null;
-    final hot = clickable && _hovered;
+    final hot = clickable && (_hovered || _focused);
     final pill = Container(
       padding: EdgeInsets.symmetric(horizontal: s(kBadgePaddingH), vertical: s(kBadgePaddingV)),
       decoration: BoxDecoration(
@@ -49,7 +55,7 @@ class _MetaBadgeState extends State<MetaBadge> {
         borderRadius: BorderRadius.circular(s(kBadgeRadius)),
         border: Border.all(
           color: !clickable ? kStaticBadgeEdge : (hot ? colors['brand_primary']! : colors['layout_divider']!),
-          width: s(kBadgeEdge),
+          width: s(_focused ? kTvFocusRingWidth : kBadgeEdge),
         ),
       ),
       child: Text(
@@ -61,11 +67,17 @@ class _MetaBadgeState extends State<MetaBadge> {
       ),
     );
     if (!clickable) return pill;
-    return MouseRegion(
+    final mouse = MouseRegion(
       cursor: SystemMouseCursors.click,
       onEnter: (_) => setState(() => _hovered = true),
       onExit: (_) => setState(() => _hovered = false),
       child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: pill),
+    );
+    if (!widget.focusable) return mouse;
+    return FocusableActionDetector(
+      actions: {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => onTap())},
+      onFocusChange: (on) => setState(() => _focused = on),
+      child: mouse,
     );
   }
 }
