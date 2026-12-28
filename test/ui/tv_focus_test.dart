@@ -702,4 +702,69 @@ void main() {
     });
   });
 
+
+  group('select mode', () {
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+      await _key(tester, key);
+      await _settle(tester, 6);
+    }
+
+    /// By D-pad: up to the header, along it to the select button, Select.
+    Future<void> selectMode(WidgetTester tester) async {
+      for (var i = 0; i < 4 && !_focusIn<AppBar>(); i++) {
+        await press(tester, _up);
+      }
+      bool onSelectButton() =>
+          FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.isSelected != null;
+      for (var i = 0; i < 10 && !onSelectButton(); i++) {
+        await press(tester, _right);
+      }
+      expect(onSelectButton(), isTrue);
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.byType(SelectionBar), findsOneWidget);
+    }
+
+    bool onCards() => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<SelectionBar>() == null &&
+        !_focusIn<AppBar>();
+
+    for (final (name, section, reopen) in [('the catalog browser', kCatalogsSection, true), ('the library', kLibrarySection, false)]) {
+      testWidgets('$name: Down from the header to the selection bar, then the cards; Select marks a card (opens '
+          'nothing); Up from the top row to the bar, then the header', (tester) async {
+        await _pump(tester, section, reopen: reopen);
+        await selectMode(tester);
+        // (The library puts the focus on its cards as select mode starts.)
+        for (var i = 0; i < 3 && !_focusIn<AppBar>(); i++) {
+          await press(tester, _up);
+        }
+        await press(tester, _down);
+        expect(_focusIn<SelectionBar>(), isTrue, reason: 'the bar, between the header and the cards');
+        await press(tester, _down);
+        expect(onCards(), isTrue);
+        await press(tester, LogicalKeyboardKey.select);
+        expect(find.text(itemCount(1)), findsOneWidget, reason: 'marked');
+        expect(find.byType(ComicDetailView), findsNothing, reason: 'not opened');
+        expect(find.byType(ReaderScreen), findsNothing);
+        await press(tester, LogicalKeyboardKey.select);
+        expect(find.text(itemCount(0)), findsOneWidget, reason: 'and unmarked');
+        // Held: marked once (its repeats don't toggle it back and forth).
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+        for (var i = 0; i < 3; i++) {
+          await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+        }
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+        await _settle(tester, 6);
+        expect(find.text(itemCount(1)), findsOneWidget, reason: 'held: marked once');
+
+        await press(tester, _up);
+        expect(_focusIn<SelectionBar>(), isTrue, reason: 'up from the top row: the bar');
+        final first = FocusManager.instance.primaryFocus;
+        await press(tester, _right);
+        expect(FocusManager.instance.primaryFocus, isNot(first), reason: 'along the bar (an action, with one marked)');
+        await press(tester, _up);
+        expect(_focusIn<AppBar>(), isTrue);
+        await _end(tester);
+      });
+    }
+  });
+
 }

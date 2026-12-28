@@ -88,6 +88,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// TV mode: the header's buttons, Up from the top row of cards.
   final FocusNode _headerFocus = FocusNode(debugLabel: 'library header');
 
+  /// TV: the selection bar's buttons (in select mode, between the header
+  /// and the cards).
+  final FocusNode _barFocus = FocusNode(debugLabel: 'library selection bar');
+
   bool get _tv => ref.watch(appModeProvider) == AppMode.tv;
   final Map<String, bool> _collapsedSections = {};
 
@@ -101,10 +105,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     });
   }
 
+  /// TV: Down from the header: the selection bar (in select mode), else
+  /// the cards.
+  void _fromHeader() {
+    if (!_selection.on || !TvRow.enter(_barFocus)) _focusNode.requestFocus();
+  }
+
   @override
   void dispose() {
     _focusNode.dispose();
     _headerFocus.dispose();
+    _barFocus.dispose();
     _cursor.dispose();
     _scroll.dispose();
     super.dispose();
@@ -176,7 +187,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           focusNode: _focusNode,
           cursor: _cursor,
           tv: _tv,
-          header: _headerFocus,
+          header: _selection.on ? _barFocus : _headerFocus,
           actions: CardKeyActions(
             shapes: _cursorShapes,
             open: _openSpot,
@@ -198,7 +209,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             backgroundColor: colors['bg_main'],
             appBar: TvHeader(
         node: _headerFocus,
-        onExit: _focusNode.requestFocus,
+        onExit: _fromHeader,
         enabled: _tv,
         child: AppBar(
         leading: (settings.viewMode == kViewModeFile && _effectiveDir().isNotEmpty
@@ -268,6 +279,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             count: _selection.count,
             colors: colors,
             onCancel: () => _setSelecting(false),
+            tvNode: _tv ? _barFocus : null,
+            tvDown: _focusNode.requestFocus,
+            tvUp: () => TvHeader.enter(_headerFocus),
             actions: [
               SelectionBarAction(label: 'Mark Read', iconName: 'action_read', onPressed: () => _bulkMarkRead(true)),
               SelectionBarAction(label: 'Mark Unread', iconName: 'action_unread', onPressed: () => _bulkMarkRead(false)),

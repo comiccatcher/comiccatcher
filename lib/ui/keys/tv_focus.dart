@@ -208,24 +208,23 @@ class TvRail extends StatelessWidget {
       );
 }
 
-/// A page header's keys in TV mode: Left / Right move along its buttons
-/// (Left from the first to the rail), Select presses one, Down and Back
-/// go back to the page ([onExit]). Every arrow stops here, so none
+/// A row of buttons' keys in TV mode (a page header, a selection bar):
+/// Left / Right move along its buttons (Left from the first to the rail),
+/// Select presses one, Down and Back leave it ([onExit]), Up goes to
+/// [onUp] (the header's goes nowhere). Every arrow stops here, so none
 /// reaches the page's own keys around it.
-class TvHeader extends StatelessWidget implements PreferredSizeWidget {
+class TvRow extends StatelessWidget {
   final FocusNode node;
   final VoidCallback onExit;
+  final VoidCallback? onUp;
 
   /// Off (not TV): just [child].
   final bool enabled;
-  final PreferredSizeWidget child;
+  final Widget child;
 
-  const TvHeader({super.key, required this.node, required this.onExit, required this.enabled, required this.child});
+  const TvRow({super.key, required this.node, required this.onExit, this.onUp, required this.enabled, required this.child});
 
-  @override
-  Size get preferredSize => child.preferredSize;
-
-  /// Focus on the header's first button; false with none.
+  /// Focus on the row's first button; false with none.
   static bool enter(FocusNode node) {
     final nodes = _controls(node, Axis.horizontal);
     if (nodes.isEmpty) return false;
@@ -245,7 +244,9 @@ class TvHeader extends StatelessWidget implements PreferredSizeWidget {
       onExit();
     } else if (kTvActivateKeys.contains(key)) {
       if (event is KeyDownEvent) _activateFocused();
-    } else if (key != LogicalKeyboardKey.arrowUp) {
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      onUp?.call();
+    } else {
       return KeyEventResult.ignored;
     }
     return KeyEventResult.handled;
@@ -255,4 +256,23 @@ class TvHeader extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) => !enabled
       ? child
       : Focus(focusNode: node, skipTraversal: true, onKeyEvent: (_, event) => _onKey(context, event), child: child);
+}
+
+/// A page header's keys in TV mode: a [TvRow] (Up goes nowhere).
+class TvHeader extends StatelessWidget implements PreferredSizeWidget {
+  final FocusNode node;
+  final VoidCallback onExit;
+  final bool enabled;
+  final PreferredSizeWidget child;
+
+  const TvHeader({super.key, required this.node, required this.onExit, required this.enabled, required this.child});
+
+  @override
+  Size get preferredSize => child.preferredSize;
+
+  /// Focus on the header's first button; false with none.
+  static bool enter(FocusNode node) => TvRow.enter(node);
+
+  @override
+  Widget build(BuildContext context) => TvRow(node: node, onExit: onExit, enabled: enabled, child: child);
 }

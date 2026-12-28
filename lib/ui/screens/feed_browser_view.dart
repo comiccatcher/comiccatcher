@@ -114,6 +114,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   /// TV mode: the header's buttons, Up from the top row of cards.
   final FocusNode _headerFocus = FocusNode(debugLabel: 'feed browser header');
 
+  /// TV: the selection bar's buttons (in select mode, between the header
+  /// and the cards).
+  final FocusNode _barFocus = FocusNode(debugLabel: 'feed browser selection bar');
+
   bool get _tv => ref.watch(appModeProvider) == AppMode.tv;
 
   /// Select mode (Python _bulk_selection_mode) and the cards selected.
@@ -167,6 +171,12 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     if (widget.from == null) _space?.browseRootReload = () => _session.load(refresh: true);
   }
 
+  /// TV: Down from the header: the selection bar (in select mode), else
+  /// the cards.
+  void _fromHeader() {
+    if (!_selection.on || !TvRow.enter(_barFocus)) _focus.requestFocus();
+  }
+
   @override
   void dispose() {
     _space?.noteSelecting(this, false);
@@ -178,6 +188,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     _cursor.dispose();
     _focus.dispose();
     _headerFocus.dispose();
+    _barFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -438,7 +449,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       backgroundColor: colors['bg_main'],
       appBar: TvHeader(
         node: _headerFocus,
-        onExit: _focus.requestFocus,
+        onExit: _fromHeader,
         enabled: _tv,
         child: AppBar(
         title: CatalogHeaderTitle(
@@ -531,6 +542,9 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             count: _selection.count,
             colors: colors,
             onCancel: () => _setSelecting(false),
+            tvNode: _tv ? _barFocus : null,
+            tvDown: _focus.requestFocus,
+            tvUp: () => TvHeader.enter(_headerFocus),
             actions: [SelectionBarAction(label: 'Download', iconName: 'download', onPressed: _bulkDownload)],
           ),
         Expanded(child: switch (_session.status) {
@@ -623,7 +637,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       focusNode: _focus,
       cursor: _cursor,
       tv: _tv,
-      header: _headerFocus,
+      header: _selection.on ? _barFocus : _headerFocus,
       actions: CardKeyActions(
         shapes: _cursorShapes,
         open: (spot) {

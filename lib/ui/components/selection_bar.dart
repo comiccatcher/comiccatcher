@@ -7,6 +7,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../keys/tv_focus.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
 import 'app_icon.dart';
@@ -34,7 +35,22 @@ class SelectionBar extends StatelessWidget {
   final VoidCallback onCancel;
   final List<SelectionBarAction> actions;
 
-  const SelectionBar({super.key, required this.count, required this.colors, required this.onCancel, required this.actions});
+  /// TV mode: the bar is a [TvRow] on [tvNode]; Down goes to the cards
+  /// ([tvDown]), Up to the header ([tvUp]).
+  final FocusNode? tvNode;
+  final VoidCallback? tvDown;
+  final VoidCallback? tvUp;
+
+  const SelectionBar({
+    super.key,
+    required this.count,
+    required this.colors,
+    required this.onCancel,
+    required this.actions,
+    this.tvNode,
+    this.tvDown,
+    this.tvUp,
+  }) : assert(tvNode == null || tvDown != null);
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +64,8 @@ class SelectionBar extends StatelessWidget {
           : TextButton.icon(onPressed: onPressed, icon: glyph, label: Text(label, style: TextStyle(color: color)));
     }
 
-    return Container(
+    final node = tvNode;
+    final bar = Container(
       key: const ValueKey('selection-bar'),
       color: colors['bg_header'],
       padding: EdgeInsets.symmetric(horizontal: UIConstants.layoutMarginDefault),
@@ -61,5 +78,7 @@ class SelectionBar extends StatelessWidget {
         ],
       ),
     );
+    if (node == null) return bar;
+    return TvRow(node: node, onExit: tvDown!, onUp: tvUp, enabled: true, child: bar);
   }
 }

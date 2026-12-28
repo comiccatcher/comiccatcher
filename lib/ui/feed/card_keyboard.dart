@@ -224,8 +224,13 @@ KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKe
     return KeyEventResult.handled;
   }
   // Enter, and a remote's Select (the same set: it holds Enter's keys).
+  // TV, in select mode: Select marks the card (a remote has no Space).
   if (kTvActivateKeys.contains(key)) {
-    a.open(spot);
+    if (tv && a.selecting) {
+      if (event is KeyDownEvent) a.toggleSelected(spot);
+    } else {
+      a.open(spot);
+    }
     return KeyEventResult.handled;
   }
   if (key == LogicalKeyboardKey.contextMenu || (key == LogicalKeyboardKey.f10 && keys.isShiftPressed)) {
