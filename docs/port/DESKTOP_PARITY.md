@@ -159,6 +159,9 @@ Regrouped 2026-12-27, in order.
   - Done (2026-12-28), untried on such a remote: remotes that send Select with a Ctrl key's scan code (Mi Box), which Flutter then thinks never comes up: the activity strips the scan code.
   - Done (2026-12-28): TV detection also by the TV and leanback features and Fire TV's; never a car. Not by a missing touchscreen (a Chromebook).
   - Done (2026-12-28): reader: the remote's Back (a system back on Android) puts away a panel, then the bars, then a zoom, then leaves (the bars' Back button leaves at once); Up / Down at fit no longer bring up the bars (the menu button then had focus, and the next Select opened the menu).
+  - Done (2026-12-28): Settings by D-pad: Up / Down run through every control, out of a text field too (Flutter's directional focus ignores a press made in one; kTvUpDownShortcuts); the page is built whole (a lazy list has no controls below the screen to move to). Back goes to the rail. Settings' layout is still to change.
+  - Done (2026-12-28): the library folder on Google TV, which has no folder chooser ("You don't have an app that can do this"): Android is asked at start-up whether one answers (MainActivity's hasChooser); without, Settings shows the app's folder alone and the empty library doesn't offer to choose one.
+  - Long Select for a card's menu: on hold. A card's "menu" is its quick details, which TV mode does without.
   - Reader: smart zoom return. Zoom in, pan, zoom out to see the page, zoom back in: back where you were. Kept for the current page only.
 - Settings survey (noted 2026-12-26): list every setting and its scope (library, catalog browser, catalogs, reader), then plan the Settings screen and which settings also get a quicker control in their own context, including one view-options control shared by the library and the catalog browser.
 - Releases uploaded when a version is tagged (where the SideStore source points for the .ipa); the Flutter upgrade (deferred until now).

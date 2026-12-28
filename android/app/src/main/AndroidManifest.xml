@@ -58,5 +58,9 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="https"/>
         </intent>
+        <!-- The folder chooser: Google TV has none (MainActivity.kt's hasChooser). -->
+        <intent>
+            <action android:name="android.intent.action.OPEN_DOCUMENT_TREE"/>
+        </intent>
     </queries>
 </manifest>

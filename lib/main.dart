@@ -19,6 +19,7 @@ import 'data/platform/television.dart';
 import 'data/providers.dart';
 import 'utils/logger.dart';
 import 'package:window_manager/window_manager.dart';
+import 'ui/platform/pick_folder.dart';
 import 'ui/style/header_theme.dart';
 
 void main(List<String> args) async {
@@ -69,6 +70,7 @@ void main(List<String> args) async {
     print('MAIN: Unknown interface mode ignored; use ${AppMode.values.map((m) => m.value).join(', ')}');
   }
   final television = await isTelevision();
+  final canPickFolder = await deviceCanPickFolder();
 
   print('MAIN: Calling SharedPreferences.getInstance()...');
   final prefs = await SharedPreferences.getInstance();
@@ -83,6 +85,7 @@ void main(List<String> args) async {
         launchedWithDebugProvider.overrideWithValue(debugSpec.isNotEmpty),
         launchAppModeProvider.overrideWithValue(launchMode),
         televisionProvider.overrideWithValue(television),
+        canPickFolderProvider.overrideWithValue(canPickFolder),
         coverDiskDirProvider.overrideWithValue(coverDir),
         feedIconDirProvider.overrideWithValue(feedIconDir),
       ],

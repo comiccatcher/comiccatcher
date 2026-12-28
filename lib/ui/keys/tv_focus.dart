@@ -22,6 +22,15 @@ final Set<LogicalKeyboardKey> kTvActivateKeys = {
   LogicalKeyboardKey.gameButtonA,
 };
 
+/// TV: Up and Down move the focus on, out of a text field too, which
+/// would keep them (to move its cursor between lines: not a remote's
+/// job). Pages' own key handlers (the cards, the lists) come first.
+/// (Flutter's own ignore a press made in a text field.)
+const Map<ShortcutActivator, Intent> kTvUpDownShortcuts = {
+  SingleActivator(LogicalKeyboardKey.arrowUp): DirectionalFocusIntent(TraversalDirection.up, ignoreTextFields: false),
+  SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(TraversalDirection.down, ignoreTextFields: false),
+};
+
 /// The shell's side rail, for a page to hand the D-pad to (Left at its
 /// left edge). Above the pages in TV mode only.
 class TvNav extends InheritedWidget {

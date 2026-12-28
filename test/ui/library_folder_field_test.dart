@@ -3,6 +3,7 @@
 
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/library_folder_field.dart';
+import 'package:comiccatcher_flutter/ui/platform/pick_folder.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart' show kMonoFontFamily;
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:flutter/material.dart';
@@ -10,10 +11,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<ProviderContainer> _pump(WidgetTester tester, LibraryFolderField field) async {
+Future<ProviderContainer> _pump(WidgetTester tester, LibraryFolderField field, {bool? deviceCanPick}) async {
   SharedPreferences.setMockInitialValues({kSettingLibraryDir: '/comics'});
   final container = ProviderContainer(overrides: [
     sharedPreferencesProvider.overrideWithValue(await SharedPreferences.getInstance()),
+    if (deviceCanPick != null) canPickFolderProvider.overrideWithValue(deviceCanPick),
   ]);
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(
@@ -41,6 +43,17 @@ void main() {
     expect(openedAt, '/comics');
     expect(container.read(settingsProvider).libraryDir, '/elsewhere');
     expect(find.text('/elsewhere'), findsOneWidget, reason: 'the field shows it');
+  });
+
+  testWidgets("not told: as the device found at start-up; Android without a chooser (Google TV): the folder alone",
+      (tester) async {
+    await _pump(tester, LibraryFolderField(colors: _colors, asLabel: true), deviceCanPick: true);
+    expect(find.text(kChangeFolderLabel), findsOneWidget);
+
+    await _pump(tester, LibraryFolderField(colors: _colors, asLabel: true), deviceCanPick: false);
+    expect(find.text(kChangeFolderLabel), findsNothing);
+    expect(find.byType(TextField), findsNothing, reason: 'no path to type');
+    expect(find.text('/comics'), findsOneWidget);
   });
 
   testWidgets('cancelling the dialog changes nothing', (tester) async {

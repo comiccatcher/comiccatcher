@@ -488,4 +488,24 @@ void main() {
       await _end(tester);
     });
   });
+
+  testWidgets('Settings: Down runs through every control to the last, past the folder field; Up back to the first',
+      (tester) async {
+    await _pump(tester, kSettingsSection);
+    final scope = FocusManager.instance.primaryFocus!.nearestScope!;
+    final first = FocusManager.instance.primaryFocus;
+    final last = scope.traversalDescendants.reduce((a, b) => b.rect.top > a.rect.top ? b : a);
+    var passedField = false;
+    for (var i = 0; i < 40 && FocusManager.instance.primaryFocus!.rect.top < last.rect.top; i++) {
+      await _key(tester, _down);
+      if (_focusIn<TextField>()) passedField = true;
+    }
+    expect(passedField, isTrue, reason: 'the library folder field was on the way');
+    expect(FocusManager.instance.primaryFocus!.rect.top, last.rect.top, reason: 'the last row');
+    for (var i = 0; i < 40 && FocusManager.instance.primaryFocus != first; i++) {
+      await _key(tester, _up);
+    }
+    expect(FocusManager.instance.primaryFocus, first);
+    await _end(tester);
+  });
 }

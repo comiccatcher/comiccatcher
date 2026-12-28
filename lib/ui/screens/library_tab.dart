@@ -972,7 +972,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// Whether the library is still the app's private folder, with another
   /// to choose: the empty library then offers to choose one.
   bool _inAppStorage(SettingsState settings) =>
-      canPickFolder && settings.libraryDir == ref.read(appStorageLibraryDirProvider);
+      ref.read(canPickFolderProvider) && settings.libraryDir == ref.read(appStorageLibraryDirProvider);
 
   /// The Folders view's folder: the one gone into, or the root once that
   /// is gone (deleted, or another library).

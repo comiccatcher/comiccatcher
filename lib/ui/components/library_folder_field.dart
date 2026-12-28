@@ -33,8 +33,9 @@ const String kFilesAppInfoAfter =
 class LibraryFolderField extends ConsumerStatefulWidget {
   final Map<String, Color> colors;
 
-  /// Whether the folder dialog is offered, and the dialog (for tests).
-  final bool canPick;
+  /// Whether the folder dialog is offered (null: if the device has one,
+  /// canPickFolderProvider), and the dialog (for tests).
+  final bool? canPick;
   final Future<String?> Function(String current) pick;
 
   /// With the dialog: the folder as a label with the button under it,
@@ -46,9 +47,8 @@ class LibraryFolderField extends ConsumerStatefulWidget {
   final bool filesHint;
 
   LibraryFolderField(
-      {super.key, required this.colors, bool? canPick, this.pick = pickFolder, bool? asLabel, bool? filesHint})
-      : canPick = canPick ?? canPickFolder,
-        asLabel = asLabel ?? Platform.isAndroid,
+      {super.key, required this.colors, this.canPick, this.pick = pickFolder, bool? asLabel, bool? filesHint})
+      : asLabel = asLabel ?? Platform.isAndroid,
         filesHint = filesHint ?? Platform.isIOS;
 
   @override
@@ -104,22 +104,25 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
     final dir = ref.watch(settingsProvider.select((st) => st.libraryDir));
     final isPath = dir != ref.watch(appStorageLibraryDirProvider);
     final plain = TextStyle(color: colors['content_primary'], fontSize: s(14.0));
+    final bool canPick = widget.canPick ?? ref.watch(canPickFolderProvider);
     final field = TextField(
       controller: _text,
-      readOnly: widget.canPick,
+      readOnly: canPick,
       style: monoText(plain),
       decoration: InputDecoration(
         filled: true,
         fillColor: colors['card_bg'],
         border: OutlineInputBorder(borderSide: BorderSide(color: colors['card_border']!, width: s(1.0))),
-        suffixIcon: widget.canPick
+        suffixIcon: canPick
             ? null
             : IconButton(tooltip: 'Save', icon: const Icon(Icons.save), onPressed: () => _set(_text.text.trim())),
       ),
-      onSubmitted: widget.canPick ? null : (val) => _set(val.trim()),
+      onSubmitted: canPick ? null : (val) => _set(val.trim()),
     );
     final label = SelectableText(_shown(dir), style: isPath ? monoText(plain) : plain);
-    if (!widget.canPick) {
+    if (!canPick) {
+      // Android with no folder chooser (Google TV): the app's folder, as is.
+      if (widget.asLabel) return label;
       if (!widget.filesHint) return field;
       return Row(children: [
         Flexible(child: label),

@@ -306,7 +306,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         },
       ),
     ));
-    return tv ? TvNav(toRail: _toRail, child: TvClickSounds(child: _tvBack(shell))) : shell;
+    return tv ? TvNav(toRail: _toRail, child: TvClickSounds(child: Shortcuts(shortcuts: kTvUpDownShortcuts, child: _tvBack(shell)))) : shell;
   }
 
   Widget _buildSettingsView(BuildContext context, WidgetRef ref) {
@@ -325,8 +325,12 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
         ),
       ),
-      body: ListView(
+      // Every control built (not lazily, as a ListView would): the D-pad
+      // moves only to controls that are there.
+      body: SingleChildScrollView(
         padding: EdgeInsets.all(s(20.0)),
+        child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             'THEME MODE',
@@ -694,7 +698,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             ],
           ),
         ],
-      ),
+      )),
     );
   }
 }

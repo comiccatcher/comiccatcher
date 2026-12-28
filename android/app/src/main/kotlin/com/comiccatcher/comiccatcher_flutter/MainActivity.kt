@@ -116,6 +116,8 @@ class MainActivity : FlutterActivity() {
     private fun onCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "pick" -> pick(call.argument<String>("initial"), result)
+            // Google TV has no folder chooser (the pick would only say so).
+            "hasChooser" -> result.success(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE).resolveActivity(packageManager) != null)
             "available" -> result.success(available(Uri.parse(call.argument<String>("tree")!!)))
             "list" -> background(result) { list(Uri.parse(call.argument<String>("tree")!!)) }
             "size" -> background(result) { size(Uri.parse(call.argument<String>("uri")!!)) }

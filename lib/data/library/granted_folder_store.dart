@@ -22,6 +22,17 @@ const MethodChannel _channel = MethodChannel('comiccatcher/library');
 Future<String?> pickGrantedFolder(String current) =>
     _channel.invokeMethod<String>('pick', {'initial': isGrantedFolder(current) ? current : null});
 
+/// Whether the device has Android's folder chooser (Google TV has none).
+Future<bool> hasFolderChooser() async {
+  try {
+    return await _channel.invokeMethod<bool>('hasChooser') ?? true;
+  } on PlatformException {
+    return true;
+  } on MissingPluginException {
+    return true;
+  }
+}
+
 /// Whether the library setting [root] is a granted folder.
 bool isGrantedFolder(String root) => root.startsWith(kContentScheme);
 
