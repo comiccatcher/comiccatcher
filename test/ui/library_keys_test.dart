@@ -39,8 +39,10 @@ Future<(ProviderContainer, AppDatabase)> _pump(
   List<String> series = _series,
   double width = 1200,
   bool misc = false,
+  bool tv = false,
 }) async {
   SharedPreferences.setMockInitialValues({
+    if (tv) kSettingAppMode: 'tv',
     kSettingLibraryDir: dir.path,
     kSettingViewMode: viewMode,
     kSettingGroupBy: kGroupBySeries,
@@ -136,6 +138,31 @@ void main() {
     expect(_atCursor(tester), ['Alpha #2']);
     await _key(tester, LogicalKeyboardKey.enter);
     expect(tester.widget<ComicDetailView>(find.byType(ComicDetailView)).localComic?.title, 'Alpha #2');
+    await _end(tester);
+  });
+
+  testWidgets('TV: the cursor starts on the first comic; plain arrows move it; Enter opens', (tester) async {
+    await _pump(tester, viewMode: kViewModeGrid, dir: _dir(), tv: true);
+    expect(_atCursor(tester), ['Alpha #1'], reason: 'no key needed');
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(_atCursor(tester), ['Alpha #2']);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(tester.widget<ComicDetailView>(find.byType(ComicDetailView)).localComic?.title, 'Alpha #2');
+    await _end(tester);
+  });
+
+  testWidgets('TV folders: Enter goes into a folder; one Esc back up, the cursor staying on', (tester) async {
+    final dir = _dir();
+    await _pump(tester, viewMode: kViewModeFile, dir: dir, tv: true);
+    for (var i = 0; i < 20 && find.text('Sub').evaluate().isEmpty; i++) {
+      await _settle(tester);
+    }
+    expect(_atCursor(tester), ['Sub']);
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.text('> ${dir.path}/Sub'), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.text('> ${dir.path}'), findsOneWidget);
+    expect(_atCursor(tester), isNotEmpty);
     await _end(tester);
   });
 

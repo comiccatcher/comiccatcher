@@ -832,6 +832,42 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    testWidgets('TV: the cursor is on from the start, on the first card; plain arrows move it; Enter opens',
+        (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'), mode: AppMode.tv);
+      await tester.pumpAndSettle();
+      expect(cursorTitle(tester), 'Book 0', reason: 'no key needed');
+      Future<void> press(LogicalKeyboardKey k) async {
+        await tester.sendKeyEvent(k);
+        await tester.pumpAndSettle();
+      }
+
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(cursorTitle(tester), 'Book 1');
+      final n = columns(tester);
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(cursorTitle(tester), 'Book ${1 + n}');
+      await press(LogicalKeyboardKey.arrowLeft);
+      expect(cursorTitle(tester), 'Book $n');
+      await press(LogicalKeyboardKey.enter);
+      expect(tester.widget<ComicDetailView>(find.byType(ComicDetailView)).catalogPublication?.metadata?.title, 'Book $n');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('TV: Esc goes straight back, the cursor staying on', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'), mode: AppMode.tv, appKeys: true);
+      await tester.pumpAndSettle();
+      expect(cursorTitle(tester), isNotNull);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter); // the first card: All Books
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2));
+      expect(cursorTitle(tester), 'Book 0');
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+      expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget, reason: 'one Esc: back');
+    });
+
     testWidgets('Ctrl + Left starts at the last visible card', (tester) async {
       await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
       await ctrl(tester, LogicalKeyboardKey.arrowLeft);

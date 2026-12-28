@@ -84,6 +84,16 @@ class CardCursorController extends ChangeNotifier {
     _reveal(next, move, kCursorRevealTries);
   }
 
+  /// TV mode: the cursor is always on, so it starts on the first card on
+  /// screen once there is one (no-op while on or with none built).
+  void start() {
+    if (_spot != null) return;
+    final first = firstVisible();
+    if (first == null) return;
+    _spot = first;
+    notifyListeners();
+  }
+
   /// The first card fully on screen (top left first), if any.
   CardSpot? firstVisible() {
     final viewport = _rectOf(viewportKey.currentContext);

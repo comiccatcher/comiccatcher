@@ -609,6 +609,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     return CardKeyboard(
       focusNode: _focus,
       cursor: _cursor,
+      tv: ref.watch(appModeProvider) == AppMode.tv,
       actions: CardKeyActions(
         shapes: _cursorShapes,
         open: (spot) {

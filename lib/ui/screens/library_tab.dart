@@ -9,6 +9,7 @@ import '../../data/local/database.dart';
 import '../../data/local/local_covers.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
+import '../../core/platform/app_mode.dart';
 import '../../core/platform/card_scale.dart';
 import '../components/book_card.dart';
 import '../components/card_grid.dart';
@@ -167,6 +168,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return CardKeyboard(
           focusNode: _focusNode,
           cursor: _cursor,
+          tv: ref.watch(appModeProvider) == AppMode.tv,
           actions: CardKeyActions(
             shapes: _cursorShapes,
             open: _openSpot,

@@ -59,17 +59,26 @@ class CardKeyboard extends StatelessWidget {
   final FocusNode focusNode;
   final CardCursorController cursor;
   final CardKeyActions actions;
+
+  /// TV mode (a remote's D-pad): the cursor is always on, starting on the
+  /// first card, and moves with the plain arrows; Back (Esc) is the view's.
+  final bool tv;
   final Widget child;
 
-  const CardKeyboard({super.key, required this.focusNode, required this.cursor, required this.actions, required this.child});
+  const CardKeyboard(
+      {super.key, required this.focusNode, required this.cursor, required this.actions, this.tv = false, required this.child});
 
   @override
-  Widget build(BuildContext context) => Focus(
+  Widget build(BuildContext context) {
+    // Cards may be built in a later frame (a page still loading): each
+    // rebuild of the view tries again.
+    if (tv && !cursor.active) WidgetsBinding.instance.addPostFrameCallback((_) => cursor.start());
+    return Focus(
         focusNode: focusNode,
         autofocus: true,
         // Keys the cards leave scroll the view (plain arrows, Page Up /
         // Down, Home / End: what its scroll area did in Python).
-        onKeyEvent: (_, event) => switch (handleCardKey(event, cursor, actions)) {
+        onKeyEvent: (_, event) => switch (handleCardKey(event, cursor, actions, tv: tv)) {
           KeyEventResult.ignored => handlePageKey(event, const {}, cursor.scroll),
           final handled => handled,
         },
@@ -79,19 +88,21 @@ class CardKeyboard extends StatelessWidget {
           child: child,
         ),
       );
+  }
 }
 
 /// Python _handle_key_event: Ctrl + arrows move the cursor; the view keys,
 /// S and (in select mode) the bulk keys act, leaving cursor mode; on the cursor's card Enter opens,
 /// Menu or Shift+F10 shows its menu and Space selects; Esc leaves cursor
 /// mode (then the view's own Esc: select mode, back); any other key
-/// leaves it too.
-KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKeyActions a) {
+/// leaves it too. In TV mode ([tv]) the plain arrows move the cursor too,
+/// and it stays on: Esc goes straight to the view's own (back).
+KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKeyActions a, {bool tv = false}) {
   if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
   final key = event.logicalKey;
   final keys = HardwareKeyboard.instance;
   final move = _kCursorMoves[key];
-  if (move != null && keys.isControlPressed && !keys.isShiftPressed && !keys.isAltPressed) {
+  if (move != null && (keys.isControlPressed || tv) && !keys.isShiftPressed && !keys.isAltPressed) {
     cursor.move(move, a.shapes());
     return KeyEventResult.handled;
   }
@@ -135,6 +146,7 @@ KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKe
     a.menu(spot);
     return KeyEventResult.handled;
   }
+  if (tv) return KeyEventResult.ignored;
   cursor.clear();
   return key == LogicalKeyboardKey.escape ? KeyEventResult.handled : KeyEventResult.ignored;
 }
