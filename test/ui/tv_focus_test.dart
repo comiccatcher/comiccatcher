@@ -17,6 +17,7 @@ import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/platform/ui_sounds.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
+import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/components/meta_badge.dart';
 import 'package:comiccatcher_flutter/ui/components/section_header.dart';
 import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
@@ -916,5 +917,18 @@ void main() {
     expect(topOf('Dusk Meadow'), greaterThanOrEqualTo(listTop - 0.5), reason: "Up onto its cards: its header shows");
     await _end(tester);
   });
+
+
+  for (final mode in ['tv', 'desktop']) {
+    testWidgets('the rail ($mode): its icons at the UI scale, as its labels; the selection pill ${mode == 'tv' ? 'off (a fixed size)' : 'on'}',
+        (tester) async {
+      await _pump(tester, kLibrarySection, mode: mode);
+      final rail = tester.widget<NavigationRail>(find.byType(NavigationRail));
+      expect(rail.useIndicator, mode != 'tv');
+      final icon = find.descendant(of: find.byType(NavigationRail), matching: find.byType(AppIcon)).first;
+      expect(tester.getSize(icon).width, closeTo(UIConstants.s(kDefaultAppIconSize), 0.01));
+      await _end(tester);
+    });
+  }
 
 }

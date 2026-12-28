@@ -1,9 +1,11 @@
 // The top bars' sizes. In the compact (phone) layout they are smaller:
 // the titles are mostly cut short there anyway, and every line of height
-// counts. Wider layouts keep Flutter's AppBar defaults (desktop parity).
+// counts. Wider layouts keep Flutter's AppBar defaults (desktop parity),
+// at the UI scale (TV mode's is large: at 1, the defaults themselves).
 
 import 'package:flutter/material.dart';
 
+import '../components/app_icon.dart' show kDefaultAppIconSize;
 import 'ui_constants.dart';
 import 'window_size.dart';
 
@@ -36,10 +38,18 @@ class HeaderTheme extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!_compact(context)) return child;
     final s = UIConstants.s;
     final theme = Theme.of(context);
     final bar = theme.appBarTheme;
+    if (!_compact(context)) {
+      final icons = IconThemeData(size: s(kDefaultAppIconSize), color: bar.foregroundColor);
+      return Theme(
+        data: theme.copyWith(
+          appBarTheme: bar.copyWith(toolbarHeight: s(kToolbarHeight), iconTheme: icons, actionsIconTheme: icons),
+        ),
+        child: child,
+      );
+    }
     final icons = IconThemeData(size: s(kCompactHeaderIconSize), color: bar.foregroundColor);
     return Theme(
       data: theme.copyWith(

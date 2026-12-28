@@ -49,4 +49,15 @@ void main() {
       expect(_filter(tester), ColorFilter.mode(theme.colors['content_primary']!, BlendMode.srcIn));
     });
   }
+
+  testWidgets("without a size, the surrounding icon size (a rail's, a bar's), as an Icon; with none, 24", (tester) async {
+    await tester.pumpWidget(const Directionality(
+        textDirection: TextDirection.ltr,
+        child: IconTheme(data: IconThemeData(size: 48), child: Row(children: [AppIcon('home'), AppIcon('back')]))));
+    expect(tester.getSize(find.byType(SvgPicture)), const Size(48, 48));
+    expect(tester.widget<Icon>(find.byType(Icon)).size, 48);
+    await tester.pumpWidget(const Directionality(textDirection: TextDirection.ltr, child: Center(child: AppIcon('home'))));
+    expect(tester.getSize(find.byType(SvgPicture)), const Size(kDefaultAppIconSize, kDefaultAppIconSize));
+  });
+
 }

@@ -8,6 +8,9 @@ import '../style/theme_manager.dart';
 /// own back buttons in the rest of the app draw it.
 const Set<String> kPlatformIcons = {'back'};
 
+/// Flutter's own icon size, with nothing around to say otherwise.
+const double kDefaultAppIconSize = 24;
+
 class AppIcon extends StatelessWidget {
   final String name;
   final double? size;
@@ -19,12 +22,16 @@ class AppIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     // The SVGs are drawn in white: without a colour, take the surrounding
     // icon colour (the button's, the bar's, the theme's), as an Icon does.
-    final tint = color ?? IconTheme.of(context).color;
-    if (kPlatformIcons.contains(name)) return Icon(getIconData(name), size: size ?? 24.0, color: tint);
+    // Without a size, likewise the surrounding icon size (a rail's, a
+    // bar's: at the UI scale).
+    final icons = IconTheme.of(context);
+    final tint = color ?? icons.color;
+    final side = size ?? icons.size ?? kDefaultAppIconSize;
+    if (kPlatformIcons.contains(name)) return Icon(getIconData(name), size: side, color: tint);
     return SvgPicture.asset(
       'assets/icons/$name.svg',
-      width: size ?? 24.0,
-      height: size ?? 24.0,
+      width: side,
+      height: side,
       colorFilter: tint != null ? ColorFilter.mode(tint, BlendMode.srcIn) : null,
     );
   }

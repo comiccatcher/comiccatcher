@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../data/api/download_manager.dart';
 import '../../data/providers.dart';
+import '../style/header_theme.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import 'adaptive_panel.dart';
@@ -64,7 +65,7 @@ class DownloadsButton extends ConsumerWidget {
         icon: Badge(
           isLabelVisible: active > 0,
           label: Text('$active'),
-          child: const AppIcon('download'),
+          child: AppIcon('download', size: headerIconSize(context, 24.0)),
         ),
         onPressed: () => showAdaptivePanel<void>(
           anchor,

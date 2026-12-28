@@ -210,9 +210,16 @@ class _AppShellState extends ConsumerState<AppShell> {
                   selectedIndex: navIndex,
                   onDestinationSelected: _select,
                   labelType: NavigationRailLabelType.all,
+                  // TV mode: no selection pill. Flutter draws it at a fixed
+                  // 56 x 32, which the TV's large UI scale leaves small and
+                  // off centre behind the icon; the section's colour and the
+                  // D-pad's ring mark it there.
+                  useIndicator: !tv,
+                  // The selected icon as large as the rest (as ever drawn:
+                  // AppIcon long ignored the 28 asked here).
                   selectedIconTheme: IconThemeData(
                     color: colors['text_selected'],
-                    size: s(28.0),
+                    size: s(24.0),
                   ),
                   unselectedIconTheme: IconThemeData(
                     color: colors['content_secondary'],
