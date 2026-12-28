@@ -73,6 +73,10 @@ const List<HelpSection> kSearchHelp = [
 /// The two lists.
 enum _List { history, pinned }
 
+/// TV: where in a list's row the D-pad is: the query, its star (History
+/// only), its x.
+enum _Col { query, pin, remove }
+
 class SearchRootView extends ConsumerStatefulWidget {
   final Feed feed;
   const SearchRootView({super.key, required this.feed});
@@ -85,12 +89,20 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
   final TextEditingController _input = TextEditingController();
   late final FocusNode _inputFocus = FocusNode(debugLabel: 'search box', onKeyEvent: _onInputKey);
   late final FocusNode _listFocus = FocusNode(debugLabel: 'search lists', onKeyEvent: _onListKey);
+  late final FocusNode _buttonFocus = FocusNode(debugLabel: 'search button', onKeyEvent: _onButtonKey);
+  late final FocusNode _clearFocus = FocusNode(debugLabel: 'clear history', onKeyEvent: _onClearKey);
+  final FocusNode _headerFocus = FocusNode(debugLabel: 'search header');
   List<String> _history = [];
   List<String> _pinned = [];
 
   /// The list row the keyboard is on (while the lists have focus).
   _List _list = _List.history;
   int _row = 0;
+
+  /// TV: the part of the row the D-pad is on.
+  _Col _col = _Col.query;
+
+  bool get _tv => ref.read(appModeProvider) == AppMode.tv;
 
   @override
   void initState() {
@@ -105,6 +117,9 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
     _input.dispose();
     _inputFocus.dispose();
     _listFocus.dispose();
+    _buttonFocus.dispose();
+    _clearFocus.dispose();
+    _headerFocus.dispose();
     super.dispose();
   }
 
@@ -187,33 +202,110 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
   }
 
   /// Onto [l]'s first row, if it has any.
-  bool _toList(_List l) {
+  bool _toList(_List l, {int row = 0}) {
     if (_rows(l).isEmpty) return false;
     setState(() {
       _list = l;
-      _row = 0;
+      _row = row.clamp(0, _rows(l).length - 1);
+      _col = _Col.query;
     });
     _listFocus.requestFocus();
     return true;
   }
 
+  void _toRail() => TvNav.maybeOf(context)?.toRail();
+
   KeyEventResult _onInputKey(FocusNode node, KeyEvent e) {
     if (e is KeyUpEvent) return KeyEventResult.ignored;
-    if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
+    final key = e.logicalKey;
+    if (key == LogicalKeyboardKey.arrowDown) {
       return _toList(_List.history) || _toList(_List.pinned) ? KeyEventResult.handled : KeyEventResult.ignored;
     }
-    return KeyEventResult.ignored;
+    // TV: the arrows leave the box (a remote has no use for its caret).
+    if (!_tv) return KeyEventResult.ignored;
+    if (key == LogicalKeyboardKey.arrowRight) {
+      _buttonFocus.requestFocus();
+    } else if (key == LogicalKeyboardKey.arrowLeft) {
+      _toRail();
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      TvHeader.enter(_headerFocus);
+    } else {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// TV: the search button, right of the box.
+  KeyEventResult _onButtonKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent || !_tv) return KeyEventResult.ignored;
+    final key = e.logicalKey;
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      _inputFocus.requestFocus();
+    } else if (key == LogicalKeyboardKey.arrowUp) {
+      TvHeader.enter(_headerFocus);
+    } else if (key == LogicalKeyboardKey.arrowDown) {
+      if (!_toList(_List.history)) _toList(_List.pinned);
+    } else if (key != LogicalKeyboardKey.arrowRight) {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// TV: Clear History, below History's last row.
+  KeyEventResult _onClearKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent || !_tv) return KeyEventResult.ignored;
+    final key = e.logicalKey;
+    if (key == LogicalKeyboardKey.arrowUp) {
+      if (!_toList(_List.history, row: _history.length - 1)) _toInput();
+    } else if (key == LogicalKeyboardKey.arrowLeft) {
+      _toRail();
+    } else if (key != LogicalKeyboardKey.arrowDown && key != LogicalKeyboardKey.arrowRight) {
+      return KeyEventResult.ignored;
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// TV: a row's parts, left to right.
+  List<_Col> _cols(_List l) => [_Col.query, if (l == _List.history) _Col.pin, _Col.remove];
+
+  /// TV: Left / Right along a row's parts, over to Favorites (from
+  /// History's last part) and back, and out to the rail.
+  void _tvAlong(int step) {
+    final cols = _cols(_list);
+    final to = cols.indexOf(_col) + step;
+    if (to >= 0 && to < cols.length) {
+      setState(() => _col = cols[to]);
+    } else if (step > 0 && _list == _List.history) {
+      _toList(_List.pinned, row: _row);
+    } else if (step < 0 && _list == _List.pinned) {
+      if (_toList(_List.history, row: _row)) setState(() => _col = _cols(_List.history).last);
+    } else if (step < 0) {
+      _toRail();
+    }
   }
 
   KeyEventResult _onListKey(FocusNode node, KeyEvent e) {
-    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    // Not Clear History's, inside.
+    if (e is KeyUpEvent || !node.hasPrimaryFocus) return KeyEventResult.ignored;
     final rows = _rows(_list);
     if (rows.isEmpty) return KeyEventResult.ignored;
     final query = rows[_row.clamp(0, rows.length - 1)];
     final key = e.logicalKey;
-    // Enter, and a remote's Select.
+    // Enter, and a remote's Select (TV: on the part of the row it's on).
     if (kTvActivateKeys.contains(key)) {
-      _search(query);
+      if (e is! KeyDownEvent) return KeyEventResult.handled;
+      switch (_tv ? _col : _Col.query) {
+        case _Col.query:
+          _search(query);
+        case _Col.pin:
+          _togglePin(query);
+        case _Col.remove:
+          _remove(query, _list);
+      }
+    } else if (_tv && (key == LogicalKeyboardKey.arrowLeft || key == LogicalKeyboardKey.arrowRight)) {
+      _tvAlong(key == LogicalKeyboardKey.arrowRight ? 1 : -1);
+    } else if (_tv && key == LogicalKeyboardKey.arrowDown && _row >= rows.length - 1) {
+      if (_list == _List.history && _history.isNotEmpty) _clearFocus.requestFocus();
     } else if (key == LogicalKeyboardKey.keyD) {
       _remove(query, _list);
     } else if (key == LogicalKeyboardKey.keyP && _list == _List.history) {
@@ -261,6 +353,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
         : Align(
             alignment: Alignment.centerRight,
             child: TextButton(
+              focusNode: _clearFocus,
               onPressed: _clearHistory,
               child: Text(kClearHistoryLabel, style: TextStyle(color: colors['brand_primary'])),
             ),
@@ -268,7 +361,11 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
     final favorites = _section(colors, _List.pinned, kFavoritesTitle);
     return Scaffold(
       backgroundColor: colors['bg_main'],
-      appBar: AppBar(
+      appBar: TvHeader(
+        node: _headerFocus,
+        onExit: _inputFocus.requestFocus,
+        enabled: ref.watch(appModeProvider) == AppMode.tv,
+        child: AppBar(
         title: CatalogHeaderTitle(
           feed: widget.feed,
           browserTitle: '',
@@ -280,7 +377,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
         foregroundColor: colors['content_primary'],
         elevation: 0,
         bottom: feedSpaceAppBarBottom(context, colors, loading: false),
-      ),
+      )),
       // Python keyPressEvent: / anywhere on the page goes to the box.
       body: Column(children: [
         if (showBreadcrumbs(ref)) BreadcrumbBar(crumbs: _trail.crumbs, colors: colors),
@@ -361,6 +458,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
           child: Tooltip(
             message: kSearchButtonLabel,
             child: ElevatedButton(
+              focusNode: _buttonFocus,
               style: ElevatedButton.styleFrom(
                 backgroundColor: colors['brand_primary'],
                 foregroundColor: colors['text_on_accent'],
@@ -396,6 +494,8 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
               text: rows[i],
               pinned: l == _List.pinned,
               atCursor: _listFocus.hasFocus && _list == l && _row == i,
+              // TV: the star or x the D-pad is on, ringed.
+              ringed: _tv && _listFocus.hasFocus && _list == l && _row == i ? _col : null,
               colors: colors,
               onTap: () => _search(rows[i]),
               onPin: () => _togglePin(rows[i]),
@@ -414,6 +514,9 @@ class _SearchItem extends StatelessWidget {
   final String text;
   final bool pinned;
   final bool atCursor;
+
+  /// TV: the part ringed (the star or x the D-pad is on).
+  final _Col? ringed;
   final Map<String, Color> colors;
   final VoidCallback onTap;
   final VoidCallback onPin;
@@ -423,6 +526,7 @@ class _SearchItem extends StatelessWidget {
     required this.text,
     required this.pinned,
     required this.atCursor,
+    this.ringed,
     required this.colors,
     required this.onTap,
     required this.onPin,
@@ -432,12 +536,18 @@ class _SearchItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = UIConstants.s;
-    Widget button(String icon, Color? color, String tooltip, VoidCallback onPressed) => IconButton(
+    final theme = Theme.of(context);
+    Widget button(_Col col, String icon, Color? color, String tooltip, VoidCallback onPressed) => IconButton(
           icon: AppIcon(icon, size: s(kSearchItemIconSize), color: color),
           tooltip: tooltip,
           onPressed: onPressed,
           padding: EdgeInsets.zero,
           constraints: BoxConstraints.tightFor(width: s(kSearchItemButtonSize), height: s(kSearchItemButtonSize)),
+          style: ringed == col
+              ? IconButton.styleFrom(
+                  side: BorderSide(color: theme.colorScheme.primary, width: s(kTvFocusRingWidth)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(s(kTvFocusRingRadius))))
+              : null,
         );
     return Material(
       color: atCursor ? colors['bg_item_hover'] : Colors.transparent,
@@ -458,9 +568,9 @@ class _SearchItem extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (!pinned) button('star', colors['status_favorite'], kPinTooltip, onPin),
+            if (!pinned) button(_Col.pin, 'star', colors['status_favorite'], kPinTooltip, onPin),
             SizedBox(width: s(kSearchItemMarginH)),
-            button('close', colors['content_secondary'], kRemoveTooltip, onRemove),
+            button(_Col.remove, 'close', colors['content_secondary'], kRemoveTooltip, onRemove),
           ]),
         ),
       ),

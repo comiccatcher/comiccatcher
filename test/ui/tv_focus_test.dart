@@ -24,7 +24,9 @@ import 'package:comiccatcher_flutter/ui/keys/tv_text_input.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
+import 'package:comiccatcher_flutter/ui/feed/feed_space.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
+import 'package:comiccatcher_flutter/ui/screens/search_root_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
 import 'package:comiccatcher_flutter/ui/screens/tv_setup_screen.dart';
@@ -107,7 +109,12 @@ Future<void> _settle(WidgetTester tester, [int frames = 4]) async {
 final List<double> _clicks = [];
 
 Future<void> _pump(WidgetTester tester, int tab,
-    {bool reopen = false, bool splash = false, String mode = 'tv', Map<String, Object> settings = const {}}) async {
+    {bool reopen = false,
+    bool splash = false,
+    String mode = 'tv',
+    Map<String, Object> settings = const {},
+    List<String> searchHistory = const [],
+    List<String> pinnedSearches = const []}) async {
   _clicks.clear();
   final dir = (await tester.runAsync(() => Directory.systemTemp.createTemp('cc_tv_focus')))!;
   addTearDown(() => dir.deleteSync(recursive: true));
@@ -126,8 +133,8 @@ Future<void> _pump(WidgetTester tester, int tab,
   addTearDown(db.close);
   await tester.runAsync(() => db.into(db.feeds).insert(Feed(
         id: 'f1',
-        searchHistory: kEmptyJsonList,
-        pinnedSearches: kEmptyJsonList,
+        searchHistory: jsonEncode(searchHistory),
+        pinnedSearches: jsonEncode(pinnedSearches),
         customHeaders: kEmptyJsonObject,
         name: 'Invented Comics',
         url: _root,
@@ -599,4 +606,100 @@ void main() {
     expect(onButton(), isTrue, reason: 'the new page starts on its main button');
     await _end(tester);
   });
+
+  group('search', () {
+    Future<void> open(WidgetTester tester) async {
+      await _pump(tester, kCatalogsSection,
+          reopen: true, searchHistory: ['lantern', 'harbor'], pinnedSearches: ['bay']);
+      FeedSpaceScope.read(tester.element(find.byType(FeedBrowserView)))!.select(FeedTab.search);
+      await _settle(tester, 20);
+    }
+
+    Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
+      await _key(tester, key);
+      await _settle(tester, 6);
+    }
+
+    String? on() => FocusManager.instance.primaryFocus?.debugLabel;
+
+    /// The tooltip of the row button ringed, if one is.
+    String? ringed(WidgetTester tester) =>
+        tester.widgetList<IconButton>(find.byType(IconButton)).where((b) => b.style != null).singleOrNull?.tooltip;
+
+    testWidgets('the box: Right to the search button and Left back; Left to the rail', (tester) async {
+      await open(tester);
+      expect(on(), 'search box');
+      await press(tester, _right);
+      expect(on(), 'search button');
+      await press(tester, _left);
+      expect(on(), 'search box');
+      await press(tester, _left);
+      expect(_focusIn<NavigationRail>(), isTrue);
+      await _end(tester);
+    });
+
+    testWidgets('Up from the box to the header, and Down from it back to the box', (tester) async {
+      await open(tester);
+      await press(tester, _up);
+      expect(_focusIn<AppBar>(), isTrue);
+      await press(tester, _down);
+      expect(on(), 'search box', reason: 'not stuck in the header');
+      await _end(tester);
+    });
+
+    testWidgets("a row: Right onto its star, then its x; Select presses the one ringed; on over to Favorites, "
+        'Left back, and from the query out to the rail', (tester) async {
+      await open(tester);
+      await press(tester, _down);
+      expect(on(), 'search lists');
+      expect(ringed(tester), isNull, reason: 'on the query');
+      await press(tester, _right);
+      expect(ringed(tester), kPinTooltip);
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.text('lantern'), findsNWidgets(2), reason: 'pinned: in Favorites too');
+      await press(tester, _right);
+      expect(ringed(tester), kRemoveTooltip);
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.text('lantern'), findsOneWidget, reason: 'out of History (still a favourite)');
+      expect(find.text('harbor'), findsOneWidget);
+
+      await press(tester, _right);
+      expect(on(), 'search lists');
+      expect(ringed(tester), isNull, reason: "over to Favorites' query");
+      await press(tester, _left);
+      expect(ringed(tester), kRemoveTooltip, reason: "back to History's x");
+      await press(tester, _left);
+      await press(tester, _left);
+      expect(ringed(tester), isNull);
+      await press(tester, _left);
+      expect(_focusIn<NavigationRail>(), isTrue);
+      await _end(tester);
+    });
+
+    testWidgets("Down past History's last row: Clear History; Up back to the row; Select clears", (tester) async {
+      await open(tester);
+      await press(tester, _down);
+      await press(tester, _down);
+      await press(tester, _down);
+      expect(on(), 'clear history');
+      await press(tester, _up);
+      expect(on(), 'search lists');
+      await press(tester, LogicalKeyboardKey.select);
+      await _settle(tester, 10);
+      expect(find.text(kSearchUnsupported), findsOneWidget, reason: 'the last row (harbor) searched');
+      await _end(tester);
+    });
+
+    testWidgets('Clear History, pressed', (tester) async {
+      await open(tester);
+      for (var i = 0; i < 3; i++) {
+        await press(tester, _down);
+      }
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.text('harbor'), findsNothing);
+      expect(find.text('bay'), findsOneWidget);
+      await _end(tester);
+    });
+  });
+
 }
