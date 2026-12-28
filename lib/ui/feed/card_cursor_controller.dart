@@ -66,10 +66,11 @@ class CardCursorController extends ChangeNotifier {
 
   /// Ctrl + arrow: the first press starts at the visible card nearest the
   /// move's start (top left, or bottom right for left and up); then
-  /// [moveCardCursor] over [sections].
-  void move(CardMove move, List<CardSectionShape> sections) {
+  /// [moveCardCursor] over [sections]. False when it can't go (the page's
+  /// edge).
+  bool move(CardMove move, List<CardSectionShape> sections) {
     final viewport = _rectOf(viewportKey.currentContext);
-    if (viewport == null) return;
+    if (viewport == null) return false;
     final from = _spot;
     final fromRect = from == null ? null : _rectOf(_built[from]);
     final CardSpot? next;
@@ -78,10 +79,20 @@ class CardCursorController extends ChangeNotifier {
     } else {
       next = moveCardCursor(sections, from, move, (section, {required down}) => _nearest(section, fromRect.center, down, sections));
     }
-    if (next == null) return;
+    if (next == null) return false;
     _spot = next;
     notifyListeners();
     _reveal(next, move, kCursorRevealTries);
+    return true;
+  }
+
+  /// The cursor is on a row's first card (a grid's, or a ribbon's first),
+  /// or off: Left there leaves the cards in TV mode.
+  bool atRowStart(List<CardSectionShape> sections) {
+    final spot = _spot;
+    if (spot == null || spot.section >= sections.length) return true;
+    final columns = sections[spot.section].columns;
+    return columns == null ? spot.index == 0 : spot.index % columns == 0;
   }
 
   /// TV mode: the cursor is always on, so it starts on the first card on

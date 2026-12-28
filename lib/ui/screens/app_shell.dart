@@ -20,6 +20,7 @@ import '../../data/providers.dart';
 import '../../core/platform/app_mode.dart';
 import '../../data/opds/opds_providers.dart';
 import '../../data/images/image_providers.dart';
+import '../keys/tv_focus.dart';
 import 'feeds_tab.dart';
 import 'library_tab.dart';
 
@@ -75,18 +76,71 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// own navigator), such as book details, stay open.
   final GlobalKey _pagesKey = GlobalKey(debugLabel: 'tab pages');
 
+  /// TV mode: the side rail's keys, and a focus scope per tab, which
+  /// remembers where in it the D-pad was when it went to the rail.
+  final FocusNode _railFocus = FocusNode(debugLabel: 'rail');
+  final List<FocusScopeNode> _tabScopes = [
+    for (final name in kNavSectionNames) FocusScopeNode(debugLabel: name),
+  ];
+  bool _tvStarted = false;
+
+  @override
+  void dispose() {
+    _railFocus.dispose();
+    for (final scope in _tabScopes) {
+      scope.dispose();
+    }
+    super.dispose();
+  }
+
+  void _select(int idx) {
+    ref.read(navIndexProvider.notifier).state = idx;
+    ref.read(settingsProvider.notifier).setLastNavIndex(idx);
+  }
+
+  /// TV: the D-pad on the rail, on the current section.
+  void _toRail() => TvRail.enter(_railFocus, ref.read(navIndexProvider));
+
+  /// TV: the D-pad back where it was in the current section's page, or
+  /// where it starts there ([tvPageStart]). After a frame: a section just chosen only takes
+  /// focus once shown.
+  void _toPage() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final scope = _tabScopes[ref.read(navIndexProvider)];
+      if (scope.focusedChild != null) {
+        scope.requestFocus();
+      } else {
+        (tvPageStart(scope) ?? scope).requestFocus();
+      }
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   @override
   Widget build(BuildContext context) {
     final navIndex = ref.watch(navIndexProvider);
     final currentTheme = ref.watch(themeProvider);
     final colors = currentTheme.colors;
 
+    final tv = ref.watch(appModeProvider) == AppMode.tv;
     final pages = [
       const LibraryTab(),
       const FeedsTab(),
       // Python SettingsView: only the common keys.
       ViewHelp(title: 'Settings', child: _buildSettingsView(context, ref)),
     ];
+    if (tv) {
+      for (var i = 0; i < pages.length; i++) {
+        pages[i] = FocusScope(node: _tabScopes[i], child: pages[i]);
+      }
+      // Every tab's page autofocuses as it is built: the D-pad starts in
+      // the one shown.
+      if (!_tvStarted) {
+        _tvStarted = true;
+        _toPage();
+      }
+    }
 
     double s(double val) => UIConstants.s(val);
     final bottomBar = navBarAtBottom(MediaQuery.sizeOf(context), ref.watch(appModeProvider));
@@ -99,7 +153,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     // The app-wide keys (Ctrl+F / L, F, H, F5...) are in keys/app_keys.dart,
     // above every page, so they work wherever the keyboard focus is.
-    return Focus(
+    final shell = Focus(
           autofocus: true,
           child: Scaffold(
             backgroundColor: colors['bg_main'],
@@ -109,13 +163,17 @@ class _AppShellState extends ConsumerState<AppShell> {
             // The side rail
             return Row(
               children: [
-                NavigationRail(
+                TvRail(
+                  node: _railFocus,
+                  onSelect: (idx) {
+                    _select(idx);
+                    _toPage();
+                  },
+                  onExit: _toPage,
+                  child: NavigationRail(
                   backgroundColor: colors['bg_sidebar'],
                   selectedIndex: navIndex,
-                  onDestinationSelected: (idx) {
-                    ref.read(navIndexProvider.notifier).state = idx;
-                    ref.read(settingsProvider.notifier).setLastNavIndex(idx);
-                  },
+                  onDestinationSelected: _select,
                   labelType: NavigationRailLabelType.all,
                   selectedIconTheme: IconThemeData(
                     color: colors['text_selected'],
@@ -148,7 +206,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                       label: Text(kNavSectionNames[kSettingsSection]),
                     ),
                   ],
-                ),
+                )),
                 VerticalDivider(
                   width: s(1.0),
                   thickness: s(1.0),
@@ -191,10 +249,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   labelBehavior: NavigationDestinationLabelBehavior.alwaysHide,
                   height: s(kBottomBarHeight),
                   selectedIndex: navIndex,
-                  onDestinationSelected: (idx) {
-                    ref.read(navIndexProvider.notifier).state = idx;
-                    ref.read(settingsProvider.notifier).setLastNavIndex(idx);
-                  },
+                  onDestinationSelected: _select,
                   destinations: [
                     NavigationDestination(
                       icon: AppIcon('library', size: s(24.0)),
@@ -217,6 +272,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         },
       ),
     ));
+    return tv ? TvNav(toRail: _toRail, child: shell) : shell;
   }
 
   Widget _buildSettingsView(BuildContext context, WidgetRef ref) {

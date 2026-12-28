@@ -10,6 +10,7 @@ import '../../data/local/local_covers.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../core/platform/app_mode.dart';
+import '../keys/tv_focus.dart';
 import '../../core/platform/card_scale.dart';
 import '../components/book_card.dart';
 import '../components/card_grid.dart';
@@ -83,6 +84,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// The Folders view's folder, relative to the library ('' its root).
   String _currentDir = '';
   final FocusNode _focusNode = FocusNode();
+
+  /// TV mode: the header's buttons, Up from the top row of cards.
+  final FocusNode _headerFocus = FocusNode(debugLabel: 'library header');
+
+  bool get _tv => ref.watch(appModeProvider) == AppMode.tv;
   final Map<String, bool> _collapsedSections = {};
 
   /// Python showEvent with _is_dirty set at start: the library is scanned
@@ -98,6 +104,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   @override
   void dispose() {
     _focusNode.dispose();
+    _headerFocus.dispose();
     _cursor.dispose();
     _scroll.dispose();
     super.dispose();
@@ -168,7 +175,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return CardKeyboard(
           focusNode: _focusNode,
           cursor: _cursor,
-          tv: ref.watch(appModeProvider) == AppMode.tv,
+          tv: _tv,
+          header: _headerFocus,
           actions: CardKeyActions(
             shapes: _cursorShapes,
             open: _openSpot,
@@ -188,7 +196,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
           child: Scaffold(
             backgroundColor: colors['bg_main'],
-            appBar: AppBar(
+            appBar: TvHeader(
+        node: _headerFocus,
+        onExit: _focusNode.requestFocus,
+        enabled: _tv,
+        child: AppBar(
         leading: (settings.viewMode == kViewModeFile && _effectiveDir().isNotEmpty
                 ? IconButton(
                     icon: AppIcon('back', size: headerIconSize(context, 24.0)),
@@ -249,7 +261,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             ),
           ],
         ],
-      ),
+      )),
       body: Column(children: [
         if (_selection.on)
           SelectionBar(

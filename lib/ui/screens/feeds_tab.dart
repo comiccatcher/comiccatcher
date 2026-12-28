@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:drift/drift.dart' as drift;
+import '../keys/tv_focus.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../../data/feed/connection_test.dart';
@@ -122,7 +123,7 @@ class FeedsListScreen extends ConsumerStatefulWidget {
 /// The feed list, and its keys (Python FeedListView eventFilter and
 /// keyPressEvent): Up / Down and Page Up / Down move the current feed
 /// (marked in desktop mode, as Python's list shows its current row), Enter
-/// opens it, A adds a feed.
+/// opens it, A adds a feed. In TV mode Left goes to the side rail.
 class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
   final ScrollController _scroll = ScrollController();
 
@@ -155,6 +156,12 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     final hw = HardwareKeyboard.instance;
     if (hw.isControlPressed || hw.isAltPressed || hw.isShiftPressed || hw.isMetaPressed) return KeyEventResult.ignored;
     final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.arrowLeft) {
+      final nav = TvNav.maybeOf(context);
+      if (nav == null) return KeyEventResult.ignored;
+      nav.toRail();
+      return KeyEventResult.handled;
+    }
     if (key == LogicalKeyboardKey.keyA) {
       if (event is KeyDownEvent) _showFeedDialog(context, ref, null);
       return KeyEventResult.handled;

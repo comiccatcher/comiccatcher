@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 
 import '../../../core/reader/reader_behavior.dart';
 import '../reader_controller.dart';
+import '../../keys/tv_focus.dart';
 
 /// Python keyPressEvent bindings, plus O (spread_offset_notes.md).
 final Map<ShortcutActivator, ReaderAction> kReaderKeyBindings = {
@@ -52,11 +53,7 @@ final Map<ShortcutActivator, ReaderAction> kReaderKeyBindings = {
 /// controller). Zooming is what a reader does most, so a press steps
 /// through the zoom levels (on release); held until it repeats, it shows
 /// the overlays instead (settings, the scrubber).
-final Set<LogicalKeyboardKey> kTvSelectKeys = {
-  LogicalKeyboardKey.select,
-  LogicalKeyboardKey.enter,
-  LogicalKeyboardKey.numpadEnter,
-};
+final Set<LogicalKeyboardKey> kTvSelectKeys = kTvActivateKeys;
 
 /// TV mode: Up and Down, which show the overlays when there is nothing to
 /// pan up or down.

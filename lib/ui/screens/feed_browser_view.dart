@@ -25,6 +25,7 @@ import '../../data/local/database.dart';
 import '../../data/opds/opds_http.dart';
 import '../../data/opds/opds_providers.dart';
 import '../../core/platform/app_mode.dart';
+import '../keys/tv_focus.dart';
 import '../../data/providers.dart';
 import '../../data/reader/catalog_books.dart';
 import '../reader/reader_screen.dart';
@@ -110,6 +111,11 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   late final CardCursorController _cursor = CardCursorController(_scroll);
   final FocusNode _focus = FocusNode(debugLabel: 'feed browser');
 
+  /// TV mode: the header's buttons, Up from the top row of cards.
+  final FocusNode _headerFocus = FocusNode(debugLabel: 'feed browser header');
+
+  bool get _tv => ref.watch(appModeProvider) == AppMode.tv;
+
   /// Select mode (Python _bulk_selection_mode) and the cards selected.
   final CardSelection<CardSpot> _selection = CardSelection();
   Set<String> _collapsed = {};
@@ -171,6 +177,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       ..dispose();
     _cursor.dispose();
     _focus.dispose();
+    _headerFocus.dispose();
     _scroll.dispose();
     super.dispose();
   }
@@ -429,7 +436,11 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final facets = page == null ? const <FacetGroup>[] : facetGroupsOf(page, _session.url);
     return Scaffold(
       backgroundColor: colors['bg_main'],
-      appBar: AppBar(
+      appBar: TvHeader(
+        node: _headerFocus,
+        onExit: _focus.requestFocus,
+        enabled: _tv,
+        child: AppBar(
         title: CatalogHeaderTitle(
           feed: widget.feed,
           browserTitle: trail.browserTitle,
@@ -511,7 +522,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               onPressed: () => _session.load(refresh: true),
             ),
               ],
-      ),
+      )),
       body: BrowseScope(trail: trail, child: Column(children: [
         if (crumbs) BreadcrumbBar(crumbs: trail.crumbs, colors: colors),
         DebugBar(position: trail.crumbs.length, urls: [(label: kDebugPageLabel, url: _session.url)]),
@@ -609,7 +620,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     return CardKeyboard(
       focusNode: _focus,
       cursor: _cursor,
-      tv: ref.watch(appModeProvider) == AppMode.tv,
+      tv: _tv,
+      header: _headerFocus,
       actions: CardKeyActions(
         shapes: _cursorShapes,
         open: (spot) {

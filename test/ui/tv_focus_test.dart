@@ -1,0 +1,257 @@
+// TV mode's D-pad between the pages, the side rail and a page's header,
+// in the whole app (made-up library files and catalog).
+
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
+import 'package:comiccatcher_flutter/data/images/image_providers.dart';
+import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
+import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
+import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/main.dart';
+import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
+import 'package:comiccatcher_flutter/ui/feed/card_keyboard.dart';
+import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
+import 'package:comiccatcher_flutter/ui/keys/tv_focus.dart';
+import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
+import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
+import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
+import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
+import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
+import 'package:comiccatcher_flutter/ui/window_title.dart';
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+const _root = 'http://catalog.example.test/opds';
+const _books = 30;
+
+/// A catalog home: one navigation card, then a dozen made-up books.
+class _Server implements HttpClientAdapter {
+  @override
+  Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
+    if (!o.uri.path.startsWith('/opds')) return ResponseBody.fromString('', 404);
+    return ResponseBody.fromString(
+        jsonEncode({
+          'metadata': {'title': 'Home'},
+          'links': [
+            {'rel': 'self', 'href': _root, 'type': 'application/opds+json'},
+          ],
+          'navigation': [
+            {'href': '$_root/new', 'title': 'New Arrivals', 'type': 'application/opds+json', 'rel': 'subsection'},
+          ],
+          'publications': [
+            for (var i = 1; i <= _books; i++)
+              {
+                'metadata': {'title': 'Lantern Bay #$i', 'identifier': 'lb$i'},
+                'links': [
+                  {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/$i', 'type': 'application/vnd.comicbook+zip'},
+                ],
+              },
+          ],
+        }),
+        200,
+        headers: {
+          Headers.contentTypeHeader: ['application/opds+json'],
+        });
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+Future<void> _settle(WidgetTester tester, [int frames = 4]) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 30)));
+    await tester.pump(const Duration(milliseconds: 150));
+  }
+}
+
+/// The app in TV mode at 1080p, on section [tab].
+Future<void> _pump(WidgetTester tester, int tab) async {
+  final dir = (await tester.runAsync(() => Directory.systemTemp.createTemp('cc_tv_focus')))!;
+  addTearDown(() => dir.deleteSync(recursive: true));
+  for (final name in ['Starfall Rangers #1.cbz', 'Starfall Rangers #2.cbz']) {
+    File('test/fixtures/reader_book.cbz').copySync('${dir.path}/$name');
+  }
+  SharedPreferences.setMockInitialValues({kSettingAppMode: 'tv', kSettingLibraryDir: dir.path, kSettingLastNavIndex: tab});
+  final prefs = (await tester.runAsync(SharedPreferences.getInstance))!;
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
+  await tester.runAsync(() => db.into(db.feeds).insert(Feed(
+        id: 'f1',
+        searchHistory: kEmptyJsonList,
+        pinnedSearches: kEmptyJsonList,
+        customHeaders: kEmptyJsonObject,
+        name: 'Invented Comics',
+        url: _root,
+        authType: 'none',
+        verifySsl: true,
+        pagingMode: 'scrolled',
+        skipDetailView: false,
+      )));
+  final server = _Server();
+  tester.view.physicalSize = const Size(1920, 1080);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(ProviderScope(
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      databaseProvider.overrideWithValue(db),
+      appDataDirProvider.overrideWith((ref) async => dir.path),
+      feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
+      coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
+    ],
+    child: const ComicCatcherApp(),
+  ));
+  await _settle(tester, 30);
+}
+
+/// Takes the app down before the test's end (its database streams close).
+Future<void> _end(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 1));
+}
+
+Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
+  await tester.sendKeyEvent(key);
+  await _settle(tester);
+}
+
+const _left = LogicalKeyboardKey.arrowLeft;
+const _right = LogicalKeyboardKey.arrowRight;
+const _up = LogicalKeyboardKey.arrowUp;
+const _down = LogicalKeyboardKey.arrowDown;
+const _enter = LogicalKeyboardKey.enter;
+const _esc = LogicalKeyboardKey.escape;
+
+/// The focused widget is inside a [T].
+bool _focusIn<T extends Widget>() =>
+    FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<T>() != null;
+
+/// The focus is on the rail's destination labelled [label].
+bool _railOn(WidgetTester tester, String label) {
+  final focused = FocusManager.instance.primaryFocus?.context;
+  if (focused == null || focused.findAncestorWidgetOfExactType<TvRail>() == null) return false;
+  return find.descendant(of: find.byElementPredicate((e) => e == focused), matching: find.text(label)).evaluate().isNotEmpty;
+}
+
+int _section(WidgetTester tester) =>
+    ProviderScope.containerOf(tester.element(find.byType(AppShell))).read(navIndexProvider);
+
+String? _catalogCursor(WidgetTester tester) =>
+    tester.widgetList<FeedCard>(find.byType(FeedCard)).where((c) => c.atCursor).singleOrNull?.item?.title;
+
+void main() {
+  testWidgets("the rail: Left from a row's first card; Up / Down along it; Enter opens a section and goes in; "
+      'Right and Esc go back into the page', (tester) async {
+    await _pump(tester, kLibrarySection);
+    expect(_focusIn<LibraryScreen>(), isTrue, reason: 'the D-pad starts in the page shown');
+    await _key(tester, _left);
+    expect(_railOn(tester, 'Library'), isTrue);
+    await _key(tester, _down);
+    expect(_railOn(tester, 'Catalogs'), isTrue);
+    expect(_section(tester), kLibrarySection, reason: 'moving along the rail opens nothing');
+    await _key(tester, _enter);
+    expect(_section(tester), kCatalogsSection);
+    expect(_focusIn<FeedsListScreen>(), isTrue, reason: 'never focused before: it starts in the page, not its header');
+
+    await _key(tester, _left);
+    expect(_railOn(tester, 'Catalogs'), isTrue, reason: 'Left from the catalog list');
+    await _key(tester, _right);
+    expect(_focusIn<FeedsListScreen>(), isTrue);
+    await _key(tester, _left);
+    await _key(tester, _esc);
+    expect(_focusIn<FeedsListScreen>(), isTrue, reason: 'Back on the rail goes back into the page');
+    await _key(tester, _up);
+    expect(_focusIn<FeedsListScreen>(), isTrue, reason: 'Up stays in the list');
+    await _end(tester);
+  });
+
+  testWidgets('in the cards Left only leaves from a row\'s first card; back from the rail, the cursor is where it was',
+      (tester) async {
+    await _pump(tester, kCatalogsSection);
+    await _key(tester, _enter);
+    expect(_catalogCursor(tester), 'New Arrivals');
+    await _key(tester, _down);
+    await _key(tester, _right);
+    expect(_catalogCursor(tester), 'Lantern Bay #2');
+    await _key(tester, _left);
+    expect(_catalogCursor(tester), 'Lantern Bay #1');
+    expect(_focusIn<FeedBrowserView>(), isTrue);
+    await _key(tester, _down);
+    final second = _catalogCursor(tester);
+    expect(second, isNot('Lantern Bay #1'), reason: 'a second row');
+    await _key(tester, _left);
+    expect(_railOn(tester, 'Catalogs'), isTrue, reason: "from a row's first card, not on to the row above");
+    await _key(tester, _right);
+    expect(_focusIn<FeedBrowserView>(), isTrue);
+    expect(_catalogCursor(tester), second, reason: 'the cursor stayed');
+    await _end(tester);
+  });
+
+  testWidgets('the header: Up from the top row; along it; Left from its first button to the rail; Down and Esc back '
+      'to the cards; Enter presses the button, not the card', (tester) async {
+    await _pump(tester, kCatalogsSection);
+    await _key(tester, _enter);
+    expect(_catalogCursor(tester), 'New Arrivals');
+    await _key(tester, _up);
+    expect(_focusIn<TvHeader>(), isTrue);
+    final first = FocusManager.instance.primaryFocus;
+    await _key(tester, _down);
+    expect(_focusIn<TvHeader>(), isFalse);
+    expect(_catalogCursor(tester), 'New Arrivals', reason: 'back where it was');
+    await _key(tester, _up);
+    await _key(tester, _esc);
+    expect(_focusIn<TvHeader>(), isFalse);
+    expect(find.byType(FeedBrowserView), findsOneWidget, reason: 'Back in the header only left it');
+
+    await _key(tester, _up);
+    await _key(tester, _right);
+    expect(_focusIn<TvHeader>(), isTrue);
+    expect(FocusManager.instance.primaryFocus, isNot(first));
+    await _key(tester, _left);
+    expect(FocusManager.instance.primaryFocus, first);
+    await _key(tester, _left);
+    expect(_railOn(tester, 'Catalogs'), isTrue);
+
+    // Select mode's button, the first after the back button: Enter presses it.
+    await _key(tester, _right);
+    await _key(tester, _right);
+    expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip,
+        kSelectModeLabel);
+    await _key(tester, _enter);
+    expect(find.byType(SelectionBar), findsOneWidget);
+    expect(find.byType(ComicDetailView), findsNothing);
+    expect(find.byType(FeedBrowserView), findsOneWidget, reason: 'no card opened');
+    await _end(tester);
+  });
+
+  testWidgets("a section never shown starts on its page's own keys; in the library's header (inside the cards' keys) "
+      'Enter presses the button, not the card', (tester) async {
+    await _pump(tester, kCatalogsSection);
+    await _key(tester, _left);
+    await _key(tester, _up);
+    await _key(tester, _enter);
+    expect(_section(tester), kLibrarySection);
+    final cards = tester.widget<CardKeyboard>(find.descendant(of: find.byType(LibraryScreen), matching: find.byType(CardKeyboard)));
+    expect(FocusManager.instance.primaryFocus, cards.focusNode, reason: 'not a card inside it');
+
+    await _key(tester, _up);
+    expect(_focusIn<TvHeader>(), isTrue);
+    for (var i = 0; i < 6; i++) {
+      if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip == kSelectModeLabel) break;
+      await _key(tester, _right);
+    }
+    await _key(tester, _enter);
+    expect(find.byType(SelectionBar), findsOneWidget);
+    expect(find.byType(ComicDetailView), findsNothing, reason: "the cursor's card didn't open");
+    await _end(tester);
+  });
+}

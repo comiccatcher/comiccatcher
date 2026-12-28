@@ -14,6 +14,7 @@ import '../../core/feed/card_cursor.dart';
 import '../components/help_popover.dart';
 import 'card_cursor_controller.dart';
 import '../keys/page_keys.dart';
+import '../keys/tv_focus.dart';
 
 /// A view key's action; [section] is the active one: the cursor's, else
 /// the first on screen.
@@ -62,11 +63,30 @@ class CardKeyboard extends StatelessWidget {
 
   /// TV mode (a remote's D-pad): the cursor is always on, starting on the
   /// first card, and moves with the plain arrows; Back (Esc) is the view's.
+  /// Left from a row's first card goes to the side rail, Up from the top
+  /// row to [header] (a [TvHeader]'s).
   final bool tv;
+  final FocusNode? header;
   final Widget child;
 
   const CardKeyboard(
-      {super.key, required this.focusNode, required this.cursor, required this.actions, this.tv = false, required this.child});
+      {super.key,
+      required this.focusNode,
+      required this.cursor,
+      required this.actions,
+      this.tv = false,
+      this.header,
+      required this.child});
+
+  /// TV: the D-pad leaves the cards past their edge ([move] went nowhere).
+  void _leave(BuildContext context, CardMove move) {
+    final header = this.header;
+    if (move == CardMove.left) {
+      TvNav.maybeOf(context)?.toRail();
+    } else if (move == CardMove.up && header != null) {
+      TvHeader.enter(header);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +98,8 @@ class CardKeyboard extends StatelessWidget {
         autofocus: true,
         // Keys the cards leave scroll the view (plain arrows, Page Up /
         // Down, Home / End: what its scroll area did in Python).
-        onKeyEvent: (_, event) => switch (handleCardKey(event, cursor, actions, tv: tv)) {
+        onKeyEvent: (_, event) =>
+            switch (handleCardKey(event, cursor, actions, tv: tv, onEdge: (move) => _leave(context, move))) {
           KeyEventResult.ignored => handlePageKey(event, const {}, cursor.scroll),
           final handled => handled,
         },
@@ -96,14 +117,18 @@ class CardKeyboard extends StatelessWidget {
 /// Menu or Shift+F10 shows its menu and Space selects; Esc leaves cursor
 /// mode (then the view's own Esc: select mode, back); any other key
 /// leaves it too. In TV mode ([tv]) the plain arrows move the cursor too,
-/// and it stays on: Esc goes straight to the view's own (back).
-KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKeyActions a, {bool tv = false}) {
+/// and it stays on: Esc goes straight to the view's own (back); a move
+/// past the cards' edge, or Left from a row's first card, is [onEdge]'s.
+KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKeyActions a,
+    {bool tv = false, ValueChanged<CardMove>? onEdge}) {
   if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
   final key = event.logicalKey;
   final keys = HardwareKeyboard.instance;
   final move = _kCursorMoves[key];
   if (move != null && (keys.isControlPressed || tv) && !keys.isShiftPressed && !keys.isAltPressed) {
-    cursor.move(move, a.shapes());
+    final shapes = a.shapes();
+    final leftOut = tv && move == CardMove.left && cursor.atRowStart(shapes);
+    if (leftOut || (!cursor.move(move, shapes) && tv)) onEdge?.call(move);
     return KeyEventResult.handled;
   }
   final noOthers = !keys.isControlPressed && !keys.isAltPressed && !keys.isMetaPressed;
