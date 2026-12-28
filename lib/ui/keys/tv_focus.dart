@@ -31,6 +31,29 @@ const Map<ShortcutActivator, Intent> kTvUpDownShortcuts = {
   SingleActivator(LogicalKeyboardKey.arrowDown): DirectionalFocusIntent(TraversalDirection.down, ignoreTextFields: false),
 };
 
+/// TV: [builder] drawn as at the cursor while the focus is on a control
+/// inside it (a card's own InkWell, which Select presses). For cards
+/// outside the grids' cursor (the detail page's carousels).
+class TvFocusMark extends StatefulWidget {
+  final Widget Function(bool focused) builder;
+  const TvFocusMark({super.key, required this.builder});
+
+  @override
+  State<TvFocusMark> createState() => _TvFocusMarkState();
+}
+
+class _TvFocusMarkState extends State<TvFocusMark> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) => Focus(
+        canRequestFocus: false,
+        skipTraversal: true,
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        child: widget.builder(_focused),
+      );
+}
+
 /// The shell's side rail, for a page to hand the D-pad to (Left at its
 /// left edge). Above the pages in TV mode only.
 class TvNav extends InheritedWidget {

@@ -7,7 +7,10 @@
 //       Page Up / Down and Home / End are what any scrolling page does.
 
 import 'package:flutter/services.dart';
+import 'package:flutter/material.dart' show AppBar;
 import 'package:flutter/widgets.dart';
+
+import 'tv_focus.dart';
 
 /// Flutter's own scroll steps (ScrollAction): a line, a page as a share of
 /// the view, and the scroll's duration.
@@ -15,7 +18,7 @@ const double kScrollLineStep = 50;
 const double kScrollPageShare = 0.8;
 const Duration kScrollKeyDuration = Duration(milliseconds: 100);
 
-class PageKeys extends StatelessWidget {
+class PageKeys extends StatefulWidget {
   /// Plain keys (no Ctrl, Alt or Shift) and what they do; a null action
   /// lets the key go on, as when the page's button for it is off.
   final Map<LogicalKeyboardKey, VoidCallback?> keys;
@@ -23,16 +26,112 @@ class PageKeys extends StatelessWidget {
   /// What the scrolling keys move.
   final ScrollController scroll;
 
+  /// TV mode: the page starts on its first control below its header (once
+  /// there is one), and the arrows move between controls ([handleTvPageKey]).
+  final bool tv;
+
   final Widget child;
 
-  const PageKeys({super.key, this.keys = const {}, required this.scroll, required this.child});
+  const PageKeys({super.key, this.keys = const {}, required this.scroll, this.tv = false, required this.child});
 
   @override
-  Widget build(BuildContext context) => Focus(
-        autofocus: true,
-        onKeyEvent: (_, event) => handlePageKey(event, keys, scroll),
-        child: child,
-      );
+  State<PageKeys> createState() => _PageKeysState();
+}
+
+class _PageKeysState extends State<PageKeys> {
+  final FocusNode _node = FocusNode(debugLabel: 'page keys');
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  /// TV: while nothing on the page has focus (the page itself, or none),
+  /// its first control below the header takes it; with none yet (still
+  /// loading), the page, and the next build tries again.
+  void _tvStart() {
+    if (!mounted || (_node.hasFocus && !_node.hasPrimaryFocus)) return;
+    final first = tvFirstControl(_node);
+    (first ?? _node).requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (widget.tv) WidgetsBinding.instance.addPostFrameCallback((_) => _tvStart());
+    return Focus(
+      focusNode: _node,
+      autofocus: !widget.tv,
+      // TV: not a place the arrows move to (it spans the page).
+      skipTraversal: widget.tv,
+      onKeyEvent: (_, event) {
+        if (widget.tv) {
+          final tv = handleTvPageKey(event, _node, widget.scroll, onLeftEdge: () => TvNav.maybeOf(context)?.toRail());
+          if (tv != null) return tv;
+        }
+        return handlePageKey(event, widget.keys, widget.scroll);
+      },
+      child: widget.child,
+    );
+  }
+}
+
+/// TV: the first control (in reading order) under [page], leaving out its
+/// header's (an AppBar's): the page's main button.
+FocusNode? tvFirstControl(FocusNode page) {
+  final controls = [
+    for (final n in page.traversalDescendants)
+      if (n.context?.findAncestorWidgetOfExactType<AppBar>() == null) n,
+  ];
+  if (controls.isEmpty) return null;
+  int byReading(FocusNode a, FocusNode b) {
+    final dy = a.rect.top.compareTo(b.rect.top);
+    return dy != 0 ? dy : a.rect.left.compareTo(b.rect.left);
+  }
+
+  return controls.reduce((a, b) => byReading(a, b) <= 0 ? a : b);
+}
+
+/// TV: from a control on [page], an arrow moves to the next control that
+/// way (Down from the header: the first control); with none, Up and Down scroll the page (text below the last
+/// control can still be read) and Left is [onLeftEdge]'s (the rail). From
+/// the page itself (no control yet), the arrows scroll as on a keyboard.
+/// Select on a control is the control's (the page's own keys wait for the
+/// page itself). Null for other keys.
+KeyEventResult? handleTvPageKey(KeyEvent event, FocusNode page, ScrollController scroll, {VoidCallback? onLeftEdge}) {
+  final dir = switch (event.logicalKey) {
+    LogicalKeyboardKey.arrowUp => TraversalDirection.up,
+    LogicalKeyboardKey.arrowDown => TraversalDirection.down,
+    LogicalKeyboardKey.arrowLeft => TraversalDirection.left,
+    LogicalKeyboardKey.arrowRight => TraversalDirection.right,
+    _ => null,
+  };
+  final focused = FocusManager.instance.primaryFocus;
+  if (focused == null || focused == page) return null;
+  if (kTvActivateKeys.contains(event.logicalKey)) return KeyEventResult.ignored;
+  if (dir == null) return null;
+  if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.handled;
+  // Down from the header: to the page's first control (its main button),
+  // not to whatever lines up under the header's button.
+  final first = dir == TraversalDirection.down && focused.context?.findAncestorWidgetOfExactType<AppBar>() != null
+      ? tvFirstControl(page)
+      : null;
+  if (first != null) {
+    first.requestFocus();
+    // Directional focus remembers its moves to undo them (Up then Down);
+    // this one it didn't make.
+    final scope = first.nearestScope;
+    final policy = first.context == null ? null : FocusTraversalGroup.maybeOf(first.context!);
+    if (scope != null && policy is DirectionalFocusTraversalPolicyMixin) policy.invalidateScopeData(scope);
+    return KeyEventResult.handled;
+  }
+  if (focused.focusInDirection(dir)) return KeyEventResult.handled;
+  if (dir == TraversalDirection.left) {
+    onLeftEdge?.call();
+    return KeyEventResult.handled;
+  }
+  if (dir == TraversalDirection.right) return KeyEventResult.handled;
+  return null; // Up / Down: the page scrolls.
 }
 
 KeyEventResult handlePageKey(KeyEvent event, Map<LogicalKeyboardKey, VoidCallback?> keys, ScrollController scroll) {

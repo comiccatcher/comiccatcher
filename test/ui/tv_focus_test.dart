@@ -15,10 +15,12 @@ import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/platform/ui_sounds.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
+import 'package:comiccatcher_flutter/ui/components/see_all_button.dart';
 import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
 import 'package:comiccatcher_flutter/ui/feed/card_keyboard.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/keys/tv_focus.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
@@ -38,7 +40,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _root = 'http://catalog.example.test/opds';
 const _books = 30;
 
-/// A catalog home: one navigation card, then a dozen made-up books.
+/// A catalog home: one navigation card, then made-up books; any page of
+/// it is the same feed.
 class _Server implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
@@ -55,9 +58,26 @@ class _Server implements HttpClientAdapter {
           'publications': [
             for (var i = 1; i <= _books; i++)
               {
-                'metadata': {'title': 'Lantern Bay #$i', 'identifier': 'lb$i'},
+                'metadata': {
+                  'title': 'Lantern Bay #$i',
+                  'identifier': 'lb$i',
+                  // The first book's details: a series carousel (of this feed's books).
+                  if (i == 1)
+                    'belongsTo': {
+                      'series': [
+                        {
+                          'name': 'Lantern Bay',
+                          'links': [
+                            {'href': '$_root/series', 'type': 'application/opds+json'},
+                          ],
+                        },
+                      ],
+                    },
+                },
                 'links': [
                   {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/$i', 'type': 'application/vnd.comicbook+zip'},
+                  // The first book streams: its details' Read Now is on.
+                  if (i == 1) {'href': '/divina/$i', 'type': 'application/divina+json'},
                 ],
               },
           ],
@@ -506,6 +526,59 @@ void main() {
       await _key(tester, _up);
     }
     expect(FocusManager.instance.primaryFocus, first);
+    await _end(tester);
+  });
+
+  testWidgets("the detail page: starts on its main button; Down to the carousel's card below, Right along it "
+      "(ringed); Up to the button, then the header; Down from the header to the button; Select on a card opens it",
+      (tester) async {
+    await _pump(tester, kCatalogsSection, reopen: true);
+    await _key(tester, _down);
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 20);
+    bool onButton() => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<ElevatedButton>() != null;
+    bool inHeader() => _focusIn<AppBar>();
+    List<String?> ringed() =>
+        tester.widgetList<FeedCard>(find.byType(FeedCard)).where((c) => c.atCursor).map((c) => c.item?.title).toList();
+    Future<void> press(LogicalKeyboardKey key) async {
+      await _key(tester, key);
+      await _settle(tester, 6);
+    }
+
+    expect(onButton(), isTrue, reason: 'the main button, not the header');
+    expect(FocusManager.instance.primaryFocus!.nearestScope!.traversalDescendants.where((n) => n.debugLabel == 'page keys'),
+        isEmpty,
+        reason: 'the page itself (it spans the page) is no stop for the arrows');
+    await press(_down);
+    expect(_focusIn<SeeAllButton>(), isTrue, reason: "the carousel's See All, under the button");
+    await press(_down);
+    final below = ringed();
+    expect(below, hasLength(1));
+    await press(_down);
+    expect(ringed(), below, reason: 'nothing below the carousel: it stays (the page scrolls)');
+    await press(_right);
+    expect(ringed(), hasLength(1));
+    expect(ringed(), isNot(below), reason: 'along the carousel');
+    await press(_up);
+    expect(ringed(), isEmpty);
+    for (var i = 0; i < 3 && !onButton(); i++) {
+      await press(_up); // up past See All
+    }
+    expect(onButton(), isTrue);
+    await press(_up);
+    expect(inHeader(), isTrue);
+    await press(_down);
+    expect(onButton(), isTrue, reason: 'from the header: the main button');
+    await press(_down);
+    await press(_down);
+    expect(ringed(), hasLength(1), reason: 'then on down, as before');
+    final opening = ringed().single;
+    await press(LogicalKeyboardKey.select);
+    await _settle(tester, 20);
+    expect(find.byType(ReaderScreen), findsNothing, reason: "the card's Select, not the page's Read");
+    expect(find.byType(ComicDetailView, skipOffstage: false), findsNWidgets(2), reason: 'its details opened, over these');
+    expect(tester.widget<ComicDetailView>(find.byType(ComicDetailView)).catalogPublication?.metadata?.title, opening);
+    expect(onButton(), isTrue, reason: 'the new page starts on its main button');
     await _end(tester);
   });
 }

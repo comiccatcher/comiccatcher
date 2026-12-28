@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/platform/app_mode.dart';
 import '../../core/platform/card_scale.dart';
 import '../../data/library/library_store.dart';
 import '../../data/providers.dart';
@@ -210,6 +211,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
         if (items == null || items.isEmpty) return const SizedBox.shrink();
 
         final colors = ref.watch(themeProvider).colors;
+        final tv = ref.watch(appModeProvider) == AppMode.tv;
         final metrics = CardMetrics.of(kDetailCardScale, showLabels: true);
         final covers = ref.read(coverCacheProvider(_auth));
         double s(double val) => UIConstants.s(val);
@@ -249,18 +251,25 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
               itemCount: items.length,
               cardHeight: metrics.height,
               itemExtent: metrics.ribbonExtent,
-              itemBuilder: (context, index) => Builder(
-                builder: (card) => FeedCard(
-                  item: items[index],
-                  metrics: metrics,
-                  covers: covers,
-                  colors: colors,
-                  onTap: () => _open(items[index], items),
-                  // Right-click, or a long press on touch.
-                  onMenu: () => _quickDetails(card, items[index], items),
-                  brandingUrl: widget.feed.iconUrl,
-                ),
-              ),
+              itemBuilder: (context, index) {
+                Widget card({bool focused = false}) => Builder(
+                      builder: (card) => FeedCard(
+                        item: items[index],
+                        metrics: metrics,
+                        covers: covers,
+                        colors: colors,
+                        atCursor: focused,
+                        onTap: () => _open(items[index], items),
+                        // Right-click, or a long press on touch.
+                        onMenu: () => _quickDetails(card, items[index], items),
+                        brandingUrl: widget.feed.iconUrl,
+                      ),
+                    );
+                // TV: the D-pad's card (its own InkWell's focus) is ringed
+                // as at the cursor.
+                if (!tv) return card();
+                return TvFocusMark(builder: (focused) => card(focused: focused));
+              },
             ),
           ],
         );
@@ -1364,6 +1373,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
     return PageKeys(
           scroll: _scroll,
+          tv: ref.watch(appModeProvider) == AppMode.tv,
           keys: {
             LogicalKeyboardKey.keyR: readAction,
             // Enter, and a remote's Select.
