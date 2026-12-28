@@ -47,6 +47,12 @@ const double kTrackpadPinchSlop = 0.02;
 
 const Duration kZoomAnimation = Duration(milliseconds: 220);
 
+/// TV: the zoom level capped to keep a portrait page's whole width on the
+/// screen (its index in kZoomLevels), and the share of the screen's width
+/// it then fills (a thin margin each side, as a modern page has there).
+const int kTvWidthCappedLevel = 2;
+const double kTvWidthCapFill = 0.95;
+
 /// TV zoom centre: a move under this many pixels at a zoom level is no pan.
 const double kZoomMarkSlop = 0.5;
 const Duration kPanStepAnimation = Duration(milliseconds: 180);
@@ -1096,15 +1102,28 @@ class ReaderController extends ChangeNotifier {
     onReadingAction?.call();
     _noteZoomCentre();
     final next = cycleZoom(_zoomCycle, _minScale);
+    final scale = tv ? _tvLevelScale(next.levelIndex, next.scale) : next.scale;
     final centre = _zoomCentre;
     if (tv && next.fit == FitMode.custom && centre != null) {
-      _animateZoomTo(next.scale, _centredAt(centre, next.scale));
+      _animateZoomTo(scale, _centredAt(centre, scale));
     } else {
       // TV, a page not yet panned: from the top, where reading starts.
       final start = tv && next.fit == FitMode.custom;
-      _animateZoom(next.scale, start ? Offset(rtl ? _vp.width : 0, 0) : focal, fit: next.fit);
+      _animateZoom(scale, start ? Offset(rtl ? _vp.width : 0, 0) : focal, fit: next.fit);
     }
     _zoomCycle = next.levelIndex;
+  }
+
+  /// TV: level [level]'s [scale], the width-capped level kept within the
+  /// screen's width (a thin margin) where it would run past the sides:
+  /// only where that falls between the level below and it (a wider
+  /// portrait page; a modern one is narrower there, a landscape one wider
+  /// than the screen already).
+  double _tvLevelScale(int level, double scale) {
+    if (level != kTvWidthCappedLevel) return scale;
+    final cap = _vp.width * kTvWidthCapFill / contentSize(_index).width;
+    final below = _minScale * kZoomLevels[level - 1];
+    return cap > below && cap < scale ? cap : scale;
   }
 
   /// TV: animates to [scale] at scroll position [at] (the zoom centre's).

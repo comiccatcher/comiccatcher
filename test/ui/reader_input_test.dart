@@ -200,6 +200,50 @@ void main() {
         expect(await round(), once);
       });
 
+      // The fake pages are 1000 x 1500; the screen's shape stands in for a
+      // page's: a 16:9 screen has a modern page, a narrower one a wider page.
+      Future<List<double>> levels(WidgetTester tester, Size screen, {bool tv = true}) async {
+        await pumpReader(tester, start: 1, tv: tv, screen: screen);
+        final fit = c(tester).scale;
+        final got = <double>[];
+        for (var i = 1; i < kZoomLevels.length; i++) {
+          if (tv) {
+            await press(tester, LogicalKeyboardKey.enter);
+          } else {
+            c(tester).perform(ReaderAction.cycleZoom);
+            await tester.pumpAndSettle();
+          }
+          got.add(c(tester).scale / fit);
+        }
+        return got;
+      }
+
+      testWidgets('a wider portrait page: the third level keeps its whole width on the screen, a thin margin each side',
+          (tester) async {
+        const screen = Size(1400, 900);
+        final got = await levels(tester, screen);
+        expect(got[0], closeTo(kZoomLevels[1], 0.001));
+        expect(got[2], closeTo(kZoomLevels[3], 0.001), reason: 'the last level as ever');
+        expect(got[1], lessThan(kZoomLevels[2]));
+        await press(tester, LogicalKeyboardKey.enter); // to fit
+        await press(tester, LogicalKeyboardKey.enter);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(c(tester).pageRect.width, closeTo(screen.width * kTvWidthCapFill, 0.5));
+      });
+
+      for (final (what, screen, tv) in [
+        ('a modern page (16:9)', const Size(1600, 900), true),
+        ('a landscape page (a square screen)', const Size(900, 900), true),
+        ('outside TV mode, a wider page', const Size(1400, 900), false),
+      ]) {
+        testWidgets('$what: the levels as ever', (tester) async {
+          final got = await levels(tester, screen, tv: tv);
+          for (var i = 0; i < got.length; i++) {
+            expect(got[i], closeTo(kZoomLevels[i + 1], 0.001), reason: 'level ${i + 1}');
+          }
+        });
+      }
+
       testWidgets('another page forgets it: there and back, a fresh page again', (tester) async {
         await pumpReader(tester, start: 1, tv: true);
         await press(tester, LogicalKeyboardKey.enter);

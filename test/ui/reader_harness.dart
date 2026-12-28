@@ -65,8 +65,9 @@ Future<Harness> pumpReader(WidgetTester tester,
     bool sampleNeighbours = false,
     Widget Function(List<int> pages)? backgroundFor,
     bool tv = false,
-    PageSource? source}) async {
-  tester.view.physicalSize = kPhone;
+    PageSource? source,
+    Size screen = kPhone}) async {
+  tester.view.physicalSize = screen;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final h = Harness(start);
