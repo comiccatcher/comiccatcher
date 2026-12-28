@@ -6,12 +6,15 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../data/images/image_providers.dart';
 import '../../data/providers.dart';
+import '../../data/platform/television.dart';
 import '../../data/setup/setup_server.dart';
+import '../components/book_card.dart' show kAppIconAsset;
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
 import '../style/theme_manager.dart';
@@ -46,7 +49,10 @@ class TvSetupScreen extends ConsumerStatefulWidget {
   /// address in tests.
   final Future<String?> Function() host;
 
-  const TvSetupScreen({super.key, this.host = lanAddress});
+  /// The name the device goes by, for the page.
+  final Future<String?> Function() name;
+
+  const TvSetupScreen({super.key, this.host = lanAddress, this.name = deviceName});
 
   @override
   ConsumerState<TvSetupScreen> createState() => _TvSetupScreenState();
@@ -74,6 +80,8 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
 
   Future<void> _start() async {
     final host = await widget.host();
+    _server.deviceName = await widget.name();
+    _server.logo = await rootBundle.load(kAppIconAsset).then((b) => b.buffer.asUint8List(), onError: (Object _) => null);
     if (host != null) await _server.start();
     if (!mounted) return;
     setState(() {

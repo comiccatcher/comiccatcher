@@ -9,6 +9,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:math';
 
 import '../../core/util/header_lines.dart';
@@ -21,6 +22,9 @@ import '../opds/opds_http.dart';
 /// The one-time code's length and letters (no look-alikes: it may be
 /// typed from the screen).
 const int kSetupCodeLength = 8;
+/// The app logo's path, after the code.
+const String kSetupLogoPath = 'logo.png';
+
 const String kSetupCodeLetters = 'abcdefghjkmnpqrstuvwxyz23456789';
 
 /// The most a form may send.
@@ -72,11 +76,18 @@ class SetupServer {
   /// The session's one-time code, the first part of every path.
   final String code;
 
+  /// The name the device serving the page goes by (its pages name it), if
+  /// known.
+  String? deviceName;
+
+  /// The app's logo (PNG), for the pages' header; none without.
+  Uint8List? logo;
+
   HttpServer? _server;
   final StreamController<PendingChange> _changes = StreamController.broadcast();
   final List<PendingChange> _waiting = [];
 
-  SetupServer({required this.db, required this.icons, Random? random})
+  SetupServer({required this.db, required this.icons, this.deviceName, this.logo, Random? random})
       : code = _newCode(random ?? Random.secure());
 
   static String _newCode(Random random) =>
@@ -120,6 +131,12 @@ class SetupServer {
       final post = request.method == 'POST';
       if (get && route.isEmpty) return _page(response, await _listPage());
       if (get && route.length == 1 && route.first == 'add') return _page(response, _formPage(null));
+      final logo = this.logo;
+      if (get && route.length == 1 && route.first == kSetupLogoPath && logo != null) {
+        response.headers.contentType = ContentType('image', 'png');
+        response.add(logo);
+        return;
+      }
       if (get && route.length == 2 && route.first == 'edit') {
         final feed = await db.getFeedById(route[1]);
         return feed == null ? _notFound(response) : _page(response, _formPage(feed));
@@ -207,7 +224,7 @@ class SetupServer {
       return false;
     });
     _waiting.remove(pending);
-    if (!yes) return _result('Not saved: the change was declined on the TV.', ok: false);
+    if (!yes) return _result('Not saved: the change was declined in $_app.', ok: false);
     switch (change) {
       case SetupSave(:final draft, :final existing):
         await saveFeed(db, icons, draft, existing: existing);
@@ -224,6 +241,9 @@ class SetupServer {
 
   static final HtmlEscape _esc = const HtmlEscape();
 
+  /// The app, and the device it runs on if known (not escaped).
+  String get _app => deviceName == null ? 'ComicCatcher' : 'ComicCatcher on $deviceName';
+
   static const String _css = '''
 :root{color-scheme:light dark;--bg:#f5f6f8;--bar:#ffffff;--card:#ffffff;--fg:#1a1d21;--dim:#5a6270;
 --line:#c8cdd4;--accent:#004bb0;--on-accent:#ffffff;--danger:#dc3545;--ok:#28a745;--radius:12px}
@@ -233,8 +253,9 @@ class SetupServer {
 body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
 header{position:sticky;top:0;background:var(--bar);border-bottom:1px solid var(--line);padding:.8rem 1rem;
 display:flex;align-items:center;gap:.6rem;font-weight:600}
-header .logo{width:1.8rem;height:1.8rem;border-radius:8px;background:var(--accent);color:var(--on-accent);
-display:grid;place-items:center;font-size:.9rem}
+header .device{margin-left:auto;font-weight:400;color:var(--dim);font-size:.9rem;
+overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+header .logo{width:1.8rem;height:1.8rem;border-radius:8px}
 main{max-width:40rem;margin:0 auto;padding:1.2rem 1rem 3rem}
 h1{font-size:1.5rem;margin:.2rem 0 1rem}
 a{color:var(--accent)}
@@ -274,7 +295,7 @@ form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ComicCatcher: ${_esc.convert(title)}</title>
 <style>$_css</style></head>
-<body><header><span class="logo">CC</span>ComicCatcher</header>
+<body><header>${logo == null ? '' : '<img class="logo" src="/$code/$kSetupLogoPath" alt="">'}ComicCatcher${deviceName == null ? '' : '<span class="device">${_esc.convert(deviceName!)}</span>'}</header>
 <main><h1>${_esc.convert(title)}</h1>$body</main></body></html>''';
 
   Future<String> _listPage() async {
@@ -289,10 +310,10 @@ form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}
           '<button class="btn danger">Delete</button></form></div></div>';
     }).join();
     return _shell(
-        'Catalogs on the TV',
+        'Catalogs',
         '${items.isEmpty ? '<div class="card empty">None yet.</div>' : items}'
             '<p><a class="btn wide" href="/$code/add">Add a catalog</a></p>'
-            '<p class="note">The TV asks before any change is made.</p>');
+            '<p class="note">${_esc.convert(_app)} asks before any change is made.</p>');
   }
 
   String _formPage(Feed? feed) {
@@ -328,8 +349,8 @@ form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}
 <option value="$kPagingModePaged"${sel(feed?.pagingMode == kPagingModePaged)}>Paged</option></select></label>
 <label>Custom headers (one "Name: value" a line)<textarea name="headers" rows="3">${v(feed == null ? '' : formatHeaderLines(customHeadersOf(feed)))}</textarea></label>
 </fieldset>
-<button class="wide">Send to the TV</button>
-</form><p class="note">The TV asks before saving. <a href="/$code/">Back to the list</a></p>''');
+<button class="wide">Send to ComicCatcher</button>
+</form><p class="note">${_esc.convert(_app)} asks before saving. <a href="/$code/">Back to the list</a></p>''');
   }
 
   /// The answer to a change: [ok] (done) or not.

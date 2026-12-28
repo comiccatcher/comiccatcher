@@ -14,6 +14,8 @@ import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
+import android.os.Build
+import android.provider.Settings
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -60,6 +62,10 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, DEVICE_CHANNEL).setMethodCallHandler { call, result ->
             when (call.method) {
                 "isTelevision" -> result.success(isTelevision())
+                // The name the device goes by (Settings > Device name on a
+                // Google TV), else its model.
+                "deviceName" -> result.success(
+                    Settings.Global.getString(contentResolver, "device_name")?.takeIf { it.isNotBlank() } ?: Build.MODEL)
                 "textEditing" -> {
                     setTextEditing(call.argument<Boolean>("on")!!)
                     result.success(null)

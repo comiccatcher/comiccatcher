@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:comiccatcher_flutter/data/images/feed_icon_store.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
@@ -64,6 +65,22 @@ void main() {
     expect(server.code.split('').every(kSetupCodeLetters.contains), isTrue);
     expect(SetupServer(db: db, icons: _NoIcons()).code, isNot(server.code));
     expect(server.address('192.168.1.20'), 'http://192.168.1.20:${server.port}/${server.code}/');
+  });
+
+  test("the pages name the app and the device (escaped); the logo, when given, is served under the code", () async {
+    expect((await _get('/${server.code}/$kSetupLogoPath')).$1, HttpStatus.notFound, reason: 'none given');
+    expect((await _get('/${server.code}/')).$2, isNot(contains(kSetupLogoPath)));
+    server.deviceName = 'Den <TV>';
+    server.logo = Uint8List.fromList([1, 2, 3]);
+    final (_, list) = await _get('/${server.code}/');
+    expect(list, contains('Den &lt;TV&gt;'));
+    expect(list, isNot(contains('<TV>')));
+    expect(list, contains('ComicCatcher on Den &lt;TV&gt; asks'));
+    expect(list, contains('src="/${server.code}/$kSetupLogoPath"'));
+    final res = await (await client.getUrl(Uri.parse(_url('/${server.code}/$kSetupLogoPath')))).close();
+    expect(res.headers.contentType?.mimeType, 'image/png');
+    expect(await res.fold<List<int>>([], (a, b) => a..addAll(b)), [1, 2, 3]);
+    expect((await _get('/wrongcode/$kSetupLogoPath')).$1, HttpStatus.notFound);
   });
 
   test('without the code (or with a wrong one) nothing is served', () async {
@@ -127,7 +144,7 @@ void main() {
     reply = _post('/${server.code}/save', {'name': 'Unwanted', 'url': 'http://three.example.test/opds'});
     (await change).reject();
     final (_, body) = await reply;
-    expect(body, contains('declined'));
+    expect(body, contains('declined in ComicCatcher'));
     expect((await db.watchAllFeeds().first).map((f) => f.name), isNot(contains('Unwanted')));
   });
 
