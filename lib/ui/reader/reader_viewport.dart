@@ -193,6 +193,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
       ..onScreenAction = widget.onScreenAction
       ..rtl = widget.rtl
       ..resetZoomOnTurn = widget.resetZoomOnTurn
+      ..tv = widget.tv
       ..source = widget.source
       ..setLayout(widget.layout, firstPageIsCover: widget.firstPageIsCover, offsetSwapped: widget.offsetSwapped);
     if (widget.behaviors != null) controller.behaviors = widget.behaviors!;

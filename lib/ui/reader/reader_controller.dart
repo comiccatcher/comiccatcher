@@ -118,6 +118,17 @@ class ReaderController extends ChangeNotifier {
   /// Position in kZoomLevels for double-click zoom cycling (0 = fit page).
   int _zoomCycle = 0;
 
+  /// TV mode (not in Python): a page zoomed back to fit (Back, or Select
+  /// past the last level) remembers its zoom, where it was and its level;
+  /// the next Select on that page goes back there, and steps on from that
+  /// level. Kept for that page only: another forgets it.
+  bool tv = false;
+  ({int index, double scale, double x, double y, int cycle})? _zoomReturn;
+
+  void _rememberZoom() {
+    if (tv && zoomed) _zoomReturn = (index: _index, scale: _scale, x: _x, y: _y, cycle: _zoomCycle);
+  }
+
   /// Logical scroll position; may lie past the range while pulling.
   double _x = 0, _y = 0;
 
@@ -666,6 +677,7 @@ class ReaderController extends ChangeNotifier {
     _stopMotion();
     _bumper.reset();
     _anchor = i;
+    if (pairing.spreadStart(i) != _index) _zoomReturn = null;
     _index = pairing.spreadStart(i);
     if (continuous) {
       _scrollToPage(i);
@@ -1048,7 +1060,25 @@ class ReaderController extends ChangeNotifier {
   /// (port: _cycle_zoom).
   void _cycleZoomAt(Offset focal) {
     onReadingAction?.call();
+    final back = _zoomReturn;
+    if (!zoomed && back != null && back.index == _index) {
+      _zoomReturn = null;
+      _zoomCycle = back.cycle;
+      final s0 = _scale, x0 = _x, y0 = _y;
+      _animate(kZoomAnimation, (t) {
+        _scale = s0 + (back.scale - s0) * t;
+        _x = x0 + (back.x - x0) * t;
+        _y = y0 + (back.y - y0) * t;
+      }, then: () {
+        _x = _rangeX.clamp(_x);
+        _y = _rangeY.clamp(_y);
+        _zoomSettled(FitMode.custom);
+        notifyListeners();
+      });
+      return;
+    }
     final next = cycleZoom(_zoomCycle, _minScale);
+    if (next.fit != FitMode.custom) _rememberZoom();
     _animateZoom(next.scale, focal, fit: next.fit);
     _zoomCycle = next.levelIndex;
   }
@@ -1145,6 +1175,7 @@ class ReaderController extends ChangeNotifier {
         _cycleZoomAt(zoomAt ?? _vp.center(Offset.zero));
       case ReaderAction.back:
         if (zoomed) {
+          _rememberZoom();
           _animateZoom(_minScale, zoomAt ?? _vp.center(Offset.zero), fit: FitMode.fitPage);
         } else {
           onExit?.call();

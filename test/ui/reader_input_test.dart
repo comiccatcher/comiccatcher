@@ -111,6 +111,83 @@ void main() {
       expect(h.exits, 1);
     });
 
+    group('zoom return', () {
+      /// Select to the first level, then Down twice (a pan): where it is.
+      Future<(double, Rect)> zoomAndPan(WidgetTester tester) async {
+        await _key(tester, LogicalKeyboardKey.enter);
+        await _key(tester, LogicalKeyboardKey.arrowDown);
+        await _key(tester, LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        final c = readerState(tester).controller;
+        return (c.scale, c.pageRect);
+      }
+
+      testWidgets('zoomed in and panned, Back to fit, then Select: back where it was; Select steps on from its level',
+          (tester) async {
+        await pumpReader(tester, start: 1, tv: true);
+        final fit = readerState(tester).controller.scale;
+        final (scale, rect) = await zoomAndPan(tester);
+        expect(rect.top, lessThan(readerState(tester).controller.pageRect.top + 1), reason: 'panned');
+        await _key(tester, LogicalKeyboardKey.escape);
+        expect(readerState(tester).zoomed, isFalse);
+        await _key(tester, LogicalKeyboardKey.enter);
+        final c = readerState(tester).controller;
+        expect(c.scale, closeTo(scale, 0.001));
+        expect(c.pageRect.top, closeTo(rect.top, 0.5));
+        expect(c.pageRect.left, closeTo(rect.left, 0.5));
+        await _key(tester, LogicalKeyboardKey.enter);
+        expect(c.scale, closeTo(fit * kZoomLevels[2], 0.001), reason: 'the level after the one returned to');
+      });
+
+      testWidgets('Select past the last level (back to fit) remembers too; the next Select returns', (tester) async {
+        await pumpReader(tester, start: 1, tv: true);
+        final fit = readerState(tester).controller.scale;
+        await _key(tester, LogicalKeyboardKey.enter);
+        await _key(tester, LogicalKeyboardKey.enter);
+        await _key(tester, LogicalKeyboardKey.enter); // the last level
+        await _key(tester, LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+        final rect = readerState(tester).controller.pageRect;
+        await _key(tester, LogicalKeyboardKey.enter); // back to fit
+        expect(readerState(tester).zoomed, isFalse);
+        await _key(tester, LogicalKeyboardKey.enter);
+        expect(readerState(tester).controller.scale, closeTo(fit * kZoomLevels.last, 0.001));
+        expect(readerState(tester).controller.pageRect.top, closeTo(rect.top, 0.5));
+      });
+
+      testWidgets('another page forgets it: there and back, Select starts at the first level again', (tester) async {
+        await pumpReader(tester, start: 1, tv: true);
+        final fit = readerState(tester).controller.scale;
+        final (_, rect) = await zoomAndPan(tester);
+        await _key(tester, LogicalKeyboardKey.escape);
+        await _key(tester, LogicalKeyboardKey.arrowRight);
+        await _key(tester, LogicalKeyboardKey.arrowLeft);
+        expect(readerState(tester).controller.index, 1);
+        await _key(tester, LogicalKeyboardKey.enter);
+        expect(readerState(tester).controller.scale, closeTo(fit * kZoomLevels[1], 0.001));
+        expect(readerState(tester).controller.pageRect.top, isNot(closeTo(rect.top, 0.5)));
+      });
+
+      testWidgets('not outside TV mode: back to fit, then the cycle starts over', (tester) async {
+        await pumpReader(tester, start: 1);
+        final c = readerState(tester).controller;
+        final fit = c.scale;
+        c.perform(ReaderAction.cycleZoom);
+        await tester.pumpAndSettle();
+        final fresh = c.pageRect.top;
+        c.perform(ReaderAction.panDown);
+        await tester.pumpAndSettle();
+        expect(c.pageRect.top, isNot(closeTo(fresh, 0.5)), reason: 'panned');
+        c.perform(ReaderAction.back);
+        await tester.pumpAndSettle();
+        expect(c.zoomed, isFalse);
+        c.perform(ReaderAction.cycleZoom);
+        await tester.pumpAndSettle();
+        expect(c.scale, closeTo(fit * kZoomLevels[1], 0.001));
+        expect(c.pageRect.top, closeTo(fresh, 0.5), reason: 'not where it was panned to');
+      });
+    });
+
     testWidgets('a held arrow never turns the page; a press does', (tester) async {
       final h = await pumpReader(tester, start: 1, tv: true);
       await tester.sendKeyRepeatEvent(LogicalKeyboardKey.arrowRight);
