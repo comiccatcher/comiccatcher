@@ -46,6 +46,9 @@ const double kSnapToFitFactor = 1.02;
 const double kTrackpadPinchSlop = 0.02;
 
 const Duration kZoomAnimation = Duration(milliseconds: 220);
+
+/// TV zoom marks: a move under this many pixels at a zoom level is no pan.
+const double kZoomMarkSlop = 0.5;
 const Duration kPanStepAnimation = Duration(milliseconds: 180);
 
 /// The pull-to-turn arrow to draw: on the left edge or the right, how far
@@ -118,15 +121,38 @@ class ReaderController extends ChangeNotifier {
   /// Position in kZoomLevels for double-click zoom cycling (0 = fit page).
   int _zoomCycle = 0;
 
-  /// TV mode (not in Python): a page zoomed back to fit (Back, or Select
-  /// past the last level) remembers its zoom, where it was and its level;
-  /// the next Select on that page goes back there, and steps on from that
-  /// level. Kept for that page only: another forgets it.
+  /// TV mode (not in Python): zoom marks. Each zoom level of the cycle
+  /// keeps a mark on this page, where it was last left (stepping up, or
+  /// back to fit); stepping up to a marked level goes to its mark. A pan
+  /// at a level drops the marks above it (they no longer fit where it
+  /// is). A level with no mark zooms about the screen's centre, or, on a
+  /// page not yet panned, the top corner where reading starts. Another
+  /// page forgets them all.
   bool tv = false;
-  ({int index, double scale, double x, double y, int cycle})? _zoomReturn;
+  final Map<int, Offset> _zoomMarks = {};
 
-  void _rememberZoom() {
-    if (tv && zoomed) _zoomReturn = (index: _index, scale: _scale, x: _x, y: _y, cycle: _zoomCycle);
+  /// TV: where the current zoom settled (any pan since moves from it).
+  Offset? _zoomArrived;
+
+  /// TV: no pan yet on this page.
+  bool _zoomFresh = true;
+
+  /// Leaving the current level: marks it.
+  void _markZoomLevel() {
+    if (!zoomed || _zoomCycle == 0) return;
+    final at = Offset(_x, _y);
+    final arrived = _zoomArrived;
+    if (arrived == null || (at - arrived).distance > kZoomMarkSlop) {
+      _zoomMarks.removeWhere((level, _) => level > _zoomCycle);
+      _zoomFresh = false;
+    }
+    _zoomMarks[_zoomCycle] = at;
+  }
+
+  void _forgetZoomMarks() {
+    _zoomMarks.clear();
+    _zoomArrived = null;
+    _zoomFresh = true;
   }
 
   /// Logical scroll position; may lie past the range while pulling.
@@ -677,7 +703,7 @@ class ReaderController extends ChangeNotifier {
     _stopMotion();
     _bumper.reset();
     _anchor = i;
-    if (pairing.spreadStart(i) != _index) _zoomReturn = null;
+    if (pairing.spreadStart(i) != _index) _forgetZoomMarks();
     _index = pairing.spreadStart(i);
     if (continuous) {
       _scrollToPage(i);
@@ -833,6 +859,7 @@ class ReaderController extends ChangeNotifier {
     if (fit != FitMode.custom) _zoomCycle = 0;
     _zoomOverFit = _scale / _minScale;
     _decodeScale = _scale;
+    _zoomArrived = Offset(_x, _y);
   }
 
   /// Animates to [target] scale keeping [focal] still.
@@ -1060,27 +1087,32 @@ class ReaderController extends ChangeNotifier {
   /// (port: _cycle_zoom).
   void _cycleZoomAt(Offset focal) {
     onReadingAction?.call();
-    final back = _zoomReturn;
-    if (!zoomed && back != null && back.index == _index) {
-      _zoomReturn = null;
-      _zoomCycle = back.cycle;
-      final s0 = _scale, x0 = _x, y0 = _y;
-      _animate(kZoomAnimation, (t) {
-        _scale = s0 + (back.scale - s0) * t;
-        _x = x0 + (back.x - x0) * t;
-        _y = y0 + (back.y - y0) * t;
-      }, then: () {
-        _x = _rangeX.clamp(_x);
-        _y = _rangeY.clamp(_y);
-        _zoomSettled(FitMode.custom);
-        notifyListeners();
-      });
-      return;
-    }
+    _markZoomLevel();
     final next = cycleZoom(_zoomCycle, _minScale);
-    if (next.fit != FitMode.custom) _rememberZoom();
-    _animateZoom(next.scale, focal, fit: next.fit);
+    final mark = tv && next.fit == FitMode.custom ? _zoomMarks[next.levelIndex] : null;
+    if (mark != null) {
+      _animateZoomTo(next.scale, mark);
+    } else {
+      // TV, a page not yet panned: from the top, where reading starts.
+      final start = tv && _zoomFresh && next.fit == FitMode.custom;
+      _animateZoom(next.scale, start ? Offset(rtl ? _vp.width : 0, 0) : focal, fit: next.fit);
+    }
     _zoomCycle = next.levelIndex;
+  }
+
+  /// TV: animates to [scale] at scroll position [at] (a zoom mark).
+  void _animateZoomTo(double scale, Offset at) {
+    final s0 = _scale, x0 = _x, y0 = _y;
+    _animate(kZoomAnimation, (t) {
+      _scale = s0 + (scale - s0) * t;
+      _x = x0 + (at.dx - x0) * t;
+      _y = y0 + (at.dy - y0) * t;
+    }, then: () {
+      _x = _rangeX.clamp(_x);
+      _y = _rangeY.clamp(_y);
+      _zoomSettled(FitMode.custom);
+      notifyListeners();
+    });
   }
 
   /// One mouse wheel notch: a smart step (Python _smart_scroll).
@@ -1175,7 +1207,7 @@ class ReaderController extends ChangeNotifier {
         _cycleZoomAt(zoomAt ?? _vp.center(Offset.zero));
       case ReaderAction.back:
         if (zoomed) {
-          _rememberZoom();
+          _markZoomLevel();
           _animateZoom(_minScale, zoomAt ?? _vp.center(Offset.zero), fit: FitMode.fitPage);
         } else {
           onExit?.call();
