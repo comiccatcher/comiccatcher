@@ -40,6 +40,7 @@ import '../keys/page_keys.dart';
 import '../components/meta_badge.dart';
 import '../reader/reader_screen.dart';
 import '../style/window_size.dart';
+import '../keys/tv_focus.dart';
 import '../keys/view_help.dart';
 import '../platform/open_link.dart';
 import '../feed/book_download.dart';
@@ -1365,8 +1366,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           scroll: _scroll,
           keys: {
             LogicalKeyboardKey.keyR: readAction,
-            LogicalKeyboardKey.enter: readAction,
-            LogicalKeyboardKey.numpadEnter: readAction,
+            // Enter, and a remote's Select.
+            for (final key in kTvActivateKeys) key: readAction,
             LogicalKeyboardKey.keyD: downloadAction,
           },
           child: Scaffold(

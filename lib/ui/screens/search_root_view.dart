@@ -19,6 +19,7 @@ import '../components/help_popover.dart';
 import '../components/confirm_dialog.dart';
 import '../feed/browse_trail.dart';
 import '../feed/feed_space.dart';
+import '../keys/tv_focus.dart';
 import '../keys/view_help.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
@@ -210,7 +211,8 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
     if (rows.isEmpty) return KeyEventResult.ignored;
     final query = rows[_row.clamp(0, rows.length - 1)];
     final key = e.logicalKey;
-    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+    // Enter, and a remote's Select.
+    if (kTvActivateKeys.contains(key)) {
       _search(query);
     } else if (key == LogicalKeyboardKey.keyD) {
       _remove(query, _list);

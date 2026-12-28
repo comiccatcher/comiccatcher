@@ -223,7 +223,8 @@ KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKe
     a.toggleSelected(spot);
     return KeyEventResult.handled;
   }
-  if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+  // Enter, and a remote's Select (the same set: it holds Enter's keys).
+  if (kTvActivateKeys.contains(key)) {
     a.open(spot);
     return KeyEventResult.handled;
   }

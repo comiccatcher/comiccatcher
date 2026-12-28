@@ -101,6 +101,34 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// TV: the D-pad on the rail, on the current section.
   void _toRail() => TvRail.enter(_railFocus, ref.read(navIndexProvider));
 
+  /// TV: the system back (a remote's Back) on a section's first page, where
+  /// it would otherwise leave the app: to the rail instead. From the rail
+  /// it leaves. A page with one before it (in the tab's navigator, or in
+  /// one inside it, as an open catalog's) is theirs, not this.
+  Widget _tvBack(Widget shell) => ListenableBuilder(
+        listenable: _railFocus,
+        builder: (context, child) => PopScope(
+          canPop: _railFocus.hasFocus,
+          onPopInvokedWithResult: (didPop, _) {
+            if (didPop) return;
+            if (!_pageBefore()) _toRail();
+          },
+          child: child!,
+        ),
+        child: shell,
+      );
+
+  /// A navigator holding the focus (it or one round it) has a page before
+  /// the one shown.
+  bool _pageBefore() {
+    var nav = FocusManager.instance.primaryFocus?.context?.findAncestorStateOfType<NavigatorState>();
+    while (nav != null) {
+      if (nav.canPop()) return true;
+      nav = nav.context.findAncestorStateOfType<NavigatorState>();
+    }
+    return false;
+  }
+
   /// TV: the D-pad back where it was in the current section's page, or
   /// where it starts there ([tvPageStart]). After a frame: a section just chosen only takes
   /// focus once shown.
@@ -128,7 +156,8 @@ class _AppShellState extends ConsumerState<AppShell> {
       const LibraryTab(),
       const FeedsTab(),
       // Python SettingsView: only the common keys.
-      ViewHelp(title: 'Settings', child: _buildSettingsView(context, ref)),
+      // TV: Esc as the remote's Back (to the rail).
+      ViewHelp(title: 'Settings', onBack: tv ? _toRail : null, child: _buildSettingsView(context, ref)),
     ];
     if (tv) {
       for (var i = 0; i < pages.length; i++) {
@@ -272,7 +301,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         },
       ),
     ));
-    return tv ? TvNav(toRail: _toRail, child: shell) : shell;
+    return tv ? TvNav(toRail: _toRail, child: _tvBack(shell)) : shell;
   }
 
   Widget _buildSettingsView(BuildContext context, WidgetRef ref) {

@@ -190,7 +190,8 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
       return KeyEventResult.handled;
     }
     if (_feeds.isEmpty) return KeyEventResult.ignored;
-    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+    // Enter, and a remote's Select (the same set: it holds Enter's keys).
+    if (kTvActivateKeys.contains(key)) {
       if (event is KeyDownEvent) _openFeed(context, _feeds[_current.clamp(0, _feeds.length - 1)]);
       return KeyEventResult.handled;
     }

@@ -350,4 +350,67 @@ void main() {
     expect(find.byType(TvSetupScreen), findsNothing);
     await _end(tester);
   });
+
+  testWidgets("the catalog list: a remote's Select opens the catalog", (tester) async {
+    await _pump(tester, kCatalogsSection);
+    expect(_focusIn<FeedsListScreen>(), isTrue);
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 20);
+    expect(find.byType(FeedBrowserView), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets("the remote's Back on a section's first page goes to the rail (Settings: Esc too); from the rail it "
+      'leaves the app; on a page with one before it, it goes back there', (tester) async {
+    final left = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      left.add(call.method);
+      return null;
+    });
+    addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(SystemChannels.platform, null));
+    await _pump(tester, kSettingsSection);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(_railOn(tester, kNavSectionNames[kSettingsSection]), isTrue);
+    expect(left, isNot(contains('SystemNavigator.pop')));
+
+    await _key(tester, _right); // back in Settings
+    expect(_railOn(tester, kNavSectionNames[kSettingsSection]), isFalse);
+    await _key(tester, _esc);
+    expect(_railOn(tester, kNavSectionNames[kSettingsSection]), isTrue);
+
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(left, contains('SystemNavigator.pop'), reason: 'from the rail: leaves');
+
+    // Catalogs: Back from the list to the rail; from an open catalog to the list.
+    await _key(tester, _up);
+    await _key(tester, _enter);
+    await _settle(tester, 10);
+    expect(_section(tester), kCatalogsSection);
+    expect(_focusIn<FeedsListScreen>(), isTrue);
+    await tester.binding.handlePopRoute();
+    await _settle(tester);
+    expect(_railOn(tester, kNavSectionNames[kCatalogsSection]), isTrue);
+    await _key(tester, _right);
+    await _key(tester, _enter);
+    await _settle(tester, 20);
+    expect(find.byType(FeedBrowserView), findsOneWidget);
+    await tester.binding.handlePopRoute();
+    await tester.pump(const Duration(seconds: 1));
+    await _settle(tester);
+    expect(find.byType(FeedBrowserView), findsNothing);
+    expect(_focusIn<TvRail>(), isFalse, reason: 'back on the list, not the rail');
+    await _end(tester);
+  });
+
+  testWidgets("a remote's Select opens the cursor's card: a book (its details)", (tester) async {
+    await _pump(tester, kCatalogsSection, reopen: true);
+    await _key(tester, _down);
+    expect(_catalogCursor(tester), 'Lantern Bay #1');
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 20);
+    expect(find.byType(ComicDetailView), findsOneWidget);
+    await _end(tester);
+  });
 }
