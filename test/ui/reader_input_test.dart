@@ -112,7 +112,7 @@ void main() {
       expect(h.exits, 1);
     });
 
-    group('zoom marks', () {
+    group('zoom centre', () {
       Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
         await _key(tester, key);
         await tester.pumpAndSettle();
@@ -138,58 +138,69 @@ void main() {
         expect(r.right, closeTo(tester.getSize(find.byType(ReaderViewport)).width, 0.5));
       });
 
-      testWidgets('each level keeps its mark: back to fit, then the same cycle goes to each mark in turn',
+      /// The page point in the screen's middle (in the page's own pixels).
+      Offset centre(WidgetTester tester) {
+        final r = c(tester).pageRect;
+        final mid = tester.getSize(find.byType(ReaderViewport)).center(Offset.zero);
+        return (mid - r.topLeft) / c(tester).scale;
+      }
+
+      void near(Offset a, Offset b, String why) {
+        expect(a.dx, closeTo(b.dx, 0.5), reason: why);
+        expect(a.dy, closeTo(b.dy, 0.5), reason: why);
+      }
+
+      testWidgets('a pan sets the centre for every level: the next level up, and back in from fit, around it',
           (tester) async {
         await pumpReader(tester, start: 1, tv: true);
         final fit = c(tester).scale;
         await press(tester, LogicalKeyboardKey.enter);
-        await press(tester, LogicalKeyboardKey.arrowDown); // a pan at the first level
+        await press(tester, LogicalKeyboardKey.arrowDown);
         final first = c(tester).pageRect;
-        await press(tester, LogicalKeyboardKey.enter);
-        expect(c(tester).pageRect.left, isNot(0), reason: 'panned: about the centre, no longer from the top corner');
-        await press(tester, LogicalKeyboardKey.arrowRight); // and at the second
-        final second = c(tester).pageRect;
-        await press(tester, LogicalKeyboardKey.escape);
-        expect(c(tester).zoomed, isFalse);
-
-        await press(tester, LogicalKeyboardKey.enter);
-        expect(level(tester, fit), closeTo(kZoomLevels[1], 0.001));
-        expect(c(tester).pageRect, first);
+        final panned = centre(tester);
         await press(tester, LogicalKeyboardKey.enter);
         expect(level(tester, fit), closeTo(kZoomLevels[2], 0.001), reason: 'the same cycle');
-        expect(c(tester).pageRect, second);
+        near(centre(tester), panned, 'the next level up, about the centre');
+        await press(tester, LogicalKeyboardKey.escape);
+        expect(c(tester).zoomed, isFalse);
+        await press(tester, LogicalKeyboardKey.enter);
+        expect(c(tester).pageRect, first, reason: 'back in from fit');
       });
 
-      testWidgets('a pan at a level drops the marks above it', (tester) async {
+      testWidgets('a pan at a higher level moves the centre for the lower ones too', (tester) async {
         await pumpReader(tester, start: 1, tv: true);
         await press(tester, LogicalKeyboardKey.enter);
         await press(tester, LogicalKeyboardKey.arrowDown);
+        final first = c(tester).pageRect;
         await press(tester, LogicalKeyboardKey.enter);
-        await press(tester, LogicalKeyboardKey.arrowRight);
-        final second = c(tester).pageRect;
+        await press(tester, LogicalKeyboardKey.arrowRight); // at the second level
         await press(tester, LogicalKeyboardKey.escape);
         await press(tester, LogicalKeyboardKey.enter);
-        await press(tester, LogicalKeyboardKey.arrowUp); // a new pan at the first level
-        await press(tester, LogicalKeyboardKey.enter);
-        expect(c(tester).pageRect, isNot(second), reason: 'about the centre, not the old mark');
+        expect(c(tester).pageRect.left, isNot(closeTo(first.left, 0.5)), reason: 'moved right with the pan');
       });
 
-      testWidgets('Select past the last level marks it too', (tester) async {
+      testWidgets('near an edge, round and round the cycle: every level lands where it did', (tester) async {
         await pumpReader(tester, start: 1, tv: true);
-        for (var i = 1; i < kZoomLevels.length; i++) {
-          await press(tester, LogicalKeyboardKey.enter);
+        await press(tester, LogicalKeyboardKey.enter);
+        for (var i = 0; i < 4; i++) {
+          await press(tester, LogicalKeyboardKey.arrowDown); // to the bottom edge
         }
-        await press(tester, LogicalKeyboardKey.arrowDown);
-        final last = c(tester).pageRect;
-        await press(tester, LogicalKeyboardKey.enter); // to fit
-        expect(c(tester).zoomed, isFalse);
-        for (var i = 1; i < kZoomLevels.length; i++) {
-          await press(tester, LogicalKeyboardKey.enter);
+        await press(tester, LogicalKeyboardKey.arrowRight);
+        Future<List<Rect>> round() async {
+          final rects = <Rect>[];
+          for (var i = 0; i < kZoomLevels.length; i++) {
+            await press(tester, LogicalKeyboardKey.enter);
+            rects.add(c(tester).pageRect);
+          }
+          return rects;
         }
-        expect(c(tester).pageRect, last);
+
+        final once = await round(); // levels 2, 3, fit, 1
+        expect(await round(), once);
+        expect(await round(), once);
       });
 
-      testWidgets('another page forgets them: there and back, a fresh page again', (tester) async {
+      testWidgets('another page forgets it: there and back, a fresh page again', (tester) async {
         await pumpReader(tester, start: 1, tv: true);
         await press(tester, LogicalKeyboardKey.enter);
         await press(tester, LogicalKeyboardKey.arrowDown);
