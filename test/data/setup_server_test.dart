@@ -82,6 +82,14 @@ void main() {
     expect(form, contains('value="reader"'));
     expect(form, isNot(contains(_secret)));
     expect(form, contains('(unchanged)'));
+    // Each sign-in field in its method's section (the page shows the chosen one's).
+    String section(String auth) {
+      final at = form.indexOf('class="auth auth-$auth"');
+      return form.substring(at, form.indexOf('</div>', at));
+    }
+    expect(section(kAuthBasic), allOf(contains('name="username"'), contains('name="password"')));
+    expect(section(kAuthBearer), contains('name="token"'));
+    expect(section(kAuthApiKey), contains('name="apikey"'));
   });
 
   test("a save waits for the TV: accepted, it's saved; a blank password keeps the stored one", () async {

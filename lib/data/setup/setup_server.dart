@@ -197,7 +197,7 @@ class SetupServer {
   /// accepted. The answer page.
   Future<String> _decide(SetupChange change) async {
     if (change is SetupSave && (change.draft.name.isEmpty || change.draft.url.isEmpty)) {
-      return _result('A catalog needs a name and an address.');
+      return _result('A catalog needs a name and an address.', ok: false);
     }
     final pending = PendingChange(change);
     _waiting.add(pending);
@@ -207,43 +207,92 @@ class SetupServer {
       return false;
     });
     _waiting.remove(pending);
-    if (!yes) return _result('Not saved: the change was declined on the TV.');
+    if (!yes) return _result('Not saved: the change was declined on the TV.', ok: false);
     switch (change) {
       case SetupSave(:final draft, :final existing):
         await saveFeed(db, icons, draft, existing: existing);
-        return _result('Saved: "${draft.name}".');
+        return _result('Saved: "${draft.name}".', ok: true);
       case SetupDelete(:final feed):
         await db.deleteFeed(feed.id);
-        return _result('Deleted: "${feed.name}".');
+        return _result('Deleted: "${feed.name}".', ok: true);
     }
   }
 
-  // The pages: plain HTML, every value escaped.
+  // The pages: plain HTML and CSS (no scripts, nothing fetched: the phone
+  // may reach the TV with no internet), every value escaped. Colours: the
+  // app's Light and Dark themes, as the phone is set.
 
   static final HtmlEscape _esc = const HtmlEscape();
 
+  static const String _css = '''
+:root{color-scheme:light dark;--bg:#f5f6f8;--bar:#ffffff;--card:#ffffff;--fg:#1a1d21;--dim:#5a6270;
+--line:#c8cdd4;--accent:#004bb0;--on-accent:#ffffff;--danger:#dc3545;--ok:#28a745;--radius:12px}
+@media (prefers-color-scheme:dark){:root{--bg:#1e1e1e;--bar:#252526;--card:#252526;--fg:#e1e1e1;--dim:#a0a0a0;
+--line:#333333;--accent:#007fd4;--danger:#f44336;--ok:#4caf50}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+header{position:sticky;top:0;background:var(--bar);border-bottom:1px solid var(--line);padding:.8rem 1rem;
+display:flex;align-items:center;gap:.6rem;font-weight:600}
+header .logo{width:1.8rem;height:1.8rem;border-radius:8px;background:var(--accent);color:var(--on-accent);
+display:grid;place-items:center;font-size:.9rem}
+main{max-width:40rem;margin:0 auto;padding:1.2rem 1rem 3rem}
+h1{font-size:1.5rem;margin:.2rem 0 1rem}
+a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:1rem;margin:0 0 .8rem}
+.feed{display:flex;gap:1rem;align-items:center}
+.feed .info{flex:1;min-width:0}.feed .name{font-weight:600}
+.feed .url{color:var(--dim);font-size:.85rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.actions{display:flex;gap:.5rem;align-items:center}.actions form{margin:0}
+.btn,button{display:inline-block;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;
+border-radius:999px;padding:.55rem 1.1rem;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent)}
+.btn.quiet{background:transparent;color:var(--accent)}
+.btn.danger{background:transparent;border-color:var(--danger);color:var(--danger)}
+.btn.wide,button.wide{width:100%;padding:.8rem;text-align:center}
+.empty{color:var(--dim);text-align:center;padding:2rem 1rem}
+fieldset{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);padding:.6rem 1rem 1rem;margin:0 0 1rem}
+legend{font-weight:600;padding:0 .4rem}
+label{display:block;margin:.7rem 0 0;color:var(--dim);font-size:.9rem}
+input:not([type=checkbox]),select,textarea{display:block;width:100%;margin-top:.3rem;font:inherit;color:var(--fg);
+background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:.6rem .7rem}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+label.switch{display:flex;align-items:center;justify-content:space-between;gap:1rem;color:var(--fg);font-size:1rem}
+input[type=checkbox]{appearance:none;flex:none;width:2.8rem;height:1.6rem;border-radius:999px;background:var(--line);
+position:relative;cursor:pointer;margin:0;transition:background .15s}
+input[type=checkbox]::after{content:"";position:absolute;top:.2rem;left:.2rem;width:1.2rem;height:1.2rem;
+border-radius:50%;background:#fff;transition:transform .15s}
+input[type=checkbox]:checked{background:var(--accent)}input[type=checkbox]:checked::after{transform:translateX(1.2rem)}
+.note{color:var(--dim);font-size:.9rem;text-align:center}
+.result{text-align:center;padding:2rem 1rem}.result .mark{font-size:2.4rem;line-height:1}
+.result.ok .mark{color:var(--ok)}.result.no .mark{color:var(--danger)}
+@supports selector(:has(a)){.auth{display:none}
+form:has(option[value="$kAuthBasic"]:checked) .auth-$kAuthBasic,
+form:has(option[value="$kAuthBearer"]:checked) .auth-$kAuthBearer,
+form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}}
+''';
+
   String _shell(String title, String body) => '''<!DOCTYPE html>
-<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ComicCatcher: ${_esc.convert(title)}</title>
-<style>
-body{font-family:system-ui,sans-serif;max-width:40em;margin:1em auto;padding:0 1em;background:#0b2a35;color:#f5f2d3}
-a{color:#7fd3e6}input,select,textarea,button{font:inherit;width:100%;box-sizing:border-box;margin:.2em 0 .8em}
-input[type=checkbox]{width:auto}label{display:block}li{margin:.6em 0}button{padding:.5em}
-.row{display:flex;gap:.5em;align-items:center}.row form{flex:none}.row button{width:auto}
-</style></head><body><h1>${_esc.convert(title)}</h1>$body</body></html>''';
+<style>$_css</style></head>
+<body><header><span class="logo">CC</span>ComicCatcher</header>
+<main><h1>${_esc.convert(title)}</h1>$body</main></body></html>''';
 
   Future<String> _listPage() async {
     // As the app lists them.
     final feeds = await db.watchAllFeeds().first;
     final items = feeds.map((f) {
       final id = Uri.encodeComponent(f.id);
-      return '<li><b>${_esc.convert(f.name)}</b><br><small>${_esc.convert(f.url)}</small>'
-          '<div class="row"><a href="/$code/edit/$id">Edit</a>'
+      return '<div class="card feed"><div class="info"><div class="name">${_esc.convert(f.name)}</div>'
+          '<div class="url">${_esc.convert(f.url)}</div></div>'
+          '<div class="actions"><a class="btn quiet" href="/$code/edit/$id">Edit</a>'
           '<form method="post" action="/$code/delete"><input type="hidden" name="id" value="${_esc.convert(f.id)}">'
-          '<button>Delete</button></form></div></li>';
+          '<button class="btn danger">Delete</button></form></div></div>';
     }).join();
-    return _shell('Catalogs on the TV',
-        '<p><a href="/$code/add">Add a catalog</a></p><ul>${items.isEmpty ? '<li>None yet.</li>' : items}</ul>');
+    return _shell(
+        'Catalogs on the TV',
+        '${items.isEmpty ? '<div class="card empty">None yet.</div>' : items}'
+            '<p><a class="btn wide" href="/$code/add">Add a catalog</a></p>'
+            '<p class="note">The TV asks before any change is made.</p>');
   }
 
   String _formPage(Feed? feed) {
@@ -255,29 +304,39 @@ input[type=checkbox]{width:auto}label{display:block}li{margin:.6em 0}button{padd
     return _shell(feed == null ? 'Add a catalog' : 'Edit ${feed.name}', '''
 <form method="post" action="/$code/save">
 <input type="hidden" name="id" value="${v(feed?.id)}">
+<fieldset><legend>Catalog</legend>
 <label>Name<input name="name" required value="${v(feed?.name)}"></label>
-<label>Address (URL)<input name="url" type="url" required value="${v(feed?.url)}"></label>
-<label>Sign-in<select name="auth">
+<label>Address (URL)<input name="url" type="url" required placeholder="https://" value="${v(feed?.url)}"></label>
+</fieldset>
+<fieldset><legend>Sign-in</legend>
+<label>Method<select name="auth">
 <option value="$kAuthNone"${sel(auth == kAuthNone)}>None</option>
 <option value="$kAuthBasic"${sel(auth == kAuthBasic)}>Username and password</option>
 <option value="$kAuthBearer"${sel(auth == kAuthBearer)}>Token</option>
 <option value="$kAuthApiKey"${sel(auth == kAuthApiKey)}>API key</option></select></label>
+<div class="auth auth-$kAuthBasic">
 <label>Username<input name="username" autocomplete="off" value="${v(feed?.username)}"></label>
-<label>Password<input name="password" type="password" autocomplete="off"$kept></label>
-<label>Token<input name="token" type="password" autocomplete="off"$kept></label>
-<label>API key<input name="apikey" type="password" autocomplete="off"$kept></label>
-<label>Custom headers (one "Name: value" a line)<textarea name="headers" rows="3">${v(feed == null ? '' : formatHeaderLines(customHeadersOf(feed)))}</textarea></label>
-<label class="row"><input type="checkbox" name="verify"${check(feed?.verifySsl ?? true)}> Check the server's certificate</label>
+<label>Password<input name="password" type="password" autocomplete="off"$kept></label></div>
+<div class="auth auth-$kAuthBearer"><label>Token<input name="token" type="password" autocomplete="off"$kept></label></div>
+<div class="auth auth-$kAuthApiKey"><label>API key<input name="apikey" type="password" autocomplete="off"$kept></label></div>
+</fieldset>
+<fieldset><legend>Options</legend>
+<label class="switch">Check the server's certificate<input type="checkbox" name="verify"${check(feed?.verifySsl ?? true)}></label>
+<label class="switch">Skip the book details screen<input type="checkbox" name="skip"${check(feed?.skipDetailView ?? false)}></label>
 <label>Paging<select name="paging">
 <option value="$kPagingModeScrolled"${sel((feed?.pagingMode ?? kPagingModeScrolled) == kPagingModeScrolled)}>Scrolled</option>
 <option value="$kPagingModePaged"${sel(feed?.pagingMode == kPagingModePaged)}>Paged</option></select></label>
-<label class="row"><input type="checkbox" name="skip"${check(feed?.skipDetailView ?? false)}> Skip the book details screen</label>
-<button>Send to the TV</button>
-</form><p>The TV asks before saving. <a href="/$code/">Back to the list</a></p>''');
+<label>Custom headers (one "Name: value" a line)<textarea name="headers" rows="3">${v(feed == null ? '' : formatHeaderLines(customHeadersOf(feed)))}</textarea></label>
+</fieldset>
+<button class="wide">Send to the TV</button>
+</form><p class="note">The TV asks before saving. <a href="/$code/">Back to the list</a></p>''');
   }
 
-  String _result(String message) =>
-      _shell('ComicCatcher', '<p>${_esc.convert(message)}</p><p><a href="/$code/">Back to the list</a></p>');
+  /// The answer to a change: [ok] (done) or not.
+  String _result(String message, {required bool ok}) => _shell(
+      ok ? 'Done' : 'Not done',
+      '<div class="card result ${ok ? 'ok' : 'no'}"><div class="mark">${ok ? '&#10003;' : '&#10005;'}</div>'
+          '<p>${_esc.convert(message)}</p><a class="btn" href="/$code/">Back to the list</a></div>');
 }
 
 /// The TV's address on its home network (IPv4, private ranges first), or
