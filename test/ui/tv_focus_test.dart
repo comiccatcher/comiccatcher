@@ -832,4 +832,16 @@ void main() {
     await _end(tester);
   });
 
+
+  for (final mode in ['tv', 'desktop']) {
+    testWidgets('the catalog list ($mode): Add, and each catalog\'s menu, ${mode == 'tv' ? 'hidden (the QR setup does both)' : 'shown'}',
+        (tester) async {
+      await _pump(tester, kCatalogsSection, mode: mode);
+      final shown = mode == 'tv' ? findsNothing : findsOneWidget;
+      expect(find.byTooltip('Add Catalog'), shown);
+      expect(find.byTooltip(kFeedMenuTooltip), shown);
+      await _end(tester);
+    });
+  }
+
 }

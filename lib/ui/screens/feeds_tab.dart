@@ -287,6 +287,9 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
               tooltip: kTvSetupTitle,
             ),
           const DownloadsButton(),
+          // TV mode: no Add, nor a catalog's Edit and Delete menu (their
+          // dialog wants typing); the QR setup does both, from another device.
+          if (!tv)
           IconButton(
             icon: Icon(
               getIconData('plus'),
@@ -426,11 +429,13 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                 color: colors['content_secondary'],
               ),
             ),
-            trailing: IconButton(
-              tooltip: kFeedMenuTooltip,
-              icon: Icon(getIconData('menu'), size: s(20.0), color: colors['content_secondary']),
-              onPressed: () => controller.isOpen ? controller.close() : controller.open(),
-            ),
+            trailing: ref.watch(appModeProvider) == AppMode.tv
+                ? null
+                : IconButton(
+                    tooltip: kFeedMenuTooltip,
+                    icon: Icon(getIconData('menu'), size: s(20.0), color: colors['content_secondary']),
+                    onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+                  ),
             onTap: onOpen,
           ),
         ),
