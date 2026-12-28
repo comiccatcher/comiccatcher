@@ -3,6 +3,7 @@
 
 import 'dart:convert';
 import 'dart:io';
+import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
@@ -20,6 +21,7 @@ import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
+import 'package:comiccatcher_flutter/ui/splash_screen.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
@@ -73,14 +75,21 @@ Future<void> _settle(WidgetTester tester, [int frames = 4]) async {
   }
 }
 
-/// The app in TV mode at 1080p, on section [tab].
-Future<void> _pump(WidgetTester tester, int tab) async {
+/// The app in TV mode at 1080p, on section [tab]; [reopen]: with the
+/// catalog open at start (the one last open); [splash]: after the start-up
+/// animation, as the app starts.
+Future<void> _pump(WidgetTester tester, int tab, {bool reopen = false, bool splash = false}) async {
   final dir = (await tester.runAsync(() => Directory.systemTemp.createTemp('cc_tv_focus')))!;
   addTearDown(() => dir.deleteSync(recursive: true));
   for (final name in ['Starfall Rangers #1.cbz', 'Starfall Rangers #2.cbz']) {
     File('test/fixtures/reader_book.cbz').copySync('${dir.path}/$name');
   }
-  SharedPreferences.setMockInitialValues({kSettingAppMode: 'tv', kSettingLibraryDir: dir.path, kSettingLastNavIndex: tab});
+  SharedPreferences.setMockInitialValues({
+    kSettingAppMode: 'tv',
+    kSettingLibraryDir: dir.path,
+    kSettingLastNavIndex: tab,
+    if (reopen) kSettingLastFeedId: 'f1',
+  });
   final prefs = (await tester.runAsync(SharedPreferences.getInstance))!;
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
@@ -108,9 +117,13 @@ Future<void> _pump(WidgetTester tester, int tab) async {
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
     ],
-    child: const ComicCatcherApp(),
+    child: ComicCatcherApp(splash: splash),
   ));
   await _settle(tester, 30);
+  if (splash) {
+    await tester.pump(kSplashLength + kSplashFade);
+    await _settle(tester, 10);
+  }
 }
 
 /// Takes the app down before the test's end (its database streams close).
@@ -272,6 +285,35 @@ void main() {
     await _key(tester, _enter);
     expect(find.byType(SelectionBar), findsOneWidget);
     expect(find.byType(ComicDetailView), findsNothing, reason: "the cursor's card didn't open");
+    await _end(tester);
+  });
+
+  for (final splash in [false, true])
+  testWidgets('a catalog reopened at start: the D-pad starts on its cards${splash ? ' (after the splash)' : ''}', (tester) async {
+    await _pump(tester, kCatalogsSection, reopen: true, splash: splash);
+    expect(find.byType(FeedBrowserView), findsOneWidget);
+    expect(_focusIn<FeedBrowserView>(), isTrue);
+    expect(_catalogCursor(tester), 'New Arrivals');
+    await _key(tester, _down);
+    expect(_catalogCursor(tester), 'Lantern Bay #1');
+    await _end(tester);
+  });
+
+  testWidgets('the window losing focus and getting it back: the D-pad is back where it was, not on the first control',
+      (tester) async {
+    await _pump(tester, kCatalogsSection, reopen: true);
+    await _key(tester, _down);
+    expect(_catalogCursor(tester), 'Lantern Bay #1');
+    final view = tester.view.viewId;
+    tester.binding.handleViewFocusChanged(
+        ViewFocusEvent(viewId: view, state: ViewFocusState.unfocused, direction: ViewFocusDirection.undefined));
+    await _settle(tester);
+    tester.binding.handleViewFocusChanged(
+        ViewFocusEvent(viewId: view, state: ViewFocusState.focused, direction: ViewFocusDirection.forward));
+    await _settle(tester);
+    expect(_focusIn<TvRail>(), isFalse);
+    expect(_focusIn<FeedBrowserView>(), isTrue);
+    expect(_catalogCursor(tester), 'Lantern Bay #1');
     await _end(tester);
   });
 }
