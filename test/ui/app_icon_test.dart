@@ -3,6 +3,7 @@
 
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,6 +21,26 @@ void main() {
         const IconTheme(data: IconThemeData(color: Colors.red), child: AppIcon('home', color: Colors.blue)));
     expect(_filter(tester), const ColorFilter.mode(Colors.blue, BlendMode.srcIn));
   });
+
+  for (final (platform, glyph) in [
+    (TargetPlatform.iOS, Icons.arrow_back_ios_new_rounded),
+    (TargetPlatform.macOS, Icons.arrow_back_ios_new_rounded),
+    (TargetPlatform.android, Icons.arrow_back),
+  ]) {
+    testWidgets('back is the platform\'s back icon (${platform.name}), as the app bars draw it, tinted', (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      await tester.pumpWidget(const Directionality(
+          textDirection: TextDirection.ltr,
+          child: IconTheme(data: IconThemeData(color: Colors.red), child: AppIcon('back', size: 30))));
+      final icon = tester.widget<Icon>(find.byType(Icon));
+      expect(icon.icon, glyph);
+      expect(icon.icon, getIconData('back'));
+      expect(icon.color, Colors.red);
+      expect(icon.size, 30);
+      expect(find.byType(SvgPicture), findsNothing);
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
 
   for (final name in kThemeColorHexes.keys) {
     testWidgets('on the $name theme an untinted icon is the main text colour', (tester) async {
