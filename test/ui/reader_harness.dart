@@ -63,6 +63,7 @@ Future<Harness> pumpReader(WidgetTester tester,
     bool showZoomLevel = false,
     PageLayout layout = PageLayout.single,
     bool sampleNeighbours = false,
+    Widget Function(List<int> pages)? backgroundFor,
     PageSource? source}) async {
   tester.view.physicalSize = kPhone;
   tester.view.devicePixelRatio = 1;
@@ -84,6 +85,7 @@ Future<Harness> pumpReader(WidgetTester tester,
         resetZoomOnTurn: resetZoomOnTurn,
         showZoomLevel: showZoomLevel,
         sampleNeighbours: sampleNeighbours,
+        backgroundFor: backgroundFor,
         colors: kTestColors,
       ),
     ),

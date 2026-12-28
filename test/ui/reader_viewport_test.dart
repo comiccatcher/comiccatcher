@@ -11,7 +11,75 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'reader_harness.dart';
 
+/// A stand-in for the reader's background, showing which pages it is for.
+class _Backdrop extends StatefulWidget {
+  final List<int> pages;
+  const _Backdrop(this.pages);
+  @override
+  State<_Backdrop> createState() => _BackdropState();
+}
+
+class _BackdropState extends State<_Backdrop> {
+  @override
+  Widget build(BuildContext context) => const SizedBox.expand();
+}
+
+Widget _backdrop(List<int> pages) => _Backdrop(pages);
+
+/// Touch with Tap Page-Turn: Slide.
+final ReaderBehaviors _slideTaps = ReaderBehaviors.standard.copyWith(touch: ReaderBehaviors.standard.touch.copyWith(slideTaps: true));
+
+/// The backgrounds on screen, bottom first, with their left edges.
+List<({String pages, double left})> _backdrops(WidgetTester t) => [
+      for (final e in find.byType(_Backdrop).evaluate())
+        (pages: (e.widget as _Backdrop).pages.join(','), left: t.getTopLeft(find.byElementPredicate((x) => x == e)).dx),
+    ];
+
+_BackdropState _backdropOf(WidgetTester t, int page) =>
+    t.state<_BackdropState>(find.byWidgetPredicate((w) => w is _Backdrop && w.pages.contains(page)));
+
 void main() {
+  testWidgets('a slide turn takes the page\'s background with it, uncovering the next page\'s', (tester) async {
+    final h = await pumpReader(tester, start: 1, behaviors: _slideTaps, backgroundFor: _backdrop);
+    expect(_backdrops(tester), [(pages: '1', left: 0.0)]);
+    await tester.tapAt(const Offset(390, 400));
+    // The turn starts once the tap is known not to be a double tap.
+    for (var i = 0; i < 40 && readerState(tester).controller.slideOffset == null; i++) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    await tester.pump(const Duration(milliseconds: 40));
+    final mid = _backdrops(tester);
+    expect(mid.map((b) => b.pages), ['2', '1'], reason: 'the next page\'s background beneath, the current one\'s above it');
+    expect(mid.first.left, 0, reason: 'the next page\'s background stays still');
+    expect(mid.last.left, inExclusiveRange(-400, 0), reason: 'the current one slides off to the left');
+    final beneath = _backdropOf(tester, 2);
+    await tester.pumpAndSettle();
+    expect(h.index, 2);
+    expect(_backdrops(tester), [(pages: '2', left: 0.0)]);
+    expect(_backdropOf(tester, 2), same(beneath), reason: 'the background beneath is kept as it lands: no new colour, no fade');
+  });
+
+  testWidgets('while the finger holds the page, its background stays and nothing lies beneath', (tester) async {
+    await pumpReader(tester, start: 1, backgroundFor: _backdrop);
+    final g = await tester.startGesture(const Offset(390, 400));
+    for (var i = 0; i < 10; i++) {
+      await g.moveBy(const Offset(-10, 0));
+    }
+    await tester.pump();
+    expect(_backdrops(tester), [(pages: '1', left: 0.0)]);
+    await g.up();
+    await tester.pumpAndSettle(kDoubleTapTimeout);
+  });
+
+  testWidgets('a turn with no slide keeps the background, so the fading modes fade', (tester) async {
+    final h = await pumpReader(tester, start: 1, behaviors: kPullOnTouch, backgroundFor: _backdrop);
+    final before = _backdropOf(tester, 1);
+    await singleTap(tester, const Offset(390, 400));
+    expect(h.index, 2);
+    expect(_backdrops(tester), [(pages: '2', left: 0.0)]);
+    expect(_backdropOf(tester, 2), same(before), reason: 'the same background, told of the new page');
+  });
+
   for (final sampled in [true, false]) {
     testWidgets('the pages either side are sampled ahead ${sampled ? 'for a sampled background' : 'only when the background needs it'}',
         (tester) async {

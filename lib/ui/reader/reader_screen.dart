@@ -657,15 +657,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       key: _stackKey,
       children: [
         Positioned.fill(
-          child: ReaderBackground(
-            source: s,
-            pages: _continuous ? [_index] : _pairing(s).spreadAt(_index).pages,
-            mode: _bgMode.inLayout(continuous: _continuous),
-            custom: _bgCustom,
-            deYellow: _deYellow,
-          ),
-        ),
-        Positioned.fill(
           // Python: a right-click anywhere opens the reader menu there.
           child: GestureDetector(
             onSecondaryTapUp: (d) {
@@ -686,7 +677,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               onExit: _exit,
               onScreenAction: _onScreenAction,
               colors: colors,
-              background: Colors.transparent, // ReaderBackground lies beneath
+              backgroundFor: (pages) => ReaderBackground(
+                source: s,
+                pages: pages,
+                mode: _bgMode.inLayout(continuous: _continuous),
+                custom: _bgCustom,
+                deYellow: _deYellow,
+              ),
               quality: _quality,
               deYellow: _deYellow,
               sampleNeighbours: _bgMode.inLayout(continuous: _continuous).sampled,

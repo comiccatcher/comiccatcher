@@ -89,9 +89,10 @@ class ReaderViewport extends StatefulWidget {
   /// Theme colours (reader_page_bg, reader_overlay_text_dim).
   final Map<String, Color> colors;
 
-  /// What the viewport paints behind the pages; null for the theme's
-  /// reader_page_bg (the screen paints its own ReaderBackground beneath).
-  final Color? background;
+  /// The background behind the given pages (the reader's ReaderBackground);
+  /// null for the theme's reader_page_bg. During a slide turn each side has
+  /// its own: the page's slides away with it, uncovering the next one's.
+  final Widget Function(List<int> pages)? backgroundFor;
 
   /// Python Page Quality: how pages are scaled to the screen.
   final PageQuality quality;
@@ -129,7 +130,7 @@ class ReaderViewport extends StatefulWidget {
     this.firstPageIsCover = true,
     this.offsetSwapped = false,
     required this.colors,
-    this.background,
+    this.backgroundFor,
     this.quality = PageQuality.smooth,
     this.deYellow = false,
     this.sampleNeighbours = false,
@@ -154,6 +155,12 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
 
   /// The mouse position over the page: zoom keys anchor here.
   Offset? _hover;
+
+  /// The backgrounds' keys: the one beneath a slide turn takes the next
+  /// key, and becomes the screen's when the turn lands (keeping its colour,
+  /// with no fade). [_bgSlideTarget] is the page that turn is going to.
+  int _bgKey = 0;
+  int? _bgSlideTarget;
 
   /// Page and screen size the neighbours were last pre-decoded for.
   (int, Size, bool, bool)? _predecodedFor;
@@ -247,7 +254,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
           onPressed: _focus.requestFocus,
           child: ClipRect(
             child: ColoredBox(
-              color: widget.background ?? widget.colors['reader_page_bg']!,
+              color: widget.backgroundFor == null ? widget.colors['reader_page_bg']! : Colors.transparent,
               child: Stack(children: [
                 ..._pages(),
                 ..._indicator(box.biggest),
@@ -291,12 +298,29 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
     );
   }
 
-  /// The page, or both pages of a spread, each in its place; while a page
-  /// slides away (touch), the page it reveals lies beneath it. Pages are
-  /// keyed by index, so the revealed page keeps its image when it becomes
-  /// the current one.
-  List<Widget> _pages() => [
-        for (final (i, rect) in controller.underlayRects)
+  /// The page, or both pages of a spread, each in its place, on its
+  /// background; while a page slides away (touch), the page it reveals lies
+  /// beneath it, on its own background. Pages are keyed by index, so the
+  /// revealed page keeps its image when it becomes the current one.
+  List<Widget> _pages() {
+    final under = controller.underlayRects;
+    final shown = controller.pageRects;
+    final background = widget.backgroundFor;
+    // A turn landed (perhaps with the next one already starting): the
+    // background that lay beneath it is now the screen's.
+    final target = under.isEmpty ? null : under.first.$1;
+    if (_bgSlideTarget != null && target != _bgSlideTarget && shown.any((r) => r.$1 == _bgSlideTarget)) _bgKey++;
+    _bgSlideTarget = target;
+    Widget backdrop(int key, List<(int, Rect)> rects, {double shift = 0}) => Positioned.fill(
+          key: ValueKey(('reader-backdrop', key)),
+          child: Transform.translate(
+            offset: Offset(shift, 0),
+            child: background!(controller.continuous ? [controller.index] : [for (final r in rects) r.$1]),
+          ),
+        );
+    return [
+        if (background != null && under.isNotEmpty) backdrop(_bgKey + 1, under),
+        for (final (i, rect) in under)
           Positioned.fromRect(
             rect: rect,
             child: _PageImage(
@@ -309,7 +333,8 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
               deYellow: widget.deYellow,
             ),
           ),
-        for (final (i, rect) in controller.pageRects)
+        if (background != null) backdrop(_bgKey, shown, shift: controller.slideBackdropShift ?? 0),
+        for (final (i, rect) in shown)
           Positioned.fromRect(
             rect: rect,
             child: _PageImage(
@@ -323,6 +348,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
             ),
           ),
       ];
+  }
 
   List<Widget> _indicator(Size vp) {
     final p = controller.pullIndicator;

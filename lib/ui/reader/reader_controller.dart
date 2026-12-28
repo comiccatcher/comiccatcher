@@ -141,6 +141,9 @@ class ReaderController extends ChangeNotifier {
   /// anything interrupts the slide.
   int? _slidingTo;
 
+  /// That slide's travel: from where the page starts to where it ends.
+  double _slideFrom = 0, _slideTo = 0;
+
   /// Continuous layout: the strip as laid out from the page sizes known so
   /// far (null until needed again after one changes), and the pages being
   /// loaded for it.
@@ -529,13 +532,24 @@ class ReaderController extends ChangeNotifier {
     return _pagesIn(target, _boxAt(target, scale, land.x, land.y));
   }
 
+  /// While a slide turn animates, how far the page's background has slid
+  /// with it (negative: to the left), else null. As in Chunky, the page
+  /// alone follows a drag, but the turn slides the whole screen away: the
+  /// background starts from where it is and leaves with the page.
+  double? get slideBackdropShift {
+    final span = _slideTo - _slideFrom;
+    if (_slidingTo == null || span == 0) return null;
+    final done = ((_x - _slideFrom) / span).clamp(0.0, 1.0);
+    return -span.sign * done * _vp.width;
+  }
+
   /// Slides the page fully off past the right edge ([pastMax]) or the left
   /// one, then shows [target].
   void _slideOff(bool pastMax, int target) {
     final rx = _rangeX;
     // From where the page is drawn (a Python pull shows damped).
-    final from = rx.clamp(_x) - _drawnStretch(overscrollOf(_x, rx));
-    final to = pastMax ? rx.max + _vp.width : rx.min - _vp.width;
+    final from = _slideFrom = rx.clamp(_x) - _drawnStretch(overscrollOf(_x, rx));
+    final to = _slideTo = pastMax ? rx.max + _vp.width : rx.min - _vp.width;
     final forward = pastMax != rtl;
     _animate(kSlideTurnDuration, (t) => _x = from + (to - from) * t, then: () {
       if (_slidingTo != target) return;
