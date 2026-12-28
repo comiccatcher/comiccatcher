@@ -73,8 +73,26 @@ class _ReaderBackgroundState extends State<ReaderBackground> {
       setState(() => _bg = fixedBackground(mode, widget.custom));
       return;
     }
+    final deYellow = widget.deYellow;
+    PageBackground backgroundOf(List<RgbaImage> images) =>
+        sampleBackground(mode, images.length == 1 ? images.first : RgbaImage.beside(images.first, images.last));
+
+    // Samples already made (the pages either side are sampled ahead): the
+    // colour changes in the same frame as the page, not a few frames later.
+    RgbaImage? readySample(int i) {
+      final page = widget.source.peek(i);
+      final sample = page == null ? null : peekPageSample(page);
+      if (sample == null || !deYellow) return sample;
+      final levels = peekDeYellowLevels(page!);
+      return levels == null ? null : sample.leveled(levels);
+    }
+
+    final ready = [for (final i in widget.pages) readySample(i)];
+    if (ready.isNotEmpty && ready.every((r) => r != null)) {
+      setState(() => _bg = backgroundOf(ready.cast<RgbaImage>()));
+      return;
+    }
     try {
-      final deYellow = widget.deYellow;
       Future<RgbaImage> sampleOf(int i) async {
         final page = await widget.source.page(i);
         final sample = await pageSample(page);
@@ -84,8 +102,7 @@ class _ReaderBackgroundState extends State<ReaderBackground> {
       // A spread's pages are decoded together.
       final images = await Future.wait([for (final i in widget.pages) sampleOf(i)]);
       if (images.isEmpty) return;
-      final image = images.length == 1 ? images.first : RgbaImage.beside(images.first, images.last);
-      final bg = sampleBackground(mode, image);
+      final bg = backgroundOf(images);
       if (mounted && generation == _generation) setState(() => _bg = bg);
     } catch (_) {
       // A page that will not load keeps the last background (Python: black

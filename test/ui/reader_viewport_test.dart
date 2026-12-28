@@ -3,6 +3,7 @@
 import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
 import 'package:comiccatcher_flutter/core/reader/viewport_math.dart';
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
+import 'package:comiccatcher_flutter/ui/reader/page_sample.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +12,20 @@ import 'package:flutter_test/flutter_test.dart';
 import 'reader_harness.dart';
 
 void main() {
+  for (final sampled in [true, false]) {
+    testWidgets('the pages either side are sampled ahead ${sampled ? 'for a sampled background' : 'only when the background needs it'}',
+        (tester) async {
+      final src = FakePages(5);
+      await pumpReader(tester, start: 1, source: src, sampleNeighbours: sampled);
+      // Decoding a sample is real work: let it finish.
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+      for (final n in [0, 2]) {
+        expect(peekPageSample(src.peek(n)!), sampled ? isNotNull : isNull, reason: 'page $n');
+      }
+      expect(peekPageSample(src.peek(3)!), isNull, reason: 'only the neighbours');
+    });
+  }
+
   testWidgets('tap zones: right turns forward, left back, middle toggles chrome', (tester) async {
     final h = await pumpReader(tester, start: 1);
     await singleTap(tester, const Offset(380, 400));

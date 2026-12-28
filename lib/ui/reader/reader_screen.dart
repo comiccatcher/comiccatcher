@@ -689,6 +689,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               background: Colors.transparent, // ReaderBackground lies beneath
               quality: _quality,
               deYellow: _deYellow,
+              sampleNeighbours: _bgMode.inLayout(continuous: _continuous).sampled,
               behaviors: _behaviors,
               resetZoomOnTurn: _resetZoom,
               showZoomLevel: ref.watch(settingsProvider).debugZoomLevel,

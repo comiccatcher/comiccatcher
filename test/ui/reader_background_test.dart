@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:comiccatcher_flutter/core/reader/page_background.dart';
 import 'package:comiccatcher_flutter/data/reader/page_source.dart';
+import 'package:comiccatcher_flutter/ui/reader/page_sample.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,6 +125,23 @@ void main() {
     await _show(tester, framed, mode: BackgroundMode.median);
     expect(tester.widget<AnimatedContainer>(find.byType(AnimatedContainer)).duration, Duration.zero);
   });
+
+  for (final deYellow in [false, true]) {
+    testWidgets('a turn to a page sampled ahead changes the colour in the same frame${deYellow ? ' (de-yellow)' : ''}',
+        (tester) async {
+      final two = await _make(tester, [() => _png(fill: _red), () => _png(fill: _blue)]);
+      await _show(tester, two, mode: BackgroundMode.vibe, deYellow: deYellow);
+      expect(_color(tester), _near(_red));
+      // The viewport samples the next page ahead (with its levels, for de-yellow).
+      await tester.runAsync(() => deYellow ? deYellowLevels(two.pages[1]) : pageSample(two.pages[1]));
+      // One frame: no waiting on a decode.
+      await tester.pumpWidget(Directionality(
+        textDirection: TextDirection.ltr,
+        child: ReaderBackground(source: two, pages: const [1], mode: BackgroundMode.vibe, custom: kBlack, deYellow: deYellow),
+      ));
+      expect(_color(tester), _near(_blue));
+    });
+  }
 
   testWidgets('with de-yellow on, the page is sampled as it is shown', (tester) async {
     // Yellowed paper framing dark ink: de-yellow turns the paper white.

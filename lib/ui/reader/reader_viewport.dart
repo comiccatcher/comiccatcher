@@ -100,6 +100,11 @@ class ReaderViewport extends StatefulWidget {
   /// (autocontrast), shown only once its levels are known.
   final bool deYellow;
 
+  /// The background behind the pages is sampled from them: the pages
+  /// either side are sampled ahead too, so a turn changes the colour with
+  /// the page.
+  final bool sampleNeighbours;
+
   /// Per-device behaviour; defaults to [ReaderBehaviors.standard].
   final ReaderBehaviors? behaviors;
 
@@ -127,6 +132,7 @@ class ReaderViewport extends StatefulWidget {
     this.background,
     this.quality = PageQuality.smooth,
     this.deYellow = false,
+    this.sampleNeighbours = false,
     this.behaviors,
     this.resetZoomOnTurn = false,
     this.showZoomLevel = false,
@@ -150,7 +156,7 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
   Offset? _hover;
 
   /// Page and screen size the neighbours were last pre-decoded for.
-  (int, Size)? _predecodedFor;
+  (int, Size, bool, bool)? _predecodedFor;
 
   bool get zoomed => controller.zoomed;
   int get index => controller.index;
@@ -185,16 +191,23 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
 
   /// Decodes the pages of the spreads either side ahead of time, at the
   /// size they will be shown, so turning to them never shows an empty frame
-  /// while decoding.
+  /// while decoding (nor, sampled ahead, the last page's background).
   void _predecodeNeighbours(Size vp) {
     final i = controller.index;
-    if (_predecodedFor == (i, vp)) return;
-    _predecodedFor = (i, vp);
+    final key = (i, vp, widget.sampleNeighbours, widget.deYellow);
+    if (_predecodedFor == key) return;
+    _predecodedFor = key;
     for (final n in controller.neighbourPages) {
       widget.source.page(n, prefetch: true).then((p) {
         if (!mounted || controller.index != i) return;
         final dpr = MediaQuery.devicePixelRatioOf(context);
         precacheImage(pageImageProvider(p, controller.landingDecodeWidth(n), dpr), context);
+        // De-yellow's levels need the sample too (the page waits for them).
+        if (widget.deYellow) {
+          deYellowLevels(p).ignore();
+        } else if (widget.sampleNeighbours) {
+          pageSample(p).ignore();
+        }
       }, onError: (_) {});
     }
   }
