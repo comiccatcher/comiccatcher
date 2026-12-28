@@ -1069,6 +1069,31 @@ void main() {
       expect(find.byType(ReaderScreen), findsNothing);
     });
 
+    testWidgets('a long hold of Select shows the bars and nothing more: the focus reaches the menu button only once '
+        'Select is let go (the hold would press it); the menu opens with its first entry focused', (tester) async {
+      await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+      await _slid(tester);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+      for (var i = 0; i < 6; i++) {
+        await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+        await tester.pump();
+      }
+      expect(find.byType(ReaderHeader), findsOneWidget);
+      expect(focused(), 'reader', reason: 'still on the page while Select is down');
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+      await tester.pump();
+      await _slid(tester);
+      expect(find.text('Page Scaling'), findsNothing, reason: 'the menu did not open');
+      expect(focused(), 'reader menu button');
+
+      await _key(tester, LogicalKeyboardKey.select);
+      await tester.pump();
+      expect(find.text('Page Scaling'), findsOneWidget);
+      expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<MenuItemButton>(), isNotNull,
+          reason: 'on its first entry');
+      await _close(tester);
+    });
+
     testWidgets('Enter on the menu button opens the menu: Exit Reader, but no keyboard help or touch settings',
         (tester) async {
       await openTv(tester);

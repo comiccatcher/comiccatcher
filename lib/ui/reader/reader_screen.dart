@@ -31,6 +31,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../keys/tv_focus.dart';
 import '../window_title.dart';
 import '../../core/platform/app_mode.dart';
 import '../../core/reader/fit_zoom.dart';
@@ -180,6 +181,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   final _stackKey = GlobalKey();
   final _menuButtonKey = GlobalKey();
   final MenuController _menu = MenuController();
+
+  /// TV: the menu's first entry, focused as it opens (opened from code, a
+  /// MenuAnchor leaves the focus where it was).
+  final FocusNode _menuFirst = FocusNode(debugLabel: 'reader menu first entry');
   late final SharedPreferences _prefs;
 
   // Overlays (Python _overlays_visible).
@@ -372,6 +377,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _pageNumberTimer?.cancel();
     _overlaySlide.dispose();
     _menuFocus.dispose();
+    _menuFirst.dispose();
     _scrubFocus.dispose();
     _cursorTimer?.cancel();
     _saveProgress();
@@ -408,9 +414,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     // turns pages again once they hide.
     if (_mode == AppMode.tv) {
       if (visible) {
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted && _overlays) _menuFocus.requestFocus();
-        });
+        // Not while Select is held (the hold that showed them would press
+        // the menu button).
+        WidgetsBinding.instance.addPostFrameCallback((_) => afterTvSelectReleased(() {
+              if (mounted && _overlays) _menuFocus.requestFocus();
+            }));
       } else {
         _viewport?.requestFocus();
       }
@@ -665,6 +673,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
             : stack.size.center(Offset.zero);
     setState(() {}); // menu entries reflect the current fit and settings
     _menu.open(position: at);
+    if (_mode == AppMode.tv) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _menu.isOpen) _menuFirst.requestFocus();
+      });
+    }
   }
 
   Future<void> _toggleFullScreen() async {
@@ -1051,9 +1064,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     final text = TextStyle(color: fg);
     final fit = _viewport?.controller.fit ?? FitMode.fitPage;
     final check = Icon(Icons.check, size: size, color: fg);
+    // TV: the first entry takes the focus as the menu opens.
+    final firstFocus = _mode == AppMode.tv ? _menuFirst : null;
     return [
       if (_windowed)
         MenuItemButton(
+          focusNode: firstFocus,
           leadingIcon: icon(_fullScreen ? 'minimize' : 'fullscreen'),
           onPressed: _toggleFullScreen,
           child: Text(_fullScreen ? 'Exit Full Screen (F11)' : 'Enter Full Screen (F11)', style: text),
@@ -1061,7 +1077,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       // Keyboard entries: in Touch mode the header's back button leaves, and
       // the help lists keys (a remote has none of them: TV has no help yet).
       if (!_touchMode)
-        MenuItemButton(leadingIcon: icon('back'), onPressed: _exit, child: Text('Exit Reader (Esc)', style: text)),
+        MenuItemButton(
+            focusNode: _windowed ? null : firstFocus,
+            leadingIcon: icon('back'),
+            onPressed: _exit,
+            child: Text('Exit Reader (Esc)', style: text)),
       if (_mode == AppMode.desktop) ...[
         MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text('Show Help (H)', style: text)),
       ],

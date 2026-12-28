@@ -22,6 +22,26 @@ final Set<LogicalKeyboardKey> kTvActivateKeys = {
   LogicalKeyboardKey.gameButtonA,
 };
 
+/// TV: runs [then] once no Select key is down (at once if none is). A held
+/// Select repeats, and Flutter presses a focused button on repeats too:
+/// focus moved to a button mid-hold (the reader's bars, shown by the hold)
+/// would have the rest of the hold press it.
+void afterTvSelectReleased(VoidCallback then) {
+  bool selectDown() => HardwareKeyboard.instance.logicalKeysPressed.any(kTvActivateKeys.contains);
+  if (!selectDown()) return then();
+  late bool Function(KeyEvent) handler;
+  handler = (e) {
+    if (e is KeyUpEvent && !selectDown()) {
+      HardwareKeyboard.instance.removeHandler(handler);
+      // After the release has gone wherever it goes.
+      WidgetsBinding.instance.addPostFrameCallback((_) => then());
+      WidgetsBinding.instance.scheduleFrame();
+    }
+    return false;
+  };
+  HardwareKeyboard.instance.addHandler(handler);
+}
+
 /// TV: Up and Down move the focus on, out of a text field too, which
 /// would keep them (to move its cursor between lines: not a remote's
 /// job). Pages' own key handlers (the cards, the lists) come first.
