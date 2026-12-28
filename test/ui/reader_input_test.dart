@@ -86,17 +86,18 @@ void main() {
       expect(readerState(tester).controller.scale, closeTo(fit * kZoomLevels[2], 0.001), reason: 'a hold does not zoom');
     });
 
-    testWidgets('Up and Down show the overlays on a page with nothing to pan; zoomed, they pan', (tester) async {
+    testWidgets('Up and Down do nothing on a page with nothing to pan (no overlays, no turn); zoomed, they pan',
+        (tester) async {
       final h = await pumpReader(tester, start: 1, tv: true);
       await _key(tester, LogicalKeyboardKey.arrowDown);
       await _key(tester, LogicalKeyboardKey.arrowUp);
-      expect(h.chromeToggles, 2);
+      expect(h.chromeToggles, 0);
       expect(h.index, 1, reason: 'no turn');
       await zoomAt(tester, const Offset(200, 10)); // zoomed, at the top
       final y0 = readerState(tester).controller.pageRect.top;
       await _key(tester, LogicalKeyboardKey.arrowDown);
       expect(readerState(tester).controller.pageRect.top, lessThan(y0), reason: 'panned down');
-      expect(h.chromeToggles, 2);
+      expect(h.chromeToggles, 0);
     });
 
     testWidgets('Back (Esc): zoomed, back to fit; at fit, leaves', (tester) async {

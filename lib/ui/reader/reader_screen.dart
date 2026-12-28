@@ -705,7 +705,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       _closePanels();
       return;
     }
-    Navigator.of(context).maybePop();
+    // TV: past the system back's steps (_tvBack), which hold the route.
+    _mode == AppMode.tv ? Navigator.of(context).pop() : Navigator.of(context).maybePop();
+  }
+
+  /// TV: the remote's Back (on Android a system back, not a key) puts away
+  /// what is up before it leaves: a panel, then the overlays, then a zoom
+  /// (back to fit).
+  void _tvBack() {
+    final controller = _viewport?.controller;
+    if (_panelUp) {
+      _closePanels();
+    } else if (_overlays) {
+      _setOverlays(false);
+    } else if (controller != null && controller.zoomed) {
+      controller.perform(ReaderAction.back);
+    } else {
+      Navigator.of(context).pop();
+    }
   }
 
   // ---- Pages and progress -----------------------------------------------------------
@@ -744,7 +761,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     final source = _source;
     final colors = ref.watch(themeProvider).colors;
     ref.watch(appModeProvider); // a change of mode rebuilds (bars, cursor)
-    return Scaffold(
+    final page = Scaffold(
       backgroundColor: colors['reader_page_bg'],
       body: switch ((source, _error)) {
         (_, final Object e) => _Message(
@@ -756,6 +773,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         (null, _) => _Message(color: colors['reader_overlay_text_dim']!, icon: null, text: 'Opening…'),
         (final PageSource s, _) => _reader(s, colors),
       },
+    );
+    if (_mode != AppMode.tv) return page;
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _tvBack();
+      },
+      child: page,
     );
   }
 

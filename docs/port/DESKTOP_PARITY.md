@@ -158,7 +158,7 @@ Regrouped 2026-12-27, in order.
   - Long Select for a card's menu (a TV remote has no menu key): held about half a second.
   - Remotes that send Select with a Ctrl key's scan code (Mi Box): Flutter then thinks the key never comes up. Strip the scan code in the activity.
   - TV detection: also the TV and leanback features, Fire TV, and no touchscreen; never a car.
-  - Reader: the bars are hard to put away (Back leaves for the details instead of hiding them); Back should hide the bars first. The menu opened by mistake: for now, Up / Down at fit no longer bring up the bars.
+  - Done (2026-12-28): reader: the remote's Back (a system back on Android) puts away a panel, then the bars, then a zoom, then leaves (the bars' Back button leaves at once); Up / Down at fit no longer bring up the bars (the menu button then had focus, and the next Select opened the menu).
   - Reader: smart zoom return. Zoom in, pan, zoom out to see the page, zoom back in: back where you were. Kept for the current page only.
 - Settings survey (noted 2026-12-26): list every setting and its scope (library, catalog browser, catalogs, reader), then plan the Settings screen and which settings also get a quicker control in their own context, including one view-options control shared by the library and the catalog browser.
 - Releases uploaded when a version is tagged (where the SideStore source points for the .ipa); the Flutter upgrade (deferred until now).

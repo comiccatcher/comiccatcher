@@ -55,10 +55,6 @@ final Map<ShortcutActivator, ReaderAction> kReaderKeyBindings = {
 /// the overlays instead (settings, the scrubber).
 final Set<LogicalKeyboardKey> kTvSelectKeys = kTvActivateKeys;
 
-/// TV mode: Up and Down, which show the overlays when there is nothing to
-/// pan up or down.
-final Set<LogicalKeyboardKey> kTvShowKeys = {LogicalKeyboardKey.arrowUp, LogicalKeyboardKey.arrowDown};
-
 /// TV mode: the remote's Back (Esc): zoomed, back to fit; else leave.
 final Set<LogicalKeyboardKey> kTvBackKeys = {LogicalKeyboardKey.escape, LogicalKeyboardKey.goBack};
 
@@ -70,7 +66,7 @@ class ReaderKeyboardInput extends StatefulWidget {
   /// Zoom anchor for zoom keys (the mouse position), if any.
   final Offset? Function() zoomAnchor;
 
-  /// TV mode: Select, Up / Down and Back as above, and a held arrow pans
+  /// TV mode: Select and Back as above, and a held arrow pans
   /// but never turns the page (on a keyboard it repeats, as Qt's
   /// auto-repeat does).
   final bool tv;
@@ -113,8 +109,7 @@ class _ReaderKeyboardInputState extends State<ReaderKeyboardInput> {
     return KeyEventResult.ignored;
   }
 
-  /// Select, Up / Down (with nothing to pan) and Back in TV mode; null for
-  /// any other key.
+  /// Select and Back in TV mode; null for any other key.
   KeyEventResult? _onTvKey(KeyEvent e) {
     final key = e.logicalKey;
     if (kTvSelectKeys.contains(key)) {
@@ -131,12 +126,6 @@ class _ReaderKeyboardInputState extends State<ReaderKeyboardInput> {
           if (_selectDown && !_selectHeld) _perform(ReaderAction.cycleZoom);
           _selectDown = _selectHeld = false;
       }
-      return KeyEventResult.handled;
-    }
-    // Up and Down on a page with nothing to pan up or down show the
-    // overlays: an easy way to find them (zoomed, they pan).
-    if (kTvShowKeys.contains(key) && !widget.controller.pansVertically) {
-      if (e is KeyDownEvent) _perform(ReaderAction.toggleChrome);
       return KeyEventResult.handled;
     }
     if (kTvBackKeys.contains(key)) {

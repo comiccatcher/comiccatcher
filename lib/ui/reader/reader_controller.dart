@@ -164,8 +164,6 @@ class ReaderController extends ChangeNotifier {
   FitMode get fit => _fit;
   bool get zoomed => _scale > _minScale * kSnapToFitFactor;
 
-  /// The page can pan up or down (taller than the screen, or the strip).
-  bool get pansVertically => _rangeY.hasRange;
 
   set source(PageSource s) {
     if (identical(s, _source)) return;

@@ -47,7 +47,7 @@ class _Reader {
 /// screen; then shows the overlays (hidden when a book opens) unless
 /// [overlays] is false.
 Future<_Reader> _open(WidgetTester tester,
-    {Map<String, Object> prefs = const {}, WindowTitle? windowTitle, bool overlays = true}) async {
+    {Map<String, Object> prefs = const {}, WindowTitle? windowTitle, bool overlays = true, bool pushed = false}) async {
   tester.view.physicalSize = const Size(400, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -74,8 +74,25 @@ Future<_Reader> _open(WidgetTester tester,
       sharedPreferencesProvider.overrideWithValue(sp),
       if (windowTitle != null) windowTitleProvider.overrideWithValue(windowTitle),
     ],
-    child: MaterialApp(home: ReaderScreen(book: LocalReaderBook(comic!, db, _store(comic)))),
+    child: MaterialApp(
+      // [pushed]: over a page (the reader can then leave), as in the app.
+      home: pushed
+          ? Builder(
+              builder: (context) => Center(
+                child: TextButton(
+                  onPressed: () => Navigator.of(context)
+                      .push(MaterialPageRoute(builder: (_) => ReaderScreen(book: LocalReaderBook(comic!, db, _store(comic))))),
+                  child: const Text('under the reader'),
+                ),
+              ),
+            )
+          : ReaderScreen(book: LocalReaderBook(comic!, db, _store(comic))),
+    ),
   ));
+  if (pushed) {
+    await tester.tap(find.text('under the reader'));
+    await tester.pump();
+  }
   // Opening runs in an isolate: let real time pass.
   for (var i = 0; i < 50 && find.byType(ReaderViewport).evaluate().isEmpty; i++) {
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
@@ -105,6 +122,15 @@ Future<void> _showOverlays(WidgetTester tester) async {
   await tester.pump();
   expect(find.byType(ReaderHeader), findsOneWidget);
   await _slid(tester); // settled in place
+}
+
+/// TV: brings the overlays up with a held Select.
+Future<void> _holdSelect(WidgetTester tester) async {
+  await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+  await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+  await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+  await _slid(tester);
+  expect(find.byType(ReaderHeader), findsOneWidget);
 }
 
 /// A book of the shelf: the fixture archive under its own title and info.
@@ -971,13 +997,11 @@ void main() {
   group('TV mode (remote or controller: arrows, Enter, Esc)', () {
     String? focused() => FocusManager.instance.primaryFocus?.debugLabel;
 
-    /// Opens the reader in TV mode and brings the overlays up with Down.
-    Future<void> openTv(WidgetTester tester) async {
-      await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+    /// Opens the reader in TV mode and brings the overlays up.
+    Future<void> openTv(WidgetTester tester, {bool pushed = false}) async {
+      await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false, pushed: pushed);
       await _slid(tester);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
-      await _slid(tester);
-      expect(find.byType(ReaderHeader), findsOneWidget);
+      await _holdSelect(tester);
     }
     int page(WidgetTester t) => t.widget<ReaderViewport>(find.byType(ReaderViewport)).index;
 
@@ -1010,6 +1034,39 @@ void main() {
       expect(page(tester), at - 1);
       expect(find.byType(ReaderHeader), findsOneWidget, reason: 'the overlays stay up');
       await _close(tester);
+    });
+
+    testWidgets("the remote's Back (a system back) puts away the overlays, then the zoom, then leaves; the bars' "
+        'Back button leaves at once', (tester) async {
+      await openTv(tester, pushed: true);
+      await tester.binding.handlePopRoute();
+      await _slid(tester);
+      expect(find.byType(ReaderHeader), findsNothing);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      await _key(tester, LogicalKeyboardKey.select); // zooms
+      await tester.pumpAndSettle();
+      final viewport = tester.state<ReaderViewportState>(find.byType(ReaderViewport));
+      expect(viewport.controller.zoomed, isTrue);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(viewport.controller.zoomed, isFalse);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderScreen), findsNothing);
+
+      await tester.tap(find.text('under the reader'));
+      await tester.pump();
+      for (var i = 0; i < 50 && find.byType(ReaderViewport).evaluate().isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      await _realTime(tester);
+      await _slid(tester);
+      await _holdSelect(tester);
+      await tester.tap(find.byTooltip('Exit Reader'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReaderScreen), findsNothing);
     });
 
     testWidgets('Enter on the menu button opens the menu: Exit Reader, but no keyboard help or touch settings',
@@ -1051,8 +1108,7 @@ void main() {
     testWidgets('not while the bars are up: the bar shows the page', (tester) async {
       await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
       await _slid(tester);
-      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown); // the bars
-      await _slid(tester);
+      await _holdSelect(tester); // the bars
       await _key(tester, LogicalKeyboardKey.arrowDown); // to the scrubber
       await _key(tester, LogicalKeyboardKey.arrowRight); // a page on
       expect(find.byType(ReaderHeader), findsOneWidget);
