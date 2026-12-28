@@ -11,6 +11,7 @@ import 'ui/platform/linux_launcher.dart';
 import 'ui/keys/app_keys.dart';
 import 'ui/keys/ui_scale_keys.dart';
 import 'ui/style/ui_constants.dart';
+import 'core/platform/ui_scale.dart';
 import 'core/platform/app_mode.dart';
 import 'data/images/image_providers.dart';
 import 'data/local/app_data.dart';
@@ -110,15 +111,22 @@ class ComicCatcherApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appTheme = ref.watch(themeProvider);
     // Widgets read the scale as they build (UIConstants.s); UiScaleKeys
-    // rebuilds them all when it changes.
-    UIConstants.setScaleFactor(ref.watch(settingsProvider.select((s) => s.uiScale)));
+    // rebuilds them all when it changes. In TV mode it follows the
+    // window's height too.
+    final tv = ref.watch(appModeProvider) == AppMode.tv;
+    final scale = effectiveUiScale(
+      ref.watch(settingsProvider.select((s) => s.uiScale)),
+      tv: tv,
+      windowHeight: tv ? MediaQuery.sizeOf(context).height : 0,
+    );
+    UIConstants.setScaleFactor(scale);
 
     return MaterialApp(
       title: 'ComicCatcher',
       debugShowCheckedModeBanner: false,
-      theme: appTheme.toThemeData(tv: ref.watch(appModeProvider) == AppMode.tv),
+      theme: appTheme.toThemeData(tv: tv),
       navigatorKey: _navigatorKey,
-      builder: (context, navigator) => UiScaleKeys(child: HeaderTheme(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!))),
+      builder: (context, navigator) => UiScaleKeys(scale: scale, child: HeaderTheme(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!))),
       home: splash ? const SplashGate(child: AppShell()) : const AppShell(),
     );
   }

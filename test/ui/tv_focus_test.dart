@@ -5,6 +5,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
+import 'package:comiccatcher_flutter/core/platform/ui_scale.dart';
+import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
@@ -314,6 +316,19 @@ void main() {
     expect(_focusIn<TvRail>(), isFalse);
     expect(_focusIn<FeedBrowserView>(), isTrue);
     expect(_catalogCursor(tester), 'Lantern Bay #1');
+    await _end(tester);
+  });
+
+  testWidgets("the app's scale follows the window's height (540 tall: as set), resizing included", (tester) async {
+    addTearDown(() => UIConstants.setScaleFactor(kUiScaleDefault));
+    await _pump(tester, kCatalogsSection);
+    double rail() => tester.getSize(find.byType(NavigationRail)).width;
+    expect(UIConstants.s(1), 2, reason: '1080 tall');
+    final at1080 = rail();
+    tester.view.physicalSize = const Size(1280, 720);
+    await _settle(tester);
+    expect(UIConstants.s(1), closeTo(720 / kTvReferenceHeight, 1e-9));
+    expect(rail(), lessThan(at1080), reason: 'drawn at the new scale');
     await _end(tester);
   });
 }

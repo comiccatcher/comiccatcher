@@ -229,18 +229,19 @@ void main() {
     addTearDown(() => UIConstants.setScaleFactor(kUiScaleDefault));
     final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(sp)]);
     addTearDown(container.dispose);
-    await tester.pumpWidget(UncontrolledProviderScope(
-      container: container,
-      child: Directionality(
-        textDirection: TextDirection.ltr,
-        child: UiScaleKeys(
-            child: Center(child: Builder(builder: (_) => SizedBox(key: const ValueKey('box'), width: UIConstants.s(100))))),
-      ),
-    ));
+    // The same child both times: only UiScaleKeys' rebuild resizes it.
+    final child = Center(child: Builder(builder: (_) => SizedBox(key: const ValueKey('box'), width: UIConstants.s(100))));
+    Widget app(double scale) => UncontrolledProviderScope(
+          container: container,
+          child: Directionality(
+            textDirection: TextDirection.ltr,
+            child: UiScaleKeys(scale: scale, child: child),
+          ),
+        );
+    await tester.pumpWidget(app(1));
     expect(tester.getSize(find.byKey(const ValueKey('box'))).width, 100);
     UIConstants.setScaleFactor(2);
-    container.read(settingsProvider.notifier).setUiScale(2);
-    await tester.pump();
+    await tester.pumpWidget(app(2));
     expect(tester.getSize(find.byKey(const ValueKey('box'))).width, 200);
   });
 

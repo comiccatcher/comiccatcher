@@ -33,8 +33,10 @@ const Map<ShortcutActivator, Intent> kUiScaleShortcuts = {
 /// Wraps the app's navigator (MaterialApp.builder): the scaling keys, and
 /// a rebuild of everything beneath when the scale changes.
 class UiScaleKeys extends ConsumerStatefulWidget {
+  /// The scale drawn at (UIConstants' factor): a change rebuilds all.
+  final double scale;
   final Widget child;
-  const UiScaleKeys({super.key, required this.child});
+  const UiScaleKeys({super.key, required this.scale, required this.child});
 
   @override
   ConsumerState<UiScaleKeys> createState() => _UiScaleKeysState();
@@ -58,8 +60,13 @@ class _UiScaleKeysState extends ConsumerState<UiScaleKeys> {
   }
 
   @override
+  void didUpdateWidget(UiScaleKeys old) {
+    super.didUpdateWidget(old);
+    if (old.scale != widget.scale) _rebuildAll();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    ref.listen(settingsProvider.select((s) => s.uiScale), (_, __) => _rebuildAll());
     return Shortcuts(
       shortcuts: kUiScaleShortcuts,
       child: Actions(

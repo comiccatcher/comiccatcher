@@ -14,6 +14,20 @@ const double kUiScaleMax = 3.0;
 const double kUiScaleStep = 0.1;
 const double kUiScaleDefault = 1.0;
 
+/// TV mode: the window height drawn at the user's scale as set, Android
+/// TV's own layout height (a 1080p TV is 960 x 540 there, drawn at twice
+/// the density). A taller window (a 1080p one on Linux, at single density)
+/// scales up to match.
+const double kTvReferenceHeight = 540;
+
+/// The scale the app draws at: in TV mode the user's [setting] times the
+/// window's height over [kTvReferenceHeight], within the scale's limits;
+/// otherwise the setting.
+double effectiveUiScale(double setting, {required bool tv, required double windowHeight}) {
+  if (!tv || windowHeight <= 0) return setting;
+  return (setting * windowHeight / kTvReferenceHeight).clamp(kUiScaleMin, kUiScaleMax);
+}
+
 /// A saved scale made safe: in range, and the default when missing.
 double clampUiScale(double? v) => kUiScaleRange.clamp(v);
 
