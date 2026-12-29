@@ -37,10 +37,11 @@ void main() {
     expect(appStorageName(en, inFiles: false), isNot(appStorageName(en, inFiles: true)));
   });
 
-  test("the About section's build line: commit and date, or a development build", () {
-    expect(buildLabel(en, commit: 'e53dee3', date: '2026-12-23 14:25'), 'Build e53dee3 · 2026-12-23 14:25');
+  test("the About section's build line: commit and date, or a development build, with its date when stamped", () {
+    expect(buildLabel(en, commit: 'e53dee3', date: '2026-12-23T14:25:00-08:00'), 'Build e53dee3 · 2026-12-23T14:25:00-08:00');
     expect(buildLabel(en, commit: 'e53dee3-dirty', date: ''), 'Build e53dee3-dirty');
-    expect(buildLabel(en, commit: '', date: '2026-12-23'), en.settingsDevelopmentBuild);
+    expect(buildLabel(en, commit: '', date: '2026-12-23T14:25:00+00:00'),
+        '${en.settingsDevelopmentBuild} · 2026-12-23T14:25:00+00:00');
     expect(buildLabel(en), en.settingsDevelopmentBuild, reason: 'tests run unstamped');
     final fr = lookupAppLocalizations(const Locale('fr'));
     expect(buildLabel(fr, commit: 'e53dee3', date: ''), fr.settingsBuild('e53dee3'));

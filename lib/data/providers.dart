@@ -39,6 +39,15 @@ const String kSettingDebugBar = 'debug_show_bar';
 /// Settings > Misc.: catalogs' EPUB and MOBI downloads allowed (Python
 /// allow_non_comic_downloads; off by default).
 const String kSettingAllowNonComics = 'allow_non_comic_downloads';
+
+/// Settings > Appearance: the launch animation (on by default, in every
+/// mode).
+const String kSettingStartupAnimation = 'startup_animation';
+
+/// Settings > Appearance: the app's language, a language code;
+/// [kLanguageAuto]: the device's.
+const String kSettingLanguage = 'language';
+const String kLanguageAuto = '';
 const String kSettingGroupBy = 'group_by';
 const String kSettingLabelFocus = 'library_label_focus';
 const String kSettingViewMode = 'view_mode';
@@ -180,6 +189,8 @@ class SettingsState {
   final bool debugZoomLevel;
   final bool debugBar;
   final bool allowNonComics;
+  final bool startupAnimation;
+  final String language;
 
   /// TV mode's interface sounds.
   final UiSoundLevel uiSounds;
@@ -205,6 +216,8 @@ class SettingsState {
     this.debugZoomLevel = false,
     this.debugBar = false,
     this.allowNonComics = false,
+    this.startupAnimation = true,
+    this.language = kLanguageAuto,
     this.uiSounds = kDefaultUiSoundLevel,
   });
 
@@ -229,6 +242,8 @@ class SettingsState {
     bool? debugZoomLevel,
     bool? debugBar,
     bool? allowNonComics,
+    bool? startupAnimation,
+    String? language,
     UiSoundLevel? uiSounds,
   }) {
     return SettingsState(
@@ -252,6 +267,8 @@ class SettingsState {
       debugZoomLevel: debugZoomLevel ?? this.debugZoomLevel,
       debugBar: debugBar ?? this.debugBar,
       allowNonComics: allowNonComics ?? this.allowNonComics,
+      startupAnimation: startupAnimation ?? this.startupAnimation,
+      language: language ?? this.language,
       uiSounds: uiSounds ?? this.uiSounds,
     );
   }
@@ -282,6 +299,8 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           debugZoomLevel: _prefs.getBool(kSettingDebugZoomLevel) ?? false,
           debugBar: _prefs.getBool(kSettingDebugBar) ?? false,
           allowNonComics: _prefs.getBool(kSettingAllowNonComics) ?? false,
+          startupAnimation: _prefs.getBool(kSettingStartupAnimation) ?? true,
+          language: _prefs.getString(kSettingLanguage) ?? kLanguageAuto,
           uiSounds: UiSoundLevel.parse(_prefs.getString(kSettingUiSounds)),
         )) {
     if (state.libraryDir.isEmpty || appStorageMoves) {
@@ -369,6 +388,16 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setAllowNonComics(bool allow) async {
     state = state.copyWith(allowNonComics: allow);
     await _prefs.setBool(kSettingAllowNonComics, allow);
+  }
+
+  Future<void> setStartupAnimation(bool show) async {
+    state = state.copyWith(startupAnimation: show);
+    await _prefs.setBool(kSettingStartupAnimation, show);
+  }
+
+  Future<void> setLanguage(String language) async {
+    state = state.copyWith(language: language);
+    await _prefs.setString(kSettingLanguage, language);
   }
 
   Future<void> setUiSounds(UiSoundLevel level) async {

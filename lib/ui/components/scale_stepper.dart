@@ -1,6 +1,5 @@
-// A percentage setting's - / + buttons with its value between them, and
-// optionally a reset (the UI scale, in Settings): also the card size (view
-// options).
+// A percentage setting's - / + buttons with its value between them: the
+// UI scale (Settings) and the card size (view options).
 
 import 'package:flutter/material.dart';
 
@@ -12,13 +11,10 @@ class ScaleStepper extends StatelessWidget {
   final ValueChanged<double> onChanged;
   final Map<String, Color> colors;
 
-  /// Keys are '$keyPrefix-down', '-up' and '-reset'.
+  /// Keys are '$keyPrefix-down' and '-up'.
   final String keyPrefix;
   final String downTooltip;
   final String upTooltip;
-
-  /// The reset button's text; no reset button when null.
-  final String? resetLabel;
 
   const ScaleStepper({
     super.key,
@@ -29,19 +25,10 @@ class ScaleStepper extends StatelessWidget {
     required this.keyPrefix,
     this.downTooltip = 'Smaller',
     this.upTooltip = 'Larger',
-    this.resetLabel,
   });
 
   @override
   Widget build(BuildContext context) {
-    final reset = resetLabel;
-    final resetButton = reset == null
-        ? null
-        : TextButton(
-            key: ValueKey('$keyPrefix-reset'),
-            onPressed: value == range.initial ? null : () => onChanged(range.initial),
-            child: Text(reset),
-          );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -58,7 +45,6 @@ class ScaleStepper extends StatelessWidget {
           icon: Icon(Icons.add, color: colors['content_primary']),
           onPressed: value >= range.max ? null : () => onChanged(range.stepped(value, 1)),
         ),
-        ?resetButton,
       ],
     );
   }

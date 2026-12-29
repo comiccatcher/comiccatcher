@@ -23,6 +23,14 @@ const double kSettingsPanelRadius = 12;
 /// How fast a choice's page slides in and out.
 const Duration kSettingsPageSlide = Duration(milliseconds: 180);
 
+/// The phone's sheet closes when let go past this share of its height, or
+/// flung down faster than [_kSheetFlingVelocity] (as Flutter's sheets).
+const double _kSheetCloseRatio = 0.25;
+const double _kSheetFlingVelocity = 700;
+
+/// The drag handle, as Flutter's sheets draw it (Material 3).
+const Size _kDragHandleSize = Size(32, 4);
+
 /// Room around the groups, and their cards' corners.
 const double _kSide = 16;
 const double _kGap = 8;
@@ -63,17 +71,25 @@ sealed class Setting {
   const Setting({required this.label, this.icon, this.enabled = true});
 }
 
+/// A line that opens its own page: its name, what it is now, a chevron.
+sealed class PagedSetting extends Setting {
+  /// Names its page.
+  final String id;
+  const PagedSetting({required this.id, required super.label, super.icon, super.enabled});
+
+  /// Shown at the line's right.
+  String? get current;
+}
+
 /// A setting with a few choices: a line with its current choice; its own
 /// page lists them, then [more] (the settings that belong to it). On a
 /// page it shows as its options under its name.
-class ChoiceSetting extends Setting {
-  /// Names its page.
-  final String id;
+class ChoiceSetting extends PagedSetting {
   final List<SettingOption> options;
 
   final List<Setting> more;
   const ChoiceSetting({
-    required this.id,
+    required super.id,
     required super.label,
     super.icon,
     required this.options,
@@ -81,7 +97,19 @@ class ChoiceSetting extends Setting {
     super.enabled,
   });
 
+  @override
   String? get current => options.where((o) => o.selected).firstOrNull?.label;
+}
+
+/// A line opening a page of more settings (Debug, About); [detail] at its
+/// right (a version).
+class PageSetting extends PagedSetting {
+  final String? detail;
+  final List<Setting> settings;
+  const PageSetting({required super.id, required super.label, required this.settings, super.icon, this.detail});
+
+  @override
+  String? get current => detail;
 }
 
 /// A setting with its own control at the line's right (a stepper).
@@ -92,10 +120,41 @@ class ControlSetting extends Setting {
 
 /// A setting that is on or off; its icon in the accent colour when on.
 class SwitchSetting extends Setting {
+  /// Its key's name ('setting-<id>'), if it has one.
+  final String? id;
   final bool value;
   final ValueChanged<bool> onChanged;
   const SwitchSetting(
-      {required super.label, required this.value, required this.onChanged, super.icon, super.enabled});
+      {required super.label, required this.value, required this.onChanged, super.icon, this.id, super.enabled});
+}
+
+/// Something to do (clear a cache), or another screen to open ([opens]:
+/// a chevron); [danger]: in the danger colour.
+class ActionSetting extends Setting {
+  /// Its key's name ('setting-<id>'), if it has one.
+  final String? id;
+  final VoidCallback onTap;
+  final bool opens;
+  final bool danger;
+  const ActionSetting(
+      {required super.label,
+      required this.onTap,
+      super.icon,
+      this.id,
+      this.opens = false,
+      this.danger = false,
+      super.enabled});
+}
+
+/// Anything else on a card (a folder field, the About block): under its
+/// icon and name when [titled]; [indented]: in line with the name, not
+/// the icon (lines that belong to it).
+class CustomSetting extends Setting {
+  final Widget child;
+  final bool titled;
+  final bool indented;
+  const CustomSetting(
+      {required super.label, required this.child, super.icon, this.titled = true, this.indented = false});
 }
 
 class SettingsGroup {
@@ -110,7 +169,9 @@ class SettingsGroup {
 /// it came from.
 class SettingsPanel extends StatefulWidget {
   final Map<String, Color> colors;
-  final String title;
+
+  /// Over the list; none: no header there (a screen's own bar names it).
+  final String? title;
 
   /// The title's icon on the list; none: no icon.
   final String? icon;
@@ -128,7 +189,9 @@ class SettingsPanel extends StatefulWidget {
   final bool tv;
   final ValueChanged<String> onOpen;
   final VoidCallback onBack;
-  final VoidCallback onClose;
+
+  /// None: no close button (a screen, left by its own means).
+  final VoidCallback? onClose;
 
   const SettingsPanel({
     super.key,
@@ -139,7 +202,7 @@ class SettingsPanel extends StatefulWidget {
     required this.sheet,
     required this.onOpen,
     required this.onBack,
-    required this.onClose,
+    this.onClose,
     this.icon = 'sliders',
     this.canGoBack = true,
     this.tv = false,
@@ -150,6 +213,11 @@ class SettingsPanel extends StatefulWidget {
 }
 
 class _SettingsPanelState extends State<SettingsPanel> {
+  /// The phone's sheet dragged down this far; [_dragging] while a finger
+  /// is on it (no spring back).
+  double _drag = 0;
+  bool _dragging = false;
+
   /// The page last left: back on the list, the remote is on its line.
   String? _cameFrom;
 
@@ -188,11 +256,11 @@ class _SettingsPanelState extends State<SettingsPanel> {
     super.dispose();
   }
 
-  ChoiceSetting? get _open => widget.page == null
+  PagedSetting? get _open => widget.page == null
       ? null
       : widget.groups
           .expand((g) => g.settings)
-          .whereType<ChoiceSetting>()
+          .whereType<PagedSetting>()
           .where((c) => c.id == widget.page)
           .firstOrNull;
 
@@ -233,13 +301,16 @@ class _SettingsPanelState extends State<SettingsPanel> {
               child: content,
             ),
     );
+    final escape = open != null ? widget.onBack : widget.onClose;
+    final title = open?.label ?? widget.title;
     final panel = CallbackShortcuts(
-          bindings: {const SingleActivator(LogicalKeyboardKey.escape): open != null ? widget.onBack : widget.onClose},
+          bindings: {if (escape != null) const SingleActivator(LogicalKeyboardKey.escape): escape},
           child: FocusScope(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (title != null)
                 Padding(
                   padding: EdgeInsets.fromLTRB(open == null || !widget.canGoBack ? s(_kSide) : 0, s(4), s(4), 0),
                   child: Row(children: [
@@ -267,21 +338,22 @@ class _SettingsPanelState extends State<SettingsPanel> {
                         Padding(padding: EdgeInsets.only(right: s(_kGap * 1.5)), child: icon),
                     ],
                     Expanded(
-                      child: Text(open?.label ?? widget.title,
+                      child: Text(title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                               color: fg, fontSize: s(_kTitleFont), fontWeight: FontWeight.bold)),
                     ),
-                    ExcludeFocus(
-                      excluding: widget.tv,
-                      child: IconButton(
-                        key: const ValueKey('settings-close'),
-                        tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
-                        icon: Icon(Icons.close, color: fg),
-                        onPressed: widget.onClose,
+                    if (widget.onClose case final close?)
+                      ExcludeFocus(
+                        excluding: widget.tv,
+                        child: IconButton(
+                          key: const ValueKey('settings-close'),
+                          tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                          icon: Icon(Icons.close, color: fg),
+                          onPressed: close,
+                        ),
                       ),
-                    ),
                   ]),
                 ),
                 framed ? Flexible(child: pages) : pages,
@@ -290,15 +362,60 @@ class _SettingsPanelState extends State<SettingsPanel> {
           ),
         );
     if (!framed) return panel;
-    return Material(
+    final frame = Material(
       color: colors['bg_header'],
       elevation: 8,
       clipBehavior: Clip.antiAlias,
       borderRadius: sheet
           ? BorderRadius.only(topLeft: radius, topRight: radius)
           : BorderRadius.only(topLeft: radius, bottomLeft: radius),
-      child: SafeArea(top: !sheet, left: false, child: panel),
+      child: SafeArea(top: !sheet, left: false, child: sheet ? _withHandle(panel) : panel),
     );
+    if (!sheet) return frame;
+    // Dragged down, it follows; let go far or fast enough, it closes,
+    // else springs back. In the list, the list scrolls instead (when it
+    // has more than fits), as in Flutter's sheets.
+    return GestureDetector(
+      onVerticalDragUpdate: (d) => setState(() {
+        _dragging = true;
+        _drag = (_drag + d.delta.dy).clamp(0, double.infinity);
+      }),
+      onVerticalDragEnd: (d) {
+        final height = context.size?.height ?? 0;
+        final close = _drag > height * _kSheetCloseRatio || (d.primaryVelocity ?? 0) > _kSheetFlingVelocity;
+        setState(() {
+          _dragging = false;
+          _drag = 0;
+        });
+        if (close) widget.onClose?.call();
+      },
+      child: AnimatedContainer(
+        duration: _dragging ? Duration.zero : kSettingsPageSlide,
+        curve: Curves.easeOut,
+        transform: Matrix4.translationValues(0, _drag, 0),
+        child: frame,
+      ),
+    );
+  }
+
+  /// The sheet's drag handle above [panel], as on the other sheets.
+  Widget _withHandle(Widget panel) {
+    final theme = Theme.of(context);
+    final color = theme.bottomSheetTheme.dragHandleColor ?? theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.4);
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      SizedBox(
+        key: const ValueKey('settings-drag-handle'),
+        height: kMinInteractiveDimension,
+        child: Center(
+          child: Container(
+            width: _kDragHandleSize.width,
+            height: _kDragHandleSize.height,
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(_kDragHandleSize.height / 2)),
+          ),
+        ),
+      ),
+      Flexible(child: panel),
+    ]);
   }
 
   /// The groups: a heading over each, its lines on a card. TV: the remote
@@ -307,7 +424,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
     final settings = widget.groups.expand((g) => g.settings);
     final focus = !widget.tv
         ? null
-        : settings.whereType<ChoiceSetting>().where((c) => c.id == _cameFrom).firstOrNull ?? settings.firstOrNull;
+        : settings.whereType<PagedSetting>().where((c) => c.id == _cameFrom).firstOrNull ?? settings.firstOrNull;
     return [
       for (final g in widget.groups) ...[
         _heading(g.title),
@@ -316,8 +433,20 @@ class _SettingsPanelState extends State<SettingsPanel> {
     ];
   }
 
-  /// A choice's page: its options, then what belongs to it.
-  List<Widget> _page(ChoiceSetting open) => [
+  /// A choice's page: its options, then what belongs to it. Another
+  /// page: its settings on a card (the remote on the first).
+  List<Widget> _page(PagedSetting open) => switch (open) {
+        PageSetting() => [
+            SizedBox(height: UIConstants.s(_kGap)),
+            _card([
+              for (final (i, setting) in open.settings.indexed)
+                _line(setting, focusNode: i == 0 && widget.tv ? _target(open.id) : null),
+            ]),
+          ],
+        ChoiceSetting() => _choicePage(open),
+      };
+
+  List<Widget> _choicePage(ChoiceSetting open) => [
         SizedBox(height: UIConstants.s(_kGap)),
         // A page of choices alone: a pick goes back to the list (not on
         // TV, where Back is at hand and the remote would jump).
@@ -368,7 +497,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
     final colors = widget.colors;
     final fg = colors['content_primary'];
     switch (setting) {
-      case ChoiceSetting():
+      case PagedSetting():
         final current = setting.current;
         return _dimmed(setting.enabled, ListTile(
           key: ValueKey('setting-${setting.id}'),
@@ -407,8 +536,44 @@ class _SettingsPanelState extends State<SettingsPanel> {
             Focus(focusNode: focusNode, skipTraversal: true, child: setting.control),
           ]),
         );
+      case ActionSetting():
+        return _dimmed(setting.enabled, ListTile(
+          key: setting.id == null ? null : ValueKey('setting-${setting.id}'),
+          focusNode: focusNode,
+          enabled: setting.enabled,
+          leading: setting.danger
+              ? setting.icon == null
+                  ? null
+                  : AppIcon(setting.icon!, size: UIConstants.s(_kIcon), color: colors['status_danger'])
+              : _icon(setting.icon, accent: false),
+          title: Text(setting.label,
+              style: TextStyle(color: setting.danger ? colors['status_danger'] : fg, fontSize: UIConstants.s(_kFont))),
+          trailing: setting.opens ? Icon(Icons.chevron_right, color: colors['content_secondary']) : null,
+          onTap: setting.onTap,
+        ));
+      case CustomSetting():
+        return Focus(
+          focusNode: focusNode,
+          skipTraversal: true,
+          child: Padding(
+            padding: EdgeInsets.all(UIConstants.s(_kSide)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              if (setting.titled) ...[
+                Row(children: [
+                  if (_icon(setting.icon, accent: false) case final icon?) ...[icon, SizedBox(width: UIConstants.s(_kSide))],
+                  Expanded(child: Text(setting.label, style: TextStyle(color: fg, fontSize: UIConstants.s(_kFont)))),
+                ]),
+                SizedBox(height: UIConstants.s(_kGap)),
+              ],
+              setting.indented
+                  ? Padding(padding: EdgeInsets.only(left: UIConstants.s(_kIcon + _kSide)), child: setting.child)
+                  : setting.child,
+            ]),
+          ),
+        );
       case SwitchSetting():
         return _dimmed(setting.enabled, SwitchListTile(
+          key: setting.id == null ? null : ValueKey('setting-${setting.id}'),
           focusNode: focusNode,
           secondary: _icon(setting.icon, accent: setting.value),
           title: Text(setting.label, style: TextStyle(color: fg, fontSize: UIConstants.s(_kFont))),

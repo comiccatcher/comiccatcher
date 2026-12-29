@@ -9,8 +9,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-Future<void> _pump(WidgetTester tester, {String mode = 'touch'}) async {
-  SharedPreferences.setMockInitialValues({kSettingAppMode: mode});
+Future<void> _pump(WidgetTester tester, {String mode = 'touch', bool? animation}) async {
+  SharedPreferences.setMockInitialValues({kSettingAppMode: mode, kSettingStartupAnimation: ?animation});
   final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(ProviderScope(
     overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
@@ -31,8 +31,13 @@ void main() {
     expect(find.byKey(const ValueKey('splash')), findsNothing);
   });
 
-  testWidgets('Desktop mode starts straight into the app', (tester) async {
+  testWidgets('Desktop mode plays it too (on by default everywhere)', (tester) async {
     await _pump(tester, mode: 'desktop');
+    expect(find.byKey(const ValueKey('splash')), findsOneWidget);
+  });
+
+  testWidgets('Startup Animation off: straight into the app', (tester) async {
+    await _pump(tester, animation: false);
     expect(find.text('the app'), findsOneWidget);
     expect(find.byKey(const ValueKey('splash')), findsNothing);
   });

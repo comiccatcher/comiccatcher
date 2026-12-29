@@ -1073,10 +1073,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsTitle => 'Ajustes';
 
   @override
-  String get settingsThemeMode => 'TEMA';
+  String get settingsThemeMode => 'Tema';
 
   @override
-  String get settingsUiScale => 'TAMAÑO DE LA INTERFAZ';
+  String get settingsUiScale => 'Tamaño de la interfaz';
 
   @override
   String get settingsSmaller => 'Más pequeño (Ctrl + -)';
@@ -1085,10 +1085,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsLarger => 'Más grande (Ctrl + +)';
 
   @override
-  String get settingsResetScale => 'Restablecer (Ctrl + 0)';
-
-  @override
-  String get settingsInterfaceMode => 'MODO DE INTERFAZ';
+  String get settingsInterfaceMode => 'Interfaz';
 
   @override
   String settingsModeAutomatic(String mode) {
@@ -1105,7 +1102,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get modeTv => 'TV';
 
   @override
-  String get settingsUiSounds => 'SONIDOS DE LA INTERFAZ';
+  String get settingsUiSounds => 'Sonidos de la interfaz';
 
   @override
   String get soundOff => 'Desactivados';
@@ -1120,17 +1117,14 @@ class AppLocalizationsEs extends AppLocalizations {
   String get soundNormal => 'Normales';
 
   @override
-  String get settingsLibraryFolder => 'CARPETA DE LA BIBLIOTECA';
-
-  @override
-  String get settingsMisc => 'OTROS AJUSTES';
+  String get settingsLibraryFolder => 'Carpeta de la biblioteca';
 
   @override
   String get settingsAllowNonComics =>
       'Permitir descargar formatos que no son cómics (p. ej. EPUB/MOBI)';
 
   @override
-  String get settingsDebug => 'DEPURACIÓN';
+  String get settingsDebug => 'Depuración';
 
   @override
   String get settingsDebugZoom => 'Mostrar el nivel de zoom en el lector';
@@ -1146,7 +1140,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsInputDiagnostics => 'Diagnóstico de entrada…';
 
   @override
-  String get settingsMaintenance => 'MANTENIMIENTO';
+  String get settingsMaintenance => 'Mantenimiento';
 
   @override
   String get settingsMaintenanceHint =>
@@ -1179,7 +1173,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'Se ha borrado la base de datos de la biblioteca local.';
 
   @override
-  String get settingsAbout => 'ACERCA DE';
+  String get settingsAbout => 'Acerca de';
 
   @override
   String get settingsAppDescription =>
@@ -1189,25 +1183,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsProjectHome => 'Página del proyecto en GitHub';
 
   @override
-  String get themeLight => 'Claro';
+  String get themeLight => 'Clásico claro';
 
   @override
-  String get themeDark => 'Oscuro';
+  String get themeDark => 'Clásico oscuro';
 
   @override
-  String get themeOled => 'OLED (negro)';
+  String get themeOled => 'Negro';
 
   @override
-  String get themeBlue => 'Azul profundo';
+  String get themeBlue => 'Azul oscuro';
 
   @override
-  String get themeLightBlue => 'Azul claro (fresco)';
-
-  @override
-  String get themeTeal => 'Verde azulado oscuro';
-
-  @override
-  String get themeLightTeal => 'Verde azulado claro';
+  String get themeLightBlue => 'Azul claro';
 
   @override
   String get folderChange => 'Cambiar carpeta...';
@@ -1734,4 +1722,89 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get librarySectionSort => 'Orden';
+
+  @override
+  String get settingsSectionAppearance => 'Apariencia';
+
+  @override
+  String get settingsSectionLibrary => 'Biblioteca';
+
+  @override
+  String get settingsStartupAnimation => 'Animación de inicio';
+
+  @override
+  String get settingsLanguage => 'Idioma';
+
+  @override
+  String get settingsLanguageAutomatic => 'Automático';
+
+  @override
+  String get settingsSectionOther => 'Otros';
+
+  @override
+  String get settingsStorage => 'Almacenamiento';
+
+  @override
+  String storageUsedByApp(String size) {
+    return 'Usado por la app: $size';
+  }
+
+  @override
+  String storageCovers(String size) {
+    return 'Miniaturas $size';
+  }
+
+  @override
+  String storageDatabase(String size) {
+    return 'Base de datos $size';
+  }
+
+  @override
+  String storageOther(String size) {
+    return 'Registro e iconos $size';
+  }
+
+  @override
+  String storageLibrary(String size) {
+    return 'Cómics $size';
+  }
+
+  @override
+  String storageFreeOf(String free, String total) {
+    return '$free libres de $total';
+  }
+
+  @override
+  String get storagePartitionApp => 'Datos de la app';
+
+  @override
+  String get storagePartitionLibrary => 'Biblioteca';
+
+  @override
+  String get storagePartitionBoth => 'Datos de la app y biblioteca';
+
+  @override
+  String themeServerDark(String server) {
+    return '$server oscuro';
+  }
+
+  @override
+  String themeServerLight(String server) {
+    return '$server claro';
+  }
+
+  @override
+  String libraryFolderUsage(int count, String size) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString archivos',
+      one: '1 archivo',
+    );
+    return '$_temp0 · $size';
+  }
 }

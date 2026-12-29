@@ -26,7 +26,7 @@ const Map<String, Set<String>> kNotText = {
 
 final RegExp _given = RegExp(
   r'''(?:\bText\(|\bTextSpan\(\s*text:|\b(?:tooltip|label|title|message|hintText|labelText|helperText|errorText|'''
-  r'''confirmLabel|cancelLabel|semanticLabel|semanticsLabel|resetLabel|downTooltip|upTooltip|subtitle|content)'''
+  r'''confirmLabel|cancelLabel|semanticLabel|semanticsLabel|downTooltip|upTooltip|subtitle|content)'''
   r'''\s*:\s*(?:const\s+)?(?:Text\()?)\s*(['"])((?:(?!\1).)*?)\1''',
   dotAll: true,
 );

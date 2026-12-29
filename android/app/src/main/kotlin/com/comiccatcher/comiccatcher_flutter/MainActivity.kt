@@ -12,6 +12,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.os.StatFs
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
 import android.os.Build
@@ -72,6 +73,14 @@ class MainActivity : FlutterActivity() {
                 }
                 "click" -> {
                     playClick(call.argument<Double>("volume")!!.toFloat())
+                    result.success(null)
+                }
+                // Settings > Maintenance: the partition holding a path
+                // (lib/data/platform/disk_space.dart).
+                "diskSpace" -> try {
+                    val stat = StatFs(call.argument<String>("path")!!)
+                    result.success(mapOf("free" to stat.availableBytes, "total" to stat.totalBytes))
+                } catch (e: IllegalArgumentException) {
                     result.success(null)
                 }
                 else -> result.notImplemented()

@@ -2041,13 +2041,13 @@ abstract class AppLocalizations {
   /// Settings heading (capitals): the colour theme.
   ///
   /// In en, this message translates to:
-  /// **'THEME MODE'**
+  /// **'Theme'**
   String get settingsThemeMode;
 
   /// Settings heading (capitals): the interface's size.
   ///
   /// In en, this message translates to:
-  /// **'UI SCALE'**
+  /// **'UI Scale'**
   String get settingsUiScale;
 
   /// Tooltip: a smaller interface; Ctrl + - is the key.
@@ -2062,16 +2062,10 @@ abstract class AppLocalizations {
   /// **'Larger (Ctrl + +)'**
   String get settingsLarger;
 
-  /// Puts the interface's size back; Ctrl + 0 is the key.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset (Ctrl + 0)'**
-  String get settingsResetScale;
-
   /// Settings heading (capitals): desktop, touch or TV.
   ///
   /// In en, this message translates to:
-  /// **'INTERFACE MODE'**
+  /// **'Interface'**
   String get settingsInterfaceMode;
 
   /// Interface mode choice: picked from the device; mode is the one picked.
@@ -2101,7 +2095,7 @@ abstract class AppLocalizations {
   /// Settings heading (capitals): TV mode's click sounds.
   ///
   /// In en, this message translates to:
-  /// **'INTERFACE SOUNDS'**
+  /// **'Interface Sounds'**
   String get settingsUiSounds;
 
   /// Interface sounds level.
@@ -2131,14 +2125,8 @@ abstract class AppLocalizations {
   /// Settings heading (capitals): where the comics are.
   ///
   /// In en, this message translates to:
-  /// **'LIBRARY FOLDER'**
+  /// **'Library Folder'**
   String get settingsLibraryFolder;
-
-  /// Settings heading (capitals): other settings.
-  ///
-  /// In en, this message translates to:
-  /// **'MISC. SETTINGS'**
-  String get settingsMisc;
 
   /// Settings: a switch.
   ///
@@ -2149,7 +2137,7 @@ abstract class AppLocalizations {
   /// Settings heading (capitals): developer settings.
   ///
   /// In en, this message translates to:
-  /// **'DEBUG'**
+  /// **'Debug'**
   String get settingsDebug;
 
   /// Settings (debug): a switch.
@@ -2179,7 +2167,7 @@ abstract class AppLocalizations {
   /// Settings heading (capitals).
   ///
   /// In en, this message translates to:
-  /// **'SYSTEM MAINTENANCE'**
+  /// **'Maintenance'**
   String get settingsMaintenance;
 
   /// Settings: above the maintenance buttons.
@@ -2239,7 +2227,7 @@ abstract class AppLocalizations {
   /// Settings heading (capitals): the app's name and version.
   ///
   /// In en, this message translates to:
-  /// **'ABOUT'**
+  /// **'About'**
   String get settingsAbout;
 
   /// The app's one-line description.
@@ -2257,44 +2245,32 @@ abstract class AppLocalizations {
   /// A colour theme.
   ///
   /// In en, this message translates to:
-  /// **'Light'**
+  /// **'Classic Light'**
   String get themeLight;
 
   /// A colour theme.
   ///
   /// In en, this message translates to:
-  /// **'Dark'**
+  /// **'Classic Dark'**
   String get themeDark;
 
   /// A colour theme: pure black, for OLED screens.
   ///
   /// In en, this message translates to:
-  /// **'OLED (Black)'**
+  /// **'Black'**
   String get themeOled;
 
   /// A colour theme.
   ///
   /// In en, this message translates to:
-  /// **'Deep Blue'**
+  /// **'Blue Dark'**
   String get themeBlue;
 
   /// A colour theme.
   ///
   /// In en, this message translates to:
-  /// **'Light Blue (Fresh)'**
+  /// **'Blue Light'**
   String get themeLightBlue;
-
-  /// A colour theme.
-  ///
-  /// In en, this message translates to:
-  /// **'Dark Teal'**
-  String get themeTeal;
-
-  /// A colour theme.
-  ///
-  /// In en, this message translates to:
-  /// **'Light Teal'**
-  String get themeLightTeal;
 
   /// Chooses another library folder.
   ///
@@ -3183,6 +3159,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sort'**
   String get librarySectionSort;
+
+  /// Settings: the heading over the theme, UI scale, interface mode and sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsSectionAppearance;
+
+  /// Settings: the heading over the library folder and what it scans.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get settingsSectionLibrary;
+
+  /// Settings > Appearance: a switch, the launch animation.
+  ///
+  /// In en, this message translates to:
+  /// **'Startup Animation'**
+  String get settingsStartupAnimation;
+
+  /// Settings > Appearance: the app's language.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get settingsLanguage;
+
+  /// Settings > Language: the device's language.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get settingsLanguageAutomatic;
+
+  /// Settings: the heading over Debug and About.
+  ///
+  /// In en, this message translates to:
+  /// **'Other'**
+  String get settingsSectionOther;
+
+  /// Settings > Maintenance: the space the app uses, and free space.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get settingsStorage;
+
+  /// Settings > Storage: the app's total; size is formatted, as 1.2 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'Used by the app: {size}'**
+  String storageUsedByApp(String size);
+
+  /// Settings > Storage: cover thumbnails kept (library and catalogs).
+  ///
+  /// In en, this message translates to:
+  /// **'Thumbnails {size}'**
+  String storageCovers(String size);
+
+  /// Settings > Storage: the library's database.
+  ///
+  /// In en, this message translates to:
+  /// **'Database {size}'**
+  String storageDatabase(String size);
+
+  /// Settings > Storage: the log and catalog icons.
+  ///
+  /// In en, this message translates to:
+  /// **'Log and icons {size}'**
+  String storageOther(String size);
+
+  /// Settings > Storage: comics in the app's own storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics {size}'**
+  String storageLibrary(String size);
+
+  /// Settings > Storage: a partition's free space and size.
+  ///
+  /// In en, this message translates to:
+  /// **'{free} free of {total}'**
+  String storageFreeOf(String free, String total);
+
+  /// Settings > Storage: the partition holding the app's data.
+  ///
+  /// In en, this message translates to:
+  /// **'App data'**
+  String get storagePartitionApp;
+
+  /// Settings > Storage: the partition holding the library.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get storagePartitionLibrary;
+
+  /// Settings > Storage: one partition holding both.
+  ///
+  /// In en, this message translates to:
+  /// **'App data and library'**
+  String get storagePartitionBoth;
+
+  /// A theme in a project's dark look; server is its name (ComicCatcher, Komga, Stump).
+  ///
+  /// In en, this message translates to:
+  /// **'{server} Dark'**
+  String themeServerDark(String server);
+
+  /// A theme in a project's light look; server is its name (ComicCatcher, Komga, Stump).
+  ///
+  /// In en, this message translates to:
+  /// **'{server} Light'**
+  String themeServerLight(String server);
+
+  /// Settings > Library Folder: the files in it (comics or not) and their size; size is formatted, as 56 GB.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 file} other{{count} files}} · {size}'**
+  String libraryFolderUsage(int count, String size);
 }
 
 class _AppLocalizationsDelegate

@@ -1,8 +1,8 @@
 // The launch animation: the comic reeled up out of the water (made by
 // tool/make_splash_gif.py), played once over the icon's teal before the
 // app fades in (a tap or a key skips it); and on a tap of the About icon,
-// staying until a tap or key clears it. At launch, Touch and TV modes only (phones, tablets,
-// TVs): a desktop app starts straight away.
+// staying until a tap or key clears it. At launch unless turned off in
+// Settings (on by default, in every mode).
 //
 // A trial: the animation is a GIF for now.
 
@@ -126,8 +126,8 @@ class _SplashGateState extends ConsumerState<SplashGate> {
   @override
   void initState() {
     super.initState();
-    // Decided once, at launch: a later change of mode does not replay it.
-    _done = ref.read(appModeProvider) == AppMode.desktop;
+    // Decided once, at launch: Settings > Startup Animation.
+    _done = !ref.read(settingsProvider).startupAnimation;
   }
 
   @override

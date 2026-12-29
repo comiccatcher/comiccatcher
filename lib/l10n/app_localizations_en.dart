@@ -1065,10 +1065,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsTitle => 'Settings';
 
   @override
-  String get settingsThemeMode => 'THEME MODE';
+  String get settingsThemeMode => 'Theme';
 
   @override
-  String get settingsUiScale => 'UI SCALE';
+  String get settingsUiScale => 'UI Scale';
 
   @override
   String get settingsSmaller => 'Smaller (Ctrl + -)';
@@ -1077,10 +1077,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLarger => 'Larger (Ctrl + +)';
 
   @override
-  String get settingsResetScale => 'Reset (Ctrl + 0)';
-
-  @override
-  String get settingsInterfaceMode => 'INTERFACE MODE';
+  String get settingsInterfaceMode => 'Interface';
 
   @override
   String settingsModeAutomatic(String mode) {
@@ -1097,7 +1094,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get modeTv => 'TV';
 
   @override
-  String get settingsUiSounds => 'INTERFACE SOUNDS';
+  String get settingsUiSounds => 'Interface Sounds';
 
   @override
   String get soundOff => 'Off';
@@ -1112,17 +1109,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get soundNormal => 'Normal';
 
   @override
-  String get settingsLibraryFolder => 'LIBRARY FOLDER';
-
-  @override
-  String get settingsMisc => 'MISC. SETTINGS';
+  String get settingsLibraryFolder => 'Library Folder';
 
   @override
   String get settingsAllowNonComics =>
       'Allow downloading non-comic formats (e.g. EPUB/MOBI)';
 
   @override
-  String get settingsDebug => 'DEBUG';
+  String get settingsDebug => 'Debug';
 
   @override
   String get settingsDebugZoom => 'Show zoom level in reader';
@@ -1137,7 +1131,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsInputDiagnostics => 'Input diagnostics…';
 
   @override
-  String get settingsMaintenance => 'SYSTEM MAINTENANCE';
+  String get settingsMaintenance => 'Maintenance';
 
   @override
   String get settingsMaintenanceHint =>
@@ -1169,7 +1163,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsLibraryWiped => 'Local library database has been cleared.';
 
   @override
-  String get settingsAbout => 'ABOUT';
+  String get settingsAbout => 'About';
 
   @override
   String get settingsAppDescription =>
@@ -1179,25 +1173,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsProjectHome => 'Project Home on GitHub';
 
   @override
-  String get themeLight => 'Light';
+  String get themeLight => 'Classic Light';
 
   @override
-  String get themeDark => 'Dark';
+  String get themeDark => 'Classic Dark';
 
   @override
-  String get themeOled => 'OLED (Black)';
+  String get themeOled => 'Black';
 
   @override
-  String get themeBlue => 'Deep Blue';
+  String get themeBlue => 'Blue Dark';
 
   @override
-  String get themeLightBlue => 'Light Blue (Fresh)';
-
-  @override
-  String get themeTeal => 'Dark Teal';
-
-  @override
-  String get themeLightTeal => 'Light Teal';
+  String get themeLightBlue => 'Blue Light';
 
   @override
   String get folderChange => 'Change Folder...';
@@ -1719,4 +1707,89 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get librarySectionSort => 'Sort';
+
+  @override
+  String get settingsSectionAppearance => 'Appearance';
+
+  @override
+  String get settingsSectionLibrary => 'Library';
+
+  @override
+  String get settingsStartupAnimation => 'Startup Animation';
+
+  @override
+  String get settingsLanguage => 'Language';
+
+  @override
+  String get settingsLanguageAutomatic => 'Automatic';
+
+  @override
+  String get settingsSectionOther => 'Other';
+
+  @override
+  String get settingsStorage => 'Storage';
+
+  @override
+  String storageUsedByApp(String size) {
+    return 'Used by the app: $size';
+  }
+
+  @override
+  String storageCovers(String size) {
+    return 'Thumbnails $size';
+  }
+
+  @override
+  String storageDatabase(String size) {
+    return 'Database $size';
+  }
+
+  @override
+  String storageOther(String size) {
+    return 'Log and icons $size';
+  }
+
+  @override
+  String storageLibrary(String size) {
+    return 'Comics $size';
+  }
+
+  @override
+  String storageFreeOf(String free, String total) {
+    return '$free free of $total';
+  }
+
+  @override
+  String get storagePartitionApp => 'App data';
+
+  @override
+  String get storagePartitionLibrary => 'Library';
+
+  @override
+  String get storagePartitionBoth => 'App data and library';
+
+  @override
+  String themeServerDark(String server) {
+    return '$server Dark';
+  }
+
+  @override
+  String themeServerLight(String server) {
+    return '$server Light';
+  }
+
+  @override
+  String libraryFolderUsage(int count, String size) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString files',
+      one: '1 file',
+    );
+    return '$_temp0 · $size';
+  }
 }

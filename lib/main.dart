@@ -141,6 +141,11 @@ class ComicCatcherApp extends ConsumerWidget {
       // device's language where there is a translation; else English.
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
+      // Settings > Language: one chosen, else the device's.
+      locale: switch (ref.watch(settingsProvider.select((s) => s.language))) {
+        kLanguageAuto => null,
+        final code => Locale(code),
+      },
       navigatorKey: _navigatorKey,
       // intl's formatting (dates, below the UI too) in the app's language.
       builder: (context, navigator) {

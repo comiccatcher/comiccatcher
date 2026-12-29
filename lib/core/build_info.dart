@@ -1,6 +1,6 @@
 // Which build this is: stamped in by tool/build.sh (--dart-define), shown
-// in Settings' About section. A build made without it is a development
-// build.
+// in Settings' About section. A build without a commit is a development
+// build (tool/build.sh run stamps its date alone).
 
 /// The app's version, from pubspec.yaml ('1.0.0', without the build
 /// number); empty when not stamped.
@@ -10,7 +10,8 @@ const String kBuildVersion = String.fromEnvironment('CC_BUILD_VERSION');
 /// uncommitted changes); empty when not stamped.
 const String kBuildCommit = String.fromEnvironment('CC_BUILD_COMMIT');
 
-/// When it was built, local time ('2026-12-23 14:25'); empty when not
+/// When it was built, ISO 8601 with the builder's UTC offset
+/// ('2026-12-29T10:44:05-08:00': a runner's is +00:00); empty when not
 /// stamped.
 const String kBuildDate = String.fromEnvironment('CC_BUILD_DATE');
 

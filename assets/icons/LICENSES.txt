@@ -2,7 +2,9 @@ Icon licences
 =============
 
 Most icons here are from Feather (https://feathericons.com), under the MIT
-licence below; reload.svg is Feather's rotate-cw, zoom_out.svg its zoom-out.
+licence below; reload.svg is Feather's rotate-cw, zoom_out.svg its zoom-out,
+volume.svg its volume-2, file_text.svg its file-text, play.svg its play-circle,
+hard_drive.svg its hard-drive.
 
 folder_sync.svg is Lucide's folder-sync, layers.svg its layers, tap.svg its pointer and swipe.svg
 its move-horizontal (https://lucide.dev), under the ISC licence below.

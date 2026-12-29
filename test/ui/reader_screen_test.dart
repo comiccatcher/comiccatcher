@@ -946,6 +946,30 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets('Reader Settings: the phone sheet has a drag handle; dragged a little it springs back, far enough it closes',
+      (tester) async {
+    await _open(tester, overlays: false);
+    final panel = find.byKey(const ValueKey('reader-settings'));
+    final handle = find.byKey(const ValueKey('settings-drag-handle'));
+    await _openSettings(tester);
+    final top = tester.getRect(panel).top;
+    await tester.drag(handle, const Offset(0, 30));
+    await _frames(tester);
+    expect(tester.getRect(panel).top, top, reason: 'sprang back');
+    await tester.drag(handle, Offset(0, tester.getRect(panel).height / 2));
+    await _frames(tester);
+    expect(panel, findsNothing);
+    expect(find.byType(ReaderViewport), findsOneWidget, reason: 'the reader stays');
+
+    tester.view.physicalSize = const Size(1200, 800);
+    await tester.pump();
+    await _openSettings(tester);
+    expect(handle, findsNothing, reason: 'the side panel: no handle');
+    await tester.tap(_settingsClose());
+    await tester.pump();
+    await _close(tester);
+  });
+
   testWidgets("Reader Settings: a choice is a line with its icon and current choice; a tap opens its page, the "
       'current one checked; a pick goes back to the list, which shows it, in the same grey', (tester) async {
     await _open(tester, overlays: false);

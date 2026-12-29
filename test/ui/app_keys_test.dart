@@ -65,6 +65,15 @@ String? _helpTitle(WidgetTester tester) {
   return f.evaluate().isEmpty ? null : tester.widget<HelpPopover>(f).title;
 }
 
+/// Settings: Debug's own page (under Other).
+Future<void> _debugPage(WidgetTester tester) async {
+  final line = find.byKey(const ValueKey('setting-debug'));
+  await tester.ensureVisible(line);
+  await tester.pump(const Duration(milliseconds: 500));
+  await tester.tap(line);
+  await tester.pump(const Duration(milliseconds: 500));
+}
+
 void main() {
   testWidgets("H shows the help of the view on screen, then the common keys; a key closes it", (tester) async {
     await _app(tester);
@@ -154,7 +163,7 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('a saved scale applies at start; Settings has the same controls', (tester) async {
+  testWidgets('a saved scale applies at start; Settings has the same steps (no reset: 100 % is plain)', (tester) async {
     final prefs = await _app(tester, prefs: {kSettingUiScale: 1.5, kSettingLastNavIndex: kSettingsSection});
     expect(UIConstants.s(10), closeTo(15, 1e-9));
     expect(find.text('150 %'), findsOneWidget);
@@ -162,13 +171,11 @@ void main() {
     await tester.pump();
     expect(prefs.getDouble(kSettingUiScale), 1.6);
     expect(find.text('160 %'), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('ui-scale-reset')));
-    await tester.pump();
-    expect(prefs.getDouble(kSettingUiScale), kUiScaleDefault);
+    expect(find.byKey(const ValueKey('ui-scale-reset')), findsNothing);
     await _end(tester);
   });
 
-  testWidgets('Settings > Misc. > Allow non-comic downloads is saved, off by default (Python)', (tester) async {
+  testWidgets('Settings > Library > Allow non-comic downloads is saved, off by default (Python)', (tester) async {
     final prefs = await _app(tester, prefs: {kSettingLastNavIndex: kSettingsSection});
     final toggle = find.byKey(const ValueKey('setting-allow-non-comics'));
     await tester.ensureVisible(toggle);
@@ -183,6 +190,7 @@ void main() {
 
   testWidgets('Settings > Debug > Input diagnostics opens its screen', (tester) async {
     await _app(tester, prefs: {kSettingLastNavIndex: kSettingsSection});
+    await _debugPage(tester);
     final entry = find.byKey(const ValueKey('setting-input-diagnostics'));
     await tester.ensureVisible(entry);
     await tester.pump(const Duration(milliseconds: 500));
@@ -199,6 +207,7 @@ void main() {
     addTearDown(() => dir.deleteSync(recursive: true));
     File('${dir.path}/$kLogFile').writeAsStringSync('a logged line');
     await _app(tester, prefs: {kSettingLastNavIndex: kSettingsSection}, dataDir: dir.path);
+    await _debugPage(tester);
     final entry = find.byKey(const ValueKey('setting-debug-log'));
     await tester.ensureVisible(entry);
     await tester.pump(const Duration(milliseconds: 500));
@@ -215,6 +224,7 @@ void main() {
 
   testWidgets('Settings > Debug > Show zoom level in reader is saved, off by default', (tester) async {
     final prefs = await _app(tester, prefs: {kSettingLastNavIndex: kSettingsSection});
+    await _debugPage(tester);
     final toggle = find.byKey(const ValueKey('setting-debug-zoom'));
     await tester.ensureVisible(toggle);
     await tester.pump(const Duration(milliseconds: 500));

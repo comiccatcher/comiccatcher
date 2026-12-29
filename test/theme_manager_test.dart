@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
+import 'package:comiccatcher_flutter/l10n/app_localizations.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:comiccatcher_flutter/data/providers.dart' show kDefaultTheme;
 
@@ -70,14 +71,21 @@ void main() {
     }
   });
 
-  test('every theme has a label, as Python names it', () {
+  test("the app's own first (the default), named for it", () {
+    expect(kThemeColorHexes.keys.take(2), ['teal', 'light_teal']);
+    expect(kDefaultTheme, 'teal');
+    expect([themeLabel(en, 'teal'), themeLabel(en, 'light_teal')], ['ComicCatcher Dark', 'ComicCatcher Light']);
+  });
+
+  test('every theme has a label of its own; the servers by their names', () {
     final names = [for (final theme in kThemeColorHexes.keys) themeLabel(en, theme)];
     expect(names.toSet(), hasLength(kThemeColorHexes.length), reason: 'each its own: $names');
     for (final theme in kThemeColorHexes.keys) {
       expect(themeLabel(en, theme), isNot(theme), reason: '$theme has a name');
     }
-    expect(themeLabel(en, 'oled'), 'OLED (Black)');
-    expect(themeLabel(en, 'light_blue'), 'Light Blue (Fresh)');
+    expect(themeLabel(en, 'oled'), 'Black');
+    expect(themeLabel(en, 'light_blue'), 'Blue Light');
+    expect(themeLabel(lookupAppLocalizations(const Locale('fr')), 'kavita'), 'Kavita', reason: 'not translated');
   });
 
   test('Dark Teal is dark, on the icon teal and cream', () {

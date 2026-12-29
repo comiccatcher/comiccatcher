@@ -1,37 +1,22 @@
-import 'input_diagnostics_screen.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import '../../l10n/l10n.dart';
-import '../components/app_storage_comics.dart';
 import '../../core/build_info.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:path/path.dart' as p;
-import 'dart:io';
 
 import '../window_title.dart';
 import '../keys/view_help.dart';
-import '../../core/platform/ui_scale.dart';
-import '../splash_screen.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
 import '../style/theme_manager.dart';
-import '../../data/local/app_data.dart' show kLocalCoversFolder;
 import '../../data/providers.dart';
 import '../../core/platform/app_mode.dart';
-import '../../data/opds/opds_providers.dart';
-import '../../data/images/image_providers.dart';
 import '../keys/tv_focus.dart';
 import 'feeds_tab.dart';
+import 'settings_view.dart';
 import 'library_tab.dart';
 
-import 'feed_browser_view.dart';
-import '../style/header_theme.dart';
-import '../platform/open_link.dart';
-import '../components/library_folder_field.dart';
-import '../components/confirm_dialog.dart';
-import '../components/scale_stepper.dart';
-import '../components/debug_bar.dart' show showDebugLog;
 import '../../data/platform/ui_sounds.dart';
 import '../keys/tv_click_sounds.dart';
 import '../keys/tv_text_input.dart';
@@ -57,12 +42,12 @@ bool navBarAtBottom(Size window, AppMode mode) =>
     WindowSizeClass.forWidth(window.width).isCompact ||
     (mode == AppMode.touch && window.height > window.width);
 
-/// An interface mode's name.
-/// The About section's build line: 'Build e53dee3 · 2026-12-23 14:25' (in
-/// the language), or a development build when not stamped.
+/// The About section's build line: 'Build e53dee3 · 2026-12-29T10:44:05-08:00'
+/// (in the language), or a development build (with its date when stamped).
 String buildLabel(AppLocalizations l, {String commit = kBuildCommit, String date = kBuildDate}) =>
-    commit.isEmpty ? l.settingsDevelopmentBuild : [l.settingsBuild(commit), if (date.isNotEmpty) date].join(' · ');
+    [commit.isEmpty ? l.settingsDevelopmentBuild : l.settingsBuild(commit), if (date.isNotEmpty) date].join(' · ');
 
+/// An interface mode's name.
 String appModeLabel(AppLocalizations l, AppMode mode) => switch (mode) {
       AppMode.desktop => l.modeDesktop,
       AppMode.touch => l.modeTouch,
@@ -99,6 +84,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   ];
   bool _tvStarted = false;
 
+  /// Settings: the open choice's page (null: the list).
+  String? _settingsPage;
+
   @override
   void dispose() {
     _railFocus.dispose();
@@ -125,8 +113,13 @@ class _AppShellState extends ConsumerState<AppShell> {
         builder: (context, child) => PopScope(
           canPop: _railFocus.hasFocus,
           onPopInvokedWithResult: (didPop, _) {
-            if (didPop) return;
-            if (!_pageBefore()) _toRail();
+            if (didPop || _pageBefore()) return;
+            // Settings: out of a choice's page first.
+            if (_settingsPage != null && ref.read(navIndexProvider) == kSettingsSection) {
+              setState(() => _settingsPage = null);
+            } else {
+              _toRail();
+            }
           },
           child: child!,
         ),
@@ -172,7 +165,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       const FeedsTab(),
       // Python SettingsView: only the common keys.
       // TV: Esc as the remote's Back (to the rail).
-      ViewHelp(title: context.l10n.settingsTitle, onBack: tv ? _toRail : null, child: _buildSettingsView(context, ref)),
+      ViewHelp(
+        title: context.l10n.settingsTitle,
+        onBack: tv ? _toRail : null,
+        child: SettingsView(page: _settingsPage, onPage: (page) => setState(() => _settingsPage = page)),
+      ),
     ];
     if (tv) {
       for (var i = 0; i < pages.length; i++) {
@@ -328,398 +325,5 @@ class _AppShellState extends ConsumerState<AppShell> {
       ),
     ));
     return tv ? TvNav(toRail: _toRail, child: TvClickSounds(child: TvTextInput(child: Shortcuts(shortcuts: kTvUpDownShortcuts, child: _tvBack(shell))))) : shell;
-  }
-
-  Widget _buildSettingsView(BuildContext context, WidgetRef ref) {
-    final currentTheme = ref.watch(themeProvider);
-    final colors = currentTheme.colors;
-    final settings = ref.watch(settingsProvider);
-    double s(double val) => UIConstants.s(val);
-
-    return Scaffold(
-      backgroundColor: colors['bg_main'],
-      appBar: AppBar(
-        title: Text(
-          context.l10n.settingsTitle,
-          style: TextStyle(
-            fontSize: headerTitleSize(context),
-          ),
-        ),
-      ),
-      // Every control built (not lazily, as a ListView would): the D-pad
-      // moves only to controls that are there.
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(s(20.0)),
-        child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            context.l10n.settingsThemeMode,
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(10.0)),
-          DropdownButtonFormField<String>(
-            value: settings.theme,
-            dropdownColor: colors['bg_header'],
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: colors['card_bg'],
-              border: OutlineInputBorder(
-                borderSide: BorderSide(color: colors['card_border']!, width: s(1.0)),
-              ),
-            ),
-            items: kThemeColorHexes.keys.map((themeName) {
-              return DropdownMenuItem<String>(
-                value: themeName,
-                child: Text(
-                  themeLabel(context.l10n, themeName),
-                  style: TextStyle(color: colors['content_primary']),
-                ),
-              );
-            }).toList(),
-            onChanged: (val) {
-              if (val != null) {
-                ref.read(settingsProvider.notifier).setTheme(val);
-              }
-            },
-          ),
-          SizedBox(height: s(20.0)),
-          Text(
-            context.l10n.settingsUiScale,
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(10.0)),
-          // Ctrl + / - / 0 on a keyboard; here for touch screens too.
-          Align(
-            alignment: Alignment.centerLeft,
-            child: ScaleStepper(
-              value: settings.uiScale,
-              range: kUiScaleRange,
-              onChanged: ref.read(settingsProvider.notifier).setUiScale,
-              colors: colors,
-              keyPrefix: 'ui-scale',
-              downTooltip: context.l10n.settingsSmaller,
-              upTooltip: context.l10n.settingsLarger,
-              resetLabel: context.l10n.settingsResetScale,
-            ),
-          ),
-          SizedBox(height: s(20.0)),
-          Text(
-            context.l10n.settingsInterfaceMode,
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(10.0)),
-          // Automatic follows the platform; a fixed mode overrides it, e.g.
-          // desktop behaviour on a tablet with a keyboard and mouse.
-          DropdownButtonFormField<String>(
-            key: const ValueKey('setting-app-mode'),
-            value: AppMode.parse(settings.appMode)?.value ?? kAppModeAuto,
-            dropdownColor: colors['bg_header'],
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: colors['card_bg'],
-              border: OutlineInputBorder(
-                borderSide: BorderSide(color: colors['card_border']!, width: s(1.0)),
-              ),
-            ),
-            items: [
-              DropdownMenuItem<String>(
-                value: kAppModeAuto,
-                child: Text(
-                  context.l10n.settingsModeAutomatic(appModeLabel(context.l10n, detectAppMode(ref.watch(hostOperatingSystemProvider), television: ref.watch(televisionProvider)))),
-                  style: TextStyle(color: colors['content_primary']),
-                ),
-              ),
-              for (final mode in AppMode.values)
-                DropdownMenuItem<String>(
-                  value: mode.value,
-                  child: Text(appModeLabel(context.l10n, mode), style: TextStyle(color: colors['content_primary'])),
-                ),
-            ],
-            onChanged: (val) {
-              if (val != null) ref.read(settingsProvider.notifier).setAppMode(AppMode.parse(val));
-            },
-          ),
-          // TV mode only: a click on each press of the remote (Android).
-          if (ref.watch(appModeProvider) == AppMode.tv) ...[
-            SizedBox(height: s(20.0)),
-            Text(
-              context.l10n.settingsUiSounds,
-              style: TextStyle(
-                fontSize: s(12.0),
-                fontWeight: FontWeight.bold,
-                color: colors['content_secondary'],
-              ),
-            ),
-            SizedBox(height: s(10.0)),
-            DropdownButtonFormField<UiSoundLevel>(
-              key: const ValueKey('setting-ui-sounds'),
-              initialValue: settings.uiSounds,
-              dropdownColor: colors['bg_header'],
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: colors['card_bg'],
-                border: OutlineInputBorder(
-                  borderSide: BorderSide(color: colors['card_border']!, width: s(1.0)),
-                ),
-              ),
-              items: [
-                for (final level in UiSoundLevel.values)
-                  DropdownMenuItem(
-                    value: level,
-                    child: Text(uiSoundLabel(context.l10n, level), style: TextStyle(color: colors['content_primary'])),
-                  ),
-              ],
-              onChanged: (level) {
-                if (level != null) ref.read(settingsProvider.notifier).setUiSounds(level);
-              },
-            ),
-          ],
-          SizedBox(height: s(20.0)),
-          Text(
-            context.l10n.settingsLibraryFolder,
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(10.0)),
-          LibraryFolderField(colors: colors),
-          SizedBox(height: s(20.0)),
-          Text(
-            context.l10n.settingsMisc,
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SwitchListTile(
-            key: const ValueKey('setting-allow-non-comics'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.l10n.settingsAllowNonComics, style: TextStyle(color: colors['content_primary'])),
-            value: settings.allowNonComics,
-            onChanged: ref.read(settingsProvider.notifier).setAllowNonComics,
-          ),
-          SizedBox(height: s(40.0)),
-          Divider(color: colors['layout_divider'], thickness: s(1.0)),
-          SizedBox(height: s(20.0)),
-          Text(
-            context.l10n.settingsDebug,
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SwitchListTile(
-            key: const ValueKey('setting-debug-zoom'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.l10n.settingsDebugZoom, style: TextStyle(color: colors['content_primary'])),
-            value: settings.debugZoomLevel,
-            onChanged: ref.read(settingsProvider.notifier).setDebugZoomLevel,
-          ),
-          SwitchListTile(
-            key: const ValueKey('setting-debug-bar'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.l10n.settingsDebugBar, style: TextStyle(color: colors['content_primary'])),
-            value: settings.debugBar,
-            onChanged: ref.read(settingsProvider.notifier).setDebugBar,
-          ),
-          ListTile(
-            key: const ValueKey('setting-debug-log'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.l10n.settingsDebugLog, style: TextStyle(color: colors['content_primary'])),
-            trailing: Icon(Icons.chevron_right, color: colors['content_secondary']),
-            onTap: () => showDebugLog(context, ref),
-          ),
-          ListTile(
-            key: const ValueKey('setting-input-diagnostics'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(context.l10n.settingsInputDiagnostics, style: TextStyle(color: colors['content_primary'])),
-            trailing: Icon(Icons.chevron_right, color: colors['content_secondary']),
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const InputDiagnosticsScreen())),
-          ),
-          SizedBox(height: s(20.0)),
-          Divider(color: colors['layout_divider'], thickness: s(1.0)),
-          SizedBox(height: s(20.0)),
-          Text(
-            context.l10n.settingsMaintenance,
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(10.0)),
-          Text(
-            context.l10n.settingsMaintenanceHint,
-            style: TextStyle(
-              fontSize: s(14.0),
-              color: colors['content_primary'],
-            ),
-          ),
-          SizedBox(height: s(16.0)),
-          Wrap(
-            spacing: s(10.0),
-            runSpacing: s(10.0),
-            children: [
-              OutlinedButton.icon(
-                icon: Icon(Icons.refresh, size: s(16.0), color: colors['brand_primary']),
-                label: Text(context.l10n.settingsClearImageCache, style: TextStyle(color: colors['content_primary'])),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: colors['card_border']!),
-                ),
-                onPressed: () async {
-                  await clearCoverCaches(ref.read(liveCoverCachesProvider), ref.read(coverDiskDirProvider));
-                  final dataDir = await ref.read(appDataDirProvider.future);
-                  final coverCacheDir = Directory(p.join(dataDir, kLocalCoversFolder));
-                  if (await coverCacheDir.exists()) {
-                    await coverCacheDir.delete(recursive: true);
-                  }
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(context.l10n.settingsImageCacheCleared)),
-                    );
-                  }
-                },
-              ),
-              OutlinedButton.icon(
-                icon: Icon(Icons.refresh, size: s(16.0), color: colors['brand_primary']),
-                label: Text(context.l10n.settingsClearDataCache, style: TextStyle(color: colors['content_primary'])),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: colors['card_border']!),
-                ),
-                onPressed: () {
-                  clearFeedCaches(ref.read(liveFeedLoadersProvider));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(context.l10n.settingsDataCacheCleared)),
-                  );
-                },
-              ),
-              OutlinedButton.icon(
-                icon: Icon(Icons.delete, size: s(16.0), color: colors['status_danger']),
-                label: Text(context.l10n.settingsWipeLibrary, style: TextStyle(color: colors['status_danger'])),
-                style: OutlinedButton.styleFrom(
-                  side: BorderSide(color: colors['status_danger']!),
-                ),
-                onPressed: () async {
-                  final yes = await confirmDialog(
-                    context,
-                    colors: colors,
-                    title: context.l10n.settingsWipeLibrary,
-                    message: context.l10n.settingsWipeLibraryMessage,
-                    confirmLabel: context.l10n.settingsWipe,
-                    destructive: true,
-                  );
-                  if (!yes) return;
-                  final db = ref.read(databaseProvider);
-                  await db.delete(db.comics).go();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(context.l10n.settingsLibraryWiped)),
-                    );
-                  }
-                },
-              ),
-            ],
-          ),
-          AppStorageComicsRow(colors: colors),
-          SizedBox(height: s(40.0)),
-          Divider(color: colors['layout_divider'], thickness: s(1.0)),
-          SizedBox(height: s(20.0)),
-          Text(
-            context.l10n.settingsAbout,
-            style: TextStyle(
-              fontSize: s(12.0),
-              fontWeight: FontWeight.bold,
-              color: colors['content_secondary'],
-            ),
-          ),
-          SizedBox(height: s(10.0)),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // A tap plays the launch animation.
-              MouseRegion(
-                cursor: SystemMouseCursors.click,
-                child: GestureDetector(
-                  key: const ValueKey('about-icon'),
-                  onTap: () => showSplashAnimation(context),
-                  child: Image.asset('assets/app_icon.png', width: s(64.0), height: s(64.0)),
-                ),
-              ),
-              SizedBox(width: s(16.0)),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      appTitle(),
-                      style: TextStyle(
-                        fontSize: s(18.0),
-                        fontWeight: FontWeight.bold,
-                        color: colors['content_primary'],
-                      ),
-                    ),
-                    SelectableText(
-                      buildLabel(context.l10n),
-                      style: TextStyle(
-                        fontSize: s(12.0),
-                        color: colors['content_secondary'],
-                      ),
-                    ),
-                    SizedBox(height: s(4.0)),
-                    Text(
-                      context.l10n.settingsAppDescription,
-                      style: TextStyle(
-                        fontSize: s(14.0),
-                        color: colors['content_secondary'],
-                      ),
-                    ),
-                    SizedBox(height: s(8.0)),
-                    MouseRegion(
-                      cursor: SystemMouseCursors.click,
-                      child: GestureDetector(
-                        key: const ValueKey('project-home-link'),
-                        onTap: () => openLink(kProjectHomeUrl),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            // Python: the globe icon, the link not underlined.
-                            AppIcon('globe', size: s(16.0), color: colors['brand_primary']),
-                            SizedBox(width: s(5.0)),
-                            Text(
-                              context.l10n.settingsProjectHome,
-                              style: TextStyle(
-                                fontSize: s(14.0),
-                                color: colors['brand_primary'],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      )),
-    );
   }
 }

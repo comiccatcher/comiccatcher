@@ -1471,11 +1471,11 @@
   "@settingsTitle": {
     "description": "The settings screen's title in its top bar; also its help sheet's title."
   },
-  "settingsThemeMode": "THEME MODE",
+  "settingsThemeMode": "Theme",
   "@settingsThemeMode": {
     "description": "Settings heading (capitals): the colour theme."
   },
-  "settingsUiScale": "UI SCALE",
+  "settingsUiScale": "UI Scale",
   "@settingsUiScale": {
     "description": "Settings heading (capitals): the interface's size."
   },
@@ -1487,11 +1487,7 @@
   "@settingsLarger": {
     "description": "Tooltip: a larger interface; Ctrl + + is the key."
   },
-  "settingsResetScale": "Reset (Ctrl + 0)",
-  "@settingsResetScale": {
-    "description": "Puts the interface's size back; Ctrl + 0 is the key."
-  },
-  "settingsInterfaceMode": "INTERFACE MODE",
+  "settingsInterfaceMode": "Interface",
   "@settingsInterfaceMode": {
     "description": "Settings heading (capitals): desktop, touch or TV."
   },
@@ -1516,7 +1512,7 @@
   "@modeTv": {
     "description": "Interface mode: a TV with a remote."
   },
-  "settingsUiSounds": "INTERFACE SOUNDS",
+  "settingsUiSounds": "Interface Sounds",
   "@settingsUiSounds": {
     "description": "Settings heading (capitals): TV mode's click sounds."
   },
@@ -1536,19 +1532,15 @@
   "@soundNormal": {
     "description": "Interface sounds level."
   },
-  "settingsLibraryFolder": "LIBRARY FOLDER",
+  "settingsLibraryFolder": "Library Folder",
   "@settingsLibraryFolder": {
     "description": "Settings heading (capitals): where the comics are."
-  },
-  "settingsMisc": "MISC. SETTINGS",
-  "@settingsMisc": {
-    "description": "Settings heading (capitals): other settings."
   },
   "settingsAllowNonComics": "Allow downloading non-comic formats (e.g. EPUB/MOBI)",
   "@settingsAllowNonComics": {
     "description": "Settings: a switch."
   },
-  "settingsDebug": "DEBUG",
+  "settingsDebug": "Debug",
   "@settingsDebug": {
     "description": "Settings heading (capitals): developer settings."
   },
@@ -1568,7 +1560,7 @@
   "@settingsInputDiagnostics": {
     "description": "Settings (debug): opens a screen showing key presses."
   },
-  "settingsMaintenance": "SYSTEM MAINTENANCE",
+  "settingsMaintenance": "Maintenance",
   "@settingsMaintenance": {
     "description": "Settings heading (capitals)."
   },
@@ -1608,7 +1600,7 @@
   "@settingsLibraryWiped": {
     "description": "Said after settingsWipeLibrary."
   },
-  "settingsAbout": "ABOUT",
+  "settingsAbout": "About",
   "@settingsAbout": {
     "description": "Settings heading (capitals): the app's name and version."
   },
@@ -1620,32 +1612,24 @@
   "@settingsProjectHome": {
     "description": "A link to the app's web page."
   },
-  "themeLight": "Light",
+  "themeLight": "Classic Light",
   "@themeLight": {
     "description": "A colour theme."
   },
-  "themeDark": "Dark",
+  "themeDark": "Classic Dark",
   "@themeDark": {
     "description": "A colour theme."
   },
-  "themeOled": "OLED (Black)",
+  "themeOled": "Black",
   "@themeOled": {
     "description": "A colour theme: pure black, for OLED screens."
   },
-  "themeBlue": "Deep Blue",
+  "themeBlue": "Blue Dark",
   "@themeBlue": {
     "description": "A colour theme."
   },
-  "themeLightBlue": "Light Blue (Fresh)",
+  "themeLightBlue": "Blue Light",
   "@themeLightBlue": {
-    "description": "A colour theme."
-  },
-  "themeTeal": "Dark Teal",
-  "@themeTeal": {
-    "description": "A colour theme."
-  },
-  "themeLightTeal": "Light Teal",
-  "@themeLightTeal": {
     "description": "A colour theme."
   },
   "folderChange": "Change Folder...",
@@ -2405,5 +2389,133 @@
   "librarySectionSort": "Sort",
   "@librarySectionSort": {
     "description": "Library view preferences: the heading over the sort order and direction."
+  },
+  "settingsSectionAppearance": "Appearance",
+  "@settingsSectionAppearance": {
+    "description": "Settings: the heading over the theme, UI scale, interface mode and sounds."
+  },
+  "settingsSectionLibrary": "Library",
+  "@settingsSectionLibrary": {
+    "description": "Settings: the heading over the library folder and what it scans."
+  },
+  "settingsStartupAnimation": "Startup Animation",
+  "@settingsStartupAnimation": {
+    "description": "Settings > Appearance: a switch, the launch animation."
+  },
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Settings > Appearance: the app's language."
+  },
+  "settingsLanguageAutomatic": "Automatic",
+  "@settingsLanguageAutomatic": {
+    "description": "Settings > Language: the device's language."
+  },
+  "settingsSectionOther": "Other",
+  "@settingsSectionOther": {
+    "description": "Settings: the heading over Debug and About."
+  },
+  "settingsStorage": "Storage",
+  "@settingsStorage": {
+    "description": "Settings > Maintenance: the space the app uses, and free space."
+  },
+  "storageUsedByApp": "Used by the app: {size}",
+  "@storageUsedByApp": {
+    "description": "Settings > Storage: the app's total; size is formatted, as 1.2 GB.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageCovers": "Thumbnails {size}",
+  "@storageCovers": {
+    "description": "Settings > Storage: cover thumbnails kept (library and catalogs).",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageDatabase": "Database {size}",
+  "@storageDatabase": {
+    "description": "Settings > Storage: the library's database.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageOther": "Log and icons {size}",
+  "@storageOther": {
+    "description": "Settings > Storage: the log and catalog icons.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageLibrary": "Comics {size}",
+  "@storageLibrary": {
+    "description": "Settings > Storage: comics in the app's own storage.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageFreeOf": "{free} free of {total}",
+  "@storageFreeOf": {
+    "description": "Settings > Storage: a partition's free space and size.",
+    "placeholders": {
+      "free": {
+        "type": "String"
+      },
+      "total": {
+        "type": "String"
+      }
+    }
+  },
+  "storagePartitionApp": "App data",
+  "@storagePartitionApp": {
+    "description": "Settings > Storage: the partition holding the app's data."
+  },
+  "storagePartitionLibrary": "Library",
+  "@storagePartitionLibrary": {
+    "description": "Settings > Storage: the partition holding the library."
+  },
+  "storagePartitionBoth": "App data and library",
+  "@storagePartitionBoth": {
+    "description": "Settings > Storage: one partition holding both."
+  },
+  "themeServerDark": "{server} Dark",
+  "@themeServerDark": {
+    "description": "A theme in a project's dark look; server is its name (ComicCatcher, Komga, Stump).",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "themeServerLight": "{server} Light",
+  "@themeServerLight": {
+    "description": "A theme in a project's light look; server is its name (ComicCatcher, Komga, Stump).",
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "libraryFolderUsage": "{count, plural, one{1 file} other{{count} files}} · {size}",
+  "@libraryFolderUsage": {
+    "description": "Settings > Library Folder: the files in it (comics or not) and their size; size is formatted, as 56 GB.",
+    "placeholders": {
+      "count": {
+        "type": "int",
+        "format": "decimalPattern"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
   }
 }

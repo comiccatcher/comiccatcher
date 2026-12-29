@@ -40,6 +40,7 @@ import 'package:comiccatcher_flutter/ui/splash_screen.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
+import 'package:comiccatcher_flutter/ui/components/library_folder_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -555,7 +556,7 @@ void main() {
     });
   });
 
-  testWidgets('Settings: Down runs through every control to the last, past the folder field; Up back to the first',
+  testWidgets('Settings: Down runs through every control to the last, through the folder row; Up back to the first',
       (tester) async {
     await _pump(tester, kSettingsSection);
     expect(find.byType(TvTextInput), findsOneWidget, reason: "text fields are told to Android (the Chromecast's keyboard)");
@@ -565,9 +566,11 @@ void main() {
     var passedField = false;
     for (var i = 0; i < 40 && FocusManager.instance.primaryFocus!.rect.top < last.rect.top; i++) {
       await _key(tester, _down);
-      if (_focusIn<TextField>()) passedField = true;
+      // The field, or its button beside it (Down from a control at the
+      // right lands there).
+      if (_focusIn<LibraryFolderField>()) passedField = true;
     }
-    expect(passedField, isTrue, reason: 'the library folder field was on the way');
+    expect(passedField, isTrue, reason: 'the library folder row was on the way');
     expect(FocusManager.instance.primaryFocus!.rect.top, last.rect.top, reason: 'the last row');
     for (var i = 0; i < 40 && FocusManager.instance.primaryFocus != first; i++) {
       await _key(tester, _up);

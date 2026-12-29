@@ -13,6 +13,7 @@ import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
+import 'package:comiccatcher_flutter/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,7 +128,26 @@ void main() {
     await tester.pump(const Duration(seconds: 1));
   });
 
-  testWidgets('About shows which build this is', (tester) async {
+  testWidgets("Settings > Language: the app in the one chosen, at once; Automatic, the device's", (tester) async {
+    SharedPreferences.setMockInitialValues({kSettingLanguage: 'fr'});
+    final prefs = await SharedPreferences.getInstance();
+    tester.view.physicalSize = const Size(WindowSizeClass.mediumMinWidth + 200, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final container = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWithValue(prefs)]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const ComicCatcherApp()));
+    await tester.pump();
+    final fr = lookupAppLocalizations(const Locale('fr'));
+    expect(find.text(navSectionLabels(fr)[kSettingsSection]), findsOneWidget);
+    await container.read(settingsProvider.notifier).setLanguage(kLanguageAuto);
+    await tester.pump();
+    expect(find.text(navSectionLabels(en)[kSettingsSection]), findsOneWidget, reason: "the test device's: English");
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets('About, on its own page, shows which build this is', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final prefs = await SharedPreferences.getInstance();
     tester.view.physicalSize = const Size(WindowSizeClass.mediumMinWidth + 200, 2400);
@@ -140,7 +160,11 @@ void main() {
     await tester.pump();
     await tester.tap(find.text(navSectionLabels(en)[kSettingsSection]));
     await tester.pump(const Duration(seconds: 1));
-    await tester.scrollUntilVisible(find.text(en.settingsDevelopmentBuild), 200, scrollable: find.byType(Scrollable).last);
+    // Its own page, under Other.
+    final about = find.byKey(const ValueKey('setting-about'));
+    await tester.scrollUntilVisible(about, 200, scrollable: find.byType(Scrollable).last);
+    await tester.tap(about);
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text(en.settingsDevelopmentBuild), findsOneWidget, reason: 'tests run unstamped');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
