@@ -137,7 +137,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get libraryThisComic => 'cette BD';
 
   @override
-  String get libraryShowLabels => 'Afficher les titres';
+  String get libraryShowLabels => 'Afficher les libellés';
 
   @override
   String get libraryMiscGrouping => 'Groupe Divers';
@@ -182,7 +182,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get libraryTitleLabel => 'Titre';
 
   @override
-  String get libraryLabelFocus => 'Titre affiché';
+  String get libraryLabelFocus => 'Libellé affiché';
 
   @override
   String get librarySortAlpha => 'A-Z';
@@ -482,7 +482,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get viewPaged => 'Pages';
 
   @override
-  String get viewShowLabels => 'Afficher les titres';
+  String get viewShowLabels => 'Afficher les libellés';
 
   @override
   String get viewShowPathBar => 'Afficher le chemin';
@@ -727,7 +727,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get roleCoverArtist => 'Couverture';
 
   @override
-  String get roleEditor => 'Éditeur';
+  String get roleEditor => 'Directeur de collection';
 
   @override
   String get roleContributor => 'Contributeur';
@@ -1458,7 +1458,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get helpViewControls => 'COMMANDES D\'AFFICHAGE';
 
   @override
-  String get helpToggleLabels => 'Afficher / masquer les titres';
+  String get helpToggleLabels => 'Afficher / masquer les libellés';
 
   @override
   String get helpCardSize => 'Cartes plus grandes / plus petites';

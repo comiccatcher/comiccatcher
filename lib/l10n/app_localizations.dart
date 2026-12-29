@@ -326,13 +326,13 @@ abstract class AppLocalizations {
   /// **'this comic'**
   String get libraryThisComic;
 
-  /// View menu: shows titles under the covers.
+  /// View menu: shows or hides the cards' labels. A card's label: the short text under each cover in the library and catalogs (the comic's title, or its series and number; see libraryLabelFocus). Use your language's ordinary word for text under an icon, not 'title'.
   ///
   /// In en, this message translates to:
   /// **'Show Labels'**
   String get libraryShowLabels;
 
-  /// View menu: groups comics without the grouping field together.
+  /// View menu: a checkbox, in the library's grouped view. On, comics that lack the field being grouped by (no series, say) are gathered in one group, named libraryMiscGroup, rather than each standing alone. The app's own name: say what it does.
   ///
   /// In en, this message translates to:
   /// **'Misc Grouping'**
@@ -410,13 +410,13 @@ abstract class AppLocalizations {
   /// **'Group By'**
   String get libraryGroupBy;
 
-  /// Label focus choice: the comic's own title.
+  /// A Label Focus choice (libraryLabelFocus): the label leads with the comic's own title rather than its series.
   ///
   /// In en, this message translates to:
   /// **'Title'**
   String get libraryTitleLabel;
 
-  /// View menu: what a card's label shows first.
+  /// View menu: which detail a library card's label leads with, its series (with the issue number) or its own title (a submenu; the choices are librarySeries and libraryTitleLabel). 'Label' as in libraryShowLabels; this name is the app's own, so say what it does rather than translating it word for word.
   ///
   /// In en, this message translates to:
   /// **'Label Focus'**
@@ -944,7 +944,7 @@ abstract class AppLocalizations {
   /// **'Paged'**
   String get viewPaged;
 
-  /// View options: titles under the covers.
+  /// View options: shows or hides the cards' labels. A card's label: the short text under each cover in the library and catalogs (the comic's title, or its series and number; see libraryLabelFocus). Use your language's ordinary word for text under an icon, not 'title'.
   ///
   /// In en, this message translates to:
   /// **'Show labels'**
@@ -1514,13 +1514,13 @@ abstract class AppLocalizations {
   /// **'Select Background Color'**
   String get readerChooseBackground;
 
-  /// A note: two-page spreads now pair the other pages.
+  /// A brief note after the O key: the two-page spreads now pair the pages the other way (see readerSwapOffset).
   ///
   /// In en, this message translates to:
   /// **'Two-page offset swapped'**
   String get readerOffsetSwapped;
 
-  /// A note: two-page spreads pair pages as before.
+  /// A brief note after the O key: the two-page spreads are paired the usual way again (see readerSwapOffset).
   ///
   /// In en, this message translates to:
   /// **'Two-page offset reset'**
@@ -1646,13 +1646,13 @@ abstract class AppLocalizations {
   /// **'Automatic Layout'**
   String get readerLayoutAuto;
 
-  /// Display mode: a checkbox; the cover stands alone in spreads.
+  /// Reader display menu: a checkbox; on, the first page (the cover) stands alone and spreads start with pages 2 and 3.
   ///
   /// In en, this message translates to:
   /// **'First Page Is Cover'**
   String get readerFirstPageCover;
 
-  /// Display mode: pairs the other pages in spreads; O is the key.
+  /// Reader display menu: in two-page spreads, shifts which pages are paired (pages 2+3 instead of 1+2), for books whose spreads come out misaligned; O is its key.
   ///
   /// In en, this message translates to:
   /// **'Swap Two-Page Offset (O)'**
@@ -1730,55 +1730,55 @@ abstract class AppLocalizations {
   /// **'Custom Color...'**
   String get readerBgCustom;
 
-  /// Background choice: a colour taken from the page's edges (technical names, as the desktop app has them).
+  /// Reader background choice. The 'Sampling:' choices colour the space around the page from the page itself; their names are the app's own (from its desktop version), so a short descriptive name is better than a word-for-word one. This one: the typical (median) colour of the page's edges.
   ///
   /// In en, this message translates to:
   /// **'Sampling: Edge Median'**
   String get readerBgMedian;
 
-  /// Background choice (see readerBgMedian).
+  /// Reader background choice (see readerBgMedian): the edges' colour, favouring their most vivid parts.
   ///
   /// In en, this message translates to:
   /// **'Sampling: Edge Vibrant'**
   String get readerBgVibrant;
 
-  /// Background choice (see readerBgMedian).
+  /// Reader background choice (see readerBgMedian): the edges' commonest colour, made lighter or darker so the page stands out against it like a frame.
   ///
   /// In en, this message translates to:
   /// **'Sampling: Edge Contrast Frame'**
   String get readerBgContrast;
 
-  /// Background choice (see readerBgMedian).
+  /// Reader background choice (see readerBgMedian): the edges' average colour, fading gently to the next page's ('temporal': over time, as pages turn).
   ///
   /// In en, this message translates to:
   /// **'Sampling: Edge Temporal Mean'**
   String get readerBgSmooth;
 
-  /// Background choice (see readerBgMedian).
+  /// Reader background choice (see readerBgMedian): each side takes its own edge's colour, blending into one another.
   ///
   /// In en, this message translates to:
   /// **'Sampling: Edge 4-Way Gradient'**
   String get readerBgGradient;
 
-  /// Background choice (see readerBgMedian).
+  /// Reader background choice (see readerBgMedian): the edges' average colour, ignoring their darkest and brightest bits (stray lines, specks).
   ///
   /// In en, this message translates to:
   /// **'Sampling: Edge Clean Margin'**
   String get readerBgClean;
 
-  /// Background choice: a colour from the page's interior.
+  /// Reader background choice (see readerBgMedian): one solid colour, the page's dominant vivid hue (its 'vibe', from the whole page, not just the edges).
   ///
   /// In en, this message translates to:
   /// **'Sampling: Vibe Solid'**
   String get readerBgVibe;
 
-  /// Background choice (see readerBgVibe).
+  /// Reader background choice (see readerBgVibe): the page's dominant vivid hue, as a gradient.
   ///
   /// In en, this message translates to:
   /// **'Sampling: Vibe Gradient'**
   String get readerBgVibeGradient;
 
-  /// Background choice (see readerBgVibe).
+  /// Reader background choice (see readerBgVibe): the page's dominant vivid hue, fading gently to the next page's as pages turn.
   ///
   /// In en, this message translates to:
   /// **'Sampling: Temporal Vibe'**
@@ -1790,7 +1790,7 @@ abstract class AppLocalizations {
   /// **'Image Filters'**
   String get readerImageFilters;
 
-  /// Image filter: whitens yellowed old paper.
+  /// Reader image filter: makes old paper that has yellowed look white again, by stretching the page's contrast.
   ///
   /// In en, this message translates to:
   /// **'De-Yellow (Auto Contrast)'**
@@ -1952,7 +1952,7 @@ abstract class AppLocalizations {
   /// **'Cycle Fit Mode (Fit > Width > Height > 1:1)'**
   String get readerHelpCycleFit;
 
-  /// Reader help heading (capitals).
+  /// Reader help heading (capitals), the app's own name for how arrow keys and the space bar move through a zoomed page: they pan across it first and turn the page only at its end.
   ///
   /// In en, this message translates to:
   /// **'SMART SCROLL'**
@@ -1970,7 +1970,7 @@ abstract class AppLocalizations {
   /// **'Pan opposite flow, then page turn'**
   String get readerHelpOppositePan;
 
-  /// Reader help: at a page's edge a second press turns.
+  /// Reader help: on reaching a page's edge while panning, the page doesn't turn at once; the next press turns it (the edge acts as a stop, a 'bumper').
   ///
   /// In en, this message translates to:
   /// **'Navigation bumper requires second press'**
@@ -2696,7 +2696,7 @@ abstract class AppLocalizations {
   /// **'VIEW CONTROLS'**
   String get helpViewControls;
 
-  /// Help: what T does.
+  /// Help: what T does, showing or hiding the cards' labels. A card's label: the short text under each cover in the library and catalogs (the comic's title, or its series and number; see libraryLabelFocus). Use your language's ordinary word for text under an icon, not 'title'.
   ///
   /// In en, this message translates to:
   /// **'Toggle item labels'**
