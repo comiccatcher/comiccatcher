@@ -484,7 +484,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                         child: Text(context.l10n.browserFilterSort),
                       ),
                     MenuItemButton(
-                      leadingIcon: const Icon(Icons.tune),
+                      leadingIcon: const AppIcon('sliders'),
                       onPressed: () => _showViewOptions(anchor()),
                       child: Text(context.l10n.browserViewOptions),
                     ),
@@ -519,7 +519,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           Builder(
             builder: (anchor) => IconButton(
               tooltip: context.l10n.browserViewOptions,
-              icon: const Icon(Icons.tune),
+              icon: const AppIcon('sliders'),
               onPressed: () => _showViewOptions(anchor),
             ),
           ),

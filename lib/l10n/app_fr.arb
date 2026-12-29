@@ -504,5 +504,11 @@
   "connectionError": "Erreur : {detail}",
   "connectionCloudflare": "Ce serveur est protégé par une vérification de navigateur Cloudflare que les applications OPDS ne peuvent pas passer.",
   "storageAppPrivate": "Stockage de l'app (privé)",
-  "storageAppInFiles": "Stockage de l'app (dans Fichiers)"
+  "storageAppInFiles": "Stockage de l'app (dans Fichiers)",
+  "libraryViewGrid": "Grille",
+  "libraryViewBySeries": "Regroupé par série",
+  "libraryViewByPublisher": "Regroupé par éditeur",
+  "libraryViewByWriter": "Regroupé par scénariste",
+  "libraryViewByArtist": "Regroupé par dessinateur",
+  "libraryViewFiles": "Fichiers"
 }

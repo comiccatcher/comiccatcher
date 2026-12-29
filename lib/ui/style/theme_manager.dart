@@ -340,6 +340,13 @@ IconData get _backIcon => switch (defaultTargetPlatform) {
       _ => Icons.arrow_back,
     };
 
+/// The menu ("more") icon: three dots in a row on iOS and macOS, as Apple
+/// draws it, in a column elsewhere (Material's).
+IconData get _menuIcon => switch (defaultTargetPlatform) {
+      TargetPlatform.iOS || TargetPlatform.macOS => Icons.more_horiz,
+      _ => Icons.more_vert,
+    };
+
 // Icon Mapping helper from SVG name to Material icon data
 IconData getIconData(String name) {
   switch (name) {
@@ -368,7 +375,7 @@ IconData getIconData(String name) {
     case 'home': return Icons.home;
     case 'help': return Icons.help_outline;
     case 'library': return Icons.local_library;
-    case 'menu': return Icons.more_vert; // as assets/icons/menu.svg: one menu icon app-wide
+    case 'menu': return _menuIcon; // one menu icon app-wide (AppIcon draws it too)
     case 'plus': return Icons.add;
     case 'refresh': return Icons.refresh;
     case 'search': return Icons.search;

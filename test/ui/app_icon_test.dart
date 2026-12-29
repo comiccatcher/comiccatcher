@@ -1,6 +1,7 @@
 // The icon SVGs are drawn in white: AppIcon tints them, by its own colour
 // or else the surrounding icon colour, so they show on light themes too.
 
+import 'dart:io';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:flutter/foundation.dart';
@@ -41,6 +42,34 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     });
   }
+
+  for (final (platform, glyph) in [
+    (TargetPlatform.iOS, Icons.more_horiz),
+    (TargetPlatform.macOS, Icons.more_horiz),
+    (TargetPlatform.android, Icons.more_vert),
+    (TargetPlatform.linux, Icons.more_vert),
+  ]) {
+    testWidgets("the menu's dots run across on Apple, down elsewhere (${platform.name}), as the app bars' More", (tester) async {
+      debugDefaultTargetPlatformOverride = platform;
+      await tester.pumpWidget(const Directionality(textDirection: TextDirection.ltr, child: AppIcon('menu', size: 30)));
+      expect(tester.widget<Icon>(find.byType(Icon)).icon, glyph);
+      expect(getIconData('menu'), glyph, reason: 'the bars draw it from here');
+      debugDefaultTargetPlatformOverride = null;
+    });
+  }
+
+  test("every icon the app names has its SVG (or is drawn by platform)", () {
+    final names = <String>{};
+    for (final f in Directory('lib/ui').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+      for (final m in RegExp(r"AppIcon\(\s*'(\w+)'").allMatches(f.readAsStringSync())) {
+        names.add(m.group(1)!);
+      }
+    }
+    expect(names, containsAll(['settings', 'sliders', 'library', 'feeds']));
+    for (final name in names.difference(kPlatformIcons)) {
+      expect(File('assets/icons/$name.svg').existsSync(), isTrue, reason: name);
+    }
+  });
 
   for (final name in kThemeColorHexes.keys) {
     testWidgets('on the $name theme an untinted icon is the main text colour', (tester) async {

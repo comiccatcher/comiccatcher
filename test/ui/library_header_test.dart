@@ -43,6 +43,32 @@ Future<void> _end(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets("the title says the view: files, a grid, or grouped by what", (tester) async {
+    final container = await _pump(tester, const Size(1200, 900));
+    Finder title(String view) => find.text('${en.libraryTitle} · $view', findRichText: true);
+    expect(title(en.libraryViewGrid), findsOneWidget, reason: 'the default');
+    final settings = container.read(settingsProvider.notifier);
+    Future<void> step(Future<void> Function() change) async {
+      await tester.runAsync(change);
+      await tester.pump();
+    }
+
+    await step(() => settings.setViewMode(kViewModeFile));
+    expect(title(en.libraryViewFiles), findsOneWidget);
+    await step(() => settings.setViewMode(kViewModeGroup));
+    expect(title(en.libraryViewBySeries), findsOneWidget);
+    for (final (by, view) in [
+      (kGroupByPublisher, en.libraryViewByPublisher),
+      (kGroupByWriter, en.libraryViewByWriter),
+      (kGroupByArtist, en.libraryViewByArtist),
+      (kGroupBySeries, en.libraryViewBySeries),
+    ]) {
+      await step(() => settings.setGroupBy(by));
+      expect(title(view), findsOneWidget, reason: by);
+    }
+    await _end(tester);
+  });
+
   testWidgets('wide: separate buttons, no More menu', (tester) async {
     await _pump(tester, const Size(1200, 900));
     for (final label in _wideButtons) {

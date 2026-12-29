@@ -5,8 +5,9 @@ import '../style/theme_manager.dart';
 
 /// Icons that differ by platform, drawn from getIconData rather than an
 /// SVG: the back arrow is Apple's chevron on iOS and macOS, as Flutter's
-/// own back buttons in the rest of the app draw it.
-const Set<String> kPlatformIcons = {'back'};
+/// own back buttons in the rest of the app draw it; the menu's dots run
+/// across there, down elsewhere.
+const Set<String> kPlatformIcons = {'back', 'menu'};
 
 /// Flutter's own icon size, with nothing around to say otherwise.
 const double kDefaultAppIconSize = 24;

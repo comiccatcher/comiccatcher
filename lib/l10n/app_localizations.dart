@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
 import 'app_localizations_fr.dart';
 
 // ignore_for_file: type=lint
@@ -95,6 +96,7 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
+    Locale('es'),
     Locale('fr'),
   ];
 
@@ -3127,6 +3129,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'App storage (in Files)'**
   String get storageAppInFiles;
+
+  /// Library top bar, after the title in smaller text: the current view. Every comic in one grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Grid'**
+  String get libraryViewGrid;
+
+  /// Library top bar, after the title in smaller text: the current view. Comics in a section per series.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouped by Series'**
+  String get libraryViewBySeries;
+
+  /// Library top bar, after the title in smaller text: the current view. Comics in a section per publisher.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouped by Publisher'**
+  String get libraryViewByPublisher;
+
+  /// Library top bar, after the title in smaller text: the current view. Comics in a section per writer.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouped by Writer'**
+  String get libraryViewByWriter;
+
+  /// Library top bar, after the title in smaller text: the current view. Comics in a section per artist.
+  ///
+  /// In en, this message translates to:
+  /// **'Grouped by Artist'**
+  String get libraryViewByArtist;
+
+  /// Library top bar, after the title in smaller text: the current view. The library's folders and files (the View menu's File Mode).
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get libraryViewFiles;
 }
 
 class _AppLocalizationsDelegate
@@ -3140,7 +3178,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'fr'].contains(locale.languageCode);
+      <String>['en', 'es', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -3151,6 +3189,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
     case 'fr':
       return AppLocalizationsFr();
   }

@@ -1709,4 +1709,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get storageAppInFiles => 'Stockage de l\'app (dans Fichiers)';
+
+  @override
+  String get libraryViewGrid => 'Grille';
+
+  @override
+  String get libraryViewBySeries => 'Regroupé par série';
+
+  @override
+  String get libraryViewByPublisher => 'Regroupé par éditeur';
+
+  @override
+  String get libraryViewByWriter => 'Regroupé par scénariste';
+
+  @override
+  String get libraryViewByArtist => 'Regroupé par dessinateur';
+
+  @override
+  String get libraryViewFiles => 'Fichiers';
 }

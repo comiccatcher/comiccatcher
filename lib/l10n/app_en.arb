@@ -2369,5 +2369,29 @@
   "storageAppInFiles": "App storage (in Files)",
   "@storageAppInFiles": {
     "description": "iOS: the library folder's name when it's the app's own folder, which the Files app shows."
+  },
+  "libraryViewGrid": "Grid",
+  "@libraryViewGrid": {
+    "description": "Library top bar, after the title in smaller text: the current view. Every comic in one grid."
+  },
+  "libraryViewBySeries": "Grouped by Series",
+  "@libraryViewBySeries": {
+    "description": "Library top bar, after the title in smaller text: the current view. Comics in a section per series."
+  },
+  "libraryViewByPublisher": "Grouped by Publisher",
+  "@libraryViewByPublisher": {
+    "description": "Library top bar, after the title in smaller text: the current view. Comics in a section per publisher."
+  },
+  "libraryViewByWriter": "Grouped by Writer",
+  "@libraryViewByWriter": {
+    "description": "Library top bar, after the title in smaller text: the current view. Comics in a section per writer."
+  },
+  "libraryViewByArtist": "Grouped by Artist",
+  "@libraryViewByArtist": {
+    "description": "Library top bar, after the title in smaller text: the current view. Comics in a section per artist."
+  },
+  "libraryViewFiles": "Files",
+  "@libraryViewFiles": {
+    "description": "Library top bar, after the title in smaller text: the current view. The library's folders and files (the View menu's File Mode)."
   }
 }

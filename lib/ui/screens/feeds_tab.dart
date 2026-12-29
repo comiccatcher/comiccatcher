@@ -297,8 +297,8 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(
-                    getIconData('feeds'),
+                  AppIcon(
+                    'feeds',
                     size: s(64.0),
                     color: colors['content_secondary'],
                   ),
@@ -381,7 +381,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
         style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
         menuChildren: [
           MenuItemButton(
-            leadingIcon: AppIcon('settings', size: s(18.0), color: colors['content_primary']),
+            leadingIcon: AppIcon('sliders', size: s(18.0), color: colors['content_primary']),
             onPressed: () => _showFeedDialog(context, ref, feed),
             child: Text(context.l10n.commonEdit, style: TextStyle(color: colors['content_primary'])),
           ),

@@ -24,7 +24,7 @@ import '../style/window_size.dart';
 const Map<BackgroundMode, String> kBackgroundIcons = {
   BackgroundMode.black: 'fit_original',
   BackgroundMode.white: 'fit_page',
-  BackgroundMode.custom: 'settings',
+  BackgroundMode.custom: 'sliders',
   BackgroundMode.median: 'quality_smooth',
   BackgroundMode.vibrant: 'quality_smooth',
   BackgroundMode.contrast: 'quality_smooth',
@@ -42,7 +42,7 @@ const Map<FitMode, String> kFitIcons = {
   FitMode.fitWidth: 'fit_width',
   FitMode.fitHeight: 'fit_height',
   FitMode.original: 'fit_original',
-  FitMode.custom: 'settings',
+  FitMode.custom: 'sliders',
 };
 
 /// The Display Mode menu's icons (their names: reader_labels.dart).

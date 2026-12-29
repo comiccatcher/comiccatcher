@@ -26,6 +26,13 @@ bool _compact(BuildContext context) => WindowSizeClass.of(context).isCompact;
 double headerTitleSize(BuildContext context) =>
     UIConstants.s(_compact(context) ? kCompactHeaderTitleSize : kHeaderTitleSize);
 
+/// A top bar's detail after its title (the library's view), this much of
+/// the title's size.
+const double kHeaderDetailRatio = 0.75;
+
+/// The size for a detail after a top bar's title.
+double headerDetailSize(BuildContext context) => headerTitleSize(context) * kHeaderDetailRatio;
+
 /// The size for an icon in a top bar.
 double headerIconSize(BuildContext context, double regular) =>
     UIConstants.s(_compact(context) ? kCompactHeaderIconSize : regular);

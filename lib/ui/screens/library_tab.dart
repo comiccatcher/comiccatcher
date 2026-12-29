@@ -221,8 +221,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     onPressed: () => _goUp(_effectiveDir()),
                   )
                 : null),
-        title: Text(
-          context.l10n.libraryTitle,
+        // The title, then the view in smaller muted text (cut short first).
+        title: Text.rich(
+          TextSpan(children: [
+            TextSpan(text: context.l10n.libraryTitle),
+            TextSpan(
+              text: ' · ${libraryViewLabel(context.l10n, settings.viewMode, settings.groupBy)}',
+              style: TextStyle(fontSize: headerDetailSize(context), color: colors['content_secondary']),
+            ),
+          ]),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: headerTitleSize(context),
             color: colors['content_primary'],
@@ -259,7 +268,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
             MenuAnchor(
               builder: (context, controller, child) => IconButton(
-                icon: Icon(Icons.tune, size: s(24.0)),
+                icon: AppIcon('sliders', size: headerIconSize(context, 24.0)),
                 tooltip: context.l10n.libraryViewPreferences,
                 onPressed: () {
                   if (controller.isOpen) controller.close();
@@ -303,8 +312,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
-                        getIconData('library'),
+                      AppIcon(
+                        'library',
                         size: s(64.0),
                         color: colors['content_secondary'],
                       ),
@@ -1247,6 +1256,19 @@ String librarySectionTitle(AppLocalizations l, String group, List<Comic> comics,
   final ranges = formatRanges(comics.map((c) => wholeIssueNumber(c.issue)).nonNulls);
   return ranges.isEmpty ? name : '$name $ranges';
 }
+
+/// The library's view, as its top bar says it: files, a grid, or grouped
+/// by what ([groupBy]).
+String libraryViewLabel(AppLocalizations l, String viewMode, String groupBy) => switch (viewMode) {
+      kViewModeFile => l.libraryViewFiles,
+      kViewModeGroup => switch (groupBy) {
+          kGroupByPublisher => l.libraryViewByPublisher,
+          kGroupByWriter => l.libraryViewByWriter,
+          kGroupByArtist => l.libraryViewByArtist,
+          _ => l.libraryViewBySeries,
+        },
+      _ => l.libraryViewGrid,
+    };
 
 /// What a scan is doing, as the scan dialog says it.
 String scanPhaseText(AppLocalizations l, ScanState state) => switch (state.phase) {

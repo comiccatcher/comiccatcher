@@ -1692,4 +1692,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get storageAppInFiles => 'App storage (in Files)';
+
+  @override
+  String get libraryViewGrid => 'Grid';
+
+  @override
+  String get libraryViewBySeries => 'Grouped by Series';
+
+  @override
+  String get libraryViewByPublisher => 'Grouped by Publisher';
+
+  @override
+  String get libraryViewByWriter => 'Grouped by Writer';
+
+  @override
+  String get libraryViewByArtist => 'Grouped by Artist';
+
+  @override
+  String get libraryViewFiles => 'Files';
 }
