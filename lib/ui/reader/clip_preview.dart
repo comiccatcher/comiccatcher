@@ -1,8 +1,8 @@
 // Clip mode's result, shared. Phones and tablets: the system's share sheet
 // at once (Chunky's way; it has Save Image and Copy). Desktops: a preview
-// of the clip, with its size, and what the platform offers: Share (the
-// system's share dialog: Windows, macOS), Copy (Linux, where share_plus
-// shares no files) and Save As....
+// of the clip, with its size, and what the platform offers: Share (macOS's
+// share menu), Copy (Linux and Windows: share_plus shares no files on
+// Linux, and did nothing on Windows 10) and Save As....
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -28,8 +28,8 @@ final RegExp _kUnsafeNameChars = RegExp(r'[\\/:*?"<>|]');
 /// "Lantern Bay #1 - p12.png".
 String clipFileName(String title, int page) => '${title.replaceAll(_kUnsafeNameChars, '_').trim()} - p$page.$_kPngExtension';
 
-/// The share sheet's offer on this platform (iOS, Android, macOS, Windows).
-bool get _canShare => Platform.isIOS || Platform.isAndroid || Platform.isMacOS || Platform.isWindows;
+/// The share sheet's offer on this platform (iOS, Android, macOS).
+bool get _canShare => Platform.isIOS || Platform.isAndroid || Platform.isMacOS;
 
 /// A desktop's save dialog.
 bool get _canSave => Platform.isLinux || Platform.isMacOS || Platform.isWindows;
