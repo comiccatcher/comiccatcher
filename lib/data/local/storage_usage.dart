@@ -1,5 +1,6 @@
-// What the app keeps on the device, and room left where it keeps it:
-// Settings > Maintenance's storage.
+// What the app keeps on the device, and room left where it keeps it
+// (Settings > Maintenance's storage); and what the library folder holds,
+// and room left on its partition (Settings > Library).
 
 import 'dart:io';
 
@@ -23,19 +24,17 @@ class StorageUsage {
   int get total => covers + database + other + library;
 }
 
-/// A partition's space, and what of the app's is on it.
-class StoragePartition {
-  final DiskSpace space;
-  final bool appData;
-  final bool library;
-  const StoragePartition(this.space, {required this.appData, required this.library});
-}
-
+/// The app's space, and its data's partition's (null if it can't be told).
 class StorageSummary {
   final StorageUsage usage;
-  final List<StoragePartition> partitions;
-  const StorageSummary(this.usage, this.partitions);
+  final DiskSpace? space;
+  const StorageSummary(this.usage, this.space);
 }
+
+/// The library folder's files and their bytes, and its partition's space:
+/// null when the library is the app's own storage (Maintenance's already)
+/// or a granted folder (Android: content://…, none to ask about).
+typedef LibraryFolderUsage = ({int files, int bytes, DiskSpace? space});
 
 /// The bytes of the files under [path] (0 if it isn't there); links not
 /// followed.
@@ -54,21 +53,21 @@ Future<int> _fileSize(String path) async {
   return await file.exists() ? file.length() : 0;
 }
 
-/// The app's partitions: the app data's and the library's, one entry when
-/// they share one.
-List<StoragePartition> partitionsOf(DiskSpace? appData, DiskSpace? library) => [
-      if (appData != null) StoragePartition(appData, appData: true, library: appData == library),
-      if (library != null && library != appData) StoragePartition(library, appData: false, library: true),
-    ];
-
 /// The library folder's files (comics or not, hidden ones left out) and
 /// their bytes, by the library store's own listing (an Android granted
-/// folder too). Counted again after a scan.
-final libraryFolderUsageProvider = FutureProvider.autoDispose<({int files, int bytes})>((ref) async {
+/// folder too); its partition's space. Counted again after a scan.
+final libraryFolderUsageProvider = FutureProvider.autoDispose<LibraryFolderUsage>((ref) async {
   ref.watch(scanStateProvider.select((s) => s.isScanning));
+  final libraryDir = ref.watch(settingsProvider.select((s) => s.libraryDir));
+  final appStorage = ref.watch(appStorageLibraryDirProvider);
   final entries = await ref.watch(libraryStoreProvider).list();
   final files = entries.where((e) => !e.isDir);
-  return (files: files.length, bytes: files.fold(0, (sum, e) => sum + e.size));
+  final ownDisk = libraryDir.isNotEmpty && libraryDir != appStorage && !libraryDir.contains('://');
+  return (
+    files: files.length,
+    bytes: files.fold(0, (sum, e) => sum + e.size),
+    space: ownDisk ? await diskSpaceOf(libraryDir) : null,
+  );
 });
 
 /// Looked up when Settings shows it; refreshed (invalidated) after a cache
@@ -89,10 +88,5 @@ final storageSummaryProvider = FutureProvider.autoDispose<StorageSummary>((ref) 
     other: await _fileSize(p.join(dataDir, kLogFile)) + (iconDir == null ? 0 : await folderSize(iconDir)),
     library: appStorage != null && libraryDir == appStorage ? await folderSize(appStorage) : 0,
   );
-  // A granted folder (Android: content://…) has no partition to ask about.
-  final onDisk = !libraryDir.contains('://');
-  return StorageSummary(
-    usage,
-    partitionsOf(await diskSpaceOf(dataDir), onDisk && libraryDir.isNotEmpty ? await diskSpaceOf(libraryDir) : null),
-  );
+  return StorageSummary(usage, await diskSpaceOf(dataDir));
 });

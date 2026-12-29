@@ -12,10 +12,30 @@ import 'television.dart' show kDeviceChannel;
 
 /// A partition's space, in bytes. Two paths on one partition give equal
 /// figures, which is how they are told apart (no volume ids everywhere).
+/// A partition's space is low below this share of its total free, but
+/// never below [kLowSpaceMinBytes] (small disks) nor above
+/// [kLowSpaceMaxBytes] (a big drive's 5% isn't low).
+const double kLowSpaceFraction = 0.05;
+const int kLowSpaceMinBytes = 1 << 30;
+const int kLowSpaceMaxBytes = 10 << 30;
+
+/// The app's own use, as a share of a low partition's free space, from
+/// which it is worth a warning (half: clearing would gain at least half
+/// again).
+const double kAppShareOfFree = 0.5;
+
 class DiskSpace {
   final int free;
   final int total;
   const DiskSpace({required this.free, required this.total});
+
+  /// Less than [kLowSpaceFraction] of it free, held to between
+  /// [kLowSpaceMinBytes] and [kLowSpaceMaxBytes].
+  bool get low => free < (total * kLowSpaceFraction).clamp(kLowSpaceMinBytes, kLowSpaceMaxBytes);
+
+  /// Low, and [used] (the app's own, on it) at least [kAppShareOfFree] of
+  /// what is free: clearing it would make a real difference.
+  bool lowFor(int used) => low && used >= free * kAppShareOfFree;
 
   @override
   bool operator ==(Object other) => other is DiskSpace && other.free == free && other.total == total;

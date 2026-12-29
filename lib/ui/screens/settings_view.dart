@@ -46,7 +46,15 @@ const Map<AppMode, String> kAppModeIcons = {AppMode.desktop: 'monitor', AppMode.
 
 /// Each language by its own name (as language menus show them), for the
 /// app's translations.
-const Map<String, String> kLanguageNames = {'en': 'English', 'fr': 'Français', 'es': 'Español'};
+const Map<String, String> kLanguageNames = {
+  'de': 'Deutsch',
+  'en': 'English',
+  'es': 'Español',
+  'fr': 'Français',
+  'it': 'Italiano',
+  // The one Portuguese is Brazil's.
+  'pt': 'Português (Brasil)',
+};
 
 /// The Settings tab. [page]: the open choice's page (null: the list), kept
 /// by the shell (the remote's Back on TV steps out of it).

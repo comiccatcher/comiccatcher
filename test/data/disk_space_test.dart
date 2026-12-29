@@ -1,5 +1,5 @@
-// The storage figures: df's answer read, partitions told apart by their
-// space, a folder's files counted (comics or not).
+// The storage figures: df's answer read, low space told, a folder's files
+// counted (comics or not) with its partition's space.
 
 import 'dart:io';
 
@@ -21,14 +21,22 @@ void main() {
     expect(parseDf('df: /nowhere: No such file or directory'), isNull);
   });
 
-  test('one partition for app data and library when they share it; else one each', () {
-    const a = DiskSpace(free: 10, total: 100), b = DiskSpace(free: 20, total: 200);
-    final shared = partitionsOf(a, a);
-    expect(shared, hasLength(1));
-    expect((shared.single.appData, shared.single.library), (true, true));
-    final apart = partitionsOf(a, b);
-    expect([for (final x in apart) (x.space, x.appData, x.library)], [(a, true, false), (b, false, true)]);
-    expect(partitionsOf(a, null).single.library, isFalse, reason: 'a granted folder: no partition to ask');
+  test('low: under 5% of it free, but at least 1 GB and at most 10 GB', () {
+    const gb = 1 << 30;
+    expect(const DiskSpace(free: 4 * gb, total: 100 * gb).low, isTrue, reason: '5% of a phone');
+    expect(const DiskSpace(free: 5 * gb, total: 100 * gb).low, isFalse);
+    expect(const DiskSpace(free: 10 * gb - 1, total: 4000 * gb).low, isTrue, reason: "a big drive's: 10 GB, not 200");
+    expect(const DiskSpace(free: 10 * gb, total: 4000 * gb).low, isFalse);
+    expect(const DiskSpace(free: gb - 1, total: 16 * gb).low, isTrue, reason: '1 GB of a small one: before 5%');
+    expect(const DiskSpace(free: gb, total: 16 * gb).low, isFalse);
+  });
+
+  test("low for the app: low, and the app's own use at least half of what is free", () {
+    const mb = 1 << 20;
+    const low = DiskSpace(free: 500 * mb, total: 100000 * mb);
+    expect(low.lowFor(250 * mb), isTrue);
+    expect(low.lowFor(250 * mb - 1), isFalse, reason: 'clearing would hardly help');
+    expect(const DiskSpace(free: 50000 * mb, total: 100000 * mb).lowFor(500000 * mb), isFalse, reason: 'not low');
   });
 
   test("the library folder's files, comics or not, and their bytes; hidden ones left out", () async {
@@ -46,5 +54,6 @@ void main() {
     addTearDown(sub.close);
     final usage = await container.read(libraryFolderUsageProvider.future);
     expect((usage.files, usage.bytes), (2, 350));
+    expect(usage.space, isNotNull, reason: "a folder of the user's: its partition's space");
   });
 }

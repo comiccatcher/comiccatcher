@@ -523,9 +523,6 @@
   "storageOther": "Journal et icônes {size}",
   "storageLibrary": "Bandes dessinées {size}",
   "storageFreeOf": "{free} libres sur {total}",
-  "storagePartitionApp": "Données de l'app",
-  "storagePartitionLibrary": "Bibliothèque",
-  "storagePartitionBoth": "Données de l'app et bibliothèque",
   "themeServerDark": "{server} sombre",
   "themeServerLight": "{server} clair",
   "libraryFolderUsage": "{count, plural, one{1 fichier} other{{count} fichiers}} · {size}"

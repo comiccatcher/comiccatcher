@@ -523,9 +523,6 @@
   "storageOther": "Registro e iconos {size}",
   "storageLibrary": "Cómics {size}",
   "storageFreeOf": "{free} libres de {total}",
-  "storagePartitionApp": "Datos de la app",
-  "storagePartitionLibrary": "Biblioteca",
-  "storagePartitionBoth": "Datos de la app y biblioteca",
   "themeServerDark": "{server} oscuro",
   "themeServerLight": "{server} claro",
   "libraryFolderUsage": "{count, plural, one{1 archivo} other{{count} archivos}} · {size}"

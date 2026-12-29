@@ -19,6 +19,7 @@ import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/components/app_storage_comics.dart' show appStorageName;
 import 'package:comiccatcher_flutter/ui/reader/reader_labels.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show appModeLabel, buildLabel, uiSoundLabel;
+import 'package:comiccatcher_flutter/ui/screens/settings_view.dart' show kLanguageNames;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +78,24 @@ void main() {
       final meta = arb['@$key'];
       expect(meta is Map && (meta['description'] as String? ?? '').trim().isNotEmpty, isTrue, reason: key);
     }
+  });
+
+  test("every language: every English message, with the same placeholders; named in itself on the Language page", () {
+    final en = jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync()) as Map<String, dynamic>;
+    final messages = en.keys.where((k) => !k.startsWith('@')).toList();
+    final placeholder = RegExp(r'\{(\w+)[,}]');
+    Set<String> names(String text) => {for (final m in placeholder.allMatches(text)) m.group(1)!};
+    for (final locale in AppLocalizations.supportedLocales) {
+      final code = locale.languageCode;
+      expect(kLanguageNames[code], isNotNull, reason: '$code: a name on the Language page');
+      if (code == 'en') continue;
+      final arb = jsonDecode(File('lib/l10n/app_$code.arb').readAsStringSync()) as Map<String, dynamic>;
+      for (final key in messages) {
+        expect(arb[key], isA<String>(), reason: '$code: $key');
+        expect(names(arb[key] as String), names(en[key] as String), reason: '$code: $key');
+      }
+    }
+    expect(AppLocalizations.supportedLocales.map((l) => l.languageCode), containsAll(['de', 'it', 'pt']));
   });
 
   testWidgets("the app provides its localizations (not the lookup's English stand-in)", (tester) async {

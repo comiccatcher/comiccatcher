@@ -2475,18 +2475,6 @@
       }
     }
   },
-  "storagePartitionApp": "App data",
-  "@storagePartitionApp": {
-    "description": "Settings > Storage: the partition holding the app's data."
-  },
-  "storagePartitionLibrary": "Library",
-  "@storagePartitionLibrary": {
-    "description": "Settings > Storage: the partition holding the library."
-  },
-  "storagePartitionBoth": "App data and library",
-  "@storagePartitionBoth": {
-    "description": "Settings > Storage: one partition holding both."
-  },
   "themeServerDark": "{server} Dark",
   "@themeServerDark": {
     "description": "A theme in a project's dark look; server is its name (ComicCatcher, Komga, Stump).",

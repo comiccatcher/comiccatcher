@@ -1760,15 +1760,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get storagePartitionApp => 'App data';
-
-  @override
-  String get storagePartitionLibrary => 'Library';
-
-  @override
-  String get storagePartitionBoth => 'App data and library';
-
-  @override
   String themeServerDark(String server) {
     return '$server Dark';
   }
