@@ -310,13 +310,12 @@ class ReaderBehaviors {
 
 /// Touch mode's Tap Page-Turn setting (modelled on Chunky; not in Python).
 enum TapTurn {
-  slide('slide', 'Slide'),
-  immediate('immediate', 'Immediate'),
-  disabled('disabled', 'Disabled');
+  slide('slide'),
+  immediate('immediate'),
+  disabled('disabled');
 
   final String value;
-  final String label;
-  const TapTurn(this.value, this.label);
+  const TapTurn(this.value);
 
   static const TapTurn initial = immediate;
   static TapTurn parse(String? value) => values.firstWhere((t) => t.value == value, orElse: () => initial);
@@ -324,12 +323,11 @@ enum TapTurn {
 
 /// Touch mode's Swipe Page-Turn setting (modelled on Chunky; not in Python).
 enum SwipeTurn {
-  slide('slide', 'Slide'),
-  disabled('disabled', 'Disabled');
+  slide('slide'),
+  disabled('disabled');
 
   final String value;
-  final String label;
-  const SwipeTurn(this.value, this.label);
+  const SwipeTurn(this.value);
 
   static const SwipeTurn initial = slide;
   static SwipeTurn parse(String? value) => values.firstWhere((t) => t.value == value, orElse: () => initial);

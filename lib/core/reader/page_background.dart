@@ -12,24 +12,24 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-/// Python BackgroundMode, in its menu order, with _BG_LABELS.
+/// Python BackgroundMode, in its menu order (its _BG_LABELS: the UI's
+/// reader_labels.dart).
 enum BackgroundMode {
-  black('black', 'Black'),
-  white('white', 'White'),
-  custom('custom', 'Custom Color...'),
-  median('median', 'Sampling: Edge Median'),
-  vibrant('vibrant', 'Sampling: Edge Vibrant'),
-  contrast('contrast', 'Sampling: Edge Contrast Frame'),
-  smooth('smooth', 'Sampling: Edge Temporal Mean'),
-  gradient('gradient', 'Sampling: Edge 4-Way Gradient'),
-  clean('clean', 'Sampling: Edge Clean Margin'),
-  vibe('vibe', 'Sampling: Vibe Solid'),
-  vibeGradient('vibe_gradient', 'Sampling: Vibe Gradient'),
-  temporalVibe('temporal_vibe', 'Sampling: Temporal Vibe');
+  black('black'),
+  white('white'),
+  custom('custom'),
+  median('median'),
+  vibrant('vibrant'),
+  contrast('contrast'),
+  smooth('smooth'),
+  gradient('gradient'),
+  clean('clean'),
+  vibe('vibe'),
+  vibeGradient('vibe_gradient'),
+  temporalVibe('temporal_vibe');
 
   final String value;
-  final String label;
-  const BackgroundMode(this.value, this.label);
+  const BackgroundMode(this.value);
 
   /// Python's default (config get_reader_bg_mode).
   static const BackgroundMode initial = black;
@@ -54,12 +54,11 @@ enum BackgroundMode {
 /// Python Page Quality (reader_scaling_mode): how a page is scaled to the
 /// screen; Fast is nearest-pixel, Smooth filtered.
 enum PageQuality {
-  fast('fast', 'Fast'),
-  smooth('smooth', 'Smooth');
+  fast('fast'),
+  smooth('smooth');
 
   final String value;
-  final String label;
-  const PageQuality(this.value, this.label);
+  const PageQuality(this.value);
 
   /// Python's default (config get_reader_scaling_mode).
   static const PageQuality initial = smooth;

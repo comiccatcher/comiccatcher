@@ -774,4 +774,305 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonRead => 'Read';
+
+  @override
+  String get readerResetZoom => 'Reset Zoom on Page Turn';
+
+  @override
+  String get readerPageNumber => 'Show Page Number on Turn';
+
+  @override
+  String get readerTapTurn => 'Tap Page-Turn';
+
+  @override
+  String get readerSwipeTurn => 'Swipe Page-Turn';
+
+  @override
+  String get readerTapZone => 'Tap Zone Width';
+
+  @override
+  String get readerLastPage => 'Last page';
+
+  @override
+  String get readerFirstPage => 'First page';
+
+  @override
+  String get readerChooseBackground => 'Select Background Color';
+
+  @override
+  String get readerOffsetSwapped => 'Two-page offset swapped';
+
+  @override
+  String get readerOffsetReset => 'Two-page offset reset';
+
+  @override
+  String get commonBack => 'Back';
+
+  @override
+  String get readerOpening => 'Opening…';
+
+  @override
+  String get readerSettings => 'Reader Settings';
+
+  @override
+  String get readerEnterFullScreen => 'Enter Full Screen (F11)';
+
+  @override
+  String get readerExitFullScreen => 'Exit Full Screen (F11)';
+
+  @override
+  String get readerExit => 'Exit Reader (Esc)';
+
+  @override
+  String get readerShowHelp => 'Show Help (H)';
+
+  @override
+  String get readerPageQuality => 'Page Quality';
+
+  @override
+  String get readerQualityFast => 'Fast';
+
+  @override
+  String get readerQualitySmooth => 'Smooth';
+
+  @override
+  String get readerPageScaling => 'Page Scaling';
+
+  @override
+  String get readerFitPage => 'Fit to Window';
+
+  @override
+  String get readerFitWidth => 'Full Width';
+
+  @override
+  String get readerFitHeight => 'Full Height';
+
+  @override
+  String get readerFitOriginal => 'Original Size';
+
+  @override
+  String get readerFitCustom => 'Custom Zoom';
+
+  @override
+  String get readerDisplayMode => 'Display Mode';
+
+  @override
+  String get readerLayoutSingle => 'Single Page';
+
+  @override
+  String get readerLayoutSpread => 'Two-Page Spread';
+
+  @override
+  String get readerLayoutAuto => 'Automatic Layout';
+
+  @override
+  String get readerFirstPageCover => 'First Page Is Cover';
+
+  @override
+  String get readerSwapOffset => 'Swap Two-Page Offset (O)';
+
+  @override
+  String get readerResetOffset => 'Reset Two-Page Offset (O)';
+
+  @override
+  String get readerReadingFlow => 'Reading Flow';
+
+  @override
+  String get readerLtr => 'Left to Right (LtR)';
+
+  @override
+  String get readerRtl => 'Right to Left (RtL)';
+
+  @override
+  String get readerContinuous => 'Continuous Vertical';
+
+  @override
+  String get readerTurnSlide => 'Slide';
+
+  @override
+  String get readerTurnImmediate => 'Immediate';
+
+  @override
+  String get readerTurnDisabled => 'Disabled';
+
+  @override
+  String get readerBackground => 'Background Color';
+
+  @override
+  String get readerBgBlack => 'Black';
+
+  @override
+  String get readerBgWhite => 'White';
+
+  @override
+  String get readerBgCustom => 'Custom Color...';
+
+  @override
+  String get readerBgMedian => 'Sampling: Edge Median';
+
+  @override
+  String get readerBgVibrant => 'Sampling: Edge Vibrant';
+
+  @override
+  String get readerBgContrast => 'Sampling: Edge Contrast Frame';
+
+  @override
+  String get readerBgSmooth => 'Sampling: Edge Temporal Mean';
+
+  @override
+  String get readerBgGradient => 'Sampling: Edge 4-Way Gradient';
+
+  @override
+  String get readerBgClean => 'Sampling: Edge Clean Margin';
+
+  @override
+  String get readerBgVibe => 'Sampling: Vibe Solid';
+
+  @override
+  String get readerBgVibeGradient => 'Sampling: Vibe Gradient';
+
+  @override
+  String get readerBgTemporalVibe => 'Sampling: Temporal Vibe';
+
+  @override
+  String get readerImageFilters => 'Image Filters';
+
+  @override
+  String get readerDeYellow => 'De-Yellow (Auto Contrast)';
+
+  @override
+  String get readerExitTooltip => 'Exit Reader';
+
+  @override
+  String readerPagePlaceholder(int page) {
+    return 'Page\n$page';
+  }
+
+  @override
+  String get readerHelpTitle => 'Reader Controls';
+
+  @override
+  String get readerHelpNavigation => 'NAVIGATION';
+
+  @override
+  String get readerHelpPanTurn => 'Pan or Turn Page (LtR/RtL)';
+
+  @override
+  String get readerHelpPanNextPrev => 'Pan or Next / Prev Page';
+
+  @override
+  String get readerHelpStepPan => 'Step Pan or Next / Prev Page';
+
+  @override
+  String get readerHelpOverlays => 'Toggle UI Overlays';
+
+  @override
+  String get readerHelpInfo => 'Show Book Information';
+
+  @override
+  String get readerHelpMenu => 'Show Reader Settings Menu';
+
+  @override
+  String get readerHelpFirstLast => 'First / Last Page';
+
+  @override
+  String get readerHelpPrevNextBook => 'Previous / Next Book (Flow sensitive)';
+
+  @override
+  String get readerHelpSwipe => 'Page-turn (2-finger or mouse drag)';
+
+  @override
+  String get readerHelpFullscreen => 'Toggle Fullscreen';
+
+  @override
+  String get readerHelpZoomPan => 'ZOOM & PAN';
+
+  @override
+  String get readerHelpDynamicZoom => 'Dynamic Zoom';
+
+  @override
+  String get readerHelpPinch => 'Trackpad dynamic zoom';
+
+  @override
+  String get readerHelpStepZoom => 'Step Zoom';
+
+  @override
+  String get readerHelpResetZoom => 'Reset Zoom (Fit Page)';
+
+  @override
+  String get readerHelpCycleZoom => 'Cycle Zoom Levels';
+
+  @override
+  String get readerHelpDragPan => 'Pan when Zoomed In (mouse/2-finger)';
+
+  @override
+  String get readerHelpFlowLayout => 'FLOW & LAYOUT';
+
+  @override
+  String get readerHelpCycleFlow => 'Cycle Reading Flow (LtR > RtL > Cont)';
+
+  @override
+  String get readerHelpCycleDisplay =>
+      'Cycle Display Mode (Single > Double > Auto)';
+
+  @override
+  String get readerHelpSwapOffset => 'Swap Two-Page Offset';
+
+  @override
+  String get readerHelpCycleFit =>
+      'Cycle Fit Mode (Fit > Width > Height > 1:1)';
+
+  @override
+  String get readerHelpSmartScroll => 'SMART SCROLL';
+
+  @override
+  String get readerHelpFlowPan => 'Pan in flow direction, then page turn';
+
+  @override
+  String get readerHelpOppositePan => 'Pan opposite flow, then page turn';
+
+  @override
+  String get readerHelpBumper => 'Navigation bumper requires second press';
+
+  @override
+  String get keyLeftRightArrows => 'Left / Right';
+
+  @override
+  String get keyUpDown => 'Up / Down';
+
+  @override
+  String get keyEnterReturn => 'Enter / Return';
+
+  @override
+  String get keySwipeDrag => 'Swipe / Drag';
+
+  @override
+  String get keyCtrlWheel => 'Ctrl + Wheel';
+
+  @override
+  String get keyPinch => 'Pinch';
+
+  @override
+  String get keyDoubleClick => 'Double Click';
+
+  @override
+  String get keyDrag => 'Drag';
+
+  @override
+  String get keySpaceWheelDown => 'Space / Wheel Dn';
+
+  @override
+  String get keyShiftSpaceUp => 'Shift+Space / Up';
+
+  @override
+  String get keyPageEdge => 'Page Edge';
+
+  @override
+  String get readerNextComic => 'Next Comic';
+
+  @override
+  String get readerPreviousComic => 'Previous Comic';
+
+  @override
+  String get readerNoCover => 'No Cover';
 }

@@ -4,9 +4,14 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
+import 'package:comiccatcher_flutter/core/reader/page_background.dart';
+import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
+import 'package:comiccatcher_flutter/core/reader/spreads.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/l10n/l10n.dart';
 import 'package:comiccatcher_flutter/main.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_labels.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -50,6 +55,33 @@ void main() {
     expect(fileSize(en, 1536), '1.5 KB');
     expect(fileSize(en, 5 * 1024 * 1024 + 300 * 1024), '5.3 MB');
     expect(fileSize(en, 3 * 1024 * 1024 * 1024 ~/ 2), '1.50 GB');
+  });
+
+
+  test("credit roles: the metadata's English keys read as themselves in English; others pass through", () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    for (final role in ['Writer', 'Author', 'Artist', 'Penciller', 'Inker', 'Colorist', 'Letterer', 'Cover Artist', 'Editor', 'Contributor']) {
+      expect(creditRole(en, role), role);
+    }
+    expect(creditRole(en, 'Translator'), 'Translator');
+  });
+
+  test("the reader's choices each have their own name", () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    void distinct<T>(List<T> values, String Function(AppLocalizations, T) name) {
+      final names = [for (final v in values) name(en, v)];
+      expect(names.toSet(), hasLength(values.length), reason: '$names');
+      expect(names.every((n) => n.isNotEmpty), isTrue);
+    }
+
+    distinct(FitMode.values, fitLabel);
+    distinct(PageLayout.values, layoutLabel);
+    distinct(BackgroundMode.values, backgroundLabel);
+    distinct(PageQuality.values, qualityLabel);
+    distinct(TapTurn.values, tapTurnLabel);
+    distinct(SwipeTurn.values, swipeTurnLabel);
+    expect(backgroundLabel(en, BackgroundMode.black), 'Black');
+    expect(fitLabel(en, FitMode.fitWidth), 'Full Width');
   });
 
 }

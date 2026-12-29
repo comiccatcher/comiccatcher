@@ -31,6 +31,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'reader_labels.dart';
+import '../../l10n/l10n.dart';
 import '../keys/tv_focus.dart';
 import '../window_title.dart';
 import '../../core/platform/app_mode.dart';
@@ -58,24 +60,13 @@ const Duration kProgressSaveDelay = Duration(seconds: 1);
 
 /// Python CURSOR_HIDE_MS (below).
 
-/// The reader menu's Page Scaling option (not in Python).
-const String kResetZoomMenuLabel = 'Reset Zoom on Page Turn';
-
-/// The reader menu's option for the page number shown briefly on a turn
-/// while the bars are hidden (not in Python).
-const String kPageNumberMenuLabel = 'Show Page Number on Turn';
-
-/// How long that page number stays after the last turn, and its fade.
+/// The page number shown briefly on a turn while the bars are hidden (not
+/// in Python): how long that page number stays after the last turn, and its fade.
 const Duration kPageNumberLinger = Duration(milliseconds: 1200);
 const Duration kPageNumberFade = Duration(milliseconds: 200);
 
 /// Its gap above the bottom edge (or the system's gesture bar).
 const double kPageNumberMargin = 16;
-
-/// The reader menu's Touch-mode page-turn entries.
-const String kTapTurnMenuLabel = 'Tap Page-Turn';
-const String kSwipeTurnMenuLabel = 'Swipe Page-Turn';
-const String kTapZoneMenuLabel = 'Tap Zone Width';
 
 /// The reader menu's border, in logical pixels.
 const double kReaderMenuBorderWidth = 1;
@@ -286,7 +277,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     final direction = atEnd ? 1 : -1;
     final target = _neighbour(direction);
     if (target == null) {
-      _showNote(atEnd ? 'Last page' : 'First page');
+      _showNote(atEnd ? context.l10n.readerLastPage : context.l10n.readerFirstPage);
       return;
     }
     if (_adjacent?.index == target) {
@@ -550,7 +541,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// cancelling changes nothing.
   Future<void> _chooseCustomBg(Map<String, Color> colors) async {
     final c = await showColorPickerDialog(context,
-        initial: _bgCustom, colors: colors, title: 'Select Background Color');
+        initial: _bgCustom, colors: colors, title: context.l10n.readerChooseBackground);
     if (c == null || !mounted) return;
     setState(() => _bgCustom = c);
     _prefs.setString(kSettingReaderBgColor, hexColor(c));
@@ -620,7 +611,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// scan (spread_offset_notes.md: "Offset Phase Swapped" / "Offset Reset").
   void _swapOffset() {
     setState(() => _offsetSwapped = !_offsetSwapped);
-    _showNote(_offsetSwapped ? 'Two-page offset swapped' : 'Two-page offset reset');
+    _showNote(_offsetSwapped ? context.l10n.readerOffsetSwapped : context.l10n.readerOffsetReset);
   }
 
   /// Pages paired as the viewport (the whole screen) pairs them.
@@ -781,9 +772,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
             color: colors['reader_overlay_text_dim']!,
             icon: Icons.error_outline,
             text: e.toString(),
-            action: TextButton(onPressed: _exit, child: const Text('Back')),
+            action: TextButton(onPressed: _exit, child: Text(context.l10n.commonBack)),
           ),
-        (null, _) => _Message(color: colors['reader_overlay_text_dim']!, icon: null, text: 'Opening…'),
+        (null, _) => _Message(color: colors['reader_overlay_text_dim']!, icon: null, text: context.l10n.readerOpening),
         (final PageSource s, _) => _reader(s, colors),
       },
     );
@@ -875,7 +866,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
                 metrics: _metrics,
                 colors: colors,
                 icon: 'menu',
-                tooltip: 'Reader Settings',
+                tooltip: context.l10n.readerSettings,
                 onPressed: () {
                   _showOverlays();
                   _openMenu();
@@ -1072,7 +1063,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           focusNode: firstFocus,
           leadingIcon: icon(_fullScreen ? 'minimize' : 'fullscreen'),
           onPressed: _toggleFullScreen,
-          child: Text(_fullScreen ? 'Exit Full Screen (F11)' : 'Enter Full Screen (F11)', style: text),
+          child: Text(_fullScreen ? context.l10n.readerExitFullScreen : context.l10n.readerEnterFullScreen, style: text),
         ),
       // Keyboard entries: in Touch mode the header's back button leaves, and
       // the help lists keys (a remote has none of them: TV has no help yet).
@@ -1081,9 +1072,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
             focusNode: _windowed ? null : firstFocus,
             leadingIcon: icon('back'),
             onPressed: _exit,
-            child: Text('Exit Reader (Esc)', style: text)),
+            child: Text(context.l10n.readerExit, style: text)),
       if (_mode == AppMode.desktop) ...[
-        MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text('Show Help (H)', style: text)),
+        MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text(context.l10n.readerShowHelp, style: text)),
       ],
       const Divider(height: 1),
       SubmenuButton(
@@ -1095,10 +1086,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               leadingIcon: icon(q.icon),
               trailingIcon: q == _quality ? check : SizedBox(width: size),
               onPressed: () => _setQuality(q),
-              child: Text(q.label, style: text),
+              child: Text(qualityLabel(context.l10n, q), style: text),
             ),
         ],
-        child: Text('Page Quality', style: text),
+        child: Text(context.l10n.readerPageQuality, style: text),
       ),
       SubmenuButton(
         leadingIcon: icon(kFitIcons[fit]!),
@@ -1109,16 +1100,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               leadingIcon: icon(kFitIcons[mode]!),
               trailingIcon: mode == fit ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
               onPressed: () => _viewport?.controller.setFit(mode),
-              child: Text(kFitLabels[mode]!, style: text),
+              child: Text(fitLabel(context.l10n, mode), style: text),
             ),
           const Divider(height: 1),
           CheckboxMenuButton(
             value: _resetZoom,
             onChanged: (v) => _setResetZoom(v ?? false),
-            child: Text(kResetZoomMenuLabel, style: text),
+            child: Text(context.l10n.readerResetZoom, style: text),
           ),
         ],
-        child: Text('Page Scaling', style: text),
+        child: Text(context.l10n.readerPageScaling, style: text),
       ),
       SubmenuButton(
         leadingIcon: icon(kLayoutIcons[_layout]!),
@@ -1130,27 +1121,27 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               trailingIcon:
                   layout == _layout && !_continuous ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
               onPressed: () => _setLayout(layout),
-              child: Text(kLayoutLabels[layout]!, style: text),
+              child: Text(layoutLabel(context.l10n, layout), style: text),
             ),
           const Divider(height: 1),
           CheckboxMenuButton(
             value: _firstPageIsCover,
             onChanged: (v) => _setFirstPageIsCover(v ?? true),
-            child: Text('First Page Is Cover', style: text),
+            child: Text(context.l10n.readerFirstPageCover, style: text),
           ),
           MenuItemButton(
             leadingIcon: SizedBox(width: size),
             onPressed: _swapOffset,
-            child: Text(_offsetSwapped ? 'Reset Two-Page Offset (O)' : 'Swap Two-Page Offset (O)', style: text),
+            child: Text(_offsetSwapped ? context.l10n.readerResetOffset : context.l10n.readerSwapOffset, style: text),
           ),
         ],
-        child: Text('Display Mode', style: text),
+        child: Text(context.l10n.readerDisplayMode, style: text),
       ),
       SubmenuButton(
         leadingIcon: icon(_continuous ? 'flow_continuous' : (_rtl ? 'flow_rtl' : 'flow_ltr')),
         menuStyle: _menuStyle(colors),
         menuChildren: [
-          for (final (rtl, label) in const [(false, 'Left to Right (LtR)'), (true, 'Right to Left (RtL)')])
+          for (final (rtl, label) in [(false, context.l10n.readerLtr), (true, context.l10n.readerRtl)])
             MenuItemButton(
               leadingIcon: icon(rtl ? 'flow_rtl' : 'flow_ltr'),
               trailingIcon: rtl == _rtl && !_continuous ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
@@ -1161,15 +1152,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
             leadingIcon: icon('flow_continuous'),
             trailingIcon: _continuous ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
             onPressed: _setContinuous,
-            child: Text('Continuous Vertical', style: text),
+            child: Text(context.l10n.readerContinuous, style: text),
           ),
         ],
-        child: Text('Reading Flow', style: text),
+        child: Text(context.l10n.readerReadingFlow, style: text),
       ),
       CheckboxMenuButton(
         value: _pageNumberOnTurn,
         onChanged: (v) => _setPageNumberOnTurn(v ?? false),
-        child: Text(kPageNumberMenuLabel, style: text),
+        child: Text(context.l10n.readerPageNumber, style: text),
       ),
       // Touch mode only (modelled on Chunky; not in Python).
       if (_touchMode) ...[
@@ -1181,10 +1172,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               MenuItemButton(
                 trailingIcon: t == _tapTurn ? check : SizedBox(width: size),
                 onPressed: () => _setTapTurn(t),
-                child: Text(t.label, style: text),
+                child: Text(tapTurnLabel(context.l10n, t), style: text),
               ),
           ],
-          child: Text(kTapTurnMenuLabel, style: text),
+          child: Text(context.l10n.readerTapTurn, style: text),
         ),
         SubmenuButton(
           leadingIcon: Icon(Icons.width_normal, size: size, color: fg),
@@ -1197,7 +1188,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
                 child: Text(tapZoneLabel(zone), style: text),
               ),
           ],
-          child: Text(kTapZoneMenuLabel, style: text),
+          child: Text(context.l10n.readerTapZone, style: text),
         ),
         SubmenuButton(
           leadingIcon: Icon(Icons.swipe, size: size, color: fg),
@@ -1207,10 +1198,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               MenuItemButton(
                 trailingIcon: t == _swipeTurn ? check : SizedBox(width: size),
                 onPressed: () => _setSwipeTurn(t),
-                child: Text(t.label, style: text),
+                child: Text(swipeTurnLabel(context.l10n, t), style: text),
               ),
           ],
-          child: Text(kSwipeTurnMenuLabel, style: text),
+          child: Text(context.l10n.readerSwipeTurn, style: text),
         ),
       ],
       SubmenuButton(
@@ -1222,10 +1213,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               leadingIcon: icon(kBackgroundIcons[mode]!),
               trailingIcon: mode == _bgMode ? check : SizedBox(width: size),
               onPressed: mode == BackgroundMode.custom ? () => _chooseCustomBg(colors) : () => _setBgMode(mode),
-              child: Text(mode.label, style: text),
+              child: Text(backgroundLabel(context.l10n, mode), style: text),
             ),
         ],
-        child: Text('Background Color', style: text),
+        child: Text(context.l10n.readerBackground, style: text),
       ),
       const Divider(height: 1),
       SubmenuButton(
@@ -1235,10 +1226,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           CheckboxMenuButton(
             value: _deYellow,
             onChanged: (_) => _toggleDeYellow(),
-            child: Text('De-Yellow (Auto Contrast)', style: text),
+            child: Text(context.l10n.readerDeYellow, style: text),
           ),
         ],
-        child: Text('Image Filters', style: text),
+        child: Text(context.l10n.readerImageFilters, style: text),
       ),
     ];
   }

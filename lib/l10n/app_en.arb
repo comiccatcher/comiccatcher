@@ -1085,5 +1085,406 @@
   "commonRead": "Read",
   "@commonRead": {
     "description": "Opens a book in the reader (a tooltip)."
+  },
+  "readerResetZoom": "Reset Zoom on Page Turn",
+  "@readerResetZoom": {
+    "description": "Reader menu (Page Scaling): a checkbox."
+  },
+  "readerPageNumber": "Show Page Number on Turn",
+  "@readerPageNumber": {
+    "description": "Reader menu: a checkbox; the page number shows briefly on a turn."
+  },
+  "readerTapTurn": "Tap Page-Turn",
+  "@readerTapTurn": {
+    "description": "Reader menu (touch): how a tap at the edge turns the page."
+  },
+  "readerSwipeTurn": "Swipe Page-Turn",
+  "@readerSwipeTurn": {
+    "description": "Reader menu (touch): how a swipe turns the page."
+  },
+  "readerTapZone": "Tap Zone Width",
+  "@readerTapZone": {
+    "description": "Reader menu (touch): how wide the edge areas that turn the page are."
+  },
+  "readerLastPage": "Last page",
+  "@readerLastPage": {
+    "description": "A note shown at the book's last page."
+  },
+  "readerFirstPage": "First page",
+  "@readerFirstPage": {
+    "description": "A note shown at the book's first page."
+  },
+  "readerChooseBackground": "Select Background Color",
+  "@readerChooseBackground": {
+    "description": "Title of the colour picker for the reader's background."
+  },
+  "readerOffsetSwapped": "Two-page offset swapped",
+  "@readerOffsetSwapped": {
+    "description": "A note: two-page spreads now pair the other pages."
+  },
+  "readerOffsetReset": "Two-page offset reset",
+  "@readerOffsetReset": {
+    "description": "A note: two-page spreads pair pages as before."
+  },
+  "commonBack": "Back",
+  "@commonBack": {
+    "description": "Goes back (a button)."
+  },
+  "readerOpening": "Opening…",
+  "@readerOpening": {
+    "description": "Shown while a book opens."
+  },
+  "readerSettings": "Reader Settings",
+  "@readerSettings": {
+    "description": "Tooltip of the reader's menu button."
+  },
+  "readerEnterFullScreen": "Enter Full Screen (F11)",
+  "@readerEnterFullScreen": {
+    "description": "Reader menu; F11 is the key."
+  },
+  "readerExitFullScreen": "Exit Full Screen (F11)",
+  "@readerExitFullScreen": {
+    "description": "Reader menu; F11 is the key."
+  },
+  "readerExit": "Exit Reader (Esc)",
+  "@readerExit": {
+    "description": "Reader menu; Esc is the key."
+  },
+  "readerShowHelp": "Show Help (H)",
+  "@readerShowHelp": {
+    "description": "Reader menu; H is the key."
+  },
+  "readerPageQuality": "Page Quality",
+  "@readerPageQuality": {
+    "description": "Reader menu: how pages are scaled (a submenu)."
+  },
+  "readerQualityFast": "Fast",
+  "@readerQualityFast": {
+    "description": "Page quality choice: quick, rougher scaling."
+  },
+  "readerQualitySmooth": "Smooth",
+  "@readerQualitySmooth": {
+    "description": "Page quality choice: smoother scaling."
+  },
+  "readerPageScaling": "Page Scaling",
+  "@readerPageScaling": {
+    "description": "Reader menu: how a page fits the screen (a submenu)."
+  },
+  "readerFitPage": "Fit to Window",
+  "@readerFitPage": {
+    "description": "Page scaling choice."
+  },
+  "readerFitWidth": "Full Width",
+  "@readerFitWidth": {
+    "description": "Page scaling choice."
+  },
+  "readerFitHeight": "Full Height",
+  "@readerFitHeight": {
+    "description": "Page scaling choice."
+  },
+  "readerFitOriginal": "Original Size",
+  "@readerFitOriginal": {
+    "description": "Page scaling choice."
+  },
+  "readerFitCustom": "Custom Zoom",
+  "@readerFitCustom": {
+    "description": "Page scaling choice: the zoom set by hand."
+  },
+  "readerDisplayMode": "Display Mode",
+  "@readerDisplayMode": {
+    "description": "Reader menu: one or two pages at a time (a submenu)."
+  },
+  "readerLayoutSingle": "Single Page",
+  "@readerLayoutSingle": {
+    "description": "Display mode choice."
+  },
+  "readerLayoutSpread": "Two-Page Spread",
+  "@readerLayoutSpread": {
+    "description": "Display mode choice."
+  },
+  "readerLayoutAuto": "Automatic Layout",
+  "@readerLayoutAuto": {
+    "description": "Display mode choice: two pages when the screen is wide."
+  },
+  "readerFirstPageCover": "First Page Is Cover",
+  "@readerFirstPageCover": {
+    "description": "Display mode: a checkbox; the cover stands alone in spreads."
+  },
+  "readerSwapOffset": "Swap Two-Page Offset (O)",
+  "@readerSwapOffset": {
+    "description": "Display mode: pairs the other pages in spreads; O is the key."
+  },
+  "readerResetOffset": "Reset Two-Page Offset (O)",
+  "@readerResetOffset": {
+    "description": "Display mode: undoes readerSwapOffset; O is the key."
+  },
+  "readerReadingFlow": "Reading Flow",
+  "@readerReadingFlow": {
+    "description": "Reader menu: the reading direction (a submenu)."
+  },
+  "readerLtr": "Left to Right (LtR)",
+  "@readerLtr": {
+    "description": "Reading flow choice (LtR is its short name in the help)."
+  },
+  "readerRtl": "Right to Left (RtL)",
+  "@readerRtl": {
+    "description": "Reading flow choice, as for manga (RtL is its short name in the help)."
+  },
+  "readerContinuous": "Continuous Vertical",
+  "@readerContinuous": {
+    "description": "Reading flow choice: pages in one long strip."
+  },
+  "readerTurnSlide": "Slide",
+  "@readerTurnSlide": {
+    "description": "Page-turn choice: the page slides over."
+  },
+  "readerTurnImmediate": "Immediate",
+  "@readerTurnImmediate": {
+    "description": "Page-turn choice: the page changes at once."
+  },
+  "readerTurnDisabled": "Disabled",
+  "@readerTurnDisabled": {
+    "description": "Page-turn choice: off."
+  },
+  "readerBackground": "Background Color",
+  "@readerBackground": {
+    "description": "Reader menu: the colour around the page (a submenu)."
+  },
+  "readerBgBlack": "Black",
+  "@readerBgBlack": {
+    "description": "Background choice."
+  },
+  "readerBgWhite": "White",
+  "@readerBgWhite": {
+    "description": "Background choice."
+  },
+  "readerBgCustom": "Custom Color...",
+  "@readerBgCustom": {
+    "description": "Background choice: opens a colour picker."
+  },
+  "readerBgMedian": "Sampling: Edge Median",
+  "@readerBgMedian": {
+    "description": "Background choice: a colour taken from the page's edges (technical names, as the desktop app has them)."
+  },
+  "readerBgVibrant": "Sampling: Edge Vibrant",
+  "@readerBgVibrant": {
+    "description": "Background choice (see readerBgMedian)."
+  },
+  "readerBgContrast": "Sampling: Edge Contrast Frame",
+  "@readerBgContrast": {
+    "description": "Background choice (see readerBgMedian)."
+  },
+  "readerBgSmooth": "Sampling: Edge Temporal Mean",
+  "@readerBgSmooth": {
+    "description": "Background choice (see readerBgMedian)."
+  },
+  "readerBgGradient": "Sampling: Edge 4-Way Gradient",
+  "@readerBgGradient": {
+    "description": "Background choice (see readerBgMedian)."
+  },
+  "readerBgClean": "Sampling: Edge Clean Margin",
+  "@readerBgClean": {
+    "description": "Background choice (see readerBgMedian)."
+  },
+  "readerBgVibe": "Sampling: Vibe Solid",
+  "@readerBgVibe": {
+    "description": "Background choice: a colour from the page's interior."
+  },
+  "readerBgVibeGradient": "Sampling: Vibe Gradient",
+  "@readerBgVibeGradient": {
+    "description": "Background choice (see readerBgVibe)."
+  },
+  "readerBgTemporalVibe": "Sampling: Temporal Vibe",
+  "@readerBgTemporalVibe": {
+    "description": "Background choice (see readerBgVibe)."
+  },
+  "readerImageFilters": "Image Filters",
+  "@readerImageFilters": {
+    "description": "Reader menu: filters on the page image (a submenu)."
+  },
+  "readerDeYellow": "De-Yellow (Auto Contrast)",
+  "@readerDeYellow": {
+    "description": "Image filter: whitens yellowed old paper."
+  },
+  "readerExitTooltip": "Exit Reader",
+  "@readerExitTooltip": {
+    "description": "Tooltip of the reader's back button; also a help line."
+  },
+  "readerPagePlaceholder": "Page\n{page}",
+  "@readerPagePlaceholder": {
+    "description": "A page thumbnail not yet loaded: its number on a second line.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "readerHelpTitle": "Reader Controls",
+  "@readerHelpTitle": {
+    "description": "The title of the reader's keyboard help."
+  },
+  "readerHelpNavigation": "NAVIGATION",
+  "@readerHelpNavigation": {
+    "description": "Reader help heading (capitals)."
+  },
+  "readerHelpPanTurn": "Pan or Turn Page (LtR/RtL)",
+  "@readerHelpPanTurn": {
+    "description": "Reader help."
+  },
+  "readerHelpPanNextPrev": "Pan or Next / Prev Page",
+  "@readerHelpPanNextPrev": {
+    "description": "Reader help."
+  },
+  "readerHelpStepPan": "Step Pan or Next / Prev Page",
+  "@readerHelpStepPan": {
+    "description": "Reader help."
+  },
+  "readerHelpOverlays": "Toggle UI Overlays",
+  "@readerHelpOverlays": {
+    "description": "Reader help: shows or hides the bars."
+  },
+  "readerHelpInfo": "Show Book Information",
+  "@readerHelpInfo": {
+    "description": "Reader help."
+  },
+  "readerHelpMenu": "Show Reader Settings Menu",
+  "@readerHelpMenu": {
+    "description": "Reader help."
+  },
+  "readerHelpFirstLast": "First / Last Page",
+  "@readerHelpFirstLast": {
+    "description": "Reader help."
+  },
+  "readerHelpPrevNextBook": "Previous / Next Book (Flow sensitive)",
+  "@readerHelpPrevNextBook": {
+    "description": "Reader help."
+  },
+  "readerHelpSwipe": "Page-turn (2-finger or mouse drag)",
+  "@readerHelpSwipe": {
+    "description": "Reader help."
+  },
+  "readerHelpFullscreen": "Toggle Fullscreen",
+  "@readerHelpFullscreen": {
+    "description": "Reader help."
+  },
+  "readerHelpZoomPan": "ZOOM & PAN",
+  "@readerHelpZoomPan": {
+    "description": "Reader help heading (capitals)."
+  },
+  "readerHelpDynamicZoom": "Dynamic Zoom",
+  "@readerHelpDynamicZoom": {
+    "description": "Reader help."
+  },
+  "readerHelpPinch": "Trackpad dynamic zoom",
+  "@readerHelpPinch": {
+    "description": "Reader help."
+  },
+  "readerHelpStepZoom": "Step Zoom",
+  "@readerHelpStepZoom": {
+    "description": "Reader help."
+  },
+  "readerHelpResetZoom": "Reset Zoom (Fit Page)",
+  "@readerHelpResetZoom": {
+    "description": "Reader help."
+  },
+  "readerHelpCycleZoom": "Cycle Zoom Levels",
+  "@readerHelpCycleZoom": {
+    "description": "Reader help."
+  },
+  "readerHelpDragPan": "Pan when Zoomed In (mouse/2-finger)",
+  "@readerHelpDragPan": {
+    "description": "Reader help."
+  },
+  "readerHelpFlowLayout": "FLOW & LAYOUT",
+  "@readerHelpFlowLayout": {
+    "description": "Reader help heading (capitals)."
+  },
+  "readerHelpCycleFlow": "Cycle Reading Flow (LtR > RtL > Cont)",
+  "@readerHelpCycleFlow": {
+    "description": "Reader help."
+  },
+  "readerHelpCycleDisplay": "Cycle Display Mode (Single > Double > Auto)",
+  "@readerHelpCycleDisplay": {
+    "description": "Reader help."
+  },
+  "readerHelpSwapOffset": "Swap Two-Page Offset",
+  "@readerHelpSwapOffset": {
+    "description": "Reader help."
+  },
+  "readerHelpCycleFit": "Cycle Fit Mode (Fit > Width > Height > 1:1)",
+  "@readerHelpCycleFit": {
+    "description": "Reader help."
+  },
+  "readerHelpSmartScroll": "SMART SCROLL",
+  "@readerHelpSmartScroll": {
+    "description": "Reader help heading (capitals)."
+  },
+  "readerHelpFlowPan": "Pan in flow direction, then page turn",
+  "@readerHelpFlowPan": {
+    "description": "Reader help."
+  },
+  "readerHelpOppositePan": "Pan opposite flow, then page turn",
+  "@readerHelpOppositePan": {
+    "description": "Reader help."
+  },
+  "readerHelpBumper": "Navigation bumper requires second press",
+  "@readerHelpBumper": {
+    "description": "Reader help: at a page's edge a second press turns."
+  },
+  "keyLeftRightArrows": "Left / Right",
+  "@keyLeftRightArrows": {
+    "description": "Help: the Left and Right arrow keys."
+  },
+  "keyUpDown": "Up / Down",
+  "@keyUpDown": {
+    "description": "Help: the Up and Down arrow keys."
+  },
+  "keyEnterReturn": "Enter / Return",
+  "@keyEnterReturn": {
+    "description": "Help: the Enter key."
+  },
+  "keySwipeDrag": "Swipe / Drag",
+  "@keySwipeDrag": {
+    "description": "Help: a swipe or a drag, as an input."
+  },
+  "keyCtrlWheel": "Ctrl + Wheel",
+  "@keyCtrlWheel": {
+    "description": "Help: the mouse wheel with Ctrl."
+  },
+  "keyPinch": "Pinch",
+  "@keyPinch": {
+    "description": "Help: a two-finger pinch, as an input."
+  },
+  "keyDoubleClick": "Double Click",
+  "@keyDoubleClick": {
+    "description": "Help: a double click, as an input."
+  },
+  "keyDrag": "Drag",
+  "@keyDrag": {
+    "description": "Help: a drag, as an input."
+  },
+  "keySpaceWheelDown": "Space / Wheel Dn",
+  "@keySpaceWheelDown": {
+    "description": "Help: Space, or the mouse wheel down."
+  },
+  "keyShiftSpaceUp": "Shift+Space / Up",
+  "@keyShiftSpaceUp": {
+    "description": "Help: Shift with Space, or the Up arrow key."
+  },
+  "keyPageEdge": "Page Edge",
+  "@keyPageEdge": {
+    "description": "Help: reaching the page's edge."
+  },
+  "readerNextComic": "Next Comic",
+  "@readerNextComic": {
+    "description": "The card for the next book, at the end of one."
+  },
+  "readerPreviousComic": "Previous Comic",
+  "@readerPreviousComic": {
+    "description": "The card for the previous book, at the start of one."
+  },
+  "readerNoCover": "No Cover",
+  "@readerNoCover": {
+    "description": "A book card with no cover image."
   }
 }

@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/images/image_providers.dart';
 import '../../data/local/local_covers.dart';
 import '../../data/providers.dart';
@@ -43,9 +44,6 @@ const double kInfoWidthWithCover = 460;
 const double _kInfoCoverWidth = 140;
 
 
-const String kNextComicText = 'Next Comic';
-const String kPreviousComicText = 'Previous Comic';
-const String _kNoCoverText = 'No Cover';
 
 /// A book's cover: a catalog cover through the catalog's cover cache, or a
 /// library comic's thumbnail. "No Cover" when there is none.
@@ -58,7 +56,7 @@ class BookCoverView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final none = Center(
-      child: Text(_kNoCoverText, style: TextStyle(color: colors['content_secondary'])),
+      child: Text(context.l10n.readerNoCover, style: TextStyle(color: colors['content_secondary'])),
     );
     return switch (cover) {
       RemoteBookCover(:final url, :final auth) =>
@@ -122,7 +120,7 @@ class AdjacentBookCard extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  direction > 0 ? kNextComicText : kPreviousComicText,
+                  direction > 0 ? context.l10n.readerNextComic : context.l10n.readerPreviousComic,
                   style: TextStyle(
                     color: colors['brand_primary'],
                     fontWeight: FontWeight.bold,

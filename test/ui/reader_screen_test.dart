@@ -28,6 +28,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:comiccatcher_flutter/ui/reader/reader_labels.dart';
+
+import '../support/l10n.dart';
+
 /// Lets real time pass (the archive isolate) between frames. pumpAndSettle
 /// cannot be used while a page spinner is animating.
 Future<void> _realTime(WidgetTester tester, {int rounds = 20}) async {
@@ -369,7 +373,7 @@ void main() {
       if (shown) await _showOverlays(tester);
       await _key(tester, LogicalKeyboardKey.arrowRight);
       await _slid(tester);
-      expect(find.text(kNextComicText), findsOneWidget);
+      expect(find.text(en.readerNextComic), findsOneWidget);
       expect(find.byType(ReaderHeader), shown ? findsOneWidget : findsNothing);
       await _close(tester);
     });
@@ -401,7 +405,7 @@ void main() {
   testWidgets('Page Scaling > Reset Zoom on Page Turn is saved for every book', (tester) async {
     final r = await _open(tester, overlays: false);
     expect(r.prefs.getBool(kSettingReaderResetZoom), isNull, reason: 'off by default');
-    await _menu(tester, ['Page Scaling', kResetZoomMenuLabel]);
+    await _menu(tester, ['Page Scaling', en.readerResetZoom]);
     expect(r.prefs.getBool(kSettingReaderResetZoom), isTrue);
     expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).resetZoomOnTurn, isTrue);
     await _close(tester);
@@ -411,12 +415,12 @@ void main() {
       (tester) async {
     final r = await _open(tester, prefs: {kSettingAppMode: 'touch'}, overlays: false);
     int page() => tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index;
-    await _menu(tester, [kTapTurnMenuLabel, TapTurn.disabled.label]);
+    await _menu(tester, [en.readerTapTurn, tapTurnLabel(en, TapTurn.disabled)]);
     expect(r.prefs.getString(kSettingReaderTapTurn), TapTurn.disabled.value);
     await tester.tapAt(const Offset(390, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     expect(page(), 2, reason: 'a side tap no longer turns');
-    await _menu(tester, [kSwipeTurnMenuLabel, SwipeTurn.disabled.label]);
+    await _menu(tester, [en.readerSwipeTurn, swipeTurnLabel(en, SwipeTurn.disabled)]);
     expect(r.prefs.getString(kSettingReaderSwipeTurn), SwipeTurn.disabled.value);
     await _close(tester);
 
@@ -424,9 +428,9 @@ void main() {
     await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
     await tester.pump();
     expect(find.text('Page Scaling'), findsOneWidget, reason: 'the menu is open');
-    expect(find.text(kTapTurnMenuLabel), findsNothing);
-    expect(find.text(kSwipeTurnMenuLabel), findsNothing);
-    expect(find.text(kTapZoneMenuLabel), findsNothing);
+    expect(find.text(en.readerTapTurn), findsNothing);
+    expect(find.text(en.readerSwipeTurn), findsNothing);
+    expect(find.text(en.readerTapZone), findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await _close(tester);
@@ -442,7 +446,7 @@ void main() {
     await tester.tapAt(at);
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     expect(page(), start, reason: 'the middle at 15 %');
-    await _menu(tester, [kTapZoneMenuLabel, tapZoneLabel(0.35)]);
+    await _menu(tester, [en.readerTapZone, tapZoneLabel(0.35)]);
     expect(r.prefs.getDouble(kSettingReaderTapZone), 0.35);
     await tester.tapAt(at);
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
@@ -571,7 +575,7 @@ void main() {
     await _realTime(tester, rounds: 5);
     expect(await _counterIs(tester, '6 / 6'), isTrue);
     await _key(tester, LogicalKeyboardKey.arrowRight);
-    expect(find.text(kNextComicText), findsOneWidget);
+    expect(find.text(en.readerNextComic), findsOneWidget);
     expect(tester.widget<Text>(find.byKey(const ValueKey('adjacent-title'))).data, 'Book C');
     // On the right, pointing right.
     expect(tester.getCenter(find.byType(AdjacentBookCard)).dx, greaterThan(500));
@@ -592,7 +596,7 @@ void main() {
     await _key(tester, LogicalKeyboardKey.home);
     await _realTime(tester, rounds: 5);
     await _key(tester, LogicalKeyboardKey.arrowLeft);
-    expect(find.text(kPreviousComicText), findsOneWidget);
+    expect(find.text(en.readerPreviousComic), findsOneWidget);
     expect(tester.getCenter(find.byType(AdjacentBookCard)).dx, lessThan(500));
     await tester.tap(find.byType(AdjacentBookCard));
     await tester.pump();
@@ -1102,7 +1106,7 @@ void main() {
       expect(find.text('Page Scaling'), findsOneWidget, reason: 'the menu is open');
       expect(find.text('Exit Reader (Esc)'), findsOneWidget);
       expect(find.text('Show Help (H)'), findsNothing);
-      expect(find.text(kTapTurnMenuLabel), findsNothing);
+      expect(find.text(en.readerTapTurn), findsNothing);
       await _close(tester);
     });
   });
@@ -1146,7 +1150,7 @@ void main() {
       expect(pill(), findsNothing);
       await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
       await tester.pump();
-      await tester.tap(find.text(kPageNumberMenuLabel));
+      await tester.tap(find.text(en.readerPageNumber));
       await tester.pump();
       expect(r.prefs.getBool(kSettingReaderPageNumber), isTrue);
       await _close(tester);

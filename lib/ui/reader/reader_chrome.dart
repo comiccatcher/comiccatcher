@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/reader/page_background.dart';
 import '../../core/reader/fit_zoom.dart';
 import '../../core/reader/spreads.dart';
@@ -35,14 +36,7 @@ const Map<BackgroundMode, String> kBackgroundIcons = {
   BackgroundMode.temporalVibe: 'quality_smooth',
 };
 
-/// Python _FIT_LABELS and the menu's fit icons.
-const Map<FitMode, String> kFitLabels = {
-  FitMode.fitPage: 'Fit to Window',
-  FitMode.fitWidth: 'Full Width',
-  FitMode.fitHeight: 'Full Height',
-  FitMode.original: 'Original Size',
-  FitMode.custom: 'Custom Zoom',
-};
+/// The menu's fit icons (their names: reader_labels.dart).
 const Map<FitMode, String> kFitIcons = {
   FitMode.fitPage: 'fit_page',
   FitMode.fitWidth: 'fit_width',
@@ -51,12 +45,7 @@ const Map<FitMode, String> kFitIcons = {
   FitMode.custom: 'settings',
 };
 
-/// Python _LAYOUT_LABELS and the Display Mode menu's icons.
-const Map<PageLayout, String> kLayoutLabels = {
-  PageLayout.single: 'Single Page',
-  PageLayout.spread: 'Two-Page Spread',
-  PageLayout.auto: 'Automatic Layout',
-};
+/// The Display Mode menu's icons (their names: reader_labels.dart).
 const Map<PageLayout, String> kLayoutIcons = {
   PageLayout.single: 'layout_single',
   PageLayout.spread: 'layout_double',
@@ -147,7 +136,7 @@ class ReaderHeader extends StatelessWidget {
             padding: EdgeInsets.symmetric(horizontal: s(10)),
             child: Row(
               children: [
-                ReaderBarButton(metrics: metrics, colors: colors, icon: 'back', tooltip: 'Exit Reader', onPressed: onBack),
+                ReaderBarButton(metrics: metrics, colors: colors, icon: 'back', tooltip: context.l10n.readerExitTooltip, onPressed: onBack),
                 SizedBox(width: s(15)),
                 Expanded(
                   child: MouseRegion(
@@ -334,7 +323,7 @@ class ScrubPreview extends StatelessWidget {
               final p = snap.data;
               if (p == null) {
                 return Text(
-                  'Page\n${page + 1}',
+                  context.l10n.readerPagePlaceholder(page + 1),
                   textAlign: TextAlign.center,
                   style: TextStyle(color: colors['reader_overlay_text'], fontSize: s(11)),
                 );
@@ -358,49 +347,49 @@ class ScrubPreview extends StatelessWidget {
 }
 
 /// Python HelpPopover, limited to controls that exist so far.
-List<HelpSection> readerHelpSections({required bool fullScreen}) => [
+List<HelpSection> readerHelpSections(AppLocalizations l, {required bool fullScreen}) => [
       (
-        'NAVIGATION',
+        l.readerHelpNavigation,
         [
-          ('Left / Right', 'Pan or Turn Page (LtR/RtL)'),
-          ('Up / Down', 'Pan or Next / Prev Page'),
-          ('PgUp / PgDn', 'Step Pan or Next / Prev Page'),
-          ('Enter / Return', 'Toggle UI Overlays'),
-          ('I', 'Show Book Information'),
-          ('M', 'Show Reader Settings Menu'),
-          ('Home / End', 'First / Last Page'),
-          ('[ / ]', 'Previous / Next Book (Flow sensitive)'),
-          ('Swipe / Drag', 'Page-turn (2-finger or mouse drag)'),
-          if (fullScreen) ('F / F11', 'Toggle Fullscreen'),
-          ('Esc', 'Exit Reader'),
+          (l.keyLeftRightArrows, l.readerHelpPanTurn),
+          (l.keyUpDown, l.readerHelpPanNextPrev),
+          ('PgUp / PgDn', l.readerHelpStepPan),
+          (l.keyEnterReturn, l.readerHelpOverlays),
+          ('I', l.readerHelpInfo),
+          ('M', l.readerHelpMenu),
+          ('Home / End', l.readerHelpFirstLast),
+          ('[ / ]', l.readerHelpPrevNextBook),
+          (l.keySwipeDrag, l.readerHelpSwipe),
+          if (fullScreen) ('F / F11', l.readerHelpFullscreen),
+          ('Esc', l.readerExitTooltip),
         ],
       ),
       (
-        'ZOOM & PAN',
+        l.readerHelpZoomPan,
         [
-          ('Ctrl + Wheel', 'Dynamic Zoom'),
-          ('Pinch', 'Trackpad dynamic zoom'),
-          ('+ / -', 'Step Zoom'),
-          ('0', 'Reset Zoom (Fit Page)'),
-          ('Double Click', 'Cycle Zoom Levels'),
-          ('Drag', 'Pan when Zoomed In (mouse/2-finger)'),
+          (l.keyCtrlWheel, l.readerHelpDynamicZoom),
+          (l.keyPinch, l.readerHelpPinch),
+          ('+ / -', l.readerHelpStepZoom),
+          ('0', l.readerHelpResetZoom),
+          (l.keyDoubleClick, l.readerHelpCycleZoom),
+          (l.keyDrag, l.readerHelpDragPan),
         ],
       ),
       (
-        'FLOW & LAYOUT',
+        l.readerHelpFlowLayout,
         [
-          ('R', 'Cycle Reading Flow (LtR > RtL > Cont)'),
-          ('L', 'Cycle Display Mode (Single > Double > Auto)'),
-          ('O', 'Swap Two-Page Offset'),
-          ('C', 'Cycle Fit Mode (Fit > Width > Height > 1:1)'),
+          ('R', l.readerHelpCycleFlow),
+          ('L', l.readerHelpCycleDisplay),
+          ('O', l.readerHelpSwapOffset),
+          ('C', l.readerHelpCycleFit),
         ],
       ),
       (
-        'SMART SCROLL',
+        l.readerHelpSmartScroll,
         [
-          ('Space / Wheel Dn', 'Pan in flow direction, then page turn'),
-          ('Shift+Space / Up', 'Pan opposite flow, then page turn'),
-          ('Page Edge', 'Navigation bumper requires second press'),
+          (l.keySpaceWheelDown, l.readerHelpFlowPan),
+          (l.keyShiftSpaceUp, l.readerHelpOppositePan),
+          (l.keyPageEdge, l.readerHelpBumper),
         ],
       ),
     ];
@@ -415,8 +404,8 @@ class ReaderHelp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => HelpPopover(
-        title: 'Reader Controls',
-        sections: readerHelpSections(fullScreen: fullScreen),
+        title: context.l10n.readerHelpTitle,
+        sections: readerHelpSections(context.l10n, fullScreen: fullScreen),
         colors: colors,
         onClose: onClose,
       );

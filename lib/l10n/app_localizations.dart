@@ -1461,6 +1461,600 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Read'**
   String get commonRead;
+
+  /// Reader menu (Page Scaling): a checkbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Zoom on Page Turn'**
+  String get readerResetZoom;
+
+  /// Reader menu: a checkbox; the page number shows briefly on a turn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Page Number on Turn'**
+  String get readerPageNumber;
+
+  /// Reader menu (touch): how a tap at the edge turns the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Page-Turn'**
+  String get readerTapTurn;
+
+  /// Reader menu (touch): how a swipe turns the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe Page-Turn'**
+  String get readerSwipeTurn;
+
+  /// Reader menu (touch): how wide the edge areas that turn the page are.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap Zone Width'**
+  String get readerTapZone;
+
+  /// A note shown at the book's last page.
+  ///
+  /// In en, this message translates to:
+  /// **'Last page'**
+  String get readerLastPage;
+
+  /// A note shown at the book's first page.
+  ///
+  /// In en, this message translates to:
+  /// **'First page'**
+  String get readerFirstPage;
+
+  /// Title of the colour picker for the reader's background.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Background Color'**
+  String get readerChooseBackground;
+
+  /// A note: two-page spreads now pair the other pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-page offset swapped'**
+  String get readerOffsetSwapped;
+
+  /// A note: two-page spreads pair pages as before.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-page offset reset'**
+  String get readerOffsetReset;
+
+  /// Goes back (a button).
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get commonBack;
+
+  /// Shown while a book opens.
+  ///
+  /// In en, this message translates to:
+  /// **'Opening…'**
+  String get readerOpening;
+
+  /// Tooltip of the reader's menu button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader Settings'**
+  String get readerSettings;
+
+  /// Reader menu; F11 is the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Full Screen (F11)'**
+  String get readerEnterFullScreen;
+
+  /// Reader menu; F11 is the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit Full Screen (F11)'**
+  String get readerExitFullScreen;
+
+  /// Reader menu; Esc is the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit Reader (Esc)'**
+  String get readerExit;
+
+  /// Reader menu; H is the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Help (H)'**
+  String get readerShowHelp;
+
+  /// Reader menu: how pages are scaled (a submenu).
+  ///
+  /// In en, this message translates to:
+  /// **'Page Quality'**
+  String get readerPageQuality;
+
+  /// Page quality choice: quick, rougher scaling.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get readerQualityFast;
+
+  /// Page quality choice: smoother scaling.
+  ///
+  /// In en, this message translates to:
+  /// **'Smooth'**
+  String get readerQualitySmooth;
+
+  /// Reader menu: how a page fits the screen (a submenu).
+  ///
+  /// In en, this message translates to:
+  /// **'Page Scaling'**
+  String get readerPageScaling;
+
+  /// Page scaling choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit to Window'**
+  String get readerFitPage;
+
+  /// Page scaling choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Width'**
+  String get readerFitWidth;
+
+  /// Page scaling choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Full Height'**
+  String get readerFitHeight;
+
+  /// Page scaling choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Original Size'**
+  String get readerFitOriginal;
+
+  /// Page scaling choice: the zoom set by hand.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Zoom'**
+  String get readerFitCustom;
+
+  /// Reader menu: one or two pages at a time (a submenu).
+  ///
+  /// In en, this message translates to:
+  /// **'Display Mode'**
+  String get readerDisplayMode;
+
+  /// Display mode choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Single Page'**
+  String get readerLayoutSingle;
+
+  /// Display mode choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-Page Spread'**
+  String get readerLayoutSpread;
+
+  /// Display mode choice: two pages when the screen is wide.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic Layout'**
+  String get readerLayoutAuto;
+
+  /// Display mode: a checkbox; the cover stands alone in spreads.
+  ///
+  /// In en, this message translates to:
+  /// **'First Page Is Cover'**
+  String get readerFirstPageCover;
+
+  /// Display mode: pairs the other pages in spreads; O is the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap Two-Page Offset (O)'**
+  String get readerSwapOffset;
+
+  /// Display mode: undoes readerSwapOffset; O is the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Two-Page Offset (O)'**
+  String get readerResetOffset;
+
+  /// Reader menu: the reading direction (a submenu).
+  ///
+  /// In en, this message translates to:
+  /// **'Reading Flow'**
+  String get readerReadingFlow;
+
+  /// Reading flow choice (LtR is its short name in the help).
+  ///
+  /// In en, this message translates to:
+  /// **'Left to Right (LtR)'**
+  String get readerLtr;
+
+  /// Reading flow choice, as for manga (RtL is its short name in the help).
+  ///
+  /// In en, this message translates to:
+  /// **'Right to Left (RtL)'**
+  String get readerRtl;
+
+  /// Reading flow choice: pages in one long strip.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous Vertical'**
+  String get readerContinuous;
+
+  /// Page-turn choice: the page slides over.
+  ///
+  /// In en, this message translates to:
+  /// **'Slide'**
+  String get readerTurnSlide;
+
+  /// Page-turn choice: the page changes at once.
+  ///
+  /// In en, this message translates to:
+  /// **'Immediate'**
+  String get readerTurnImmediate;
+
+  /// Page-turn choice: off.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get readerTurnDisabled;
+
+  /// Reader menu: the colour around the page (a submenu).
+  ///
+  /// In en, this message translates to:
+  /// **'Background Color'**
+  String get readerBackground;
+
+  /// Background choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Black'**
+  String get readerBgBlack;
+
+  /// Background choice.
+  ///
+  /// In en, this message translates to:
+  /// **'White'**
+  String get readerBgWhite;
+
+  /// Background choice: opens a colour picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Color...'**
+  String get readerBgCustom;
+
+  /// Background choice: a colour taken from the page's edges (technical names, as the desktop app has them).
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling: Edge Median'**
+  String get readerBgMedian;
+
+  /// Background choice (see readerBgMedian).
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling: Edge Vibrant'**
+  String get readerBgVibrant;
+
+  /// Background choice (see readerBgMedian).
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling: Edge Contrast Frame'**
+  String get readerBgContrast;
+
+  /// Background choice (see readerBgMedian).
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling: Edge Temporal Mean'**
+  String get readerBgSmooth;
+
+  /// Background choice (see readerBgMedian).
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling: Edge 4-Way Gradient'**
+  String get readerBgGradient;
+
+  /// Background choice (see readerBgMedian).
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling: Edge Clean Margin'**
+  String get readerBgClean;
+
+  /// Background choice: a colour from the page's interior.
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling: Vibe Solid'**
+  String get readerBgVibe;
+
+  /// Background choice (see readerBgVibe).
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling: Vibe Gradient'**
+  String get readerBgVibeGradient;
+
+  /// Background choice (see readerBgVibe).
+  ///
+  /// In en, this message translates to:
+  /// **'Sampling: Temporal Vibe'**
+  String get readerBgTemporalVibe;
+
+  /// Reader menu: filters on the page image (a submenu).
+  ///
+  /// In en, this message translates to:
+  /// **'Image Filters'**
+  String get readerImageFilters;
+
+  /// Image filter: whitens yellowed old paper.
+  ///
+  /// In en, this message translates to:
+  /// **'De-Yellow (Auto Contrast)'**
+  String get readerDeYellow;
+
+  /// Tooltip of the reader's back button; also a help line.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit Reader'**
+  String get readerExitTooltip;
+
+  /// A page thumbnail not yet loaded: its number on a second line.
+  ///
+  /// In en, this message translates to:
+  /// **'Page\n{page}'**
+  String readerPagePlaceholder(int page);
+
+  /// The title of the reader's keyboard help.
+  ///
+  /// In en, this message translates to:
+  /// **'Reader Controls'**
+  String get readerHelpTitle;
+
+  /// Reader help heading (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'NAVIGATION'**
+  String get readerHelpNavigation;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan or Turn Page (LtR/RtL)'**
+  String get readerHelpPanTurn;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan or Next / Prev Page'**
+  String get readerHelpPanNextPrev;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Step Pan or Next / Prev Page'**
+  String get readerHelpStepPan;
+
+  /// Reader help: shows or hides the bars.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle UI Overlays'**
+  String get readerHelpOverlays;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Book Information'**
+  String get readerHelpInfo;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Reader Settings Menu'**
+  String get readerHelpMenu;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'First / Last Page'**
+  String get readerHelpFirstLast;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous / Next Book (Flow sensitive)'**
+  String get readerHelpPrevNextBook;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Page-turn (2-finger or mouse drag)'**
+  String get readerHelpSwipe;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle Fullscreen'**
+  String get readerHelpFullscreen;
+
+  /// Reader help heading (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'ZOOM & PAN'**
+  String get readerHelpZoomPan;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic Zoom'**
+  String get readerHelpDynamicZoom;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Trackpad dynamic zoom'**
+  String get readerHelpPinch;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Step Zoom'**
+  String get readerHelpStepZoom;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset Zoom (Fit Page)'**
+  String get readerHelpResetZoom;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle Zoom Levels'**
+  String get readerHelpCycleZoom;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan when Zoomed In (mouse/2-finger)'**
+  String get readerHelpDragPan;
+
+  /// Reader help heading (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'FLOW & LAYOUT'**
+  String get readerHelpFlowLayout;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle Reading Flow (LtR > RtL > Cont)'**
+  String get readerHelpCycleFlow;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle Display Mode (Single > Double > Auto)'**
+  String get readerHelpCycleDisplay;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Swap Two-Page Offset'**
+  String get readerHelpSwapOffset;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle Fit Mode (Fit > Width > Height > 1:1)'**
+  String get readerHelpCycleFit;
+
+  /// Reader help heading (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'SMART SCROLL'**
+  String get readerHelpSmartScroll;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan in flow direction, then page turn'**
+  String get readerHelpFlowPan;
+
+  /// Reader help.
+  ///
+  /// In en, this message translates to:
+  /// **'Pan opposite flow, then page turn'**
+  String get readerHelpOppositePan;
+
+  /// Reader help: at a page's edge a second press turns.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigation bumper requires second press'**
+  String get readerHelpBumper;
+
+  /// Help: the Left and Right arrow keys.
+  ///
+  /// In en, this message translates to:
+  /// **'Left / Right'**
+  String get keyLeftRightArrows;
+
+  /// Help: the Up and Down arrow keys.
+  ///
+  /// In en, this message translates to:
+  /// **'Up / Down'**
+  String get keyUpDown;
+
+  /// Help: the Enter key.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter / Return'**
+  String get keyEnterReturn;
+
+  /// Help: a swipe or a drag, as an input.
+  ///
+  /// In en, this message translates to:
+  /// **'Swipe / Drag'**
+  String get keySwipeDrag;
+
+  /// Help: the mouse wheel with Ctrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl + Wheel'**
+  String get keyCtrlWheel;
+
+  /// Help: a two-finger pinch, as an input.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinch'**
+  String get keyPinch;
+
+  /// Help: a double click, as an input.
+  ///
+  /// In en, this message translates to:
+  /// **'Double Click'**
+  String get keyDoubleClick;
+
+  /// Help: a drag, as an input.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag'**
+  String get keyDrag;
+
+  /// Help: Space, or the mouse wheel down.
+  ///
+  /// In en, this message translates to:
+  /// **'Space / Wheel Dn'**
+  String get keySpaceWheelDown;
+
+  /// Help: Shift with Space, or the Up arrow key.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift+Space / Up'**
+  String get keyShiftSpaceUp;
+
+  /// Help: reaching the page's edge.
+  ///
+  /// In en, this message translates to:
+  /// **'Page Edge'**
+  String get keyPageEdge;
+
+  /// The card for the next book, at the end of one.
+  ///
+  /// In en, this message translates to:
+  /// **'Next Comic'**
+  String get readerNextComic;
+
+  /// The card for the previous book, at the start of one.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous Comic'**
+  String get readerPreviousComic;
+
+  /// A book card with no cover image.
+  ///
+  /// In en, this message translates to:
+  /// **'No Cover'**
+  String get readerNoCover;
 }
 
 class _AppLocalizationsDelegate
