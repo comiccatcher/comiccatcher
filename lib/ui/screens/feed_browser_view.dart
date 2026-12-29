@@ -541,7 +541,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             tvNode: _tv ? _barFocus : null,
             tvDown: _focus.requestFocus,
             tvUp: () => TvHeader.enter(_headerFocus),
-            actions: [SelectionBarAction(label: 'Download', iconName: 'download', onPressed: _bulkDownload)],
+            actions: [SelectionBarAction(label: context.l10n.detailDownload, iconName: 'download', onPressed: _bulkDownload)],
           ),
         Expanded(child: switch (_session.status) {
         // Python LoadingOverlay: the catalog's icon, large and faint.

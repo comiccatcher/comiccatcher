@@ -1475,4 +1475,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cardLoading => 'Loading';
+
+  @override
+  String get connectionGotIt => 'Got it';
+
+  @override
+  String downloadStarted(String title) {
+    return 'Started download of \"$title\"';
+  }
 }

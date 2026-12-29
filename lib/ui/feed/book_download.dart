@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/providers.dart';
 
 /// How long the "Started download" notice shows.
@@ -22,6 +23,6 @@ void startBookDownload(
 }) {
   ref.read(downloadManagerProvider).startDownload(id, title, url, headers);
   ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-    SnackBar(content: Text('Started download of "$title"'), duration: kDownloadNoticeDuration),
+    SnackBar(content: Text(context.l10n.downloadStarted(title)), duration: kDownloadNoticeDuration),
   );
 }

@@ -2757,6 +2757,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading'**
   String get cardLoading;
+
+  /// Closes the connection test's result.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get connectionGotIt;
+
+  /// Said when a book starts downloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Started download of \"{title}\"'**
+  String downloadStarted(String title);
 }
 
 class _AppLocalizationsDelegate

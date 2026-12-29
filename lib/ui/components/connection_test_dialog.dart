@@ -91,7 +91,7 @@ class ConnectionTestDialog extends StatelessWidget {
                 width: s(_kButtonWidth),
                 child: OutlinedButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  child: Text('Got it', style: TextStyle(fontWeight: FontWeight.bold, color: colors['brand_primary'])),
+                  child: Text(context.l10n.connectionGotIt, style: TextStyle(fontWeight: FontWeight.bold, color: colors['brand_primary'])),
                 ),
               ),
             ],

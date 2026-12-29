@@ -2049,5 +2049,18 @@
   "cardLoading": "Loading",
   "@cardLoading": {
     "description": "Screen reader: a card still loading."
+  },
+  "connectionGotIt": "Got it",
+  "@connectionGotIt": {
+    "description": "Closes the connection test's result."
+  },
+  "downloadStarted": "Started download of \"{title}\"",
+  "@downloadStarted": {
+    "description": "Said when a book starts downloading.",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
   }
 }
