@@ -58,6 +58,11 @@ bool navBarAtBottom(Size window, AppMode mode) =>
     (mode == AppMode.touch && window.height > window.width);
 
 /// An interface mode's name.
+/// The About section's build line: 'Build e53dee3 · 2026-12-23 14:25' (in
+/// the language), or a development build when not stamped.
+String buildLabel(AppLocalizations l, {String commit = kBuildCommit, String date = kBuildDate}) =>
+    commit.isEmpty ? l.settingsDevelopmentBuild : [l.settingsBuild(commit), if (date.isNotEmpty) date].join(' · ');
+
 String appModeLabel(AppLocalizations l, AppMode mode) => switch (mode) {
       AppMode.desktop => l.modeDesktop,
       AppMode.touch => l.modeTouch,
@@ -668,7 +673,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                       ),
                     ),
                     SelectableText(
-                      buildString(),
+                      buildLabel(context.l10n),
                       style: TextStyle(
                         fontSize: s(12.0),
                         color: colors['content_secondary'],

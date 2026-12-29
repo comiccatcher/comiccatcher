@@ -22,6 +22,8 @@ enum LabelFocus {
 
 const int kVolumeYearMin = 1900;
 const int kVolumeYearMax = 2100;
+/// A comic with neither series nor title, unless given in the app's
+/// language.
 const String kUnknownComicLabel = 'Unknown Comic';
 const int _yearDigits = 4;
 
@@ -44,7 +46,8 @@ String? _yearPrefix(Object? year) {
 /// Series info is "Series (Volume-year) #Issue", "Series vVolume #Issue" or
 /// "Series (Year) #Issue". With [LabelFocus.title] and a title present, the
 /// title is primary; otherwise series info is.
-({String primary, String secondary}) generateComicLabels(Object? meta, LabelFocus focus) {
+({String primary, String secondary}) generateComicLabels(Object? meta, LabelFocus focus,
+    {String unknown = kUnknownComicLabel}) {
   if (meta is! Map) return (primary: '', secondary: '');
 
   final series = _strippedOrEmpty(meta['series']);
@@ -79,7 +82,7 @@ String? _yearPrefix(Object? year) {
   if (focus == LabelFocus.title && title.isNotEmpty) {
     return (primary: title, secondary: seriesInfo);
   }
-  final primary = seriesInfo.isNotEmpty ? seriesInfo : (title.isNotEmpty ? title : kUnknownComicLabel);
+  final primary = seriesInfo.isNotEmpty ? seriesInfo : (title.isNotEmpty ? title : unknown);
   return (primary: primary, secondary: primary != title ? title : '');
 }
 

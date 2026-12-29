@@ -1633,4 +1633,57 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get feedFallbackUnknown => 'Unknown';
+
+  @override
+  String get libraryNoSeries => 'Standalone';
+
+  @override
+  String get libraryUnknownPublisher => 'Unknown Publisher';
+
+  @override
+  String get libraryUnknownWriter => 'Unknown Writer';
+
+  @override
+  String get libraryUnknownArtist => 'Unknown Artist';
+
+  @override
+  String get libraryUnknownComic => 'Unknown Comic';
+
+  @override
+  String get libraryScanStarting => 'Starting scan...';
+
+  @override
+  String get libraryScanDiscovering => 'Discovering files...';
+
+  @override
+  String libraryScanUpdated(int current, int total) {
+    return 'Updated $current/$total...';
+  }
+
+  @override
+  String settingsBuild(String commit) {
+    return 'Build $commit';
+  }
+
+  @override
+  String get settingsDevelopmentBuild => 'Development build';
+
+  @override
+  String connectionConnected(String url, int status) {
+    return 'Connected successfully to $url.\nStatus Code: $status';
+  }
+
+  @override
+  String connectionStatus(int status) {
+    return 'Server returned status $status';
+  }
+
+  @override
+  String connectionError(String detail) {
+    return 'Error: $detail';
+  }
+
+  @override
+  String get connectionCloudflare =>
+      'This server is protected by a Cloudflare browser check that OPDS apps can\'t pass.';
 }

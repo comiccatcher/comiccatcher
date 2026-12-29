@@ -3031,6 +3031,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unknown'**
   String get feedFallbackUnknown;
+
+  /// Library group (grouped by series): comics with no series.
+  ///
+  /// In en, this message translates to:
+  /// **'Standalone'**
+  String get libraryNoSeries;
+
+  /// Library group (grouped by publisher): comics with no publisher.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Publisher'**
+  String get libraryUnknownPublisher;
+
+  /// Library group (grouped by writer): comics with no writer.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Writer'**
+  String get libraryUnknownWriter;
+
+  /// Library group (grouped by artist): comics with no artist.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Artist'**
+  String get libraryUnknownArtist;
+
+  /// A comic's card label when it has neither a series nor a title.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Comic'**
+  String get libraryUnknownComic;
+
+  /// Library scan progress: the scan has just begun.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting scan...'**
+  String get libraryScanStarting;
+
+  /// Library scan progress: listing the library folder's comic files.
+  ///
+  /// In en, this message translates to:
+  /// **'Discovering files...'**
+  String get libraryScanDiscovering;
+
+  /// Library scan progress: comics read so far, of the files found.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated {current}/{total}...'**
+  String libraryScanUpdated(int current, int total);
+
+  /// About section: the build's source revision (a short code like e53dee3); its build date may follow.
+  ///
+  /// In en, this message translates to:
+  /// **'Build {commit}'**
+  String settingsBuild(String commit);
+
+  /// About section: a build made without its revision recorded (by a developer).
+  ///
+  /// In en, this message translates to:
+  /// **'Development build'**
+  String get settingsDevelopmentBuild;
+
+  /// Test Connection result: the catalog answered; url is its address, status the HTTP status (200).
+  ///
+  /// In en, this message translates to:
+  /// **'Connected successfully to {url}.\nStatus Code: {status}'**
+  String connectionConnected(String url, int status);
+
+  /// Test Connection result: the server answered with an HTTP error status (401, 404...).
+  ///
+  /// In en, this message translates to:
+  /// **'Server returned status {status}'**
+  String connectionStatus(int status);
+
+  /// Test Connection result: no answer; detail is the system's own error text (often English).
+  ///
+  /// In en, this message translates to:
+  /// **'Error: {detail}'**
+  String connectionError(String detail);
+
+  /// Test Connection result, after connectionStatus: why it failed. Cloudflare is a web service's name; a browser check is its 'are you human' page.
+  ///
+  /// In en, this message translates to:
+  /// **'This server is protected by a Cloudflare browser check that OPDS apps can\'t pass.'**
+  String get connectionCloudflare;
 }
 
 class _AppLocalizationsDelegate

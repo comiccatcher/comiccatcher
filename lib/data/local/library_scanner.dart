@@ -6,9 +6,23 @@ import 'database.dart';
 
 // Named constants to avoid hardcoded string/integer literals
 const Set<String> kComicExtensions = {'.cbz', '.pdf', '.cbt', '.cbr', '.cb7'};
-const String kUnknownComic = 'Unknown Comic';
 const String kStatusError = 'error';
-const String kDiscoveringFilesMessage = 'Discovering files...';
+
+/// How far a scan has got, as onProgress reports it (the library screen
+/// words it).
+enum ScanPhase {
+  /// Begun, nothing found yet.
+  starting,
+
+  /// Listing the library folder's comic files.
+  discovering,
+
+  /// Reading the comics found (current of total).
+  updating,
+
+  /// Every file read.
+  done,
+}
 
 /// The library's comics that moved: each row no longer found ([missing],
 /// full paths) paired with a file found without a row ([found]: full path
@@ -43,7 +57,7 @@ class LibraryScanner {
   bool _isScanning = false;
   bool _cancelFlag = false;
 
-  void Function(int current, int total, String message) onProgress = (c, t, m) {};
+  void Function(int current, int total, ScanPhase phase) onProgress = (c, t, p) {};
   void Function(bool changed) onFinished = (c) {};
   void Function(String filePath, Uint8List coverBytes) onCover = (f, b) {};
 
@@ -70,7 +84,7 @@ class LibraryScanner {
     var hasChanges = false;
 
     try {
-      onProgress(0, 0, kDiscoveringFilesMessage);
+      onProgress(0, 0, ScanPhase.discovering);
       final store = libraryStoreFor(libraryDir);
       if (!await store.isAvailable()) {
         _isScanning = false;
@@ -184,12 +198,12 @@ class LibraryScanner {
           }
 
           processed++;
-          onProgress(processed, totalFiles, 'Updated $processed/$totalFiles...');
+          onProgress(processed, totalFiles, ScanPhase.updating);
         }
       }
 
       if (!_cancelFlag) {
-        onProgress(totalFiles, totalFiles, '');
+        onProgress(totalFiles, totalFiles, ScanPhase.done);
         final removedCount = await db.removeMissingComics(currentPaths.toList());
         if (removedCount > 0) {
           hasChanges = true;

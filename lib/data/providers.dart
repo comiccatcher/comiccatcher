@@ -129,7 +129,8 @@ const String kGroupByPublisher = 'publisher';
 const String kGroupByWriter = 'writer';
 const String kGroupByArtist = 'artist';
 
-// Fallback display strings for grouping criteria
+// The library's groups of comics lacking the field grouped by: keys,
+// shown in the app's language (library_tab libraryGroupName).
 const String kFallbackSeries = 'Standalone';
 const String kFallbackPublisher = 'Unknown Publisher';
 const String kFallbackWriter = 'Unknown Writer';
@@ -591,13 +592,13 @@ class ScanState {
   final bool isScanning;
   final int current;
   final int total;
-  final String message;
+  final ScanPhase phase;
 
   ScanState({
     this.isScanning = false,
     this.current = 0,
     this.total = 0,
-    this.message = '',
+    this.phase = ScanPhase.done,
   });
 }
 
@@ -615,22 +616,22 @@ class ScanNotifier extends StateNotifier<ScanState> {
       _again = true;
       return;
     }
-    state = ScanState(isScanning: true, message: 'Starting scan...');
+    state = ScanState(isScanning: true, phase: ScanPhase.starting);
 
-    _scanner.onProgress = (current, total, message) {
+    _scanner.onProgress = (current, total, phase) {
       if (mounted) {
         state = ScanState(
           isScanning: true,
           current: current,
           total: total,
-          message: message,
+          phase: phase,
         );
       }
     };
 
     _scanner.onFinished = (changed) {
       if (mounted) {
-        state = ScanState(isScanning: false, message: 'Finished');
+        state = ScanState(isScanning: false);
       }
     };
 

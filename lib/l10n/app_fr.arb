@@ -488,5 +488,19 @@
   "feedFallbackGroup": "Groupe",
   "feedFallbackUp": "Haut",
   "feedFallbackUntitled": "Sans titre",
-  "feedFallbackUnknown": "Inconnu"
+  "feedFallbackUnknown": "Inconnu",
+  "libraryNoSeries": "Sans série",
+  "libraryUnknownPublisher": "Éditeur inconnu",
+  "libraryUnknownWriter": "Scénariste inconnu",
+  "libraryUnknownArtist": "Dessinateur inconnu",
+  "libraryUnknownComic": "BD inconnue",
+  "libraryScanStarting": "Début de l'analyse...",
+  "libraryScanDiscovering": "Recherche des fichiers...",
+  "libraryScanUpdated": "{current}/{total} mis à jour...",
+  "settingsBuild": "Version {commit}",
+  "settingsDevelopmentBuild": "Version de développement",
+  "connectionConnected": "Connexion réussie à {url}.\nCode d'état : {status}",
+  "connectionStatus": "Le serveur a répondu avec le code {status}",
+  "connectionError": "Erreur : {detail}",
+  "connectionCloudflare": "Ce serveur est protégé par une vérification de navigateur Cloudflare que les applications OPDS ne peuvent pas passer."
 }

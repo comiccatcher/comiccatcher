@@ -25,6 +25,38 @@ Finder _section(String title) =>
     find.byWidgetPredicate((w) => w is GroupedSection && w.title == title, skipOffstage: false);
 
 void main() {
+  testWidgets("a comic with no series or title: its group and label in the app's language", (tester) async {
+    SharedPreferences.setMockInitialValues({
+      kSettingLibraryDir: '/books',
+      kSettingViewMode: kViewModeGroup,
+      kSettingGroupBy: kGroupBySeries,
+      kSettingShowMiscGroup: false,
+    });
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    await tester.runAsync(() => db.into(db.comics).insert(ComicsCompanion.insert(filePath: '/books/a.cbz', fileMtime: 0)));
+    final container = ProviderContainer(overrides: [
+      sharedPreferencesProvider.overrideWithValue(prefs),
+      databaseProvider.overrideWithValue(db),
+      noScan(db),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+      container: container,
+      child: MaterialApp(
+        localizationsDelegates: [GivenLanguage(_OtherLanguage()), DefaultMaterialLocalizations.delegate, DefaultWidgetsLocalizations.delegate],
+        home: const LibraryTab(),
+      ),
+    ));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+    expect(_section('Sans série'), findsOneWidget);
+    expect(find.text('BD inconnue', skipOffstage: false), findsWidgets);
+    expect(find.text('Unknown Comic', skipOffstage: false), findsNothing);
+  });
+
   testWidgets('turning on Misc Grouping shows Miscellaneous as a grid', (tester) async {
     SharedPreferences.setMockInitialValues({
       kSettingLibraryDir: '/books',
@@ -255,11 +287,15 @@ void main() {
       expect(librarySectionTitle(en, kMiscGroup, [comic('1'), comic('9')], kGroupBySeries), '2 Miscellaneous');
     });
 
-    test("Miscellaneous is shown in the language (its key isn't); other groups as they are", () {
+    test("Miscellaneous and the groups lacking a field are shown in the language (their keys aren't); other groups as they are", () {
       final other = _OtherLanguage();
       expect(librarySectionTitle(other, kMiscGroup, [comic('1'), comic('9')], kGroupBySeries), '2 Divers');
       expect(libraryGroupName(other, kMiscGroup), 'Divers');
       expect(libraryGroupName(other, 'Saga'), 'Saga');
+      expect(librarySectionTitle(other, kFallbackSeries, [comic('1'), comic('2')], kGroupBySeries), 'Sans série 1,2');
+      expect(librarySectionTitle(other, kFallbackPublisher, [comic('1')], kGroupByPublisher), 'Éditeur inconnu');
+      expect(libraryGroupName(other, kFallbackWriter), 'Scénariste inconnu');
+      expect(libraryGroupName(other, kFallbackArtist), 'Dessinateur inconnu');
     });
   });
 }
@@ -270,4 +306,14 @@ class _OtherLanguage extends AppLocalizationsEn {
   String get libraryMiscGroup => 'Divers';
   @override
   String libraryMiscGroupCount(int count) => '$count Divers';
+  @override
+  String get libraryNoSeries => 'Sans série';
+  @override
+  String get libraryUnknownPublisher => 'Éditeur inconnu';
+  @override
+  String get libraryUnknownWriter => 'Scénariste inconnu';
+  @override
+  String get libraryUnknownArtist => 'Dessinateur inconnu';
+  @override
+  String get libraryUnknownComic => 'BD inconnue';
 }

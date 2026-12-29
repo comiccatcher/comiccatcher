@@ -13,17 +13,30 @@ import 'feed_icon_discovery.dart';
 /// Python: any status below 400 counts as connected.
 const int kHttpErrorStatus = 400;
 
-/// What the test found.
+/// What the test found (the dialog words it).
 class ConnectionTestResult {
-  final bool success;
+  /// The address tried.
+  final String url;
 
-  /// Python's message text (shown under SUCCESS / CONNECTION FAILED).
-  final String message;
+  /// The server's HTTP status, when it answered.
+  final int? status;
+
+  /// Why there was no answer (the system's own text), when there wasn't.
+  final String? error;
+
+  /// The answer was Cloudflare's browser check.
+  final bool cloudflare;
 
   /// The catalog's icon, when connected and one was found.
   final DiscoveredIcon? icon;
 
-  const ConnectionTestResult({required this.success, required this.message, this.icon});
+  /// With DEBUG=1 (Python's): where the icon was found, for developers.
+  final String? debugNote;
+
+  const ConnectionTestResult({required this.url, this.status, this.error, this.cloudflare = false, this.icon, this.debugNote});
+
+  /// Python: any status below 400 counts as connected.
+  bool get success => error == null && status != null && status! < kHttpErrorStatus;
 }
 
 /// Python's DEBUG=1: the message also says where the icon was found.
@@ -43,15 +56,13 @@ Future<ConnectionTestResult> testFeedConnection(Dio dio, String url) async {
   try {
     response = await dio.get<String>(url, options: Options(validateStatus: (_) => true));
   } on DioException catch (e) {
-    return ConnectionTestResult(success: false, message: 'Error: ${_describe(e)}');
+    return ConnectionTestResult(url: url, error: _describe(e));
   }
   final status = response.statusCode ?? 0;
   if (status >= kHttpErrorStatus) {
-    final cloudflare = isCloudflareChallenge(response.headers) ? '\n\n$kCloudflareChallengeMessage' : '';
-    return ConnectionTestResult(success: false, message: 'Server returned status $status$cloudflare');
+    return ConnectionTestResult(url: url, status: status, cloudflare: isCloudflareChallenge(response.headers));
   }
   final icon = await discoverFeedIcon(dio, url);
-  var message = 'Connected successfully to $url.\nStatus Code: $status';
-  if (_debug) message += '\n\nIcon found via: ${icon?.source ?? 'None'}';
-  return ConnectionTestResult(success: true, message: message, icon: icon);
+  return ConnectionTestResult(
+      url: url, status: status, icon: icon, debugNote: _debug ? 'Icon found via: ${icon?.source ?? 'None'}' : null);
 }

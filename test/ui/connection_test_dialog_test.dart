@@ -1,11 +1,14 @@
 // The Test Connection result dialog (Python ConnectionTestResultDialog).
 
 import 'package:comiccatcher_flutter/data/feed/connection_test.dart';
+import 'package:comiccatcher_flutter/l10n/l10n.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/components/connection_test_dialog.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/l10n.dart';
 
 final Map<String, Color> _colors = AppTheme.fromName('dark').colors;
 
@@ -24,10 +27,10 @@ Future<void> _show(WidgetTester tester, ConnectionTestResult r) async {
 
 void main() {
   testWidgets('success: green title, message, the generic icon when none was found; Got it closes', (tester) async {
-    await _show(tester, const ConnectionTestResult(success: true, message: 'Connected successfully to x.'));
+    await _show(tester, const ConnectionTestResult(url: 'http://catalog.example.test/opds', status: 200));
     final title = tester.widget<Text>(find.text('SUCCESS'));
     expect(title.style!.color, _colors['status_success']);
-    expect(find.text('Connected successfully to x.'), findsOneWidget);
+    expect(find.text('Connected successfully to http://catalog.example.test/opds.\nStatus Code: 200'), findsOneWidget);
     expect(find.byWidgetPredicate((w) => w is AppIcon && w.name == 'feeds'), findsOneWidget);
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
@@ -35,8 +38,23 @@ void main() {
   });
 
   testWidgets('failure: red CONNECTION FAILED', (tester) async {
-    await _show(tester, const ConnectionTestResult(success: false, message: 'Server returned status 401'));
+    await _show(tester, const ConnectionTestResult(url: 'http://catalog.example.test/opds', status: 401));
     expect(tester.widget<Text>(find.text('CONNECTION FAILED')).style!.color, _colors['status_danger']);
     expect(find.text('Server returned status 401'), findsOneWidget);
+  });
+
+  test("the message, in the language: connected, an error status (Cloudflare's check says why), no answer", () {
+    const url = 'http://catalog.example.test/opds';
+    final fr = lookupAppLocalizations(const Locale('fr'));
+    for (final l in [en, fr]) {
+      expect(connectionTestMessage(l, const ConnectionTestResult(url: url, status: 200)), l.connectionConnected(url, 200));
+      expect(connectionTestMessage(l, const ConnectionTestResult(url: url, status: 404)), l.connectionStatus(404));
+      expect(connectionTestMessage(l, const ConnectionTestResult(url: url, status: 403, cloudflare: true)),
+          '${l.connectionStatus(403)}\n\n${l.connectionCloudflare}');
+      expect(connectionTestMessage(l, const ConnectionTestResult(url: url, error: 'Connection refused')),
+          l.connectionError('Connection refused'));
+    }
+    expect(connectionTestMessage(en, const ConnectionTestResult(url: url, status: 200, debugNote: 'Icon found via: None')),
+        endsWith('\n\nIcon found via: None'), reason: "the developers' note, as it is");
   });
 }

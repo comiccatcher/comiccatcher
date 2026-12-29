@@ -325,9 +325,11 @@ class Comicbox {
   static String subtitleFromFlat(Map<String, dynamic> flat) => core_labels.subtitleFromFlat(flat);
 
   /// Primary/secondary card labels for a label-focus setting ("series" or
-  /// "title"). Delegates to core/metadata.
-  static Map<String, String> generateComicLabels(Map<String, dynamic> meta, String focus) {
-    final labels = core_labels.generateComicLabels(meta, core_labels.LabelFocus.parse(focus));
+  /// "title"), [unknown] for a comic with neither series nor title.
+  /// Delegates to core/metadata.
+  static Map<String, String> generateComicLabels(Map<String, dynamic> meta, String focus,
+      {String unknown = core_labels.kUnknownComicLabel}) {
+    final labels = core_labels.generateComicLabels(meta, core_labels.LabelFocus.parse(focus), unknown: unknown);
     return {'primary': labels.primary, 'secondary': labels.secondary};
   }
 

@@ -11,11 +11,13 @@ import 'package:comiccatcher_flutter/core/reader/page_background.dart';
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/core/reader/spreads.dart';
 import 'package:comiccatcher_flutter/data/platform/ui_sounds.dart';
+import 'package:comiccatcher_flutter/data/local/library_scanner.dart' show ScanPhase;
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/screens/library_tab.dart' show scanPhaseText;
 import 'package:comiccatcher_flutter/l10n/l10n.dart';
 import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_labels.dart';
-import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show appModeLabel, uiSoundLabel;
+import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show appModeLabel, buildLabel, uiSoundLabel;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,24 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../support/l10n.dart';
 
 void main() {
+  test("the About section's build line: commit and date, or a development build", () {
+    expect(buildLabel(en, commit: 'e53dee3', date: '2026-12-23 14:25'), 'Build e53dee3 · 2026-12-23 14:25');
+    expect(buildLabel(en, commit: 'e53dee3-dirty', date: ''), 'Build e53dee3-dirty');
+    expect(buildLabel(en, commit: '', date: '2026-12-23'), en.settingsDevelopmentBuild);
+    expect(buildLabel(en), en.settingsDevelopmentBuild, reason: 'tests run unstamped');
+    final fr = lookupAppLocalizations(const Locale('fr'));
+    expect(buildLabel(fr, commit: 'e53dee3', date: ''), fr.settingsBuild('e53dee3'));
+  });
+
+  test('a library scan: each stage its own words; done says nothing', () {
+    String text(ScanPhase phase) => scanPhaseText(en, ScanState(isScanning: true, current: 3, total: 10, phase: phase));
+    expect(text(ScanPhase.starting), en.libraryScanStarting);
+    expect(text(ScanPhase.discovering), en.libraryScanDiscovering);
+    expect(text(ScanPhase.updating), en.libraryScanUpdated(3, 10));
+    expect(text(ScanPhase.updating), 'Updated 3/10...');
+    expect(text(ScanPhase.done), isEmpty);
+  });
+
   test("a catalog's untitled parts: each its own message", () {
     final t = feedFallbackTitles(en);
     expect([t.feed, t.browse, t.publications, t.group, t.up, t.untitled, t.unknown], [

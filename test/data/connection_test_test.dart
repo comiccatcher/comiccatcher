@@ -24,7 +24,7 @@ void main() {
 
     final r = await testFeedConnection(dio, url);
     expect(r.success, isTrue);
-    expect(r.message, 'Connected successfully to $url.\nStatus Code: 200');
+    expect((r.url, r.status, r.error), (url, 200, null));
     expect(r.icon?.url, '${site.origin}/codex/static/icon-512.png');
   });
 
@@ -36,7 +36,7 @@ void main() {
 
     final r = await testFeedConnection(dio, '${site.origin}/codex/opds/v2.0/');
     expect(r.success, isFalse);
-    expect(r.message, 'Server returned status 401');
+    expect((r.status, r.error, r.cloudflare), (401, null, false));
     expect(r.icon, isNull);
     expect(site.hits.keys, ['/codex/opds/v2.0/'], reason: 'nothing else is requested');
   });
@@ -46,8 +46,8 @@ void main() {
     addTearDown(dio.close);
     final r = await testFeedConnection(dio, 'http://127.0.0.1:9/opds');
     expect(r.success, isFalse);
-    expect(r.message, startsWith('Error: '));
-    expect(r.message.length, greaterThan('Error: '.length));
+    expect(r.status, isNull);
+    expect(r.error, isNotEmpty);
   });
 
   test("Cloudflare's browser check: the status and why", () async {
@@ -55,7 +55,7 @@ void main() {
     addTearDown(dio.close);
     final r = await testFeedConnection(dio, 'https://demo.example/api/opds/key');
     expect(r.success, isFalse);
-    expect(r.message, 'Server returned status 403\n\n$kCloudflareChallengeMessage');
+    expect((r.status, r.cloudflare), (403, true));
   });
 }
 

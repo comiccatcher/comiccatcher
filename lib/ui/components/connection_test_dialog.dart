@@ -20,6 +20,19 @@ const double _kMessageFont = 13;
 const double _kMessageLineHeight = 1.4;
 const double _kButtonWidth = 120;
 
+/// What [result] found, in the language (Python's messages); the
+/// developers' note, with DEBUG=1, as it is.
+String connectionTestMessage(AppLocalizations l, ConnectionTestResult result) {
+  final error = result.error;
+  final status = result.status;
+  final message = switch (error) {
+    final String e => l.connectionError(e),
+    _ when !result.success => [l.connectionStatus(status ?? 0), if (result.cloudflare) l.connectionCloudflare].join('\n\n'),
+    _ => l.connectionConnected(result.url, status!),
+  };
+  return [message, ?result.debugNote].join('\n\n');
+}
+
 Future<void> showConnectionTestResult(BuildContext context, ConnectionTestResult result, Map<String, Color> colors) =>
     showDialog<void>(
       context: context,
@@ -76,7 +89,7 @@ class ConnectionTestDialog extends StatelessWidget {
               ),
               SizedBox(height: s(_kSpacing)),
               Text(
-                result.message,
+                connectionTestMessage(context.l10n, result),
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: s(_kMessageFont),

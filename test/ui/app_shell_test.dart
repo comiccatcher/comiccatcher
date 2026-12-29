@@ -111,8 +111,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.text(navSectionLabels(en)[kSettingsSection]));
     await tester.pump(const Duration(seconds: 1));
-    await tester.scrollUntilVisible(find.text(kDevelopmentBuild), 200, scrollable: find.byType(Scrollable).last);
-    expect(find.text(kDevelopmentBuild), findsOneWidget, reason: 'tests run unstamped');
+    await tester.scrollUntilVisible(find.text(en.settingsDevelopmentBuild), 200, scrollable: find.byType(Scrollable).last);
+    expect(find.text(en.settingsDevelopmentBuild), findsOneWidget, reason: 'tests run unstamped');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

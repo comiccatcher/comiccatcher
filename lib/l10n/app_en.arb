@@ -2274,5 +2274,92 @@
   "feedFallbackUnknown": "Unknown",
   "@feedFallbackUnknown": {
     "description": "A book's title when the server gives none."
+  },
+  "libraryNoSeries": "Standalone",
+  "@libraryNoSeries": {
+    "description": "Library group (grouped by series): comics with no series."
+  },
+  "libraryUnknownPublisher": "Unknown Publisher",
+  "@libraryUnknownPublisher": {
+    "description": "Library group (grouped by publisher): comics with no publisher."
+  },
+  "libraryUnknownWriter": "Unknown Writer",
+  "@libraryUnknownWriter": {
+    "description": "Library group (grouped by writer): comics with no writer."
+  },
+  "libraryUnknownArtist": "Unknown Artist",
+  "@libraryUnknownArtist": {
+    "description": "Library group (grouped by artist): comics with no artist."
+  },
+  "libraryUnknownComic": "Unknown Comic",
+  "@libraryUnknownComic": {
+    "description": "A comic's card label when it has neither a series nor a title."
+  },
+  "libraryScanStarting": "Starting scan...",
+  "@libraryScanStarting": {
+    "description": "Library scan progress: the scan has just begun."
+  },
+  "libraryScanDiscovering": "Discovering files...",
+  "@libraryScanDiscovering": {
+    "description": "Library scan progress: listing the library folder's comic files."
+  },
+  "libraryScanUpdated": "Updated {current}/{total}...",
+  "@libraryScanUpdated": {
+    "description": "Library scan progress: comics read so far, of the files found.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "settingsBuild": "Build {commit}",
+  "@settingsBuild": {
+    "description": "About section: the build's source revision (a short code like e53dee3); its build date may follow.",
+    "placeholders": {
+      "commit": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsDevelopmentBuild": "Development build",
+  "@settingsDevelopmentBuild": {
+    "description": "About section: a build made without its revision recorded (by a developer)."
+  },
+  "connectionConnected": "Connected successfully to {url}.\nStatus Code: {status}",
+  "@connectionConnected": {
+    "description": "Test Connection result: the catalog answered; url is its address, status the HTTP status (200).",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      },
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "connectionStatus": "Server returned status {status}",
+  "@connectionStatus": {
+    "description": "Test Connection result: the server answered with an HTTP error status (401, 404...).",
+    "placeholders": {
+      "status": {
+        "type": "int"
+      }
+    }
+  },
+  "connectionError": "Error: {detail}",
+  "@connectionError": {
+    "description": "Test Connection result: no answer; detail is the system's own error text (often English).",
+    "placeholders": {
+      "detail": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionCloudflare": "This server is protected by a Cloudflare browser check that OPDS apps can't pass.",
+  "@connectionCloudflare": {
+    "description": "Test Connection result, after connectionStatus: why it failed. Cloudflare is a web service's name; a browser check is its 'are you human' page."
   }
 }

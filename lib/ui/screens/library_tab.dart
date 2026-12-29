@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../../data/local/local_covers.dart';
+import '../../data/local/library_scanner.dart' show ScanPhase;
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
 import '../../core/platform/app_mode.dart';
@@ -547,7 +548,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     ],
                     SizedBox(height: s(12.0)),
                     Text(
-                      state.message,
+                      scanPhaseText(context.l10n, state),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -601,7 +602,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       'volume': comic.volume,
       'year': comic.year,
     };
-    final labels = Comicbox.generateComicLabels(meta, labelFocus);
+    final labels = Comicbox.generateComicLabels(meta, labelFocus, unknown: context.l10n.libraryUnknownComic);
     
     final String labelTitle;
     if (viewMode == kViewModeFile) {
@@ -1222,8 +1223,17 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 /// among the groups, never shown (libraryMiscGroup names it).
 const String kMiscGroup = 'Miscellaneous';
 
-/// A group's name as shown: Miscellaneous in the language, any other as it is.
-String libraryGroupName(AppLocalizations l, String group) => group == kMiscGroup ? l.libraryMiscGroup : group;
+/// A group's name as shown: Miscellaneous and the groups lacking the field
+/// grouped by (Standalone, Unknown Publisher...) in the language, any other
+/// as it is.
+String libraryGroupName(AppLocalizations l, String group) => switch (group) {
+      kMiscGroup => l.libraryMiscGroup,
+      kFallbackSeries => l.libraryNoSeries,
+      kFallbackPublisher => l.libraryUnknownPublisher,
+      kFallbackWriter => l.libraryUnknownWriter,
+      kFallbackArtist => l.libraryUnknownArtist,
+      _ => group,
+    };
 
 /// A library section's header (Python _rebuild_grouped_view): a series
 /// with the whole-numbered issues it holds ("Saga 1-5,7"), Miscellaneous
@@ -1232,10 +1242,19 @@ String libraryGroupName(AppLocalizations l, String group) => group == kMiscGroup
 /// issues come and go (Python keys by the title shown).
 String librarySectionTitle(AppLocalizations l, String group, List<Comic> comics, String groupBy) {
   if (group == kMiscGroup) return l.libraryMiscGroupCount(comics.length);
-  if (groupBy != kGroupBySeries) return group;
+  final name = libraryGroupName(l, group);
+  if (groupBy != kGroupBySeries) return name;
   final ranges = formatRanges(comics.map((c) => wholeIssueNumber(c.issue)).nonNulls);
-  return ranges.isEmpty ? group : '$group $ranges';
+  return ranges.isEmpty ? name : '$name $ranges';
 }
+
+/// What a scan is doing, as the scan dialog says it.
+String scanPhaseText(AppLocalizations l, ScanState state) => switch (state.phase) {
+      ScanPhase.starting => l.libraryScanStarting,
+      ScanPhase.discovering => l.libraryScanDiscovering,
+      ScanPhase.updating => l.libraryScanUpdated(state.current, state.total),
+      ScanPhase.done => '',
+    };
 
 /// The library list's padding.
 const double kLibraryListPadding = 16;

@@ -14,16 +14,7 @@ const String kBuildCommit = String.fromEnvironment('CC_BUILD_COMMIT');
 /// stamped.
 const String kBuildDate = String.fromEnvironment('CC_BUILD_DATE');
 
-/// Shown when the build wasn't stamped.
-const String kDevelopmentBuild = 'Development build';
-
 /// The About section's title (Python: "ComicCatcher v{get_version_string()}"):
 /// without a version when not stamped.
 String appTitle({String version = kBuildVersion}) =>
     version.isEmpty ? 'ComicCatcher' : 'ComicCatcher v$version';
-
-/// 'Build e53dee3 · 2026-12-23 14:25', or [kDevelopmentBuild].
-String buildString({String commit = kBuildCommit, String date = kBuildDate}) {
-  if (commit.isEmpty) return kDevelopmentBuild;
-  return ['Build $commit', if (date.isNotEmpty) date].join(' · ');
-}

@@ -724,7 +724,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         'volume': volume,
         'year': year,
       };
-      final labels = Comicbox.generateComicLabels(meta, settings.labelFocus);
+      final labels = Comicbox.generateComicLabels(meta, settings.labelFocus, unknown: context.l10n.libraryUnknownComic);
       activeTitle = labels['primary'] != null && labels['primary']!.isNotEmpty
           ? labels['primary']!
           : ref.read(libraryStoreProvider).stemOf(activeLocalComic.filePath);

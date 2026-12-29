@@ -107,10 +107,18 @@ void main() {
       createMockCbz(fallbackCbz);
 
       final scanner = LibraryScanner(db: db, libraryDir: tempDir.path);
-      
+      final progress = <(int, int, ScanPhase)>[];
+      scanner.onProgress = (current, total, phase) => progress.add((current, total, phase));
+
       // Run first scan
       final changed = await scanner.scan();
       expect(changed, isTrue);
+      expect(progress, [
+        (0, 0, ScanPhase.discovering),
+        (1, 2, ScanPhase.updating),
+        (2, 2, ScanPhase.updating),
+        (2, 2, ScanPhase.done),
+      ], reason: 'its stages, for the library screen to word');
 
       final comics = await db.getAllComics();
       expect(comics.length, equals(2));
