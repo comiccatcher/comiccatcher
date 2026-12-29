@@ -2062,5 +2062,18 @@
         "type": "String"
       }
     }
+  },
+  "libraryMiscGroup": "Miscellaneous",
+  "@libraryMiscGroup": {
+    "description": "The library group of comics that fit no other group (e.g. no series)."
+  },
+  "libraryMiscGroupCount": "{count, plural, other{{count} Miscellaneous}}",
+  "@libraryMiscGroupCount": {
+    "description": "The Miscellaneous group's header, with how many comics it holds.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

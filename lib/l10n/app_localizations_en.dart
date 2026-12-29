@@ -1483,4 +1483,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String downloadStarted(String title) {
     return 'Started download of \"$title\"';
   }
+
+  @override
+  String get libraryMiscGroup => 'Miscellaneous';
+
+  @override
+  String libraryMiscGroupCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count Miscellaneous',
+    );
+    return '$_temp0';
+  }
 }

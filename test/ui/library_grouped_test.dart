@@ -13,10 +13,13 @@ import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:comiccatcher_flutter/l10n/app_localizations_en.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/no_scan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/l10n.dart';
 
 Finder _section(String title) =>
     find.byWidgetPredicate((w) => w is GroupedSection && w.title == title, skipOffstage: false);
@@ -242,14 +245,29 @@ void main() {
 
     test('a series: its whole-numbered issues, as ranges', () {
       final comics = [for (final i in ['7', '3', '1', '2', '5', '4', '03', '7.5', '7a', null]) comic(i)];
-      expect(librarySectionTitle('Saga', comics, kGroupBySeries), 'Saga 1-5,7');
-      expect(librarySectionTitle('Saga', [comic(null), comic('1.5')], kGroupBySeries), 'Saga',
+      expect(librarySectionTitle(en, 'Saga', comics, kGroupBySeries), 'Saga 1-5,7');
+      expect(librarySectionTitle(en, 'Saga', [comic(null), comic('1.5')], kGroupBySeries), 'Saga',
           reason: 'no whole numbers: the name alone');
     });
 
     test('other groupings: the name; Miscellaneous: its count', () {
-      expect(librarySectionTitle('Image', [comic('1'), comic('2')], 'publisher'), 'Image');
-      expect(librarySectionTitle(kMiscGroup, [comic('1'), comic('9')], kGroupBySeries), '2 Miscellaneous');
+      expect(librarySectionTitle(en, 'Image', [comic('1'), comic('2')], 'publisher'), 'Image');
+      expect(librarySectionTitle(en, kMiscGroup, [comic('1'), comic('9')], kGroupBySeries), '2 Miscellaneous');
+    });
+
+    test("Miscellaneous is shown in the language (its key isn't); other groups as they are", () {
+      final other = _OtherLanguage();
+      expect(librarySectionTitle(other, kMiscGroup, [comic('1'), comic('9')], kGroupBySeries), '2 Divers');
+      expect(libraryGroupName(other, kMiscGroup), 'Divers');
+      expect(libraryGroupName(other, 'Saga'), 'Saga');
     });
   });
+}
+
+/// A stand-in language naming Miscellaneous otherwise.
+class _OtherLanguage extends AppLocalizationsEn {
+  @override
+  String get libraryMiscGroup => 'Divers';
+  @override
+  String libraryMiscGroupCount(int count) => '$count Divers';
 }

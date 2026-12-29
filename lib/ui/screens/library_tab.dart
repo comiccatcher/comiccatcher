@@ -400,7 +400,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       // state of whichever group was at its position, and
                       // Miscellaneous could come up as a carousel.
                       key: ValueKey('${settings.groupBy}/$groupName'),
-                      title: librarySectionTitle(groupName, groupComics, settings.groupBy),
+                      title: librarySectionTitle(context.l10n, groupName, groupComics, settings.groupBy),
                       metrics: libraryCardMetrics(settings),
                       cursor: _cursor,
                       section: groupIndex,
@@ -456,7 +456,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                               context,
                               colors: colors,
                               title: context.l10n.libraryConfirmDeletion,
-                              message: context.l10n.libraryDeleteGroupMessage(groupName),
+                              message: context.l10n.libraryDeleteGroupMessage(libraryGroupName(context.l10n, groupName)),
                               confirmLabel: context.l10n.commonDelete,
                               destructive: true,
                             );
@@ -1218,16 +1218,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 }
 
-/// The group of comics that fit no other (Python's Miscellaneous).
+/// The group of comics that fit no other (Python's Miscellaneous): its key
+/// among the groups, never shown (libraryMiscGroup names it).
 const String kMiscGroup = 'Miscellaneous';
+
+/// A group's name as shown: Miscellaneous in the language, any other as it is.
+String libraryGroupName(AppLocalizations l, String group) => group == kMiscGroup ? l.libraryMiscGroup : group;
 
 /// A library section's header (Python _rebuild_grouped_view): a series
 /// with the whole-numbered issues it holds ("Saga 1-5,7"), Miscellaneous
 /// with its count ("12 Miscellaneous"), any other group by its name.
 /// Sections stay keyed by group name, so one keeps its collapsed state as
 /// issues come and go (Python keys by the title shown).
-String librarySectionTitle(String group, List<Comic> comics, String groupBy) {
-  if (group == kMiscGroup) return '${comics.length} $kMiscGroup';
+String librarySectionTitle(AppLocalizations l, String group, List<Comic> comics, String groupBy) {
+  if (group == kMiscGroup) return l.libraryMiscGroupCount(comics.length);
   if (groupBy != kGroupBySeries) return group;
   final ranges = formatRanges(comics.map((c) => wholeIssueNumber(c.issue)).nonNulls);
   return ranges.isEmpty ? group : '$group $ranges';

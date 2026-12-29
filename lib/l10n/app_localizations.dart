@@ -2769,6 +2769,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Started download of \"{title}\"'**
   String downloadStarted(String title);
+
+  /// The library group of comics that fit no other group (e.g. no series).
+  ///
+  /// In en, this message translates to:
+  /// **'Miscellaneous'**
+  String get libraryMiscGroup;
+
+  /// The Miscellaneous group's header, with how many comics it holds.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, other{{count} Miscellaneous}}'**
+  String libraryMiscGroupCount(int count);
 }
 
 class _AppLocalizationsDelegate
