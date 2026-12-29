@@ -78,19 +78,26 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets('phone: one More menu with the actions and view preferences', (tester) async {
+  testWidgets('phone: one More menu with the actions and View Preferences, which opens them in a sheet', (tester) async {
     final container = await _pump(tester, const Size(390, 844));
     for (final label in _wideButtons) {
       expect(find.byTooltip(label), findsNothing, reason: label);
     }
     await tester.tap(find.byTooltip(en.headerMore));
     await tester.pumpAndSettle();
-    for (final label in ['Select Mode', 'Scan Library', 'Show Labels', 'Card Size', 'Sort By']) {
+    for (final label in [en.selectMode, en.libraryScan, en.libraryViewPreferences]) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    await tester.tap(find.text('Show Labels'));
+    await tester.tap(find.text(en.libraryViewPreferences));
     await tester.pumpAndSettle();
-    expect(container.read(settingsProvider).showLabels, isTrue);
+    expect(find.byType(BottomSheet), findsOneWidget);
+    for (final label in [en.librarySectionView, en.librarySectionSort, en.viewSectionCards]) {
+      expect(find.text(label), findsOneWidget, reason: label);
+    }
+    final before = container.read(settingsProvider).showLabels;
+    await tester.tap(find.text(en.libraryShowLabels));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).showLabels, !before);
     await _end(tester);
   });
 

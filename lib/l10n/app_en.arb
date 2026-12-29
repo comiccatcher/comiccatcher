@@ -188,15 +188,15 @@
   "@libraryMiscGrouping": {
     "description": "View menu: a checkbox, in the library's grouped view. On, comics that lack the field being grouped by (no series, say) are gathered in one group, named libraryMiscGroup, rather than each standing alone. The app's own name: say what it does."
   },
-  "libraryFileMode": "File Mode",
+  "libraryFileMode": "File",
   "@libraryFileMode": {
     "description": "View menu: the folder layout."
   },
-  "libraryGridMode": "Grid Mode",
+  "libraryGridMode": "Grid",
   "@libraryGridMode": {
     "description": "View menu: one grid of all comics."
   },
-  "libraryGroupMode": "Group Mode",
+  "libraryGroupMode": "Group",
   "@libraryGroupMode": {
     "description": "View menu: comics in groups (by series etc.)."
   },
@@ -482,10 +482,6 @@
   "commonRefresh": "Refresh",
   "@commonRefresh": {
     "description": "Loads the view again (a menu item and the header button's tooltip)."
-  },
-  "commonReset": "Reset",
-  "@commonReset": {
-    "description": "Puts a setting back to its default."
   },
   "itemCount": "{count, plural, =1{1 item} other{{count} items}}",
   "@itemCount": {
@@ -1130,19 +1126,19 @@
   "@readerSettings": {
     "description": "Tooltip of the reader's menu button."
   },
-  "readerEnterFullScreen": "Enter Full Screen (F11)",
+  "readerEnterFullScreen": "Enter Full Screen",
   "@readerEnterFullScreen": {
     "description": "Reader menu; F11 is the key."
   },
-  "readerExitFullScreen": "Exit Full Screen (F11)",
+  "readerExitFullScreen": "Exit Full Screen",
   "@readerExitFullScreen": {
     "description": "Reader menu; F11 is the key."
   },
-  "readerExit": "Exit Reader (Esc)",
+  "readerExit": "Exit Reader",
   "@readerExit": {
     "description": "Reader menu; Esc is the key."
   },
-  "readerShowHelp": "Show Help (H)",
+  "readerShowHelp": "Show Help",
   "@readerShowHelp": {
     "description": "Reader menu; H is the key."
   },
@@ -2401,5 +2397,13 @@
   "viewSectionCatalog": "This catalog",
   "@viewSectionCatalog": {
     "description": "View options: the heading over settings saved for the open catalog only (its display)."
+  },
+  "librarySectionView": "View",
+  "@librarySectionView": {
+    "description": "Library view preferences: the heading over the view mode and grouping."
+  },
+  "librarySectionSort": "Sort",
+  "@librarySectionSort": {
+    "description": "Library view preferences: the heading over the sort order and direction."
   }
 }

@@ -142,13 +142,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get libraryMiscGrouping => 'Agrupar sueltos';
 
   @override
-  String get libraryFileMode => 'Modo carpetas';
+  String get libraryFileMode => 'Carpetas';
 
   @override
-  String get libraryGridMode => 'Modo cuadrícula';
+  String get libraryGridMode => 'Cuadrícula';
 
   @override
-  String get libraryGroupMode => 'Modo grupos';
+  String get libraryGroupMode => 'Grupos';
 
   @override
   String get libraryViewMode => 'Modo de vista';
@@ -365,9 +365,6 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get commonRefresh => 'Actualizar';
-
-  @override
-  String get commonReset => 'Restablecer';
 
   @override
   String itemCount(int count) {
@@ -812,16 +809,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get readerSettings => 'Ajustes del lector';
 
   @override
-  String get readerEnterFullScreen => 'Pantalla completa (F11)';
+  String get readerEnterFullScreen => 'Pantalla completa';
 
   @override
-  String get readerExitFullScreen => 'Salir de pantalla completa (F11)';
+  String get readerExitFullScreen => 'Salir de pantalla completa';
 
   @override
-  String get readerExit => 'Salir del lector (Esc)';
+  String get readerExit => 'Salir del lector';
 
   @override
-  String get readerShowHelp => 'Mostrar ayuda (H)';
+  String get readerShowHelp => 'Mostrar ayuda';
 
   @override
   String get readerPageQuality => 'Calidad de página';
@@ -1731,4 +1728,10 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get viewSectionCatalog => 'Este catálogo';
+
+  @override
+  String get librarySectionView => 'Vista';
+
+  @override
+  String get librarySectionSort => 'Orden';
 }

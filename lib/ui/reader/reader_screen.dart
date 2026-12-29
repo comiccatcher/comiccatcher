@@ -72,9 +72,6 @@ const double kPageNumberMargin = 16;
 /// How long a note (first page, a flow chosen...) stays.
 const Duration kNoteLinger = Duration(milliseconds: 900);
 
-/// The reader menu's border, in logical pixels.
-const double kReaderMenuBorderWidth = 1;
-
 /// A Tap Zone Width choice, e.g. "15%".
 String tapZoneLabel(double zone) => '${(zone * 100).round()}%';
 
@@ -1108,7 +1105,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           id: 'flow',
           icon: _flowIcon,
           label: l.readerReadingFlow,
-          changed: _rtl || _continuous,
           options: [
             option(l.readerLtr, !_rtl && !_continuous, () => _setRtl(false), 'flow_ltr'),
             option(l.readerRtl, _rtl && !_continuous, () => _setRtl(true), 'flow_rtl'),
@@ -1119,7 +1115,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           id: 'layout',
           icon: kLayoutIcons[_layout]!,
           label: l.readerDisplayMode,
-          changed: _layout != PageLayout.parse(null),
           options: [
             for (final layout in PageLayout.cycle)
               option(layoutLabel(l, layout), layout == _layout && !_continuous, () => _setLayout(layout), kLayoutIcons[layout]),
@@ -1144,7 +1139,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           id: 'fit',
           icon: kFitIcons[fit]!,
           label: l.readerPageScaling,
-          changed: fit != FitMode.fitPage,
           options: [
             for (final mode in FitMode.cycle)
               option(fitLabel(l, mode), mode == fit, () {
@@ -1159,7 +1153,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           id: 'background',
           icon: kBackgroundIcons[_bgMode]!,
           label: l.readerBackground,
-          changed: _bgMode != BackgroundMode.parse(null),
           options: [
             for (final mode in BackgroundMode.values)
               option(backgroundLabel(l, mode), mode == _bgMode,
@@ -1171,7 +1164,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           id: 'quality',
           icon: _quality.icon,
           label: l.readerPageQuality,
-          changed: _quality != PageQuality.parse(null),
           options: [for (final q in PageQuality.values) option(qualityLabel(l, q), q == _quality, () => _setQuality(q), q.icon)],
         ),
       ]),
@@ -1185,14 +1177,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
             id: 'swipe',
             icon: 'swipe',
             label: l.readerSwipeTurn,
-            changed: _swipeTurn != SwipeTurn.parse(null),
             options: [for (final t in SwipeTurn.values) option(swipeTurnLabel(l, t), t == _swipeTurn, () => _setSwipeTurn(t))],
           ),
           ChoiceSetting(
             id: 'tap',
             icon: 'tap',
             label: l.readerTapTurn,
-            changed: _tapTurn != TapTurn.parse(null) || _tapZone != parseTouchTapZone(null),
             options: [for (final t in TapTurn.values) option(tapTurnLabel(l, t), t == _tapTurn, () => _setTapTurn(t))],
             // Where a tap turns: nothing while taps don't turn.
             more: [
@@ -1263,11 +1253,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   }
 
   /// Python _update_settings_menu, with the entries whose features exist.
-  /// The reader menu and its submenus: a thin border, so a submenu over
-  /// the menu (on a phone) does not run into it.
+  /// The reader menu: on the header's colour.
   MenuStyle _menuStyle(Map<String, Color> colors) => MenuStyle(
         backgroundColor: WidgetStatePropertyAll(colors['bg_header']),
-        side: WidgetStatePropertyAll(BorderSide(color: colors['reader_popup_border']!, width: kReaderMenuBorderWidth)),
       );
 
   List<Widget> _menuEntries(Map<String, Color> colors) {
@@ -1284,7 +1272,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         ),
       MenuItemButton(leadingIcon: icon('back'), onPressed: _exit, child: Text(context.l10n.readerExit, style: text)),
       MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text(context.l10n.readerShowHelp, style: text)),
-      const Divider(height: 1),
       MenuItemButton(
         key: const ValueKey('reader-settings-entry'),
         leadingIcon: icon('sliders'),

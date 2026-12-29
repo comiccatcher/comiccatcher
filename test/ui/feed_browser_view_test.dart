@@ -749,7 +749,7 @@ void main() {
     });
   });
 
-  testWidgets('view options: the card size steps by 10 %, and resets', (tester) async {
+  testWidgets('view options: the card size steps by 10 %, with no reset', (tester) async {
     await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
     double scale() => ProviderScope.containerOf(tester.element(find.byType(FeedBrowserView).first)).read(settingsProvider).cardScale;
     double cardWidth() => tester.getSize(find.byType(FeedCard).first).width;
@@ -762,7 +762,8 @@ void main() {
     expect(scale(), 1.1);
     expect(find.text('110 %'), findsOneWidget);
     expect(cardWidth(), greaterThan(before));
-    await tester.tap(find.byKey(const ValueKey('card-scale-reset')));
+    expect(find.byKey(const ValueKey('card-scale-reset')), findsNothing);
+    await tester.tap(find.byKey(const ValueKey('card-scale-down')));
     await tester.pumpAndSettle();
     expect(scale(), 1.0);
     expect(cardWidth(), before);

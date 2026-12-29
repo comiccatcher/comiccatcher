@@ -343,19 +343,19 @@ abstract class AppLocalizations {
   /// View menu: the folder layout.
   ///
   /// In en, this message translates to:
-  /// **'File Mode'**
+  /// **'File'**
   String get libraryFileMode;
 
   /// View menu: one grid of all comics.
   ///
   /// In en, this message translates to:
-  /// **'Grid Mode'**
+  /// **'Grid'**
   String get libraryGridMode;
 
   /// View menu: comics in groups (by series etc.).
   ///
   /// In en, this message translates to:
-  /// **'Group Mode'**
+  /// **'Group'**
   String get libraryGroupMode;
 
   /// View menu: the submenu of layouts.
@@ -759,12 +759,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refresh'**
   String get commonRefresh;
-
-  /// Puts a setting back to its default.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset'**
-  String get commonReset;
 
   /// A number of items (cards, e.g. books or folders), as in the selection bar.
   ///
@@ -1537,25 +1531,25 @@ abstract class AppLocalizations {
   /// Reader menu; F11 is the key.
   ///
   /// In en, this message translates to:
-  /// **'Enter Full Screen (F11)'**
+  /// **'Enter Full Screen'**
   String get readerEnterFullScreen;
 
   /// Reader menu; F11 is the key.
   ///
   /// In en, this message translates to:
-  /// **'Exit Full Screen (F11)'**
+  /// **'Exit Full Screen'**
   String get readerExitFullScreen;
 
   /// Reader menu; Esc is the key.
   ///
   /// In en, this message translates to:
-  /// **'Exit Reader (Esc)'**
+  /// **'Exit Reader'**
   String get readerExit;
 
   /// Reader menu; H is the key.
   ///
   /// In en, this message translates to:
-  /// **'Show Help (H)'**
+  /// **'Show Help'**
   String get readerShowHelp;
 
   /// Reader settings: how pages are scaled.
@@ -3177,6 +3171,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This catalog'**
   String get viewSectionCatalog;
+
+  /// Library view preferences: the heading over the view mode and grouping.
+  ///
+  /// In en, this message translates to:
+  /// **'View'**
+  String get librarySectionView;
+
+  /// Library view preferences: the heading over the sort order and direction.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get librarySectionSort;
 }
 
 class _AppLocalizationsDelegate

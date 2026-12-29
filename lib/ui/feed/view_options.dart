@@ -127,8 +127,6 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                 keyPrefix: 'card-scale',
                 downTooltip: l.librarySmallerCards,
                 upTooltip: l.libraryLargerCards,
-                resetLabel: l.commonReset,
-                resetBelow: true,
               ),
             ),
           ]),

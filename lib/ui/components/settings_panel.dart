@@ -34,8 +34,9 @@ const double _kIcon = 22;
 const double _kTitleFont = 18;
 const double _kFont = 14;
 
-/// A greyed-out icon's opacity.
-const double _kDisabledIconAlpha = 0.4;
+/// A greyed-out line's opacity: all of it (the theme's colours on its text
+/// would otherwise keep it bright).
+const double _kDisabledAlpha = 0.4;
 
 /// One choice of a [ChoiceSetting].
 class SettingOption {
@@ -70,15 +71,12 @@ class ChoiceSetting extends Setting {
   final String id;
   final List<SettingOption> options;
 
-  /// Not the default: its icon and choice in the accent colour.
-  final bool changed;
   final List<Setting> more;
   const ChoiceSetting({
     required this.id,
     required super.label,
     super.icon,
     required this.options,
-    this.changed = false,
     this.more = const [],
     super.enabled,
   });
@@ -265,7 +263,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
                             onPressed: widget.onBack,
                           ),
                         ),
-                      if (_icon(open.icon, accent: open.changed) case final icon?)
+                      if (_icon(open.icon, accent: false) case final icon?)
                         Padding(padding: EdgeInsets.only(right: s(_kGap * 1.5)), child: icon),
                     ],
                     Expanded(
@@ -321,7 +319,11 @@ class _SettingsPanelState extends State<SettingsPanel> {
   /// A choice's page: its options, then what belongs to it.
   List<Widget> _page(ChoiceSetting open) => [
         SizedBox(height: UIConstants.s(_kGap)),
-        _card(_options(open, focusNode: widget.tv ? _target(open.id) : null)),
+        // A page of choices alone: a pick goes back to the list (not on
+        // TV, where Back is at hand and the remote would jump).
+        _card(_options(open,
+            focusNode: widget.tv ? _target(open.id) : null,
+            then: open.more.isEmpty && widget.canGoBack && !widget.tv ? widget.onBack : null)),
         for (final more in open.more)
           if (more is ChoiceSetting) ...[
             _heading(more.label),
@@ -353,11 +355,14 @@ class _SettingsPanelState extends State<SettingsPanel> {
         ),
       );
 
-  Widget? _icon(String? name, {required bool accent, bool enabled = true}) {
+  Widget? _icon(String? name, {required bool accent}) {
     if (name == null) return null;
-    final c = accent ? widget.colors['brand_primary']! : widget.colors['content_secondary']!;
-    return AppIcon(name, size: UIConstants.s(_kIcon), color: enabled ? c : c.withValues(alpha: _kDisabledIconAlpha));
+    return AppIcon(name,
+        size: UIConstants.s(_kIcon), color: widget.colors[accent ? 'brand_primary' : 'content_secondary']);
   }
+
+  /// [line], faded when greyed out.
+  Widget _dimmed(bool enabled, Widget line) => enabled ? line : Opacity(opacity: _kDisabledAlpha, child: line);
 
   Widget _line(Setting setting, {FocusNode? focusNode}) {
     final colors = widget.colors;
@@ -365,11 +370,11 @@ class _SettingsPanelState extends State<SettingsPanel> {
     switch (setting) {
       case ChoiceSetting():
         final current = setting.current;
-        return ListTile(
+        return _dimmed(setting.enabled, ListTile(
           key: ValueKey('setting-${setting.id}'),
           focusNode: focusNode,
           enabled: setting.enabled,
-          leading: _icon(setting.icon, accent: setting.changed, enabled: setting.enabled),
+          leading: _icon(setting.icon, accent: false),
           // The name, and the current choice at the right: at most half
           // the line, cut short if longer.
           title: Row(children: [
@@ -383,16 +388,16 @@ class _SettingsPanelState extends State<SettingsPanel> {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.end,
                       style: TextStyle(
-                          color: setting.changed ? colors['brand_primary'] : colors['content_secondary'],
+                          color: colors['content_secondary'],
                           fontSize: UIConstants.s(_kFont))),
                 ),
               ),
           ]),
           trailing: Icon(Icons.chevron_right, color: colors['content_secondary']),
           onTap: () => widget.onOpen(setting.id),
-        );
+        ));
       // Laid out here, not a ListTile: the control may be taller than a
-      // line (a stepper with its reset under it).
+      // line.
       case ControlSetting():
         return Padding(
           padding: EdgeInsets.fromLTRB(UIConstants.s(_kSide), UIConstants.s(4), UIConstants.s(_kGap), UIConstants.s(4)),
@@ -403,30 +408,31 @@ class _SettingsPanelState extends State<SettingsPanel> {
           ]),
         );
       case SwitchSetting():
-        return SwitchListTile(
+        return _dimmed(setting.enabled, SwitchListTile(
           focusNode: focusNode,
-          secondary: _icon(setting.icon, accent: setting.value, enabled: setting.enabled),
+          secondary: _icon(setting.icon, accent: setting.value),
           title: Text(setting.label, style: TextStyle(color: fg, fontSize: UIConstants.s(_kFont))),
           value: setting.value,
           onChanged: setting.enabled ? setting.onChanged : null,
-        );
+        ));
     }
   }
 
   /// A choice's options, one to a line, the current one checked (its
   /// detail, if any, before the check); the remote starts on it, else on
   /// the first ([focusNode]).
-  List<Widget> _options(ChoiceSetting choice, {FocusNode? focusNode}) {
+  /// [then]: called after a pick.
+  List<Widget> _options(ChoiceSetting choice, {FocusNode? focusNode, VoidCallback? then}) {
     final colors = widget.colors;
     final accent = colors['brand_primary'];
     final start = choice.options.where((o) => o.selected).firstOrNull ?? choice.options.firstOrNull;
     return [
       for (final o in choice.options)
-        ListTile(
+        _dimmed(choice.enabled, ListTile(
           key: ValueKey('setting-option-${o.label}'),
           focusNode: identical(o, start) ? focusNode : null,
           enabled: choice.enabled,
-          leading: _icon(o.icon, accent: o.selected, enabled: choice.enabled),
+          leading: _icon(o.icon, accent: o.selected),
           title: Text(o.label,
               style: TextStyle(color: o.selected ? accent : colors['content_primary'], fontSize: UIConstants.s(_kFont))),
           trailing: o.detail == null && !o.selected
@@ -439,8 +445,11 @@ class _SettingsPanelState extends State<SettingsPanel> {
                     Icon(Icons.check, color: accent),
                   ],
                 ]),
-          onTap: o.onSelected,
-        ),
+          onTap: () {
+            o.onSelected();
+            then?.call();
+          },
+        )),
     ];
   }
 }

@@ -493,23 +493,6 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('the reader menu has a border', (tester) async {
-    await _open(tester, prefs: {kSettingAppMode: 'desktop'}, overlays: false);
-    await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
-    await tester.pump();
-    final borders = tester
-        .widgetList<Material>(find.ancestor(of: find.byType(MenuItemButton), matching: find.byType(Material)))
-        .map((m) => m.shape)
-        .whereType<OutlinedBorder>()
-        .map((s) => s.side)
-        .where((side) => side.style != BorderStyle.none && side.width > 0)
-        .toSet();
-    expect(borders, isNotEmpty);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
-    await _close(tester);
-  });
-
   testWidgets('scrubber: dragging moves only the counter; release goes to the page', (tester) async {
     await _open(tester);
     final scrubber = tester.getRect(find.byType(PageScrubber));
@@ -767,9 +750,9 @@ void main() {
     await _open(tester, prefs: {kSettingAppMode: 'desktop'});
     await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
     await tester.pump();
-    expect(find.text('Exit Reader (Esc)'), findsOneWidget);
-    expect(find.text('Show Help (H)'), findsOneWidget);
-    await tester.tap(find.text('Show Help (H)'));
+    expect(find.text(en.readerExit), findsOneWidget);
+    expect(find.text(en.readerShowHelp), findsOneWidget);
+    await tester.tap(find.text(en.readerShowHelp));
     await tester.pump();
     await tester.pump();
     expect(find.text('Reader Controls'), findsOneWidget);
@@ -781,8 +764,8 @@ void main() {
     await tester.pump();
     expect(find.byKey(const ValueKey('reader-settings')), findsOneWidget);
     expect(_settingsEntry(), findsNothing, reason: 'no menu');
-    expect(find.text('Exit Reader (Esc)'), findsNothing);
-    expect(find.text('Show Help (H)'), findsNothing);
+    expect(find.text(en.readerExit), findsNothing);
+    expect(find.text(en.readerShowHelp), findsNothing);
     await _close(tester);
   });
 
@@ -963,8 +946,8 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets("Reader Settings: a choice is a line with its icon and current choice; a tap opens its page, where a "
-      'pick is checked; back, the line shows it, changed from the default', (tester) async {
+  testWidgets("Reader Settings: a choice is a line with its icon and current choice; a tap opens its page, the "
+      'current one checked; a pick goes back to the list, which shows it, in the same grey', (tester) async {
     await _open(tester, overlays: false);
     await _openSettings(tester);
     final line = find.byKey(const ValueKey('setting-quality'));
@@ -981,12 +964,14 @@ void main() {
     expect(check(default_), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('setting-option-Fast')));
     await _frames(tester);
-    expect(check('Fast'), findsOneWidget, reason: 'still on the page');
+    expect(options, findsNothing, reason: 'a page of choices alone: back to the list');
+    final value = tester.widget<Text>(find.descendant(of: line, matching: find.text('Fast')));
+    expect(value.style?.color, defaultColor, reason: 'not coloured for being off the default');
+    await _openPage(tester, en.readerPageQuality);
+    expect(check('Fast'), findsOneWidget);
     expect(check(default_), findsNothing);
     await tester.tap(find.byKey(const ValueKey('settings-back')));
     await _frames(tester);
-    final value = tester.widget<Text>(find.descendant(of: line, matching: find.text('Fast')));
-    expect(value.style?.color, isNot(defaultColor), reason: 'changed: in the accent colour');
     await tester.tap(_settingsClose());
     await tester.pump();
     await _close(tester);
@@ -1011,9 +996,9 @@ void main() {
     expect((on(en.readerFirstPageCover), on(en.readerSwapOffset)), (true, true));
     await back();
     await _openPage(tester, en.readerReadingFlow);
+    // A page of choices alone: the pick goes back to the list.
     await tester.tap(find.byKey(ValueKey('setting-option-${en.readerContinuous}')));
     await _frames(tester);
-    await back();
     await _openPage(tester, en.readerDisplayMode);
     expect((on(en.readerFirstPageCover), on(en.readerSwapOffset)), (false, false), reason: 'nor in continuous');
     await back();
@@ -1314,8 +1299,8 @@ void main() {
       await tester.pump();
       expect(find.byKey(const ValueKey('reader-settings')), findsOneWidget);
       expect(_settingsEntry(), findsNothing);
-      expect(find.text('Exit Reader (Esc)'), findsNothing);
-      expect(find.text('Show Help (H)'), findsNothing);
+      expect(find.text(en.readerExit), findsNothing);
+      expect(find.text(en.readerShowHelp), findsNothing);
       expect(find.text(en.readerTapTurn), findsNothing);
       await _close(tester);
     });
