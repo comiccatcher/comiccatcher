@@ -74,8 +74,9 @@ abstract interface class LibraryStore {
   /// The library's root, as the setting holds it.
   String get root;
 
-  /// The root for people to read.
-  String get displayRoot;
+  /// The root for people to read; the app's own folder (see
+  /// libraryStoreFor) as [appStorage], its name in the app's language.
+  String displayRoot({required String appStorage});
 
   /// Whether the root is there to be read (a missing folder, a withdrawn
   /// grant: the library is then left as it is, not emptied).
@@ -89,8 +90,9 @@ abstract interface class LibraryStore {
   /// The relative path of the comic [id].
   String relPathOf(String id);
 
-  /// The library folder [relPath] ('' the root) for people to read.
-  String displayPathOf(String relPath);
+  /// The library folder [relPath] ('' the root) for people to read
+  /// ([appStorage] as in displayRoot).
+  String displayPathOf(String relPath, {required String appStorage});
 
   /// Opens the comic [id] for reading.
   Future<OpenedComic> open(String id);
@@ -121,7 +123,8 @@ extension LibraryStoreNames on LibraryStore {
 
   /// Where the comic [id] is, for people to read ('/home/me/Comics/Sub/A.cbz';
   /// 'Comics/Sub/A.cbz' in a granted folder).
-  String displayPathOfComic(String id) => displayPathOf(relPathOf(id));
+  String displayPathOfComic(String id, {required String appStorage}) =>
+      displayPathOf(relPathOf(id), appStorage: appStorage);
 }
 
 /// A folder on disk.
@@ -129,14 +132,14 @@ class DirectoryStore implements LibraryStore {
   @override
   final String root;
 
-  /// What the folder is shown as, in place of its path (the app's private
-  /// folder).
-  final String? name;
+  /// The app's own folder: shown by name (in the app's language), not by
+  /// its path.
+  final bool isAppStorage;
 
-  DirectoryStore(this.root, {this.name});
+  DirectoryStore(this.root, {this.isAppStorage = false});
 
   @override
-  String get displayRoot => name ?? root;
+  String displayRoot({required String appStorage}) => isAppStorage ? appStorage : root;
 
   @override
   Future<bool> isAvailable() => Directory(root).exists();
@@ -184,9 +187,9 @@ class DirectoryStore implements LibraryStore {
   String relPathOf(String id) => p.relative(id, from: root).replaceAll(r'\', '/');
 
   @override
-  String displayPathOf(String relPath) {
-    if (relPath.isEmpty) return displayRoot;
-    if (name != null) return '$name/$relPath';
+  String displayPathOf(String relPath, {required String appStorage}) {
+    if (relPath.isEmpty) return displayRoot(appStorage: appStorage);
+    if (isAppStorage) return '$appStorage/$relPath';
     return p.normalize(p.joinAll([root, ...relPath.split('/')]));
   }
 
@@ -264,8 +267,8 @@ final class FdSourceRef extends ComicSourceRef {
 }
 
 /// The store for the library setting [root]; [appStorageDir], the app's
-/// own folder, is shown as [appStorageLabel].
+/// own folder, is shown by name (displayRoot's appStorage).
 LibraryStore libraryStoreFor(String root, {String? appStorageDir}) {
   if (isGrantedFolder(root)) return GrantedFolderStore(root);
-  return DirectoryStore(root, name: root == appStorageDir ? appStorageLabel : null);
+  return DirectoryStore(root, isAppStorage: root == appStorageDir);
 }

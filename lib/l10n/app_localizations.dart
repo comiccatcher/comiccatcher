@@ -3115,6 +3115,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This server is protected by a Cloudflare browser check that OPDS apps can\'t pass.'**
   String get connectionCloudflare;
+
+  /// The library folder's name when it's the app's own private folder (Android, desktop), which other apps can't reach.
+  ///
+  /// In en, this message translates to:
+  /// **'App storage (private)'**
+  String get storageAppPrivate;
+
+  /// iOS: the library folder's name when it's the app's own folder, which the Files app shows.
+  ///
+  /// In en, this message translates to:
+  /// **'App storage (in Files)'**
+  String get storageAppInFiles;
 }
 
 class _AppLocalizationsDelegate

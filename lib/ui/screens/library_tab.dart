@@ -343,7 +343,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                       SizedBox(height: s(8.0)),
                       Text(
-                        context.l10n.libraryFolder(ref.read(libraryStoreProvider).displayRoot),
+                        context.l10n.libraryFolder(ref.read(libraryStoreProvider).displayRoot(appStorage: appStorageName(context.l10n))),
                         style: TextStyle(
                           fontSize: s(12.0),
                           fontStyle: FontStyle.italic,
@@ -369,7 +369,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                   children: [
                     Padding(
                       padding: EdgeInsets.all(s(12.0)),
-                      child: Text('> ${ref.read(libraryStoreProvider).displayPathOf(_effectiveDir())}', style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
+                      child: Text('> ${ref.read(libraryStoreProvider).displayPathOf(_effectiveDir(), appStorage: appStorageName(context.l10n))}', style: TextStyle(color: colors['content_secondary'], fontWeight: FontWeight.bold, fontSize: s(14.0))),
                     ),
                     Expanded(
                       child: items.isEmpty

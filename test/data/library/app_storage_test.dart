@@ -61,9 +61,9 @@ void main() {
 
   test('the app folder is shown as private storage; others by their path', () {
     final store = libraryStoreFor(app.path, appStorageDir: app.path);
-    expect(store.displayRoot, kAppStorageLabel);
-    expect(store.displayPathOf('Sub'), '$kAppStorageLabel/Sub');
-    expect(libraryStoreFor(chosen.path, appStorageDir: app.path).displayRoot, chosen.path);
+    expect(store.displayRoot(appStorage: 'Mine'), 'Mine');
+    expect(store.displayPathOf('Sub', appStorage: 'Mine'), 'Mine/Sub');
+    expect(libraryStoreFor(chosen.path, appStorageDir: app.path).displayRoot(appStorage: 'Mine'), chosen.path);
     expect(appStorageLibraryDir('/docs', flat: false), p.join('/docs', kAppLibraryFolder));
     expect(appStorageLibraryDir('/docs', flat: true), '/docs', reason: "iOS: Documents itself");
   });

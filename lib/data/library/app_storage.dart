@@ -25,11 +25,9 @@ bool get appStorageFlat => Platform.isIOS;
 /// library: Inbox holds files opened in the app from another app.
 const Set<String> kIosDocumentsSystemFolders = {'Inbox'};
 
-/// How the app's own library folder is shown: Android's is private, iOS's
-/// is in the Files app.
-const String kAppStorageLabel = 'App storage (private)';
-const String kAppStorageFilesLabel = 'App storage (in Files)';
-String get appStorageLabel => Platform.isIOS ? kAppStorageFilesLabel : kAppStorageLabel;
+/// Whether the app's own library folder is in the Files app (iOS), not
+/// private (Android, desktop): how it's named.
+bool get appStorageInFiles => Platform.isIOS;
 
 /// The app's library folder under the documents folder [docsDir]: that
 /// folder itself when [flat] (iOS).

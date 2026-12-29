@@ -48,7 +48,7 @@ class LibraryFolderField extends ConsumerStatefulWidget {
 class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
   late final TextEditingController _text = TextEditingController(text: _shown(ref.read(settingsProvider).libraryDir));
 
-  String _shown(String dir) => libraryFolderName(ref, dir);
+  String _shown(String dir) => libraryFolderName(context, ref, dir);
 
   @override
   void dispose() {

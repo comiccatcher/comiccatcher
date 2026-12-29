@@ -18,9 +18,15 @@ import '../style/ui_constants.dart';
 /// What was done with comics in app storage.
 enum AppStorageChoice { move, delete, leave }
 
+/// The app's own library folder's name, in [l]'s language: private, or in
+/// the Files app (iOS).
+String appStorageName(AppLocalizations l, {bool? inFiles}) =>
+    (inFiles ?? appStorageInFiles) ? l.storageAppInFiles : l.storageAppPrivate;
+
 /// The library setting [dir] as shown.
-String libraryFolderName(WidgetRef ref, String dir) =>
-    libraryStoreFor(dir, appStorageDir: ref.read(appStorageLibraryDirProvider)).displayRoot;
+String libraryFolderName(BuildContext context, WidgetRef ref, String dir) =>
+    libraryStoreFor(dir, appStorageDir: ref.read(appStorageLibraryDirProvider))
+        .displayRoot(appStorage: appStorageName(context.l10n));
 
 /// Asks for a library folder with [pick] (opened at the current one) and
 /// makes it the library. Leaving the app's private folder, its comics are
@@ -39,7 +45,7 @@ Future<bool> changeLibraryFolder(BuildContext context, WidgetRef ref, Future<Str
   await ref.read(settingsProvider.notifier).setLibraryDir(dir);
   if (context.mounted) {
     ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(context.l10n.folderUpdated(libraryFolderName(ref, dir)))));
+        ?.showSnackBar(SnackBar(content: Text(context.l10n.folderUpdated(libraryFolderName(context, ref, dir)))));
   }
   return true;
 }
@@ -59,7 +65,7 @@ Future<AppStorageChoice?> handleAppStorageComics(
       backgroundColor: colors['card_bg'],
       title: Text(l.storageTitle, style: TextStyle(color: colors['content_primary'])),
       content: Text(
-        l.storageMessage(comics.length, what, to.displayRoot),
+        l.storageMessage(comics.length, what, to.displayRoot(appStorage: appStorageName(l))),
         style: TextStyle(color: colors['content_secondary']),
       ),
       actions: [
@@ -108,7 +114,7 @@ Future<AppStorageChoice?> handleAppStorageComics(
   try {
     if (choice == AppStorageChoice.move) {
       await moveComics(comics, to, db, onMoved: (n) => done.value = n);
-      message = l.storageMoved(what, to.displayRoot);
+      message = l.storageMoved(what, to.displayRoot(appStorage: appStorageName(l)));
     } else {
       await deleteComicFiles(comics, db);
       message = l.storageDeleted(what);

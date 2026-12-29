@@ -1686,4 +1686,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get connectionCloudflare =>
       'This server is protected by a Cloudflare browser check that OPDS apps can\'t pass.';
+
+  @override
+  String get storageAppPrivate => 'App storage (private)';
+
+  @override
+  String get storageAppInFiles => 'App storage (in Files)';
 }

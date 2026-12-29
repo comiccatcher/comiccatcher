@@ -62,7 +62,7 @@ class GrantedFolderStore implements LibraryStore {
 
   /// The folder's name: 'Comics' for 'primary:Comics'.
   @override
-  String get displayRoot {
+  String displayRoot({required String appStorage}) {
     final id = _rootId;
     final colon = id.indexOf(':');
     final rest = colon < 0 ? id : id.substring(colon + 1);
@@ -70,7 +70,10 @@ class GrantedFolderStore implements LibraryStore {
   }
 
   @override
-  String displayPathOf(String relPath) => relPath.isEmpty ? displayRoot : '$displayRoot/$relPath';
+  String displayPathOf(String relPath, {required String appStorage}) {
+    final root = displayRoot(appStorage: appStorage);
+    return relPath.isEmpty ? root : '$root/$relPath';
+  }
 
   @override
   Future<bool> isAvailable() async => await _channel.invokeMethod<bool>('available', {'tree': root}) ?? false;

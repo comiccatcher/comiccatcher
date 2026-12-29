@@ -13,6 +13,7 @@ import '../../data/local/local_covers.dart';
 import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
 import '../style/theme_manager.dart';
+import '../components/app_storage_comics.dart' show appStorageName;
 import '../components/debug_bar.dart';
 import '../../data/opds/opds_http.dart';
 import '../../core/metadata/comic_labels.dart';
@@ -1359,7 +1360,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         _buildWebLinksRow(activeLocalComic, colors, s),
 
         if (activeLocalComic != null) ...[
-          metadataRow(context.l10n.detailFilePath, ref.read(libraryStoreProvider).displayPathOfComic(activeLocalComic.filePath), mono: true),
+          metadataRow(context.l10n.detailFilePath, ref.read(libraryStoreProvider).displayPathOfComic(activeLocalComic.filePath, appStorage: appStorageName(context.l10n)), mono: true),
         ],
         SizedBox(height: s(16.0)),
         summaryWidget,

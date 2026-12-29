@@ -502,5 +502,7 @@
   "connectionConnected": "Connexion réussie à {url}.\nCode d'état : {status}",
   "connectionStatus": "Le serveur a répondu avec le code {status}",
   "connectionError": "Erreur : {detail}",
-  "connectionCloudflare": "Ce serveur est protégé par une vérification de navigateur Cloudflare que les applications OPDS ne peuvent pas passer."
+  "connectionCloudflare": "Ce serveur est protégé par une vérification de navigateur Cloudflare que les applications OPDS ne peuvent pas passer.",
+  "storageAppPrivate": "Stockage de l'app (privé)",
+  "storageAppInFiles": "Stockage de l'app (dans Fichiers)"
 }

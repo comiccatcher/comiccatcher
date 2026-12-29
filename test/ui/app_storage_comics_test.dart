@@ -119,7 +119,7 @@ void main() {
   testWidgets('app storage shown by name; no comics there: no question', (tester) async {
     final env = await _pump(tester, field(() => chosen), comics: false);
     chosen = env.chosen;
-    expect(find.text(kAppStorageLabel), findsOneWidget);
+    expect(find.text(appStorageName(en)), findsOneWidget);
     await tester.tap(find.text(en.folderChange));
     await _settle(tester);
     expect(find.text('Comics in App Storage'), findsNothing);

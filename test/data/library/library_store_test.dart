@@ -42,11 +42,11 @@ void main() {
 
   test('relative and display paths', () {
     expect(store.relPathOf(p.join(root.path, 'Sub', 'B.cbz')), 'Sub/B.cbz');
-    expect(store.displayPathOf(''), root.path);
-    expect(store.displayPathOf('Sub/Deeper'), p.join(root.path, 'Sub', 'Deeper'));
-    expect(store.displayPathOfComic(p.join(root.path, 'Sub', 'B.cbz')), p.join(root.path, 'Sub', 'B.cbz'));
+    expect(store.displayPathOf('', appStorage: 'App storage'), root.path);
+    expect(store.displayPathOf('Sub/Deeper', appStorage: 'App storage'), p.join(root.path, 'Sub', 'Deeper'));
+    expect(store.displayPathOfComic(p.join(root.path, 'Sub', 'B.cbz'), appStorage: 'App storage'), p.join(root.path, 'Sub', 'B.cbz'));
     final outside = p.join(p.dirname(root.path), 'Other', 'C.cbz');
-    expect(store.displayPathOfComic(outside), outside, reason: 'a comic from another library: its own path');
+    expect(store.displayPathOfComic(outside, appStorage: 'App storage'), outside, reason: 'a comic from another library: its own path');
     expect(parentOf('Sub/Deeper/B.cbz'), 'Sub/Deeper');
     expect(parentOf('B.cbz'), '');
   });

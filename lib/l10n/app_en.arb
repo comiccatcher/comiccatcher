@@ -2361,5 +2361,13 @@
   "connectionCloudflare": "This server is protected by a Cloudflare browser check that OPDS apps can't pass.",
   "@connectionCloudflare": {
     "description": "Test Connection result, after connectionStatus: why it failed. Cloudflare is a web service's name; a browser check is its 'are you human' page."
+  },
+  "storageAppPrivate": "App storage (private)",
+  "@storageAppPrivate": {
+    "description": "The library folder's name when it's the app's own private folder (Android, desktop), which other apps can't reach."
+  },
+  "storageAppInFiles": "App storage (in Files)",
+  "@storageAppInFiles": {
+    "description": "iOS: the library folder's name when it's the app's own folder, which the Files app shows."
   }
 }

@@ -49,14 +49,14 @@ void main() {
 
   test('names: the folder by its name; comics by their path inside it', () {
     final store = GrantedFolderStore(_tree);
-    expect(store.displayRoot, 'Comics');
-    expect(store.displayPathOf(''), 'Comics');
-    expect(store.displayPathOf('Sub/Deeper'), 'Comics/Sub/Deeper');
+    expect(store.displayRoot(appStorage: 'App storage'), 'Comics');
+    expect(store.displayPathOf('', appStorage: 'App storage'), 'Comics');
+    expect(store.displayPathOf('Sub/Deeper', appStorage: 'App storage'), 'Comics/Sub/Deeper');
     final id = _doc('primary:Comics/Sub/A Book #1.cbz');
     expect(store.relPathOf(id), 'Sub/A Book #1.cbz');
     expect(store.fileNameOf(id), 'A Book #1.cbz');
     expect(store.stemOf(id), 'A Book #1');
-    expect(store.displayPathOfComic(id), 'Comics/Sub/A Book #1.cbz');
+    expect(store.displayPathOfComic(id, appStorage: 'App storage'), 'Comics/Sub/A Book #1.cbz');
   });
 
   test('list: entries as the native side gives them; an opaque id then has its listed path', () async {
