@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/platform/card_scale.dart';
 import '../../data/providers.dart';
 import '../components/adaptive_panel.dart';
@@ -19,7 +20,6 @@ import '../style/ui_constants.dart';
 import 'browse_trail.dart';
 
 /// The breadcrumb row's switch.
-const String kShowPathBarLabel = 'Show path bar';
 
 /// The card size one step larger ([direction] 1) or smaller (-1); false
 /// at a limit. Python cycle_card_size (Z) went S, M, L, then S again; the
@@ -93,7 +93,7 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Padding(padding: pad, child: Text('Card size', style: label)),
+            Padding(padding: pad, child: Text(context.l10n.viewCardSize, style: label)),
             Padding(
               padding: pad,
               child: Align(
@@ -104,20 +104,20 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                   onChanged: notifier.setCardScale,
                   colors: colors,
                   keyPrefix: 'card-scale',
-                  downTooltip: 'Smaller cards (Shift+Z)',
-                  upTooltip: 'Larger cards (Z)',
-                  resetLabel: 'Reset',
+                  downTooltip: context.l10n.librarySmallerCards,
+                  upTooltip: context.l10n.libraryLargerCards,
+                  resetLabel: context.l10n.commonReset,
                 ),
               ),
             ),
             if (_paged != null && widget.onPagedChanged != null) ...[
-              Padding(padding: pad, child: Text('Display', style: label)),
+              Padding(padding: pad, child: Text(context.l10n.viewDisplay, style: label)),
               Padding(
                 padding: pad,
                 child: SegmentedButton<bool>(
-                  segments: const [
-                    ButtonSegment(value: false, icon: Icon(Icons.view_stream), label: Text('Scrolled')),
-                    ButtonSegment(value: true, icon: Icon(Icons.auto_stories), label: Text('Paged')),
+                  segments: [
+                    ButtonSegment(value: false, icon: const Icon(Icons.view_stream), label: Text(context.l10n.viewScrolled)),
+                    ButtonSegment(value: true, icon: const Icon(Icons.auto_stories), label: Text(context.l10n.viewPaged)),
                   ],
                   selected: {_paged!},
                   onSelectionChanged: (v) {
@@ -129,14 +129,14 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
             ],
             SwitchListTile(
               contentPadding: pad,
-              title: const Text('Show labels'),
+              title: Text(context.l10n.viewShowLabels),
               value: settings.showLabels,
               onChanged: notifier.setShowLabels,
             ),
             if (widget.pathBar)
               SwitchListTile(
                 contentPadding: pad,
-                title: const Text(kShowPathBarLabel),
+                title: Text(context.l10n.viewShowPathBar),
                 value: showBreadcrumbs(ref),
                 onChanged: notifier.setShowPathBar,
               ),
@@ -148,7 +148,7 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                     Expanded(
                       child: OutlinedButton.icon(
                         icon: const Icon(Icons.unfold_more),
-                        label: const Text('Expand all'),
+                        label: Text(context.l10n.viewExpandAll),
                         onPressed: onExpandAll == null
                             ? null
                             : () {
@@ -161,7 +161,7 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                     Expanded(
                       child: OutlinedButton.icon(
                         icon: const Icon(Icons.unfold_less),
-                        label: const Text('Collapse all'),
+                        label: Text(context.l10n.viewCollapseAll),
                         onPressed: onCollapseAll == null
                             ? null
                             : () {

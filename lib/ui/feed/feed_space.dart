@@ -22,6 +22,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/feed/search_url.dart';
 import '../../data/local/database.dart';
 import '../components/app_icon.dart';
@@ -35,8 +36,6 @@ import 'browse_trail.dart';
 enum FeedTab { browse, search }
 
 /// Python's tab buttons: label, icon.
-const String kBrowseTabLabel = 'Browse';
-const String kSearchTabLabel = 'Search';
 const String kBrowseTabIcon = 'home';
 const String kSearchTabIcon = 'search';
 
@@ -54,17 +53,13 @@ const double kFeedTabIconGap = 6;
 const double kFeedTabLineHeight = 1.5;
 
 /// Python BaseBrowserView's FEED CONTROLS help.
-const HelpSection kFeedControlsHelp = (
-  'FEED CONTROLS',
-  [
-    ('Ctrl + B', 'Switch to Browse tab'),
-    ('/', 'Switch to Search tab'),
-  ],
-);
-
-/// Browse's header search icon, and the tabs' close button.
-const String kSearchActionTooltip = 'Search';
-const String kCloseTabsTooltip = 'Close Search';
+HelpSection feedControlsHelp(AppLocalizations l) => (
+      l.feedControlsHelpSection,
+      [
+        ('Ctrl + B', l.feedControlsHelpBrowse),
+        ('/', l.feedControlsHelpSearch),
+      ],
+    );
 
 /// The loading bar under the tabs.
 const double kFeedTabProgressHeight = 2;
@@ -302,7 +297,7 @@ Widget? feedSpaceSearchAction(BuildContext context) {
     builder: (context, template, _) => template == null
         ? const SizedBox.shrink()
         : IconButton(
-            tooltip: kSearchActionTooltip,
+            tooltip: context.l10n.feedSearchTab,
             icon: const AppIcon(kSearchTabIcon),
             onPressed: () => space.select(FeedTab.search),
           ),
@@ -359,11 +354,11 @@ class FeedTabs extends ConsumerWidget {
     return SizedBox(
       height: heightOf(),
       child: Row(children: [
-        tab(FeedTab.browse, kBrowseTabLabel, kBrowseTabIcon),
-        tab(FeedTab.search, kSearchTabLabel, kSearchTabIcon),
+        tab(FeedTab.browse, context.l10n.feedBrowseTab, kBrowseTabIcon),
+        tab(FeedTab.search, context.l10n.feedSearchTab, kSearchTabIcon),
         const Spacer(),
         IconButton(
-          tooltip: kCloseTabsTooltip,
+          tooltip: context.l10n.feedCloseTabs,
           icon: AppIcon('close', size: UIConstants.s(kFeedTabIconSize), color: colors['content_secondary']),
           padding: EdgeInsets.symmetric(horizontal: UIConstants.s(kFeedTabPadH)),
           constraints: const BoxConstraints(),

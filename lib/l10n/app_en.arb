@@ -288,5 +288,402 @@
         "type": "int"
       }
     }
+  },
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "A button that closes a dialog without doing anything."
+  },
+  "commonEdit": "Edit",
+  "@commonEdit": {
+    "description": "A menu item that edits something."
+  },
+  "keyArrows": "Arrows",
+  "@keyArrows": {
+    "description": "Help: the keyboard's arrow keys, as a key name."
+  },
+  "catalogsTitle": "Catalogs",
+  "@catalogsTitle": {
+    "description": "The catalog list's title in its top bar."
+  },
+  "catalogsHelpTitle": "Catalog Selection Controls",
+  "@catalogsHelpTitle": {
+    "description": "The title of the catalog list's keyboard help sheet."
+  },
+  "catalogsHelpSection": "FEED LIST",
+  "@catalogsHelpSection": {
+    "description": "A heading (in capitals) in the catalog list's keyboard help."
+  },
+  "catalogsHelpNavigate": "Navigate catalogs",
+  "@catalogsHelpNavigate": {
+    "description": "Help: what the arrow keys do in the catalog list."
+  },
+  "catalogsHelpOpen": "Open focused catalog",
+  "@catalogsHelpOpen": {
+    "description": "Help: what Enter does in the catalog list."
+  },
+  "catalogsHelpAdd": "Add a new OPDS catalog",
+  "@catalogsHelpAdd": {
+    "description": "Help: what the A key does in the catalog list."
+  },
+  "catalogsAdd": "Add Catalog",
+  "@catalogsAdd": {
+    "description": "Adds a catalog (a button, and the + button's tooltip)."
+  },
+  "catalogsEmpty": "No catalogs added yet.",
+  "@catalogsEmpty": {
+    "description": "Shown when there are no catalogs."
+  },
+  "catalogsEmptyHint": "Tap the + button to add a new OPDS catalog.",
+  "@catalogsEmptyHint": {
+    "description": "Shown under catalogsEmpty."
+  },
+  "catalogsLoadError": "Error loading catalogs: {error}",
+  "@catalogsLoadError": {
+    "description": "The catalog list could not be read; error is the technical reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "catalogMenuTooltip": "Catalog options",
+  "@catalogMenuTooltip": {
+    "description": "Tooltip of a catalog's menu button."
+  },
+  "catalogAddTitle": "Add New Catalog",
+  "@catalogAddTitle": {
+    "description": "Title of the dialog adding a catalog."
+  },
+  "catalogEditTitle": "Edit Catalog",
+  "@catalogEditTitle": {
+    "description": "Title of the dialog editing a catalog."
+  },
+  "catalogConnection": "Connection",
+  "@catalogConnection": {
+    "description": "A heading in the catalog dialog: the server's address and sign-in."
+  },
+  "catalogName": "Name",
+  "@catalogName": {
+    "description": "The catalog's name (a text field)."
+  },
+  "catalogNameRequired": "Please enter a name",
+  "@catalogNameRequired": {
+    "description": "The catalog's name was left empty."
+  },
+  "catalogUrl": "URL",
+  "@catalogUrl": {
+    "description": "The catalog's web address (a text field)."
+  },
+  "catalogUrlRequired": "Please enter a URL",
+  "@catalogUrlRequired": {
+    "description": "The catalog's address was left empty."
+  },
+  "catalogUrlInvalid": "Please enter a valid URL",
+  "@catalogUrlInvalid": {
+    "description": "The catalog's address is not a full web address."
+  },
+  "catalogAuthentication": "Authentication",
+  "@catalogAuthentication": {
+    "description": "How the app signs in to the catalog (a choice)."
+  },
+  "catalogAuthNone": "None",
+  "@catalogAuthNone": {
+    "description": "Authentication choice: no sign-in."
+  },
+  "catalogAuthBasic": "Username / Password",
+  "@catalogAuthBasic": {
+    "description": "Authentication choice."
+  },
+  "catalogAuthBearer": "Bearer Token",
+  "@catalogAuthBearer": {
+    "description": "Authentication choice: an access token (a technical term)."
+  },
+  "catalogAuthApiKey": "API Key",
+  "@catalogAuthApiKey": {
+    "description": "Authentication choice, and its text field: the server's API key."
+  },
+  "catalogUsername": "Username",
+  "@catalogUsername": {
+    "description": "A text field."
+  },
+  "catalogPassword": "Password",
+  "@catalogPassword": {
+    "description": "A text field."
+  },
+  "catalogToken": "Token",
+  "@catalogToken": {
+    "description": "The access token's text field."
+  },
+  "catalogVerifySsl": "Verify SSL Certificates",
+  "@catalogVerifySsl": {
+    "description": "A checkbox: check the server's security certificate."
+  },
+  "catalogVerifySslHint": "Uncheck if the server uses a self-signed or invalid certificate.",
+  "@catalogVerifySslHint": {
+    "description": "Tooltip of catalogVerifySsl."
+  },
+  "catalogCustomHeaders": "Custom Headers",
+  "@catalogCustomHeaders": {
+    "description": "A text field: extra HTTP headers sent to the server."
+  },
+  "catalogCustomHeadersHint": "Header-Name: Value (one per line)\ne.g. User-Agent: Foliate/3.3.0",
+  "@catalogCustomHeadersHint": {
+    "description": "The example in catalogCustomHeaders. Keep the header names (Header-Name, User-Agent) as they are."
+  },
+  "catalogTesting": "Testing...",
+  "@catalogTesting": {
+    "description": "Shown on the test button while the connection is tested."
+  },
+  "catalogTestConnection": "Test Connection",
+  "@catalogTestConnection": {
+    "description": "Tries to reach the catalog with the settings entered."
+  },
+  "catalogBrowsing": "Browsing",
+  "@catalogBrowsing": {
+    "description": "A heading in the catalog dialog: how the catalog is browsed."
+  },
+  "catalogPagingStyle": "Paging Style",
+  "@catalogPagingStyle": {
+    "description": "How a catalog's long lists are shown (a choice)."
+  },
+  "catalogPagingScrolled": "Continuous / Scrolled",
+  "@catalogPagingScrolled": {
+    "description": "Paging choice: one long scrolled list."
+  },
+  "catalogPagingPaged": "Paged Navigation",
+  "@catalogPagingPaged": {
+    "description": "Paging choice: page by page."
+  },
+  "catalogSkipDetail": "Skip book details screen",
+  "@catalogSkipDetail": {
+    "description": "A checkbox: open a book's reader straight from the catalog."
+  },
+  "catalogSave": "Save Catalog",
+  "@catalogSave": {
+    "description": "Saves the edited catalog."
+  },
+  "catalogDeleteTitle": "Delete Catalog",
+  "@catalogDeleteTitle": {
+    "description": "Title of the dialog asking before a catalog is deleted."
+  },
+  "catalogDeleteMessage": "Are you sure you want to delete the catalog \"{name}\"?",
+  "@catalogDeleteMessage": {
+    "description": "Asks before a catalog is deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "commonRetry": "Retry",
+  "@commonRetry": {
+    "description": "Tries again after an error."
+  },
+  "commonRefresh": "Refresh",
+  "@commonRefresh": {
+    "description": "Loads the view again (a menu item and the header button's tooltip)."
+  },
+  "commonReset": "Reset",
+  "@commonReset": {
+    "description": "Puts a setting back to its default."
+  },
+  "itemCount": "{count, plural, =1{1 item} other{{count} items}}",
+  "@itemCount": {
+    "description": "A number of items (cards, e.g. books or folders), as in the selection bar.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "browserHelpTitle": "Browser Controls",
+  "@browserHelpTitle": {
+    "description": "The title of the catalog browser's keyboard help sheet."
+  },
+  "browserHelpLayout": "Cycle layout / paging mode",
+  "@browserHelpLayout": {
+    "description": "Help: what the layout key does in the catalog browser."
+  },
+  "browserHelpBulk": "Perform bulk action (Download)",
+  "@browserHelpBulk": {
+    "description": "Help: what the bulk-action key does in the catalog browser."
+  },
+  "browserPosition": "Item {item} of {total} · Page {page}",
+  "@browserPosition": {
+    "description": "Shown briefly while scrolling a long catalog list.",
+    "placeholders": {
+      "item": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "browserFilterSort": "Filter and sort",
+  "@browserFilterSort": {
+    "description": "Opens the catalog's filter and sort choices (a menu item and tooltip)."
+  },
+  "browserViewOptions": "View options",
+  "@browserViewOptions": {
+    "description": "Opens the view options (a menu item and tooltip)."
+  },
+  "browserLoadError": "Failed to load catalog page",
+  "@browserLoadError": {
+    "description": "The catalog page could not be loaded (no reason given)."
+  },
+  "browserNoDownloads": "No Downloads Available",
+  "@browserNoDownloads": {
+    "description": "Title of the message when no selected item can be downloaded."
+  },
+  "browserNoDownloadsMessage": "None of the selected items have acquisition links.",
+  "@browserNoDownloadsMessage": {
+    "description": "None of the selected items can be downloaded."
+  },
+  "browserBulkDownload": "Confirm Bulk Download",
+  "@browserBulkDownload": {
+    "description": "Title of the dialog asking before downloading the selected items."
+  },
+  "browserBulkDownloadMessage": "Are you sure you want to download {items}?",
+  "@browserBulkDownloadMessage": {
+    "description": "Asks before downloading; items is itemCount (e.g. \"3 items\").",
+    "placeholders": {
+      "items": {
+        "type": "String"
+      }
+    }
+  },
+  "pagingLoadingOf": "Page {page} (of {total})",
+  "@pagingLoadingOf": {
+    "description": "Paged mode: the page being loaded, of all.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pagingLoading": "Loading Page {page}…",
+  "@pagingLoading": {
+    "description": "Paged mode: the page being loaded (the total unknown).",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pagingPageOf": "Page {page} of {total}",
+  "@pagingPageOf": {
+    "description": "Paged mode: the page shown, of all.",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "pagingPage": "Page {page}",
+  "@pagingPage": {
+    "description": "Paged mode: the page shown (the total unknown).",
+    "placeholders": {
+      "page": {
+        "type": "int"
+      }
+    }
+  },
+  "pagingFirst": "First page",
+  "@pagingFirst": {
+    "description": "Paged mode: tooltip."
+  },
+  "pagingPrevious": "Previous page",
+  "@pagingPrevious": {
+    "description": "Paged mode: tooltip."
+  },
+  "pagingNext": "Next page",
+  "@pagingNext": {
+    "description": "Paged mode: tooltip."
+  },
+  "pagingLast": "Last page",
+  "@pagingLast": {
+    "description": "Paged mode: tooltip."
+  },
+  "feedBrowseTab": "Browse",
+  "@feedBrowseTab": {
+    "description": "A catalog's tab for browsing it."
+  },
+  "feedSearchTab": "Search",
+  "@feedSearchTab": {
+    "description": "A catalog's tab for searching it; also the header button's tooltip."
+  },
+  "feedCloseTabs": "Close Search",
+  "@feedCloseTabs": {
+    "description": "Tooltip: closes the Search tab."
+  },
+  "feedControlsHelpSection": "FEED CONTROLS",
+  "@feedControlsHelpSection": {
+    "description": "A heading (in capitals) in the catalog's keyboard help."
+  },
+  "feedControlsHelpBrowse": "Switch to Browse tab",
+  "@feedControlsHelpBrowse": {
+    "description": "Help: what Ctrl + B does."
+  },
+  "feedControlsHelpSearch": "Switch to Search tab",
+  "@feedControlsHelpSearch": {
+    "description": "Help: what / does."
+  },
+  "viewCardSize": "Card size",
+  "@viewCardSize": {
+    "description": "View options: the cards' size."
+  },
+  "viewDisplay": "Display",
+  "@viewDisplay": {
+    "description": "View options: how the catalog's pages are shown."
+  },
+  "viewScrolled": "Scrolled",
+  "@viewScrolled": {
+    "description": "View options: one long scrolled list."
+  },
+  "viewPaged": "Paged",
+  "@viewPaged": {
+    "description": "View options: page by page."
+  },
+  "viewShowLabels": "Show labels",
+  "@viewShowLabels": {
+    "description": "View options: titles under the covers."
+  },
+  "viewShowPathBar": "Show path bar",
+  "@viewShowPathBar": {
+    "description": "View options: the trail of pages opened, under the header."
+  },
+  "viewExpandAll": "Expand all",
+  "@viewExpandAll": {
+    "description": "View options: opens every collapsed section."
+  },
+  "viewCollapseAll": "Collapse all",
+  "@viewCollapseAll": {
+    "description": "View options: collapses every section."
+  },
+  "crumbHome": "Home",
+  "@crumbHome": {
+    "description": "The catalog's start page, in the trail of pages."
+  },
+  "crumbBackHome": "Back to Catalog Home",
+  "@crumbBackHome": {
+    "description": "Tooltip: goes back to the catalog's start page."
+  },
+  "crumbJumpStart": "Jump back to Start",
+  "@crumbJumpStart": {
+    "description": "Tooltip: goes back to the trail's first page."
+  },
+  "selectMode": "Select Mode",
+  "@selectMode": {
+    "description": "Starts selecting cards for a bulk action (a menu item and tooltip)."
   }
 }

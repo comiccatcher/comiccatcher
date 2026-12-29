@@ -7,19 +7,14 @@
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../keys/tv_focus.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
 import 'app_icon.dart';
 
-/// Python btn_select's tooltip.
-const String kSelectModeLabel = 'Select Mode';
-
 /// The bar's button icons.
 const double kSelectionBarIconSize = 16;
-
-/// Python's "N item(s)".
-String itemCount(int n) => '$n item${n == 1 ? '' : 's'}';
 
 class SelectionBarAction {
   final String label;
@@ -71,9 +66,9 @@ class SelectionBar extends StatelessWidget {
       padding: EdgeInsets.symmetric(horizontal: UIConstants.layoutMarginDefault),
       child: Row(
         children: [
-          button('Cancel', 'close', onCancel),
+          button(context.l10n.commonCancel, 'close', onCancel),
           SizedBox(width: UIConstants.layoutMarginDefault),
-          Expanded(child: Text(itemCount(count), style: TextStyle(color: colors['content_secondary']))),
+          Expanded(child: Text(context.l10n.itemCount(count), style: TextStyle(color: colors['content_secondary']))),
           for (final a in actions) button(a.label, a.iconName, count > 0 ? a.onPressed : null),
         ],
       ),

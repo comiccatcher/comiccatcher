@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/feed/card_cursor.dart';
 import '../../core/feed/facets.dart';
 import '../../core/feed/feed_navigation.dart';
@@ -69,13 +70,6 @@ const String kCollapsedSectionsPrefKey = 'v2.collapsed_sections.';
 /// How long the scroll position label stays after scrolling stops.
 const Duration kPositionLabelLinger = Duration(milliseconds: 900);
 
-
-/// Python's section header menu.
-const String kExpandAllLabel = 'Expand All';
-const String kCollapseAllLabel = 'Collapse All';
-
-/// The header's refresh button (desktop mode; touch pulls the page down).
-const String kRefreshLabel = 'Refresh';
 
 /// Reloading a view: one arrow (Feather rotate-cw); a library scan, which
 /// syncs with the folders, has its own (kScanLibraryIcon).
@@ -305,7 +299,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final g = _session.grid;
     final first = _session.firstVisibleIndex;
     if (!_session.isSparse || g == null || first == null) return;
-    final label = 'Item ${first + 1} of ${g.total} · Page ${pageAtIndex(first, g.itemsPerPage)}';
+    final label = context.l10n.browserPosition(first + 1, g.total, pageAtIndex(first, g.itemsPerPage));
     _labelTimer?.cancel();
     _labelTimer = Timer(kPositionLabelLinger, () {
       if (mounted) setState(() => _positionLabel = null);
@@ -411,12 +405,12 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   /// Python BaseBrowserView get_help_popover_*: its keys come later.
   @override
   Widget build(BuildContext context) => ViewHelp(
-        title: 'Browser Controls',
+        title: context.l10n.browserHelpTitle,
         // Python BaseBrowserView get_help_popover_sections: the keys
         // handled so far.
         sections: [
-          ...cardKeysHelp(layout: 'Cycle layout / paging mode', bulk: 'Perform bulk action (Download)'),
-          if (FeedSpaceScope.maybeOf(context) != null) kFeedControlsHelp,
+          ...cardKeysHelp(layout: context.l10n.browserHelpLayout, bulk: context.l10n.browserHelpBulk),
+          if (FeedSpaceScope.maybeOf(context) != null) feedControlsHelp(context.l10n),
         ],
         // Python: leave select mode first; then the page before, or (from
         // a catalog's first page) the catalog list.
@@ -480,24 +474,24 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                     MenuItemButton(
                       leadingIcon: _selection.on ? const Icon(Icons.check) : const AppIcon('select'),
                       onPressed: () => _setSelecting(!_selection.on),
-                      child: const Text(kSelectModeLabel),
+                      child: Text(context.l10n.selectMode),
                     ),
                     if (facets.isNotEmpty)
                       MenuItemButton(
                         leadingIcon: const Icon(Icons.filter_list),
                         onPressed: () => _showFacets(anchor(), facets),
-                        child: const Text('Filter and sort'),
+                        child: Text(context.l10n.browserFilterSort),
                       ),
                     MenuItemButton(
                       leadingIcon: const Icon(Icons.tune),
                       onPressed: () => _showViewOptions(anchor()),
-                      child: const Text('View options'),
+                      child: Text(context.l10n.browserViewOptions),
                     ),
                     if (refreshButton)
                       MenuItemButton(
                         leadingIcon: const AppIcon(kReloadIcon),
                         onPressed: () => _session.load(refresh: true),
-                        child: const Text(kRefreshLabel),
+                        child: Text(context.l10n.commonRefresh),
                       ),
                   ],
                 ),
@@ -508,14 +502,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           if (facets.isNotEmpty)
             Builder(
               builder: (anchor) => IconButton(
-                tooltip: 'Filter and sort',
+                tooltip: context.l10n.browserFilterSort,
                 icon: const Icon(Icons.filter_list),
                 onPressed: () => _showFacets(anchor, facets),
               ),
             ),
           // Python btn_select: checkable.
           IconButton(
-            tooltip: kSelectModeLabel,
+            tooltip: context.l10n.selectMode,
             isSelected: _selection.on,
             icon: AppIcon('select', color: colors['content_primary']),
             selectedIcon: AppIcon('select', color: colors['brand_primary']),
@@ -523,14 +517,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           ),
           Builder(
             builder: (anchor) => IconButton(
-              tooltip: 'View options',
+              tooltip: context.l10n.browserViewOptions,
               icon: const Icon(Icons.tune),
               onPressed: () => _showViewOptions(anchor),
             ),
           ),
           if (refreshButton)
             IconButton(
-              tooltip: kRefreshLabel,
+              tooltip: context.l10n.commonRefresh,
               icon: const AppIcon(kReloadIcon),
               onPressed: () => _session.load(refresh: true),
             ),
@@ -558,7 +552,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             ),
           ),
         FeedSessionStatus.error => _ErrorView(
-          message: _session.errorMessage ?? 'Failed to load catalog page',
+          message: _session.errorMessage ?? context.l10n.browserLoadError,
           colors: colors,
           onRetry: () => _session.load(refresh: true),
         ),
@@ -595,10 +589,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               onSeeAll: s.selfUrl == null ? null : () => _openSection(s),
               // Python _show_header_context_menu.
               menuItems: [
-                MenuItemButton(onPressed: () => _setCollapsed({}), child: const Text(kExpandAllLabel)),
+                MenuItemButton(onPressed: () => _setCollapsed({}), child: Text(context.l10n.commonExpandAll)),
                 MenuItemButton(
                   onPressed: () => _setCollapsed({for (final s in _session.sections) s.sectionId}),
-                  child: const Text(kCollapseAllLabel),
+                  child: Text(context.l10n.commonCollapseAll),
                 ),
               ],
             ),
@@ -764,18 +758,18 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       await messageDialog(
         context,
         colors: ref.read(themeProvider).colors,
-        title: 'No Downloads Available',
-        message: 'None of the selected items have acquisition links.',
+        title: context.l10n.browserNoDownloads,
+        message: context.l10n.browserNoDownloadsMessage,
       );
       return;
     }
     final yes = await confirmDialog(
       context,
       colors: ref.read(themeProvider).colors,
-      title: 'Confirm Bulk Download',
-      message: 'Are you sure you want to download ${itemCount(books.length)}?',
-      confirmLabel: 'Yes',
-      cancelLabel: 'No',
+      title: context.l10n.browserBulkDownload,
+      message: context.l10n.browserBulkDownloadMessage(context.l10n.itemCount(books.length)),
+      confirmLabel: context.l10n.commonYes,
+      cancelLabel: context.l10n.commonNo,
     );
     if (!yes || !mounted) return;
     final downloads = ref.read(downloadManagerProvider);
@@ -1007,7 +1001,7 @@ class _Footer extends StatelessWidget {
         child: Column(
           children: [
             Text(err, style: TextStyle(color: colors['content_secondary'])),
-            TextButton(onPressed: session.loadMore, child: const Text('Retry')),
+            TextButton(onPressed: session.loadMore, child: Text(context.l10n.commonRetry)),
           ],
         ),
       );
@@ -1038,7 +1032,7 @@ class _ErrorView extends StatelessWidget {
               style: TextStyle(color: colors['content_primary']),
             ),
             SizedBox(height: UIConstants.s(12)),
-            FilledButton(onPressed: onRetry, child: const Text('Retry')),
+            FilledButton(onPressed: onRetry, child: Text(context.l10n.commonRetry)),
           ],
         ),
       ),
@@ -1060,9 +1054,9 @@ class _PagingBar extends StatelessWidget {
     final total = p.totalPages;
     final String label;
     if (loading != null) {
-      label = total != null ? 'Page $loading (of $total)' : 'Loading Page $loading…';
+      label = total != null ? context.l10n.pagingLoadingOf(loading, total) : context.l10n.pagingLoading(loading);
     } else {
-      label = total != null ? 'Page ${p.currentPage} of $total' : 'Page ${p.currentPage}';
+      label = total != null ? context.l10n.pagingPageOf(p.currentPage, total) : context.l10n.pagingPage(p.currentPage);
     }
     Widget button(PageNavRel rel, IconData icon, String tooltip) => IconButton(
           tooltip: tooltip,
@@ -1080,8 +1074,8 @@ class _PagingBar extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              button(PageNavRel.first, Icons.first_page, 'First page'),
-              button(PageNavRel.previous, Icons.chevron_left, 'Previous page'),
+              button(PageNavRel.first, Icons.first_page, context.l10n.pagingFirst),
+              button(PageNavRel.previous, Icons.chevron_left, context.l10n.pagingPrevious),
               // The label gives way on narrow screens or with large text.
               Flexible(
                 child: Padding(
@@ -1094,8 +1088,8 @@ class _PagingBar extends StatelessWidget {
                   ),
                 ),
               ),
-              button(PageNavRel.next, Icons.chevron_right, 'Next page'),
-              button(PageNavRel.last, Icons.last_page, 'Last page'),
+              button(PageNavRel.next, Icons.chevron_right, context.l10n.pagingNext),
+              button(PageNavRel.last, Icons.last_page, context.l10n.pagingLast),
             ],
           ),
         ),

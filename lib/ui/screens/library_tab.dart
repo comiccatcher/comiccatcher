@@ -234,7 +234,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 MenuItemButton(
                   leadingIcon: _selection.on ? Icon(Icons.check, size: s(18.0)) : AppIcon('select', size: s(18.0)),
                   onPressed: () => _setSelecting(!_selection.on),
-                  child: Text(kSelectModeLabel, style: TextStyle(fontSize: s(14.0))),
+                  child: Text(context.l10n.selectMode, style: TextStyle(fontSize: s(14.0))),
                 ),
                 MenuItemButton(
                   leadingIcon: AppIcon(kScanLibraryIcon, size: s(18.0)),
@@ -248,7 +248,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ] else ...[
             // Python btn_select: checkable.
             IconButton(
-              tooltip: kSelectModeLabel,
+              tooltip: context.l10n.selectMode,
               isSelected: _selection.on,
               icon: AppIcon('select', size: headerIconSize(context, 24.0), color: colors['content_primary']),
               selectedIcon: AppIcon('select', size: headerIconSize(context, 24.0), color: colors['brand_primary']),

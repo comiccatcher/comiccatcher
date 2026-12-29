@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/l10n.dart';
 import '../keys/tv_focus.dart';
 import 'tv_setup_screen.dart';
 import '../../data/providers.dart';
@@ -82,35 +83,23 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
   }
 }
 
-/// The feed dialog (Python FeedEditDialog): its titles, width, and its two
-/// groups, the connection (Python's fields) and the browsing settings (not
-/// in Python's dialog).
-const String kAddFeedTitle = 'Add New Catalog';
-const String kEditFeedTitle = 'Edit Catalog';
+/// The feed dialog (Python FeedEditDialog): its width and the gap between
+/// its two groups, the connection (Python's fields) and the browsing
+/// settings (not in Python's dialog).
 const double kFeedDialogWidth = 500;
 const double kFeedSectionGap = 20;
-const String kConnectionSection = 'Connection';
-
-/// Python skip_detail_view (not in its dialog).
-const String kSkipDetailLabel = 'Skip book details screen';
-const String kBrowsingSection = 'Browsing';
-
-/// A catalog's menu and its entries.
-const String kFeedMenuTooltip = 'Catalog options';
-const String kEditFeedLabel = 'Edit';
-const String kDeleteFeedLabel = 'Delete';
 
 /// Python FeedListView get_help_popover_sections.
-const List<HelpSection> kFeedListHelp = [
-  (
-    'FEED LIST',
-    [
-      ('Arrows', 'Navigate catalogs'),
-      ('Enter', 'Open focused catalog'),
-      ('A', 'Add a new OPDS catalog'),
-    ],
-  ),
-];
+List<HelpSection> feedListHelp(AppLocalizations l) => [
+      (
+        l.catalogsHelpSection,
+        [
+          (l.keyArrows, l.catalogsHelpNavigate),
+          ('Enter', l.catalogsHelpOpen),
+          ('A', l.catalogsHelpAdd),
+        ],
+      ),
+    ];
 
 class FeedsListScreen extends ConsumerStatefulWidget {
   const FeedsListScreen({super.key});
@@ -160,8 +149,8 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
 
   @override
   Widget build(BuildContext context) => ViewHelp(
-        title: 'Catalog Selection Controls',
-        sections: kFeedListHelp,
+        title: context.l10n.catalogsHelpTitle,
+        sections: feedListHelp(context.l10n),
         child: Focus(
           focusNode: _focus,
           autofocus: true,
@@ -271,7 +260,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
         enabled: tv,
         child: AppBar(
         title: Text(
-          'Catalogs',
+          context.l10n.catalogsTitle,
           style: TextStyle(
             fontSize: headerTitleSize(context),
             color: colors['content_primary'],
@@ -297,7 +286,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
               color: colors['brand_primary'],
             ),
             onPressed: () => _showFeedDialog(context, ref, null),
-            tooltip: 'Add Catalog',
+            tooltip: context.l10n.catalogsAdd,
           ),
         ],
       )),
@@ -315,7 +304,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   ),
                   SizedBox(height: s(16.0)),
                   Text(
-                    'No catalogs added yet.',
+                    context.l10n.catalogsEmpty,
                     style: TextStyle(
                       fontSize: s(18.0),
                       color: colors['content_primary'],
@@ -324,7 +313,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   ),
                   SizedBox(height: s(8.0)),
                   Text(
-                    'Tap the + button to add a new OPDS catalog.',
+                    context.l10n.catalogsEmptyHint,
                     style: TextStyle(
                       fontSize: s(14.0),
                       color: colors['content_secondary'],
@@ -360,7 +349,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (err, stack) => Center(
           child: Text(
-            'Error loading catalogs: $err',
+            context.l10n.catalogsLoadError('$err'),
             style: TextStyle(color: colors['status_danger']),
           ),
         ),
@@ -394,12 +383,12 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
           MenuItemButton(
             leadingIcon: AppIcon('settings', size: s(18.0), color: colors['content_primary']),
             onPressed: () => _showFeedDialog(context, ref, feed),
-            child: Text(kEditFeedLabel, style: TextStyle(color: colors['content_primary'])),
+            child: Text(context.l10n.commonEdit, style: TextStyle(color: colors['content_primary'])),
           ),
           MenuItemButton(
             leadingIcon: AppIcon('action_delete', size: s(18.0), color: colors['status_danger']),
             onPressed: () => _confirmDeleteFeed(context, ref, feed, colors),
-            child: Text(kDeleteFeedLabel, style: TextStyle(color: colors['status_danger'])),
+            child: Text(context.l10n.commonDelete, style: TextStyle(color: colors['status_danger'])),
           ),
         ],
         builder: (context, controller, _) => GestureDetector(
@@ -432,7 +421,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
             trailing: ref.watch(appModeProvider) == AppMode.tv
                 ? null
                 : IconButton(
-                    tooltip: kFeedMenuTooltip,
+                    tooltip: context.l10n.catalogMenuTooltip,
                     icon: Icon(getIconData('menu'), size: s(20.0), color: colors['content_secondary']),
                     onPressed: () => controller.isOpen ? controller.close() : controller.open(),
                   ),
@@ -540,7 +529,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                 side: BorderSide(color: colors['card_border']!, width: s(1.0)),
               ),
               title: Text(
-                existingFeed == null ? kAddFeedTitle : kEditFeedTitle,
+                existingFeed == null ? context.l10n.catalogAddTitle : context.l10n.catalogEditTitle,
                 style: TextStyle(
                   fontSize: s(18.0),
                   fontWeight: FontWeight.bold,
@@ -557,44 +546,44 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         // Python's dialog: the address and how to sign in.
-                        _sectionTitle(kConnectionSection, colors, s),
-                        input(nameController, 'Name',
-                            validator: (value) => (value == null || value.isEmpty) ? 'Please enter a name' : null),
+                        _sectionTitle(context.l10n.catalogConnection, colors, s),
+                        input(nameController, context.l10n.catalogName,
+                            validator: (value) => (value == null || value.isEmpty) ? context.l10n.catalogNameRequired : null),
                         gap,
-                        input(urlController, 'URL',
+                        input(urlController, context.l10n.catalogUrl,
                             hint: 'http://example.com/opds',
                             validator: (value) {
-                              if (value == null || value.isEmpty) return 'Please enter a URL';
+                              if (value == null || value.isEmpty) return context.l10n.catalogUrlRequired;
                               final uri = Uri.tryParse(value);
-                              if (uri == null || !uri.hasScheme) return 'Please enter a valid URL';
+                              if (uri == null || !uri.hasScheme) return context.l10n.catalogUrlInvalid;
                               return null;
                             }),
                         gap,
                         dropdown(
-                          'Authentication',
+                          context.l10n.catalogAuthentication,
                           authType,
-                          const {
-                            kAuthNone: 'None',
-                            kAuthBasic: 'Username / Password',
-                            kAuthBearer: 'Bearer Token',
-                            kAuthApiKey: 'API Key',
+                          {
+                            kAuthNone: context.l10n.catalogAuthNone,
+                            kAuthBasic: context.l10n.catalogAuthBasic,
+                            kAuthBearer: context.l10n.catalogAuthBearer,
+                            kAuthApiKey: context.l10n.catalogAuthApiKey,
                           },
                           (value) => authType = value,
                         ),
                         if (authType == kAuthBasic) ...[
                           gap,
-                          input(usernameController, 'Username'),
+                          input(usernameController, context.l10n.catalogUsername),
                           gap,
-                          input(passwordController, 'Password', obscure: true),
+                          input(passwordController, context.l10n.catalogPassword, obscure: true),
                         ],
-                        if (authType == kAuthBearer) ...[gap, input(tokenController, 'Token', obscure: true)],
-                        if (authType == kAuthApiKey) ...[gap, input(apiKeyController, 'API Key', obscure: true)],
+                        if (authType == kAuthBearer) ...[gap, input(tokenController, context.l10n.catalogToken, obscure: true)],
+                        if (authType == kAuthApiKey) ...[gap, input(apiKeyController, context.l10n.catalogAuthApiKey, obscure: true)],
                         Tooltip(
-                          message: 'Uncheck if the server uses a self-signed or invalid certificate.',
-                          child: checkbox('Verify SSL Certificates', verifySsl, (val) => verifySsl = val),
+                          message: context.l10n.catalogVerifySslHint,
+                          child: checkbox(context.l10n.catalogVerifySsl, verifySsl, (val) => verifySsl = val),
                         ),
-                        input(headersController, 'Custom Headers',
-                            hint: 'Header-Name: Value (one per line)\ne.g. User-Agent: Foliate/3.3.0', lines: 3),
+                        input(headersController, context.l10n.catalogCustomHeaders,
+                            hint: context.l10n.catalogCustomHeadersHint, lines: 3),
                         Align(
                           alignment: Alignment.centerRight,
                           child: TextButton.icon(
@@ -602,21 +591,21 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                             onPressed: isSaving || isTesting ? null : testConnection,
                             icon: AppIcon('refresh', size: s(18.0), color: colors['brand_primary']),
                             label: Text(
-                              isTesting ? 'Testing...' : 'Test Connection',
+                              isTesting ? context.l10n.catalogTesting : context.l10n.catalogTestConnection,
                               style: TextStyle(color: colors['brand_primary'], fontSize: s(14.0)),
                             ),
                           ),
                         ),
                         SizedBox(height: s(kFeedSectionGap)),
                         // Not in Python's dialog: how this catalog is browsed.
-                        _sectionTitle(kBrowsingSection, colors, s),
+                        _sectionTitle(context.l10n.catalogBrowsing, colors, s),
                         dropdown(
-                          'Paging Style',
+                          context.l10n.catalogPagingStyle,
                           pagingMode,
-                          const {kPagingModeScrolled: 'Continuous / Scrolled', kPagingModePaged: 'Paged Navigation'},
+                          {kPagingModeScrolled: context.l10n.catalogPagingScrolled, kPagingModePaged: context.l10n.catalogPagingPaged},
                           (value) => pagingMode = value,
                         ),
-                        checkbox(kSkipDetailLabel, skipDetailView, (val) => skipDetailView = val),
+                        checkbox(context.l10n.catalogSkipDetail, skipDetailView, (val) => skipDetailView = val),
                       ],
                     ),
                   ),
@@ -629,7 +618,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   onPressed: isSaving ? null : () => Navigator.pop(context),
                   icon: AppIcon('close', size: s(18.0), color: colors['content_secondary']),
                   label: Text(
-                    'Cancel',
+                    context.l10n.commonCancel,
                     style: TextStyle(color: colors['content_secondary'], fontSize: s(14.0)),
                   ),
                 ),
@@ -679,7 +668,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                           child: CircularProgressIndicator(color: colors['text_on_accent'], strokeWidth: 2),
                         )
                       : Text(
-                          existingFeed == null ? 'Add Catalog' : 'Save Catalog',
+                          existingFeed == null ? context.l10n.catalogsAdd : context.l10n.catalogSave,
                           style: TextStyle(fontSize: s(14.0), fontWeight: FontWeight.bold),
                         ),
                 ),
@@ -700,9 +689,9 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     final yes = await confirmDialog(
       context,
       colors: colors,
-      title: 'Delete Catalog',
-      message: 'Are you sure you want to delete the catalog "${feed.name}"?',
-      confirmLabel: 'Delete',
+      title: context.l10n.catalogDeleteTitle,
+      message: context.l10n.catalogDeleteMessage(feed.name),
+      confirmLabel: context.l10n.commonDelete,
       destructive: true,
     );
     if (yes) await ref.read(databaseProvider).deleteFeed(feed.id);

@@ -477,6 +477,516 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Are you sure you want to permanently delete 1 comic?} other{Are you sure you want to permanently delete {count} comics?}}\nThis action cannot be undone and will delete the files from your disk.'**
   String libraryBulkDeleteMessage(int count);
+
+  /// A button that closes a dialog without doing anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get commonCancel;
+
+  /// A menu item that edits something.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get commonEdit;
+
+  /// Help: the keyboard's arrow keys, as a key name.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrows'**
+  String get keyArrows;
+
+  /// The catalog list's title in its top bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogs'**
+  String get catalogsTitle;
+
+  /// The title of the catalog list's keyboard help sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog Selection Controls'**
+  String get catalogsHelpTitle;
+
+  /// A heading (in capitals) in the catalog list's keyboard help.
+  ///
+  /// In en, this message translates to:
+  /// **'FEED LIST'**
+  String get catalogsHelpSection;
+
+  /// Help: what the arrow keys do in the catalog list.
+  ///
+  /// In en, this message translates to:
+  /// **'Navigate catalogs'**
+  String get catalogsHelpNavigate;
+
+  /// Help: what Enter does in the catalog list.
+  ///
+  /// In en, this message translates to:
+  /// **'Open focused catalog'**
+  String get catalogsHelpOpen;
+
+  /// Help: what the A key does in the catalog list.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a new OPDS catalog'**
+  String get catalogsHelpAdd;
+
+  /// Adds a catalog (a button, and the + button's tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Add Catalog'**
+  String get catalogsAdd;
+
+  /// Shown when there are no catalogs.
+  ///
+  /// In en, this message translates to:
+  /// **'No catalogs added yet.'**
+  String get catalogsEmpty;
+
+  /// Shown under catalogsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the + button to add a new OPDS catalog.'**
+  String get catalogsEmptyHint;
+
+  /// The catalog list could not be read; error is the technical reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Error loading catalogs: {error}'**
+  String catalogsLoadError(String error);
+
+  /// Tooltip of a catalog's menu button.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog options'**
+  String get catalogMenuTooltip;
+
+  /// Title of the dialog adding a catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Add New Catalog'**
+  String get catalogAddTitle;
+
+  /// Title of the dialog editing a catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit Catalog'**
+  String get catalogEditTitle;
+
+  /// A heading in the catalog dialog: the server's address and sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get catalogConnection;
+
+  /// The catalog's name (a text field).
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get catalogName;
+
+  /// The catalog's name was left empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a name'**
+  String get catalogNameRequired;
+
+  /// The catalog's web address (a text field).
+  ///
+  /// In en, this message translates to:
+  /// **'URL'**
+  String get catalogUrl;
+
+  /// The catalog's address was left empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a URL'**
+  String get catalogUrlRequired;
+
+  /// The catalog's address is not a full web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Please enter a valid URL'**
+  String get catalogUrlInvalid;
+
+  /// How the app signs in to the catalog (a choice).
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication'**
+  String get catalogAuthentication;
+
+  /// Authentication choice: no sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get catalogAuthNone;
+
+  /// Authentication choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Username / Password'**
+  String get catalogAuthBasic;
+
+  /// Authentication choice: an access token (a technical term).
+  ///
+  /// In en, this message translates to:
+  /// **'Bearer Token'**
+  String get catalogAuthBearer;
+
+  /// Authentication choice, and its text field: the server's API key.
+  ///
+  /// In en, this message translates to:
+  /// **'API Key'**
+  String get catalogAuthApiKey;
+
+  /// A text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get catalogUsername;
+
+  /// A text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get catalogPassword;
+
+  /// The access token's text field.
+  ///
+  /// In en, this message translates to:
+  /// **'Token'**
+  String get catalogToken;
+
+  /// A checkbox: check the server's security certificate.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify SSL Certificates'**
+  String get catalogVerifySsl;
+
+  /// Tooltip of catalogVerifySsl.
+  ///
+  /// In en, this message translates to:
+  /// **'Uncheck if the server uses a self-signed or invalid certificate.'**
+  String get catalogVerifySslHint;
+
+  /// A text field: extra HTTP headers sent to the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom Headers'**
+  String get catalogCustomHeaders;
+
+  /// The example in catalogCustomHeaders. Keep the header names (Header-Name, User-Agent) as they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Header-Name: Value (one per line)\ne.g. User-Agent: Foliate/3.3.0'**
+  String get catalogCustomHeadersHint;
+
+  /// Shown on the test button while the connection is tested.
+  ///
+  /// In en, this message translates to:
+  /// **'Testing...'**
+  String get catalogTesting;
+
+  /// Tries to reach the catalog with the settings entered.
+  ///
+  /// In en, this message translates to:
+  /// **'Test Connection'**
+  String get catalogTestConnection;
+
+  /// A heading in the catalog dialog: how the catalog is browsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsing'**
+  String get catalogBrowsing;
+
+  /// How a catalog's long lists are shown (a choice).
+  ///
+  /// In en, this message translates to:
+  /// **'Paging Style'**
+  String get catalogPagingStyle;
+
+  /// Paging choice: one long scrolled list.
+  ///
+  /// In en, this message translates to:
+  /// **'Continuous / Scrolled'**
+  String get catalogPagingScrolled;
+
+  /// Paging choice: page by page.
+  ///
+  /// In en, this message translates to:
+  /// **'Paged Navigation'**
+  String get catalogPagingPaged;
+
+  /// A checkbox: open a book's reader straight from the catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip book details screen'**
+  String get catalogSkipDetail;
+
+  /// Saves the edited catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Catalog'**
+  String get catalogSave;
+
+  /// Title of the dialog asking before a catalog is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete Catalog'**
+  String get catalogDeleteTitle;
+
+  /// Asks before a catalog is deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to delete the catalog \"{name}\"?'**
+  String catalogDeleteMessage(String name);
+
+  /// Tries again after an error.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get commonRetry;
+
+  /// Loads the view again (a menu item and the header button's tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get commonRefresh;
+
+  /// Puts a setting back to its default.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get commonReset;
+
+  /// A number of items (cards, e.g. books or folders), as in the selection bar.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 item} other{{count} items}}'**
+  String itemCount(int count);
+
+  /// The title of the catalog browser's keyboard help sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser Controls'**
+  String get browserHelpTitle;
+
+  /// Help: what the layout key does in the catalog browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle layout / paging mode'**
+  String get browserHelpLayout;
+
+  /// Help: what the bulk-action key does in the catalog browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Perform bulk action (Download)'**
+  String get browserHelpBulk;
+
+  /// Shown briefly while scrolling a long catalog list.
+  ///
+  /// In en, this message translates to:
+  /// **'Item {item} of {total} · Page {page}'**
+  String browserPosition(int item, int total, int page);
+
+  /// Opens the catalog's filter and sort choices (a menu item and tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Filter and sort'**
+  String get browserFilterSort;
+
+  /// Opens the view options (a menu item and tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'View options'**
+  String get browserViewOptions;
+
+  /// The catalog page could not be loaded (no reason given).
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load catalog page'**
+  String get browserLoadError;
+
+  /// Title of the message when no selected item can be downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'No Downloads Available'**
+  String get browserNoDownloads;
+
+  /// None of the selected items can be downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'None of the selected items have acquisition links.'**
+  String get browserNoDownloadsMessage;
+
+  /// Title of the dialog asking before downloading the selected items.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm Bulk Download'**
+  String get browserBulkDownload;
+
+  /// Asks before downloading; items is itemCount (e.g. "3 items").
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to download {items}?'**
+  String browserBulkDownloadMessage(String items);
+
+  /// Paged mode: the page being loaded, of all.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} (of {total})'**
+  String pagingLoadingOf(int page, int total);
+
+  /// Paged mode: the page being loaded (the total unknown).
+  ///
+  /// In en, this message translates to:
+  /// **'Loading Page {page}…'**
+  String pagingLoading(int page);
+
+  /// Paged mode: the page shown, of all.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {total}'**
+  String pagingPageOf(int page, int total);
+
+  /// Paged mode: the page shown (the total unknown).
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page}'**
+  String pagingPage(int page);
+
+  /// Paged mode: tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'First page'**
+  String get pagingFirst;
+
+  /// Paged mode: tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous page'**
+  String get pagingPrevious;
+
+  /// Paged mode: tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Next page'**
+  String get pagingNext;
+
+  /// Paged mode: tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Last page'**
+  String get pagingLast;
+
+  /// A catalog's tab for browsing it.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse'**
+  String get feedBrowseTab;
+
+  /// A catalog's tab for searching it; also the header button's tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get feedSearchTab;
+
+  /// Tooltip: closes the Search tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Close Search'**
+  String get feedCloseTabs;
+
+  /// A heading (in capitals) in the catalog's keyboard help.
+  ///
+  /// In en, this message translates to:
+  /// **'FEED CONTROLS'**
+  String get feedControlsHelpSection;
+
+  /// Help: what Ctrl + B does.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Browse tab'**
+  String get feedControlsHelpBrowse;
+
+  /// Help: what / does.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to Search tab'**
+  String get feedControlsHelpSearch;
+
+  /// View options: the cards' size.
+  ///
+  /// In en, this message translates to:
+  /// **'Card size'**
+  String get viewCardSize;
+
+  /// View options: how the catalog's pages are shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Display'**
+  String get viewDisplay;
+
+  /// View options: one long scrolled list.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrolled'**
+  String get viewScrolled;
+
+  /// View options: page by page.
+  ///
+  /// In en, this message translates to:
+  /// **'Paged'**
+  String get viewPaged;
+
+  /// View options: titles under the covers.
+  ///
+  /// In en, this message translates to:
+  /// **'Show labels'**
+  String get viewShowLabels;
+
+  /// View options: the trail of pages opened, under the header.
+  ///
+  /// In en, this message translates to:
+  /// **'Show path bar'**
+  String get viewShowPathBar;
+
+  /// View options: opens every collapsed section.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand all'**
+  String get viewExpandAll;
+
+  /// View options: collapses every section.
+  ///
+  /// In en, this message translates to:
+  /// **'Collapse all'**
+  String get viewCollapseAll;
+
+  /// The catalog's start page, in the trail of pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get crumbHome;
+
+  /// Tooltip: goes back to the catalog's start page.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to Catalog Home'**
+  String get crumbBackHome;
+
+  /// Tooltip: goes back to the trail's first page.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump back to Start'**
+  String get crumbJumpStart;
+
+  /// Starts selecting cards for a bulk action (a menu item and tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Select Mode'**
+  String get selectMode;
 }
 
 class _AppLocalizationsDelegate

@@ -7,7 +7,6 @@ import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
-import 'package:comiccatcher_flutter/ui/components/selection_bar.dart' show kSelectModeLabel;
 import 'package:comiccatcher_flutter/ui/components/tab_navigator.dart';
 import 'package:comiccatcher_flutter/ui/feed/browse_trail.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_space.dart';
@@ -22,6 +21,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/l10n.dart';
 
 const _root = 'http://s/opds';
 const _sub = 'http://s/opds/sub';
@@ -144,12 +145,12 @@ Finder _tab(String label) => find.descendant(of: find.byType(FeedTabs), matching
 
 /// The header's search icon, on the page shown.
 Finder get _searchIcon =>
-    find.descendant(of: find.byType(AppBar), matching: find.byTooltip(kSearchActionTooltip)).hitTestable();
+    find.descendant(of: find.byType(AppBar), matching: find.byTooltip(en.feedSearchTab)).hitTestable();
 
 /// To Search: its tab, or (before the tabs show) the header's search icon,
 /// else /.
 Future<void> _toSearch(WidgetTester tester) async {
-  if (_tab(kSearchTabLabel).evaluate().isNotEmpty) return _tap(tester, _tab(kSearchTabLabel));
+  if (_tab(en.feedSearchTab).evaluate().isNotEmpty) return _tap(tester, _tab(en.feedSearchTab));
   final icon = _searchIcon;
   if (icon.evaluate().isNotEmpty) return _tap(tester, icon.first);
   return _key(tester, LogicalKeyboardKey.slash);
@@ -196,9 +197,9 @@ void main() {
       await _pump(tester, size: e.value);
       expect(find.byType(FeedTabs), findsNothing, reason: 'no tabs until Search is opened');
       expect(find.text('Go to Sub'), findsOneWidget);
-      await _tap(tester, find.byTooltip(kSearchActionTooltip));
-      expect(_tab(kBrowseTabLabel), findsOneWidget);
-      expect(_tab(kSearchTabLabel), findsOneWidget);
+      await _tap(tester, find.byTooltip(en.feedSearchTab));
+      expect(_tab(en.feedBrowseTab), findsOneWidget);
+      expect(_tab(en.feedSearchTab), findsOneWidget);
       expect(find.text(kSearchPageTitle), findsOneWidget);
       expect(find.text(kHistoryTitle), findsOneWidget);
       expect(find.text(kFavoritesTitle), findsOneWidget);
@@ -208,8 +209,8 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(_searchIcon, findsNothing, reason: "not on Search's pages");
       // The tabs stay, back on Browse, and so does Browse's icon.
-      await _tap(tester, _tab(kBrowseTabLabel));
-      expect(_tab(kBrowseTabLabel).hitTestable(), findsOneWidget);
+      await _tap(tester, _tab(en.feedBrowseTab));
+      expect(_tab(en.feedBrowseTab).hitTestable(), findsOneWidget);
       expect(_searchIcon, findsOneWidget);
     });
   }
@@ -219,11 +220,11 @@ void main() {
     await _tap(tester, find.text('Go to Sub'));
     await _toSearch(tester);
     await _searchFor(tester, _query);
-    await _tap(tester, find.byTooltip(kCloseTabsTooltip));
+    await _tap(tester, find.byTooltip(en.feedCloseTabs));
     expect(find.byType(FeedTabs), findsNothing);
     expect(find.text('Back home'), findsOneWidget, reason: 'Browse, as it was');
     await _tap(tester, _searchIcon);
-    expect(_tab(kSearchTabLabel), findsOneWidget);
+    expect(_tab(en.feedSearchTab), findsOneWidget);
     expect(find.text('Found $_query'), findsOneWidget, reason: 'Search kept its results');
   });
 
@@ -236,13 +237,13 @@ void main() {
     await _key(tester, LogicalKeyboardKey.escape);
     await _tap(tester, find.text(_feedsTitle));
     expect(find.byType(FeedTabs), findsNothing);
-    expect(find.byTooltip(kSearchActionTooltip), findsOneWidget);
+    expect(find.byTooltip(en.feedSearchTab), findsOneWidget);
   });
 
   testWidgets('a catalog without search has no search icon', (tester) async {
     await _pump(tester, searchable: false);
     expect(find.text('Go to Sub'), findsOneWidget);
-    expect(find.byTooltip(kSearchActionTooltip), findsNothing);
+    expect(find.byTooltip(en.feedSearchTab), findsNothing);
   });
 
   testWidgets('a search opens its results in Search, and goes into the history first', (tester) async {
@@ -267,7 +268,7 @@ void main() {
     expect(find.text('Back home'), findsOneWidget);
     await _toSearch(tester);
     await _searchFor(tester, _query);
-    await _tap(tester, _tab(kBrowseTabLabel));
+    await _tap(tester, _tab(en.feedBrowseTab));
     expect(find.text('Back home'), findsOneWidget, reason: 'Browse is still on Sub');
     await _toSearch(tester);
     expect(find.text('Found $_query'), findsOneWidget, reason: 'Search is still on the results');
@@ -276,10 +277,10 @@ void main() {
   testWidgets("each tree's crumbs start at its own root: Home in Browse, Search in Search", (tester) async {
     await _pump(tester);
     expect(_crumbIcons(tester).first, kCrumbHomeIcon);
-    expect(_crumbTexts(tester), [kCrumbHomeLabel]);
+    expect(_crumbTexts(tester), [en.crumbHome]);
     await _toSearch(tester);
     expect(_crumbIcons(tester), [kSearchTabIcon]);
-    expect(_crumbTexts(tester), [kSearchTabLabel]);
+    expect(_crumbTexts(tester), [en.feedSearchTab]);
     await _searchFor(tester, _query);
     expect(_crumbIcons(tester), [kSearchTabIcon, kSearchTabIcon], reason: 'the root, then the results');
     expect(_crumbTexts(tester), [">", "'$_query'"], reason: 'the search icon, then the query');
@@ -291,9 +292,9 @@ void main() {
     await _pump(tester);
     await _tap(tester, find.text('Go to Sub'));
     await _toSearch(tester);
-    await _tap(tester, _tab(kBrowseTabLabel));
+    await _tap(tester, _tab(en.feedBrowseTab));
     expect(find.text('Back home'), findsOneWidget, reason: 'switching keeps the page');
-    await _tap(tester, _tab(kBrowseTabLabel));
+    await _tap(tester, _tab(en.feedBrowseTab));
     expect(find.text('Go to Sub'), findsOneWidget);
     expect(find.text('Back home'), findsNothing);
   });
@@ -331,7 +332,7 @@ void main() {
 
   testWidgets("the system back, as Esc, leaves select mode first", (tester) async {
     await _pump(tester);
-    await _tap(tester, find.byTooltip(kSelectModeLabel));
+    await _tap(tester, find.byTooltip(en.selectMode));
     expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget);
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
@@ -353,10 +354,10 @@ void main() {
     expect(find.text('Back home'), findsOneWidget);
     await swipe();
     expect(find.text('Back home'), findsNothing, reason: 'a page in: back to the first page');
-    await _tap(tester, find.byTooltip(kSelectModeLabel));
+    await _tap(tester, find.byTooltip(en.selectMode));
     await swipe();
     expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget, reason: 'select mode: no swipe');
-    await _tap(tester, find.byTooltip(kSelectModeLabel));
+    await _tap(tester, find.byTooltip(en.selectMode));
     expect(_spacePopScope(tester).canPop, isTrue);
     await swipe();
     expect(find.byType(FeedSpace), findsNothing);

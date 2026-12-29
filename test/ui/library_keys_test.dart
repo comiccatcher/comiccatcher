@@ -25,6 +25,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/l10n.dart';
+
 const List<String> _series = ['Alpha', 'Alpha', 'Alpha', 'Zeta', 'Zeta'];
 
 /// A database time no file on disk is newer than.
@@ -242,7 +244,7 @@ void main() {
       await _settle(tester);
     }
     // At the top: select mode is left, the app not.
-    await tester.tap(find.byTooltip(kSelectModeLabel));
+    await tester.tap(find.byTooltip(en.selectMode));
     await _settle(tester);
     expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget);
     await back();
@@ -353,7 +355,7 @@ void main() {
 
   testWidgets("select mode: the browser's bar and badge; a click selects; Esc leaves it", (tester) async {
     await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
-    await tester.tap(find.byTooltip(kSelectModeLabel));
+    await tester.tap(find.byTooltip(en.selectMode));
     await _settle(tester);
     expect(find.byKey(const ValueKey('selection-bar')), findsOneWidget);
     await tester.tap(find.text('Alpha #2'));
@@ -390,7 +392,7 @@ void main() {
 
   testWidgets('D asks before deleting the selection', (tester) async {
     final (_, db) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
-    await tester.tap(find.byTooltip(kSelectModeLabel));
+    await tester.tap(find.byTooltip(en.selectMode));
     await _settle(tester);
     await tester.tap(find.text('Zeta #5'));
     await _settle(tester);

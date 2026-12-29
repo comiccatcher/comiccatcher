@@ -13,6 +13,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/feed/feed_navigation.dart';
 import '../../core/platform/app_mode.dart';
 import '../../data/providers.dart';
@@ -55,7 +56,6 @@ const double kCompactHeaderFeedIconGap = 6;
 const double kHeaderDetailOpacity = 0.7;
 
 const String kCrumbSeparator = '>';
-const String kCrumbHomeLabel = 'Home';
 const String kCrumbHomeIcon = 'home';
 
 /// Python: the title of the start link's page when the header opens it.
@@ -199,7 +199,7 @@ class CatalogHeaderTitle extends StatelessWidget {
     final tap = onTap;
     if (tap == null) return title;
     return Tooltip(
-      message: 'Back to Catalog Home',
+      message: context.l10n.crumbBackHome,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
         child: GestureDetector(onTap: tap, child: title),
@@ -240,9 +240,9 @@ class BreadcrumbBar extends StatelessWidget {
             ? Row(mainAxisSize: MainAxisSize.min, children: [
                 icon,
                 SizedBox(width: s(kCrumbIconGap)),
-                Text(c.icon == null ? kCrumbHomeLabel : c.title, style: active),
+                Text(c.icon == null ? context.l10n.crumbHome : c.title, style: active),
               ])
-            : _Jump(tooltip: 'Jump back to Start', onTap: () => jumpToCrumb(context, c.route), child: icon));
+            : _Jump(tooltip: context.l10n.crumbJumpStart, onTap: () => jumpToCrumb(context, c.route), child: icon));
       } else {
         items.add(Row(mainAxisSize: MainAxisSize.min, children: [
           if (c.icon != null) ...[

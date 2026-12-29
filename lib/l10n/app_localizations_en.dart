@@ -219,4 +219,286 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0\nThis action cannot be undone and will delete the files from your disk.';
   }
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonEdit => 'Edit';
+
+  @override
+  String get keyArrows => 'Arrows';
+
+  @override
+  String get catalogsTitle => 'Catalogs';
+
+  @override
+  String get catalogsHelpTitle => 'Catalog Selection Controls';
+
+  @override
+  String get catalogsHelpSection => 'FEED LIST';
+
+  @override
+  String get catalogsHelpNavigate => 'Navigate catalogs';
+
+  @override
+  String get catalogsHelpOpen => 'Open focused catalog';
+
+  @override
+  String get catalogsHelpAdd => 'Add a new OPDS catalog';
+
+  @override
+  String get catalogsAdd => 'Add Catalog';
+
+  @override
+  String get catalogsEmpty => 'No catalogs added yet.';
+
+  @override
+  String get catalogsEmptyHint => 'Tap the + button to add a new OPDS catalog.';
+
+  @override
+  String catalogsLoadError(String error) {
+    return 'Error loading catalogs: $error';
+  }
+
+  @override
+  String get catalogMenuTooltip => 'Catalog options';
+
+  @override
+  String get catalogAddTitle => 'Add New Catalog';
+
+  @override
+  String get catalogEditTitle => 'Edit Catalog';
+
+  @override
+  String get catalogConnection => 'Connection';
+
+  @override
+  String get catalogName => 'Name';
+
+  @override
+  String get catalogNameRequired => 'Please enter a name';
+
+  @override
+  String get catalogUrl => 'URL';
+
+  @override
+  String get catalogUrlRequired => 'Please enter a URL';
+
+  @override
+  String get catalogUrlInvalid => 'Please enter a valid URL';
+
+  @override
+  String get catalogAuthentication => 'Authentication';
+
+  @override
+  String get catalogAuthNone => 'None';
+
+  @override
+  String get catalogAuthBasic => 'Username / Password';
+
+  @override
+  String get catalogAuthBearer => 'Bearer Token';
+
+  @override
+  String get catalogAuthApiKey => 'API Key';
+
+  @override
+  String get catalogUsername => 'Username';
+
+  @override
+  String get catalogPassword => 'Password';
+
+  @override
+  String get catalogToken => 'Token';
+
+  @override
+  String get catalogVerifySsl => 'Verify SSL Certificates';
+
+  @override
+  String get catalogVerifySslHint =>
+      'Uncheck if the server uses a self-signed or invalid certificate.';
+
+  @override
+  String get catalogCustomHeaders => 'Custom Headers';
+
+  @override
+  String get catalogCustomHeadersHint =>
+      'Header-Name: Value (one per line)\ne.g. User-Agent: Foliate/3.3.0';
+
+  @override
+  String get catalogTesting => 'Testing...';
+
+  @override
+  String get catalogTestConnection => 'Test Connection';
+
+  @override
+  String get catalogBrowsing => 'Browsing';
+
+  @override
+  String get catalogPagingStyle => 'Paging Style';
+
+  @override
+  String get catalogPagingScrolled => 'Continuous / Scrolled';
+
+  @override
+  String get catalogPagingPaged => 'Paged Navigation';
+
+  @override
+  String get catalogSkipDetail => 'Skip book details screen';
+
+  @override
+  String get catalogSave => 'Save Catalog';
+
+  @override
+  String get catalogDeleteTitle => 'Delete Catalog';
+
+  @override
+  String catalogDeleteMessage(String name) {
+    return 'Are you sure you want to delete the catalog \"$name\"?';
+  }
+
+  @override
+  String get commonRetry => 'Retry';
+
+  @override
+  String get commonRefresh => 'Refresh';
+
+  @override
+  String get commonReset => 'Reset';
+
+  @override
+  String itemCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count items',
+      one: '1 item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get browserHelpTitle => 'Browser Controls';
+
+  @override
+  String get browserHelpLayout => 'Cycle layout / paging mode';
+
+  @override
+  String get browserHelpBulk => 'Perform bulk action (Download)';
+
+  @override
+  String browserPosition(int item, int total, int page) {
+    return 'Item $item of $total · Page $page';
+  }
+
+  @override
+  String get browserFilterSort => 'Filter and sort';
+
+  @override
+  String get browserViewOptions => 'View options';
+
+  @override
+  String get browserLoadError => 'Failed to load catalog page';
+
+  @override
+  String get browserNoDownloads => 'No Downloads Available';
+
+  @override
+  String get browserNoDownloadsMessage =>
+      'None of the selected items have acquisition links.';
+
+  @override
+  String get browserBulkDownload => 'Confirm Bulk Download';
+
+  @override
+  String browserBulkDownloadMessage(String items) {
+    return 'Are you sure you want to download $items?';
+  }
+
+  @override
+  String pagingLoadingOf(int page, int total) {
+    return 'Page $page (of $total)';
+  }
+
+  @override
+  String pagingLoading(int page) {
+    return 'Loading Page $page…';
+  }
+
+  @override
+  String pagingPageOf(int page, int total) {
+    return 'Page $page of $total';
+  }
+
+  @override
+  String pagingPage(int page) {
+    return 'Page $page';
+  }
+
+  @override
+  String get pagingFirst => 'First page';
+
+  @override
+  String get pagingPrevious => 'Previous page';
+
+  @override
+  String get pagingNext => 'Next page';
+
+  @override
+  String get pagingLast => 'Last page';
+
+  @override
+  String get feedBrowseTab => 'Browse';
+
+  @override
+  String get feedSearchTab => 'Search';
+
+  @override
+  String get feedCloseTabs => 'Close Search';
+
+  @override
+  String get feedControlsHelpSection => 'FEED CONTROLS';
+
+  @override
+  String get feedControlsHelpBrowse => 'Switch to Browse tab';
+
+  @override
+  String get feedControlsHelpSearch => 'Switch to Search tab';
+
+  @override
+  String get viewCardSize => 'Card size';
+
+  @override
+  String get viewDisplay => 'Display';
+
+  @override
+  String get viewScrolled => 'Scrolled';
+
+  @override
+  String get viewPaged => 'Paged';
+
+  @override
+  String get viewShowLabels => 'Show labels';
+
+  @override
+  String get viewShowPathBar => 'Show path bar';
+
+  @override
+  String get viewExpandAll => 'Expand all';
+
+  @override
+  String get viewCollapseAll => 'Collapse all';
+
+  @override
+  String get crumbHome => 'Home';
+
+  @override
+  String get crumbBackHome => 'Back to Catalog Home';
+
+  @override
+  String get crumbJumpStart => 'Jump back to Start';
+
+  @override
+  String get selectMode => 'Select Mode';
 }

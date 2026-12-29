@@ -11,6 +11,7 @@ import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_space.dart';
+import 'package:comiccatcher_flutter/ui/components/help_popover.dart' show HelpSection;
 import 'package:comiccatcher_flutter/ui/keys/view_help.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:dio/dio.dart';
@@ -19,6 +20,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/l10n.dart';
 
 const _feedCount = 30;
 
@@ -124,9 +127,11 @@ void main() {
   testWidgets('A opens Add New Catalog; the help lists the keys', (tester) async {
     await _pump(tester);
     final help = tester.widget<ViewHelp>(find.byType(ViewHelp));
-    expect(help.sections, kFeedListHelp);
+    // Records hold their key lists by identity: compare what they say.
+    String said(List<HelpSection> sections) => [for (final (title, keys) in sections) '$title: $keys'].join('; ');
+    expect(said(help.sections), said(feedListHelp(en)));
     await _key(tester, LogicalKeyboardKey.keyA);
-    expect(find.text(kAddFeedTitle), findsOneWidget);
+    expect(find.text(en.catalogAddTitle), findsOneWidget);
   });
 
   testWidgets('on touch no feed is marked (there is no keyboard cursor)', (tester) async {

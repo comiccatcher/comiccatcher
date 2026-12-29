@@ -15,7 +15,6 @@ import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
-import 'package:comiccatcher_flutter/ui/feed/view_options.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
@@ -45,6 +44,8 @@ import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
 import 'package:comiccatcher_flutter/data/api/download_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/l10n.dart';
 
 const _root = 'http://s/opds';
 const _books = 'http://s/opds/books';
@@ -232,7 +233,7 @@ void main() {
 
   testWidgets('refresh: a header button in desktop mode (not in the crumb row); none on touch', (tester) async {
     final server = await _pump(tester, const Size(1600, 1000), _feed(_root, 'Home'), mode: AppMode.desktop);
-    final refresh = find.byTooltip(kRefreshLabel);
+    final refresh = find.byTooltip(en.commonRefresh);
     expect(find.descendant(of: find.byType(AppBar), matching: refresh), findsOneWidget);
     expect(find.descendant(of: find.byType(BreadcrumbBar), matching: refresh), findsNothing);
     final before = server.requested.length;
@@ -249,7 +250,7 @@ void main() {
     await _pump(tester, const Size(390, 844), _feed(_root, 'Home'), mode: AppMode.touch);
     await tester.tap(find.byTooltip(kHeaderMoreTooltip));
     await tester.pumpAndSettle();
-    expect(find.text(kRefreshLabel), findsNothing);
+    expect(find.text(en.commonRefresh), findsNothing);
   });
 
   testWidgets('View options: Show path bar hides the breadcrumb row, and is remembered', (tester) async {
@@ -260,7 +261,7 @@ void main() {
         reason: 'a band of its own');
     await tester.tap(find.byTooltip('View options'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(kShowPathBarLabel));
+    await tester.tap(find.text(en.viewShowPathBar));
     await tester.pumpAndSettle();
     expect(find.byType(BreadcrumbBar), findsNothing);
     final prefs = await SharedPreferences.getInstance();
@@ -271,7 +272,7 @@ void main() {
     await _pump(tester, const Size(390, 844), _feed(_root, 'Home'), mode: AppMode.touch);
     expect(find.byType(BreadcrumbBar), findsNothing);
     await _headerAction(tester, 'View options');
-    final toggle = find.widgetWithText(SwitchListTile, kShowPathBarLabel);
+    final toggle = find.widgetWithText(SwitchListTile, en.viewShowPathBar);
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     await tester.tap(toggle);
     await tester.pumpAndSettle();
@@ -358,13 +359,13 @@ void main() {
     await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
     await tester.longPress(find.text('Latest'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(kCollapseAllLabel));
+    await tester.tap(find.text(en.commonCollapseAll));
     await tester.pumpAndSettle();
     expect(find.text('Book 0'), findsNothing);
     expect(find.text('All Books'), findsNothing, reason: 'every section');
     await tester.tap(find.text('Latest'), buttons: kSecondaryButton);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(kExpandAllLabel));
+    await tester.tap(find.text(en.commonExpandAll));
     await tester.pumpAndSettle();
     expect(find.text('Book 0'), findsOneWidget);
   });
@@ -1110,7 +1111,7 @@ void main() {
     testWidgets('the Select Mode button: clicks select, the bar counts; Cancel ends it', (tester) async {
       await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'));
       expect(bar(), findsNothing);
-      await tester.tap(find.byTooltip(kSelectModeLabel));
+      await tester.tap(find.byTooltip(en.selectMode));
       await tester.pumpAndSettle();
       expect(bar(), findsOneWidget);
       expect(find.text('0 items'), findsOneWidget);
@@ -1136,7 +1137,7 @@ void main() {
       await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
       await tester.tap(find.byTooltip(kHeaderMoreTooltip));
       await tester.pumpAndSettle();
-      await tester.tap(find.text(kSelectModeLabel));
+      await tester.tap(find.text(en.selectMode));
       await tester.pumpAndSettle();
       expect(bar(), findsOneWidget);
     });
@@ -1183,7 +1184,7 @@ void main() {
     testWidgets('Download (or D) asks, downloads the selection, and ends select mode', (tester) async {
       final downloads = _FakeDownloads();
       await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'), downloads: downloads);
-      await tester.tap(find.byTooltip(kSelectModeLabel));
+      await tester.tap(find.byTooltip(en.selectMode));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Book 1'));
       await tester.tap(find.text('Book 2'));
@@ -1213,7 +1214,7 @@ void main() {
 
     testWidgets('a new page drops the selection', (tester) async {
       await _pump(tester, sizes['tablet']!, _feed('$_books?page=1', 'All Books'), appKeys: true);
-      await tester.tap(find.byTooltip(kSelectModeLabel));
+      await tester.tap(find.byTooltip(en.selectMode));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Book 1'));
       await tester.pumpAndSettle();

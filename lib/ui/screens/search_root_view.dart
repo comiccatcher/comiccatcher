@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/feed/search_url.dart';
 import '../../core/platform/app_mode.dart';
 import '../../data/local/database.dart';
@@ -142,8 +143,8 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
 
   /// This page's trail: the Search crumb, before its results.
   BrowseTrail get _trail => BrowseTrail(
-        crumbs: [Crumb(title: kSearchTabLabel, icon: kSearchTabIcon, route: ModalRoute.of(context)!)],
-        browserTitle: kSearchTabLabel,
+        crumbs: [Crumb(title: context.l10n.feedSearchTab, icon: kSearchTabIcon, route: ModalRoute.of(context)!)],
+        browserTitle: context.l10n.feedSearchTab,
       );
 
   /// Python _execute_search: the query into History, then its results.

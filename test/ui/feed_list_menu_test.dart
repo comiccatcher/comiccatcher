@@ -17,6 +17,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/l10n.dart';
+
 Future<AppDatabase> _pump(WidgetTester tester) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
@@ -54,19 +56,19 @@ Future<void> _end(WidgetTester tester) async {
 /// Opens the menu of the row of [name].
 Future<void> _menu(WidgetTester tester, String name) async {
   final row = find.ancestor(of: find.text(name), matching: find.byType(ListTile));
-  await tester.tap(find.descendant(of: row, matching: find.byTooltip(kFeedMenuTooltip)));
+  await tester.tap(find.descendant(of: row, matching: find.byTooltip(en.catalogMenuTooltip)));
   await tester.pumpAndSettle();
 }
 
 void main() {
   testWidgets('each row has one menu button; Edit and Delete are in its menu', (tester) async {
     await _pump(tester);
-    expect(find.byTooltip(kFeedMenuTooltip), findsNWidgets(2));
-    expect(find.text(kEditFeedLabel), findsNothing);
-    expect(find.text(kDeleteFeedLabel), findsNothing);
+    expect(find.byTooltip(en.catalogMenuTooltip), findsNWidgets(2));
+    expect(find.text(en.commonEdit), findsNothing);
+    expect(find.text(en.commonDelete), findsNothing);
     await _menu(tester, 'Feed 2');
-    expect(find.text(kEditFeedLabel), findsOneWidget);
-    expect(find.text(kDeleteFeedLabel), findsOneWidget);
+    expect(find.text(en.commonEdit), findsOneWidget);
+    expect(find.text(en.commonDelete), findsOneWidget);
     await _end(tester);
   });
 
@@ -81,8 +83,8 @@ void main() {
     await _pump(tester);
     await tester.longPress(find.text('Feed 2'));
     await tester.pumpAndSettle();
-    expect(find.text(kEditFeedLabel), findsOneWidget);
-    expect(find.text(kDeleteFeedLabel), findsOneWidget);
+    expect(find.text(en.commonEdit), findsOneWidget);
+    expect(find.text(en.commonDelete), findsOneWidget);
     await _end(tester);
   });
 
@@ -90,7 +92,7 @@ void main() {
     await _pump(tester);
     final mouse = await tester.startGesture(tester.getCenter(find.text('Feed 2')), kind: PointerDeviceKind.mouse);
     await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
-    expect(find.text(kEditFeedLabel), findsNothing);
+    expect(find.text(en.commonEdit), findsNothing);
     await mouse.up();
     await _end(tester);
   });
@@ -98,9 +100,9 @@ void main() {
   testWidgets("Edit opens the row's catalog in the dialog", (tester) async {
     await _pump(tester);
     await _menu(tester, 'Feed 2');
-    await tester.tap(find.text(kEditFeedLabel));
+    await tester.tap(find.text(en.commonEdit));
     await tester.pumpAndSettle();
-    expect(find.text(kEditFeedTitle), findsOneWidget);
+    expect(find.text(en.catalogEditTitle), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'http://s2/opds'), findsOneWidget);
     await _end(tester);
   });
@@ -110,7 +112,7 @@ void main() {
     await tester.runAsync(() => (db.update(db.feeds)..where((f) => f.id.equals('f2')))
         .write(const FeedsCompanion(customHeaders: Value('{"User-Agent": "Foliate/3.3.0"}'))));
     await _menu(tester, 'Feed 2');
-    await tester.tap(find.text(kEditFeedLabel));
+    await tester.tap(find.text(en.commonEdit));
     await tester.pumpAndSettle();
     final headers = find.widgetWithText(TextFormField, 'Custom Headers');
     expect(find.descendant(of: headers, matching: find.text('User-Agent: Foliate/3.3.0')), findsOneWidget);
@@ -118,7 +120,7 @@ void main() {
     await tester.enterText(headers, 'User-Agent: Foliate/3.3.0\nX-Extra: e');
     await tester.tap(find.text('Save Catalog'));
     await _settle(tester);
-    expect(find.text(kEditFeedTitle), findsNothing);
+    expect(find.text(en.catalogEditTitle), findsNothing);
     final f = await tester.runAsync(() => db.getFeedById('f2'));
     expect(customHeadersOf(f!), {'User-Agent': 'Foliate/3.3.0', 'X-Extra': 'e'});
     await _end(tester);
@@ -126,17 +128,17 @@ void main() {
 
   testWidgets('the sign-in fields hide what is typed; the two groups are titled; Test Connection ends the first', (tester) async {
     await _pump(tester);
-    await tester.tap(find.byTooltip(kFeedMenuTooltip).first);
+    await tester.tap(find.byTooltip(en.catalogMenuTooltip).first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text(kEditFeedLabel));
+    await tester.tap(find.text(en.commonEdit));
     await tester.pumpAndSettle();
-    expect(find.text(kConnectionSection), findsOneWidget);
-    expect(find.text(kBrowsingSection), findsOneWidget);
+    expect(find.text(en.catalogConnection), findsOneWidget);
+    expect(find.text(en.catalogBrowsing), findsOneWidget);
     // Test Connection ends the Connection group (all it tests), not the
     // dialog's buttons.
     final test = tester.getRect(find.byKey(const ValueKey('test-connection')));
     expect(test.top, greaterThanOrEqualTo(tester.getRect(find.widgetWithText(TextFormField, 'Custom Headers')).bottom));
-    expect(test.bottom, lessThan(tester.getRect(find.text(kBrowsingSection)).top));
+    expect(test.bottom, lessThan(tester.getRect(find.text(en.catalogBrowsing)).top));
     expect(test.bottom, lessThan(tester.getRect(find.text(kCancelLabel)).top));
     for (final (choice, label) in [('Username / Password', 'Password'), ('Bearer Token', 'Token'), ('API Key', 'API Key')]) {
       await tester.tap(find.byType(DropdownButtonFormField<String>).first);
@@ -153,16 +155,16 @@ void main() {
   testWidgets('Delete asks; Cancel keeps the catalog, Delete removes it', (tester) async {
     final db = await _pump(tester);
     await _menu(tester, 'Feed 1');
-    await tester.tap(find.text(kDeleteFeedLabel));
+    await tester.tap(find.text(en.commonDelete));
     await tester.pumpAndSettle();
     await tester.tap(find.text(kCancelLabel));
     await _settle(tester);
     expect(await tester.runAsync(() => db.select(db.feeds).get()), hasLength(2));
 
     await _menu(tester, 'Feed 1');
-    await tester.tap(find.text(kDeleteFeedLabel));
+    await tester.tap(find.text(en.commonDelete));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, kDeleteFeedLabel));
+    await tester.tap(find.widgetWithText(TextButton, en.commonDelete));
     await _settle(tester);
     final left = await tester.runAsync(() => db.select(db.feeds).get());
     expect([for (final f in left!) f.name], ['Feed 2']);

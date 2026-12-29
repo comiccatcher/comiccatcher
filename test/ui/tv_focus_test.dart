@@ -45,6 +45,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/l10n.dart';
+
 const _root = 'http://catalog.example.test/opds';
 const _books = 30;
 
@@ -332,7 +334,7 @@ void main() {
     await _key(tester, _right);
     await _key(tester, _right);
     expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip,
-        kSelectModeLabel);
+        en.selectMode);
     await _key(tester, _enter);
     expect(find.byType(SelectionBar), findsOneWidget);
     expect(find.byType(ComicDetailView), findsNothing);
@@ -353,7 +355,7 @@ void main() {
     await _key(tester, _up);
     expect(_focusIn<TvHeader>(), isTrue);
     for (var i = 0; i < 6; i++) {
-      if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip == kSelectModeLabel) break;
+      if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip == en.selectMode) break;
       await _key(tester, _right);
     }
     await _key(tester, _enter);
@@ -743,7 +745,6 @@ void main() {
     });
   });
 
-
   group('select mode', () {
     Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
       await _key(tester, key);
@@ -782,11 +783,11 @@ void main() {
         await press(tester, _down);
         expect(onCards(), isTrue);
         await press(tester, LogicalKeyboardKey.select);
-        expect(find.text(itemCount(1)), findsOneWidget, reason: 'marked');
+        expect(find.text(en.itemCount(1)), findsOneWidget, reason: 'marked');
         expect(find.byType(ComicDetailView), findsNothing, reason: 'not opened');
         expect(find.byType(ReaderScreen), findsNothing);
         await press(tester, LogicalKeyboardKey.select);
-        expect(find.text(itemCount(0)), findsOneWidget, reason: 'and unmarked');
+        expect(find.text(en.itemCount(0)), findsOneWidget, reason: 'and unmarked');
         // Held: marked once (its repeats don't toggle it back and forth).
         await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
         for (var i = 0; i < 3; i++) {
@@ -794,7 +795,7 @@ void main() {
         }
         await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
         await _settle(tester, 6);
-        expect(find.text(itemCount(1)), findsOneWidget, reason: 'held: marked once');
+        expect(find.text(en.itemCount(1)), findsOneWidget, reason: 'held: marked once');
 
         await press(tester, _up);
         expect(_focusIn<SelectionBar>(), isTrue, reason: 'up from the top row: the bar');
@@ -807,7 +808,6 @@ void main() {
       });
     }
   });
-
 
   testWidgets("the detail page's link pills: Down a row at a time (the buttons, a credit, the subjects, the "
       'carousel), Right and Left along a row (ringed), Up back; Select opens the pill\'s catalog page', (tester) async {
@@ -845,18 +845,16 @@ void main() {
     await _end(tester);
   });
 
-
   for (final mode in ['tv', 'desktop']) {
     testWidgets('the catalog list ($mode): Add, and each catalog\'s menu, ${mode == 'tv' ? 'hidden (the QR setup does both)' : 'shown'}',
         (tester) async {
       await _pump(tester, kCatalogsSection, mode: mode);
       final shown = mode == 'tv' ? findsNothing : findsOneWidget;
       expect(find.byTooltip('Add Catalog'), shown);
-      expect(find.byTooltip(kFeedMenuTooltip), shown);
+      expect(find.byTooltip(en.catalogMenuTooltip), shown);
       await _end(tester);
     });
   }
-
 
   for (final mode in ['tv', 'desktop']) {
     testWidgets("the catalog browser's View Options ($mode): Expand all and Collapse all ${mode == 'tv' ? 'hidden' : 'shown'}",
@@ -870,7 +868,6 @@ void main() {
       await _end(tester);
     });
   }
-
 
   testWidgets("scrolled down and back up, a section's header shows with its top row (not left just off screen)",
       (tester) async {
@@ -896,7 +893,6 @@ void main() {
     await _end(tester);
   });
 
-
   testWidgets("the library grouped: scrolled down and back up, a group's header shows with its cards", (tester) async {
     await _pump(tester, kLibrarySection,
         settings: {kSettingViewMode: kViewModeGroup, kSettingGroupBy: kGroupBySeries},
@@ -917,7 +913,6 @@ void main() {
     expect(topOf('Dusk Meadow'), greaterThanOrEqualTo(listTop - 0.5), reason: "Up onto its cards: its header shows");
     await _end(tester);
   });
-
 
   for (final mode in ['tv', 'desktop']) {
     testWidgets('the rail ($mode): its icons at the UI scale, as its labels; the selection pill ${mode == 'tv' ? 'off (a fixed size)' : 'on'}',
