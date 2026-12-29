@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:comiccatcher_flutter/ui/components/scale_stepper.dart';
 import 'package:comiccatcher_flutter/l10n/l10n.dart' show AppLocalizations;
 import 'package:comiccatcher_flutter/l10n/app_localizations_en.dart';
 import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
@@ -451,14 +452,16 @@ void main() {
     expect(fetched.every((u) => int.parse(Uri.parse(u).queryParameters['page']!) >= 7), isTrue, reason: '$fetched');
   });
 
-  testWidgets('facets: shown with active choice; picking one opens it', (tester) async {
+  testWidgets('facets: one group opens on its page, the active choice checked, counts shown; picking one opens it', (tester) async {
     final server = await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
     await _headerAction(tester, 'Filter and sort');
     await tester.pumpAndSettle();
+    // One group: straight to its page, under its name.
     expect(find.text('Sort'), findsOneWidget);
-    final title = tester.widget<ChoiceChip>(find.ancestor(of: find.text('Title'), matching: find.byType(ChoiceChip)));
-    expect(title.selected, isTrue);
-    await tester.tap(find.text('Date (500)'));
+    expect(find.descendant(of: find.byKey(const ValueKey('setting-option-Title')), matching: find.byIcon(Icons.check)), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('setting-option-Date')), matching: find.text('500')), findsOneWidget,
+        reason: 'the count');
+    await tester.tap(find.byKey(const ValueKey('setting-option-Date')));
     await tester.pumpAndSettle();
     expect(server.requested.last, '$_books?sort=date');
     expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2));
@@ -529,9 +532,12 @@ void main() {
     expect(find.text('Page 1 of 10'), findsNothing);
     await _headerAction(tester, 'View options');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Paged'));
+    // Display opens its page; pick, and close the options.
+    await tester.tap(find.text('Display'));
     await tester.pumpAndSettle();
-    Navigator.of(tester.element(find.text('Card size'))).pop();
+    await tester.tap(find.byKey(const ValueKey('setting-option-Paged')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-close')));
     await tester.pumpAndSettle();
 
     expect(find.text('Page 1 of 10'), findsOneWidget);
@@ -575,7 +581,7 @@ void main() {
 
       await tester.tap(find.byTooltip('Filter and sort'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Date (500)'));
+      await tester.tap(find.byKey(const ValueKey('setting-option-Date')));
       await tester.pumpAndSettle();
       expect(_crumbs(tester), ['>', 'All Books', '>', 'Sort:Date']);
       expect(
@@ -602,7 +608,7 @@ void main() {
       await tester.pumpAndSettle();
       await _headerAction(tester, 'Filter and sort');
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Date (500)'));
+      await tester.tap(find.byKey(const ValueKey('setting-option-Date')));
       await tester.pumpAndSettle();
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(3));
       final before = server.requested.where((u) => u == _root).length;
@@ -762,14 +768,41 @@ void main() {
     expect(cardWidth(), before);
   });
 
+  testWidgets("view options: General, Cards and This catalog; the size's stepper on its line; Back from a page to the list",
+      (tester) async {
+    await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
+    await _headerAction(tester, 'View options');
+    await tester.pumpAndSettle();
+    final headings = [en.viewSectionGeneral, en.viewSectionCards, en.viewSectionCatalog]
+        .map((t) => tester.getTopLeft(find.text(t)).dy)
+        .toList();
+    expect(headings, orderedEquals([...headings]..sort()));
+    final sizeLine = find.ancestor(of: find.text(en.viewCardSize), matching: find.byType(Row)).first;
+    expect(find.descendant(of: sizeLine, matching: find.byType(ScaleStepper)), findsOneWidget);
+
+    await tester.tap(find.text(en.viewDisplay));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('setting-option-${en.viewPaged}')), findsOneWidget);
+    expect(find.text(en.viewSectionCards), findsNothing, reason: 'its page instead of the list');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(en.viewSectionCards), findsOneWidget, reason: 'Back: the list, still open');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text(en.viewSectionCards), findsNothing, reason: 'Back again: closed');
+  });
+
   testWidgets('paged to scrolled keeps the place', (tester) async {
     await _pump(tester, sizes['phone']!, _feed('$_books?page=4', 'All Books', pagingMode: 'paged'));
     expect(find.text('Page 4 of 10'), findsOneWidget);
     await _headerAction(tester, 'View options');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Scrolled'));
+    // Display opens its page; pick, and close the options.
+    await tester.tap(find.text('Display'));
     await tester.pumpAndSettle();
-    Navigator.of(tester.element(find.text('Card size'))).pop();
+    await tester.tap(find.byKey(const ValueKey('setting-option-Scrolled')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-close')));
     await tester.pumpAndSettle();
     expect(find.text('Page 4 of 10'), findsNothing);
     expect(find.text('Book 150'), findsOneWidget); // first item of page 4

@@ -869,10 +869,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerReadingFlow => 'Reading Flow';
 
   @override
-  String get readerLtr => 'Left to Right (LtR)';
+  String get readerLtr => 'Left to Right';
 
   @override
-  String get readerRtl => 'Right to Left (RtL)';
+  String get readerRtl => 'Right to Left';
 
   @override
   String get readerContinuous => 'Continuous Vertical';
@@ -1707,4 +1707,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerSectionPageTurning => 'Page Turning';
+
+  @override
+  String get viewSectionGeneral => 'General';
+
+  @override
+  String get viewSectionCards => 'Cards';
+
+  @override
+  String get viewSectionCatalog => 'This catalog';
 }

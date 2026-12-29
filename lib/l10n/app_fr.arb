@@ -259,8 +259,8 @@
   "readerFirstPageCover": "La première page est la couverture",
   "readerSwapOffset": "Inverser le décalage des doubles pages",
   "readerReadingFlow": "Sens de lecture",
-  "readerLtr": "De gauche à droite (GàD)",
-  "readerRtl": "De droite à gauche (DàG)",
+  "readerLtr": "De gauche à droite",
+  "readerRtl": "De droite à gauche",
   "readerContinuous": "Défilement vertical continu",
   "readerTurnSlide": "Glissement",
   "readerTurnImmediate": "Immédiat",
@@ -509,5 +509,8 @@
   "libraryViewFiles": "Fichiers",
   "readerSectionReading": "Lecture",
   "readerSectionAppearance": "Apparence",
-  "readerSectionPageTurning": "Tourner les pages"
+  "readerSectionPageTurning": "Tourner les pages",
+  "viewSectionGeneral": "Général",
+  "viewSectionCards": "Cartes",
+  "viewSectionCatalog": "Ce catalogue"
 }

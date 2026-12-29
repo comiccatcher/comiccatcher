@@ -1,10 +1,11 @@
-// Browser view options: card size, labels, the path bar. Expand and
-// collapse all sections are in the section headers' menu.
+// Browser view options, a settings panel: the path bar, card labels and
+// size, and the catalog's display. Expand and collapse all sections are in
+// the section headers' menu.
 //
 // port: ui/views/base_browser.py (cycle_card_size, _toggle_labels),
 //       ui/views/feed_browser.py (toggle_labels)
 // Phones get a bottom sheet; wide windows get a popover anchored under the
-// button that opened it (what mouse users expect). Same controls in both.
+// button that opened it (what mouse users expect). Same settings in both.
 // Keyboard shortcuts and the header context menu come with step 8.
 
 import 'package:flutter/material.dart';
@@ -13,7 +14,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../../core/platform/card_scale.dart';
 import '../../data/providers.dart';
+import '../../core/platform/app_mode.dart';
 import '../components/adaptive_panel.dart';
+import '../components/settings_panel.dart';
 import '../components/scale_stepper.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
@@ -38,7 +41,7 @@ void toggleCardLabels(WidgetRef ref) =>
 
 /// Shows the view options for the browser. [anchorContext] is the context
 /// of the button that opened them.
-/// [paged] and [onPagedChanged] add the scrolled / paged switch (Python
+/// [paged] and [onPagedChanged] add the scrolled / paged choice (Python
 /// P key and header buttons); it is saved per feed by the caller.
 /// [pathBar]: the switch for the breadcrumb row (where the layout has one).
 Future<void> showViewOptions(
@@ -56,6 +59,9 @@ Future<void> showViewOptions(
       ),
     );
 
+/// A settings panel, as the reader's: General (the path bar), Cards
+/// (labels, size: shared with the library) and This Catalog (its display,
+/// saved for it alone).
 class _ViewOptions extends ConsumerStatefulWidget {
   final bool? paged;
   final ValueChanged<bool>? onPagedChanged;
@@ -69,70 +75,76 @@ class _ViewOptions extends ConsumerStatefulWidget {
 class _ViewOptionsState extends ConsumerState<_ViewOptions> {
   late bool? _paged = widget.paged;
 
+  /// The open choice's page (null: the list).
+  String? _page;
+
+  void _back() => setState(() => _page = null);
+
+  void _setPaged(bool paged) {
+    setState(() => _paged = paged);
+    widget.onPagedChanged!(paged);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l = context.l10n;
     final settings = ref.watch(settingsProvider);
     final notifier = ref.read(settingsProvider.notifier);
     final colors = ref.watch(themeProvider).colors;
-    final label = TextStyle(color: colors['content_secondary'], fontSize: UIConstants.fontSizeSectionHeader);
-    final pad = EdgeInsets.symmetric(horizontal: UIConstants.s(20), vertical: UIConstants.s(8));
-
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(bottom: UIConstants.s(12)),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Padding(padding: pad, child: Text(context.l10n.viewCardSize, style: label)),
-            Padding(
-              padding: pad,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: ScaleStepper(
-                  value: settings.cardScale,
-                  range: kCardScaleRange,
-                  onChanged: notifier.setCardScale,
-                  colors: colors,
-                  keyPrefix: 'card-scale',
-                  downTooltip: context.l10n.librarySmallerCards,
-                  upTooltip: context.l10n.libraryLargerCards,
-                  resetLabel: context.l10n.commonReset,
-                ),
+    final paged = _paged;
+    return PopScope(
+      // Back: from a page to the list first.
+      canPop: _page == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: SettingsPanel(
+        colors: colors,
+        title: l.browserViewOptions,
+        page: _page,
+        sheet: null,
+        tv: ref.watch(appModeProvider) == AppMode.tv,
+        onOpen: (id) => setState(() => _page = id),
+        onBack: _back,
+        onClose: () => Navigator.of(context).pop(),
+        groups: [
+          if (widget.pathBar)
+            SettingsGroup(l.viewSectionGeneral, [
+              SwitchSetting(
+                  icon: 'folder', label: l.viewShowPathBar, value: showBreadcrumbs(ref), onChanged: notifier.setShowPathBar),
+            ]),
+          SettingsGroup(l.viewSectionCards, [
+            SwitchSetting(icon: 'label', label: l.viewShowLabels, value: settings.showLabels, onChanged: notifier.setShowLabels),
+            // A scale nudged while watching the cards: a stepper, at hand.
+            ControlSetting(
+              icon: 'card_medium',
+              label: l.viewCardSize,
+              control: ScaleStepper(
+                value: settings.cardScale,
+                range: kCardScaleRange,
+                onChanged: notifier.setCardScale,
+                colors: colors,
+                keyPrefix: 'card-scale',
+                downTooltip: l.librarySmallerCards,
+                upTooltip: l.libraryLargerCards,
+                resetLabel: l.commonReset,
+                resetBelow: true,
               ),
             ),
-            if (_paged != null && widget.onPagedChanged != null) ...[
-              Padding(padding: pad, child: Text(context.l10n.viewDisplay, style: label)),
-              Padding(
-                padding: pad,
-                child: SegmentedButton<bool>(
-                  segments: [
-                    ButtonSegment(value: false, icon: const Icon(Icons.view_stream), label: Text(context.l10n.viewScrolled)),
-                    ButtonSegment(value: true, icon: const Icon(Icons.auto_stories), label: Text(context.l10n.viewPaged)),
-                  ],
-                  selected: {_paged!},
-                  onSelectionChanged: (v) {
-                    setState(() => _paged = v.first);
-                    widget.onPagedChanged!(v.first);
-                  },
-                ),
+          ]),
+          if (paged != null && widget.onPagedChanged != null)
+            SettingsGroup(l.viewSectionCatalog, [
+              ChoiceSetting(
+                id: 'display',
+                icon: paged ? 'paging' : 'scrolling',
+                label: l.viewDisplay,
+                options: [
+                  SettingOption(label: l.viewScrolled, icon: 'scrolling', selected: !paged, onSelected: () => _setPaged(false)),
+                  SettingOption(label: l.viewPaged, icon: 'paging', selected: paged, onSelected: () => _setPaged(true)),
+                ],
               ),
-            ],
-            SwitchListTile(
-              contentPadding: pad,
-              title: Text(context.l10n.viewShowLabels),
-              value: settings.showLabels,
-              onChanged: notifier.setShowLabels,
-            ),
-            if (widget.pathBar)
-              SwitchListTile(
-                contentPadding: pad,
-                title: Text(context.l10n.viewShowPathBar),
-                value: showBreadcrumbs(ref),
-                onChanged: notifier.setShowPathBar,
-              ),
-          ],
-        ),
+            ]),
+        ],
       ),
     );
   }

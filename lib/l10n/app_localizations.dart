@@ -1657,13 +1657,13 @@ abstract class AppLocalizations {
   /// Reading flow choice (LtR is its short name in the help).
   ///
   /// In en, this message translates to:
-  /// **'Left to Right (LtR)'**
+  /// **'Left to Right'**
   String get readerLtr;
 
   /// Reading flow choice, as for manga (RtL is its short name in the help).
   ///
   /// In en, this message translates to:
-  /// **'Right to Left (RtL)'**
+  /// **'Right to Left'**
   String get readerRtl;
 
   /// Reading flow choice: pages in one long strip.
@@ -3159,6 +3159,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Page Turning'**
   String get readerSectionPageTurning;
+
+  /// View options: the heading over settings for browsing in general (the path bar).
+  ///
+  /// In en, this message translates to:
+  /// **'General'**
+  String get viewSectionGeneral;
+
+  /// View options: the heading over the cards' settings (labels, size), shared with the library.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get viewSectionCards;
+
+  /// View options: the heading over settings saved for the open catalog only (its display).
+  ///
+  /// In en, this message translates to:
+  /// **'This catalog'**
+  String get viewSectionCatalog;
 }
 
 class _AppLocalizationsDelegate

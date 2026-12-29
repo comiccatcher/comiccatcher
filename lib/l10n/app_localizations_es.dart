@@ -872,10 +872,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get readerReadingFlow => 'Sentido de lectura';
 
   @override
-  String get readerLtr => 'De izquierda a derecha (IaD)';
+  String get readerLtr => 'De izquierda a derecha';
 
   @override
-  String get readerRtl => 'De derecha a izquierda (DaI)';
+  String get readerRtl => 'De derecha a izquierda';
 
   @override
   String get readerContinuous => 'Vertical continuo';
@@ -1722,4 +1722,13 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get readerSectionPageTurning => 'Pasar páginas';
+
+  @override
+  String get viewSectionGeneral => 'General';
+
+  @override
+  String get viewSectionCards => 'Tarjetas';
+
+  @override
+  String get viewSectionCatalog => 'Este catálogo';
 }

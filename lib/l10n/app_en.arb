@@ -1210,11 +1210,11 @@
   "@readerReadingFlow": {
     "description": "Reader settings: the reading direction."
   },
-  "readerLtr": "Left to Right (LtR)",
+  "readerLtr": "Left to Right",
   "@readerLtr": {
     "description": "Reading flow choice (LtR is its short name in the help)."
   },
-  "readerRtl": "Right to Left (RtL)",
+  "readerRtl": "Right to Left",
   "@readerRtl": {
     "description": "Reading flow choice, as for manga (RtL is its short name in the help)."
   },
@@ -2389,5 +2389,17 @@
   "readerSectionPageTurning": "Page Turning",
   "@readerSectionPageTurning": {
     "description": "Reader settings: the heading over how pages turn (taps, swipes, zoom reset, page number)."
+  },
+  "viewSectionGeneral": "General",
+  "@viewSectionGeneral": {
+    "description": "View options: the heading over settings for browsing in general (the path bar)."
+  },
+  "viewSectionCards": "Cards",
+  "@viewSectionCards": {
+    "description": "View options: the heading over the cards' settings (labels, size), shared with the library."
+  },
+  "viewSectionCatalog": "This catalog",
+  "@viewSectionCatalog": {
+    "description": "View options: the heading over settings saved for the open catalog only (its display)."
   }
 }

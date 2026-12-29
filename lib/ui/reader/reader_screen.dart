@@ -52,7 +52,7 @@ import '../style/window_size.dart';
 import 'book_panels.dart';
 import 'page_scrubber.dart';
 import 'reader_background.dart';
-import 'reader_settings_panel.dart';
+import '../components/settings_panel.dart';
 import 'reader_chrome.dart';
 import 'reader_viewport.dart';
 
@@ -173,8 +173,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// header's height, once it is laid out).
   bool _info = false;
 
-  /// The reader settings panel is up.
+  /// The reader settings panel is up, and the setting whose page it
+  /// shows (null: the list).
   bool _settings = false;
+  String? _settingsPage;
   double? _infoTop;
 
   /// The card offering the book [direction] (+1 / -1) places along the
@@ -362,6 +364,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
       _info = false;
       _adjacent = null;
       _settings = true;
+      _settingsPage = null;
     });
   }
 
@@ -377,6 +380,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     setState(() {
       _info = false;
       _settings = false;
+      _settingsPage = null;
       _adjacent = null;
     });
     _viewport?.requestFocus();
@@ -744,6 +748,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
 
   /// Esc and Back: a panel that is up closes first.
   void _exit() {
+    if (_settingsPage != null) return _settingsBack();
     if (_panelUp) {
       _closePanels();
       return;
@@ -757,7 +762,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// (back to fit).
   void _tvBack() {
     final controller = _viewport?.controller;
-    if (_panelUp) {
+    if (_settingsPage != null) {
+      _settingsBack();
+    } else if (_panelUp) {
       _closePanels();
     } else if (_overlays) {
       _setOverlays(false);
@@ -1062,101 +1069,144 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   Widget _settingsPanel(Map<String, Color> colors) {
     final screen = MediaQuery.sizeOf(context);
     final sheet = WindowSizeClass.of(context).isCompact;
-    final panel = ReaderSettingsPanel(
+    final panel = SettingsPanel(
       key: const ValueKey('reader-settings'),
       colors: colors,
       title: context.l10n.readerSettings,
+      groups: _settingsGroups(colors),
+      page: _settingsPage,
       sheet: sheet,
-      firstFocus: _mode == AppMode.tv,
+      tv: _mode == AppMode.tv,
+      onOpen: (id) => setState(() => _settingsPage = id),
+      onBack: _settingsBack,
       onClose: _closePanels,
-      children: _settingsEntries(colors),
     );
     return sheet
         ? Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: ConstrainedBox(constraints: BoxConstraints(maxHeight: screen.height * kReaderSheetHeightRatio), child: panel),
+            child: ConstrainedBox(constraints: BoxConstraints(maxHeight: screen.height * kSettingsSheetHeightRatio), child: panel),
           )
-        : Positioned(top: 0, right: 0, bottom: 0, width: UIConstants.s(kReaderPanelWidth), child: panel);
+        : Positioned(top: 0, right: 0, bottom: 0, width: UIConstants.s(kSettingsPanelWidth), child: panel);
   }
 
+  /// From a setting's page back to the list.
+  void _settingsBack() => setState(() => _settingsPage = null);
+
   /// The reader's settings, most reached for first; the touch screen's
-  /// page turning in Touch mode only.
-  List<Widget> _settingsEntries(Map<String, Color> colors) {
+  /// page turning in Touch mode only. A setting not at its default shows
+  /// so.
+  List<SettingsGroup> _settingsGroups(Map<String, Color> colors) {
     final l = context.l10n;
     final fit = _viewport?.controller.fit ?? FitMode.fitPage;
-    ReaderOption option(String label, bool selected, VoidCallback onSelected, [String? icon]) =>
-        ReaderOption(label: label, selected: selected, onSelected: onSelected, icon: icon);
+    SettingOption option(String label, bool selected, VoidCallback onSelected, [String? icon]) =>
+        SettingOption(label: label, selected: selected, onSelected: onSelected, icon: icon);
     return [
-      ReaderSettingsSection(colors: colors, title: l.readerSectionReading, children: [
-        ReaderSettingsChoice(colors: colors, label: l.readerReadingFlow, options: [
-          option(l.readerLtr, !_rtl && !_continuous, () => _setRtl(false), 'flow_ltr'),
-          option(l.readerRtl, _rtl && !_continuous, () => _setRtl(true), 'flow_rtl'),
-          option(l.readerContinuous, _continuous, _setContinuous, 'flow_continuous'),
-        ]),
-        ReaderSettingsChoice(colors: colors, label: l.readerDisplayMode, options: [
-          for (final layout in PageLayout.cycle)
-            option(layoutLabel(l, layout), layout == _layout && !_continuous, () => _setLayout(layout), kLayoutIcons[layout]),
-        ]),
-        // Pairing pages, under the layout: nothing to pair in single page
-        // or continuous.
-        ReaderSettingsSub(children: [
-          ReaderSettingsSwitch(
-              colors: colors,
-              label: l.readerFirstPageCover,
-              value: _firstPageIsCover,
-              onChanged: _setFirstPageIsCover,
-              enabled: _mayPair),
-          ReaderSettingsSwitch(
-              colors: colors,
-              label: l.readerSwapOffset,
-              value: _offsetSwapped,
-              onChanged: (_) => _swapOffset(),
-              enabled: _mayPair),
-        ]),
-        ReaderSettingsChoice(colors: colors, label: l.readerPageScaling, options: [
-          for (final mode in FitMode.cycle)
-            option(fitLabel(l, mode), mode == fit, () {
-              _viewport?.controller.setFit(mode);
-              setState(() {});
-            }, kFitIcons[mode]),
-        ]),
+      SettingsGroup(l.readerSectionReading, [
+        ChoiceSetting(
+          id: 'flow',
+          icon: _flowIcon,
+          label: l.readerReadingFlow,
+          changed: _rtl || _continuous,
+          options: [
+            option(l.readerLtr, !_rtl && !_continuous, () => _setRtl(false), 'flow_ltr'),
+            option(l.readerRtl, _rtl && !_continuous, () => _setRtl(true), 'flow_rtl'),
+            option(l.readerContinuous, _continuous, _setContinuous, 'flow_continuous'),
+          ],
+        ),
+        ChoiceSetting(
+          id: 'layout',
+          icon: kLayoutIcons[_layout]!,
+          label: l.readerDisplayMode,
+          changed: _layout != PageLayout.parse(null),
+          options: [
+            for (final layout in PageLayout.cycle)
+              option(layoutLabel(l, layout), layout == _layout && !_continuous, () => _setLayout(layout), kLayoutIcons[layout]),
+          ],
+          // Pairing pages: nothing to pair in single page or continuous.
+          more: [
+            SwitchSetting(
+                icon: 'book',
+                label: l.readerFirstPageCover,
+                value: _firstPageIsCover,
+                onChanged: _setFirstPageIsCover,
+                enabled: _mayPair),
+            SwitchSetting(
+                icon: 'shuffle',
+                label: l.readerSwapOffset,
+                value: _offsetSwapped,
+                onChanged: (_) => _swapOffset(),
+                enabled: _mayPair),
+          ],
+        ),
+        ChoiceSetting(
+          id: 'fit',
+          icon: kFitIcons[fit]!,
+          label: l.readerPageScaling,
+          changed: fit != FitMode.fitPage,
+          options: [
+            for (final mode in FitMode.cycle)
+              option(fitLabel(l, mode), mode == fit, () {
+                _viewport?.controller.setFit(mode);
+                setState(() {});
+              }, kFitIcons[mode]),
+          ],
+        ),
       ]),
-      ReaderSettingsSection(colors: colors, title: l.readerSectionAppearance, children: [
-        ReaderSettingsChoice(colors: colors, label: l.readerBackground, options: [
-          for (final mode in BackgroundMode.values)
-            option(backgroundLabel(l, mode), mode == _bgMode,
-                mode == BackgroundMode.custom ? () => _chooseCustomBg(colors) : () => _setBgMode(mode), kBackgroundIcons[mode]),
-        ]),
-        ReaderSettingsSwitch(colors: colors, label: l.readerDeYellow, value: _deYellow, onChanged: (_) => _toggleDeYellow()),
-        ReaderSettingsChoice(colors: colors, label: l.readerPageQuality, options: [
-          for (final q in PageQuality.values) option(qualityLabel(l, q), q == _quality, () => _setQuality(q), q.icon),
-        ]),
+      SettingsGroup(l.readerSectionAppearance, [
+        ChoiceSetting(
+          id: 'background',
+          icon: kBackgroundIcons[_bgMode]!,
+          label: l.readerBackground,
+          changed: _bgMode != BackgroundMode.parse(null),
+          options: [
+            for (final mode in BackgroundMode.values)
+              option(backgroundLabel(l, mode), mode == _bgMode,
+                  mode == BackgroundMode.custom ? () => _chooseCustomBg(colors) : () => _setBgMode(mode), kBackgroundIcons[mode]),
+          ],
+        ),
+        SwitchSetting(icon: 'sun', label: l.readerDeYellow, value: _deYellow, onChanged: (_) => _toggleDeYellow()),
+        ChoiceSetting(
+          id: 'quality',
+          icon: _quality.icon,
+          label: l.readerPageQuality,
+          changed: _quality != PageQuality.parse(null),
+          options: [for (final q in PageQuality.values) option(qualityLabel(l, q), q == _quality, () => _setQuality(q), q.icon)],
+        ),
       ]),
-      ReaderSettingsSection(colors: colors, title: l.readerSectionPageTurning, children: [
-        ReaderSettingsSwitch(colors: colors, label: l.readerResetZoom, value: _resetZoom, onChanged: _setResetZoom),
-        ReaderSettingsSwitch(
-            colors: colors, label: l.readerPageNumber, value: _pageNumberOnTurn, onChanged: _setPageNumberOnTurn),
+      SettingsGroup(l.readerSectionPageTurning, [
+        SwitchSetting(icon: 'zoom_out', label: l.readerResetZoom, value: _resetZoom, onChanged: _setResetZoom),
+        SwitchSetting(
+            icon: 'hash', label: l.readerPageNumber, value: _pageNumberOnTurn, onChanged: _setPageNumberOnTurn),
         // Touch mode only (modelled on Chunky; not in Python).
         if (_touchMode) ...[
-          ReaderSettingsChoice(colors: colors, label: l.readerSwipeTurn, options: [
-            for (final t in SwipeTurn.values) option(swipeTurnLabel(l, t), t == _swipeTurn, () => _setSwipeTurn(t)),
-          ]),
-          ReaderSettingsChoice(colors: colors, label: l.readerTapTurn, options: [
-            for (final t in TapTurn.values) option(tapTurnLabel(l, t), t == _tapTurn, () => _setTapTurn(t)),
-          ]),
-          // Where a tap turns, under it: nothing while taps don't turn.
-          ReaderSettingsSub(children: [
-            ReaderSettingsChoice(
-              colors: colors,
-              label: l.readerTapZone,
-              enabled: _tapTurn != TapTurn.disabled,
-              options: [
-                for (final zone in kTouchTapZones) option(tapZoneLabel(zone), zone == _tapZone, () => _setTapZone(zone)),
-              ],
-            ),
-          ]),
+          ChoiceSetting(
+            id: 'swipe',
+            icon: 'swipe',
+            label: l.readerSwipeTurn,
+            changed: _swipeTurn != SwipeTurn.parse(null),
+            options: [for (final t in SwipeTurn.values) option(swipeTurnLabel(l, t), t == _swipeTurn, () => _setSwipeTurn(t))],
+          ),
+          ChoiceSetting(
+            id: 'tap',
+            icon: 'tap',
+            label: l.readerTapTurn,
+            changed: _tapTurn != TapTurn.parse(null) || _tapZone != parseTouchTapZone(null),
+            options: [for (final t in TapTurn.values) option(tapTurnLabel(l, t), t == _tapTurn, () => _setTapTurn(t))],
+            // Where a tap turns: nothing while taps don't turn.
+            more: [
+              ChoiceSetting(
+                id: 'tap-zone',
+                icon: 'tap',
+                label: l.readerTapZone,
+                enabled: _tapTurn != TapTurn.disabled,
+                options: [
+                  for (final zone in kTouchTapZones) option(tapZoneLabel(zone), zone == _tapZone, () => _setTapZone(zone)),
+                ],
+              ),
+            ],
+          ),
         ],
       ]),
     ];

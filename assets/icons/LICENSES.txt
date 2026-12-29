@@ -2,10 +2,10 @@ Icon licences
 =============
 
 Most icons here are from Feather (https://feathericons.com), under the MIT
-licence below; reload.svg is Feather's rotate-cw.
+licence below; reload.svg is Feather's rotate-cw, zoom_out.svg its zoom-out.
 
-folder_sync.svg is Lucide's folder-sync (https://lucide.dev), under the ISC
-licence below.
+folder_sync.svg is Lucide's folder-sync, tap.svg its pointer and swipe.svg
+its move-horizontal (https://lucide.dev), under the ISC licence below.
 
 -------------------------------------------------------------------------
 Lucide

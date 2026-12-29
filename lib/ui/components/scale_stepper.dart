@@ -20,6 +20,9 @@ class ScaleStepper extends StatelessWidget {
   /// The reset button's text; no reset button when null.
   final String? resetLabel;
 
+  /// The reset button centred under the - / + (narrower), not beside them.
+  final bool resetBelow;
+
   const ScaleStepper({
     super.key,
     required this.value,
@@ -30,12 +33,23 @@ class ScaleStepper extends StatelessWidget {
     this.downTooltip = 'Smaller',
     this.upTooltip = 'Larger',
     this.resetLabel,
+    this.resetBelow = false,
   });
 
   @override
   Widget build(BuildContext context) {
     final reset = resetLabel;
-    return Row(
+    final resetButton = reset == null
+        ? null
+        : TextButton(
+            key: ValueKey('$keyPrefix-reset'),
+            style: resetBelow
+                ? TextButton.styleFrom(visualDensity: VisualDensity.compact, tapTargetSize: MaterialTapTargetSize.shrinkWrap)
+                : null,
+            onPressed: value == range.initial ? null : () => onChanged(range.initial),
+            child: Text(reset),
+          );
+    final steps = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
@@ -51,13 +65,10 @@ class ScaleStepper extends StatelessWidget {
           icon: Icon(Icons.add, color: colors['content_primary']),
           onPressed: value >= range.max ? null : () => onChanged(range.stepped(value, 1)),
         ),
-        if (reset != null)
-          TextButton(
-            key: ValueKey('$keyPrefix-reset'),
-            onPressed: value == range.initial ? null : () => onChanged(range.initial),
-            child: Text(reset),
-          ),
+        if (resetButton != null && !resetBelow) resetButton,
       ],
     );
+    if (resetButton == null || !resetBelow) return steps;
+    return Column(mainAxisSize: MainAxisSize.min, children: [steps, resetButton]);
   }
 }
