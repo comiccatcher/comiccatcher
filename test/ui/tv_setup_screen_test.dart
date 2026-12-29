@@ -31,6 +31,11 @@ class _NoIcons extends FeedIconStore {
 
 late AppDatabase _db;
 
+/// A saved catalog's address. Saving one looks for its icon (a real
+/// request here, the sockets being real): a local port where nothing
+/// listens refuses it at once, on any machine, with no name to look up.
+const _kSavedCatalogUrl = 'http://127.0.0.1:9/opds';
+
 Future<void> _pump(WidgetTester tester, {AppLocalizations? language}) async {
   // Widget tests answer every HttpClient request themselves (with an
   // error); these talk to the real server on the loopback address.
@@ -152,10 +157,10 @@ void main() {
     await _pump(tester);
     late Future<String> reply;
     await tester.runAsync(() async {
-      reply = _send(_address(tester), {'name': 'Invented Comics', 'url': 'http://catalog.example.test/opds'});
+      reply = _send(_address(tester), {'name': 'Invented Comics', 'url': _kSavedCatalogUrl});
     });
     await _settle(tester);
-    expect(find.text('Add the catalog "Invented Comics" (http://catalog.example.test/opds)?'), findsOneWidget);
+    expect(find.text('Add the catalog "Invented Comics" ($_kSavedCatalogUrl)?'), findsOneWidget);
     expect(tester.widget<FilledButton>(find.byType(FilledButton)).focusNode!.hasPrimaryFocus, isTrue);
     expect(await tester.runAsync(() => _db.watchAllFeeds().first), isEmpty, reason: 'not before Accept');
 

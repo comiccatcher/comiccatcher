@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       linux:
-        description: 'Linux: AppImage, .deb and Flatpak'
+        description: 'Linux: AppImage, .deb, .rpm and Flatpak'
         type: boolean
         default: true
       windows:
@@ -52,7 +52,7 @@ jobs:
       - name: Linux build tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev patchelf dpkg-dev flatpak flatpak-builder
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev patchelf dpkg-dev rpm flatpak flatpak-builder
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -72,6 +72,8 @@ jobs:
           APPIMAGETOOL="$RUNNER_TEMP/appimagetool" tool/appimage.sh
       - name: .deb
         run: tool/deb.sh
+      - name: .rpm
+        run: tool/rpm.sh
       - name: Flatpak
         run: tool/flatpak.sh
       - uses: actions/upload-artifact@v5
@@ -80,6 +82,7 @@ jobs:
           path: |
             build/*.AppImage
             build/*.deb
+            build/*.rpm
             build/*.flatpak
 
   windows:
