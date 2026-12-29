@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../l10n/l10n.dart';
 import '../../core/platform/app_mode.dart';
 import '../../core/platform/card_scale.dart';
 import '../../data/library/library_store.dart';
@@ -240,7 +241,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                   ),
                   SizedBox(width: s(kSeeAllGap)),
                   SeeAllButton(
-                    label: seeAllLabel(widget.numberOfItems),
+                    label: seeAllLabel(context.l10n, widget.numberOfItems),
                     colors: colors,
                     onPressed: _openAll,
                   ),
@@ -290,20 +291,12 @@ const String kDivinaMime = 'application/divina+json';
 const double kDetailCoverWidth = 200;
 const double kDetailCoverHeight = 300;
 
-/// The button for a catalog book's library copy (not in Python).
-const String kReadLibraryCopyLabel = 'Read Library Copy';
-
 /// A catalog book's limits, under its buttons (Python feed_detail: the
 /// buttons stay, greyed out, and this says why).
-const String kAcquisitionNotePrefix = 'Note: ';
 const String kAcquisitionNoteSeparator = ' • ';
-const String kStreamingUnavailableNote = 'Page streaming not available';
 
 /// Python meta_status_hint's margin-top.
 const double kAcquisitionNoteGap = 5.0;
-
-/// A book's crumb when it has no title.
-const String kUnknownBookTitle = 'Unknown Book';
 
 /// Opens [url] of the catalog [feed] in a browser page titled [title],
 /// continuing the trail [from].
@@ -324,7 +317,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final from = widget.from;
     if (from == null) return null;
     final title = (_activeRemotePub ?? _feedPub)?.metadata?.title;
-    return from.then(Crumb(title: title ?? kUnknownBookTitle, route: ModalRoute.of(context)!));
+    return from.then(Crumb(title: title ?? context.l10n.detailUnknownBook, route: ModalRoute.of(context)!));
   }
 
   bool _isSummaryExpanded = false;
@@ -599,16 +592,16 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   /// catalog book can be downloaded (D), a library book not.
   @override
   Widget build(BuildContext context) => ViewHelp(
-        title: _openedLocal != null ? 'Library Details Controls' : 'Comic Details Controls',
+        title: _openedLocal != null ? context.l10n.detailHelpTitleLibrary : context.l10n.detailHelpTitleCatalog,
         sections: [
           (
-            'DETAIL CONTROLS',
+            context.l10n.detailHelpSection,
             [
-              ('R / Enter', 'Read this comic'),
-              if (_openedLocal == null) ('D', 'Download this comic'),
-              ('Arrows', 'Scroll details'),
-              ('Page Up / Page Down / Home / End', 'Scroll by a page, to the top or the end'),
-              ('Esc', 'Go back'),
+              ('R / Enter', context.l10n.detailHelpRead),
+              if (_openedLocal == null) ('D', context.l10n.detailHelpDownload),
+              (context.l10n.keyArrows, context.l10n.detailHelpScroll),
+              (context.l10n.keyPaging, context.l10n.detailHelpPage),
+              ('Esc', context.l10n.detailHelpBack),
             ],
           ),
         ],
@@ -833,12 +826,12 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       progressPct = current / total;
 
       if (current >= total && total > 1) {
-        progressText = 'Finished: $total pages read';
+        progressText = context.l10n.detailFinished(total);
       } else if (current > 1) {
         progressText =
-            'Page $current of $total (${(progressPct * 100).toStringAsFixed(0)}%)';
+            context.l10n.detailPageOfPercent(current, total, (progressPct * 100).round());
       } else {
-        progressText = '$total Pages';
+        progressText = context.l10n.detailPages(total);
       }
     } else if (_remoteProgressionPct != null || _remoteTotalPages != null) {
       final total = _remoteTotalPages ?? 0;
@@ -852,21 +845,21 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
       if (total <= 0) {
         if (progressPct != null && progressPct > 0) {
-          progressText = 'Progress: ${(progressPct * 100).toStringAsFixed(0)}%';
+          progressText = context.l10n.detailProgress((progressPct * 100).round());
         } else {
           progressText = '';
         }
       } else if (current >= total && total > 1) {
-        progressText = 'Finished: $total pages read';
+        progressText = context.l10n.detailFinished(total);
       } else if (current > 1) {
         if (progressPct != null) {
           progressText =
-              'Page $current of $total (${(progressPct * 100).toStringAsFixed(0)}%)';
+              context.l10n.detailPageOfPercent(current, total, (progressPct * 100).round());
         } else {
-          progressText = 'Page $current of $total';
+          progressText = context.l10n.detailPageOf(current, total);
         }
       } else {
-        progressText = '$total Pages';
+        progressText = context.l10n.detailPages(total);
       }
     }
 
@@ -1063,7 +1056,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                 });
               },
               child: Text(
-                _isSummaryExpanded ? 'Show Less' : 'Show More',
+                _isSummaryExpanded ? context.l10n.detailShowLess : context.l10n.detailShowMore,
                 style: TextStyle(
                   fontSize: s(12.0),
                   fontWeight: FontWeight.bold,
@@ -1078,15 +1071,15 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     // 6. Action Button Generation
     final List<Widget> actionButtons = [];
     if (activeLocalComic != null) {
-      String readText = 'Read Now';
+      String readText = context.l10n.detailReadNow;
       final pct =
           activeLocalComic.pageCount != null && activeLocalComic.pageCount! > 0
           ? activeLocalComic.currentPage / activeLocalComic.pageCount!
           : 0.0;
       if (pct >= 0.99) {
-        readText = 'Read Again';
+        readText = context.l10n.detailReadAgain;
       } else if (pct > 0.01 || activeLocalComic.currentPage > 1) {
-        readText = 'Resume';
+        readText = context.l10n.detailResume;
       }
 
       actionButtons.add(
@@ -1108,16 +1101,16 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     } else if (_activeRemotePub != null) {
       final pub = _activeRemotePub!;
       if (isStreamable && widget.feed != null) {
-        String readText = 'Read Now';
+        String readText = context.l10n.detailReadNow;
         if (_remoteProgressionPct != null) {
           if (_remoteProgressionPct! >= 0.99) {
-            readText = 'Read Again';
+            readText = context.l10n.detailReadAgain;
           } else if (_remoteProgressionPct! > 0.01) {
-            readText = 'Resume';
+            readText = context.l10n.detailResume;
           }
         } else if (_remoteProgressionPage != null &&
             _remoteProgressionPage! > 1) {
-          readText = 'Resume';
+          readText = context.l10n.detailResume;
         }
 
         actionButtons.add(
@@ -1138,7 +1131,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           ),
         );
       } else {
-        actionButtons.add(_unavailableAction('Read Now', 'book', s, colors));
+        actionButtons.add(_unavailableAction(context.l10n.detailReadNow, 'book', s, colors));
       }
 
       if (libraryCopy case final copy?) {
@@ -1155,7 +1148,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
               ),
             ),
             icon: AppIcon('library', size: s(18.0)),
-            label: const Text(kReadLibraryCopyLabel),
+            label: Text(context.l10n.detailReadLibraryCopy),
             onPressed: () => _readLocal(copy),
           ),
         );
@@ -1171,7 +1164,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           ),
         );
       } else {
-        actionButtons.add(_unavailableAction('Download', 'download', s, colors));
+        actionButtons.add(_unavailableAction(context.l10n.detailDownload, 'download', s, colors));
       }
     }
 
@@ -1179,7 +1172,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final acquisitionNotes = activeLocalComic != null || remote == null
         ? const <String>[]
         : [
-            if (!isStreamable) kStreamingUnavailableNote,
+            if (!isStreamable) context.l10n.detailStreamingUnavailable,
             ?FeedReconciler.acquisitionNote(remote),
           ];
 
@@ -1195,7 +1188,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             SizedBox(
               width: s(100.0),
               child: Text(
-                '$label:',
+                context.l10n.labelColon(label),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: s(13.0),
@@ -1224,7 +1217,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             SizedBox(
               width: s(100.0),
               child: Text(
-                '$label:',
+                context.l10n.labelColon(label),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: s(13.0),
@@ -1323,7 +1316,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         if (acquisitionNotes.isNotEmpty) ...[
           SizedBox(height: s(kAcquisitionNoteGap)),
           Text(
-            '$kAcquisitionNotePrefix${acquisitionNotes.join(kAcquisitionNoteSeparator)}',
+            context.l10n.detailNote(acquisitionNotes.join(kAcquisitionNoteSeparator)),
             key: const ValueKey('acquisition-note'),
             style: TextStyle(
               fontSize: UIConstants.fontSizeBadge,
@@ -1352,11 +1345,11 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   }
                   final contributors = rolesOrig[sourceRole];
                   if (contributors != null && contributors.isNotEmpty) {
-                    return clickableMetadataRow(label, contributors);
+                    return clickableMetadataRow(creditRole(context.l10n, label), contributors);
                   }
                 }
 
-                return metadataRow(label, value);
+                return metadataRow(creditRole(context.l10n, label), value);
               },
             ),
           ],
@@ -1364,7 +1357,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         _buildWebLinksRow(activeLocalComic, colors, s),
 
         if (activeLocalComic != null) ...[
-          metadataRow('File Path', ref.read(libraryStoreProvider).displayPathOfComic(activeLocalComic.filePath), mono: true),
+          metadataRow(context.l10n.detailFilePath, ref.read(libraryStoreProvider).displayPathOfComic(activeLocalComic.filePath), mono: true),
         ],
         SizedBox(height: s(16.0)),
         summaryWidget,
@@ -1397,7 +1390,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                               (start, from) => catalogPageRoute(widget.feed!, start, kStartCrumbTitle, from, refresh: true),
                             ),
                           )
-                        : const Text('Book Details'),
+                        : Text(context.l10n.detailBookDetails),
                     elevation: 0,
                     leading: IconButton(
                       icon: Icon(getIconData('back')),
@@ -1426,7 +1419,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                 ribbons.add(
                                   _ComicDetailRibbon(
                                     onRead: _readCarouselBook,
-                                    title: s.name ?? 'Series',
+                                    title: s.name ?? context.l10n.detailSeries,
                                     url: urljoin(_baseUrl, l.href),
                                     feed: widget.feed!,
                                     numberOfItems: s.numberOfItems,
@@ -1445,7 +1438,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                 ribbons.add(
                                   _ComicDetailRibbon(
                                     onRead: _readCarouselBook,
-                                    title: c.name ?? 'Collection',
+                                    title: c.name ?? context.l10n.detailCollection,
                                     url: urljoin(_baseUrl, l.href),
                                     feed: widget.feed!,
                                     numberOfItems: c.numberOfItems,
@@ -1476,7 +1469,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                             ribbons.add(
                               _ComicDetailRibbon(
                                 onRead: _readCarouselBook,
-                                title: link.title ?? 'Related',
+                                title: link.title ?? context.l10n.detailRelated,
                                 url: urljoin(_baseUrl, link.href),
                                 feed: widget.feed!,
                                 onNavigateToUrl: widget.onNavigateToUrl,
@@ -1593,7 +1586,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           ),
         ),
         icon: AppIcon('download', size: s(18.0)),
-        label: const Text('Download'),
+        label: Text(context.l10n.detailDownload),
         onPressed: () => _startDownload(pub, acq, libraryDir),
       );
     }
@@ -1610,7 +1603,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                   borderRadius: BorderRadius.circular(s(6.0)),
                 ),
               ),
-              child: Text('Pending...', style: TextStyle(fontSize: s(13.0))),
+              child: Text(context.l10n.detailPending, style: TextStyle(fontSize: s(13.0))),
             ),
             SizedBox(width: s(8.0)),
             IconButton(
@@ -1661,7 +1654,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Downloading...',
+                      context.l10n.detailDownloading,
                       style: TextStyle(
                         fontSize: s(12.0),
                         color: colors['content_secondary'],
@@ -1673,7 +1666,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                         .read(downloadManagerProvider)
                         .cancelDownload(pub.identifier),
                     child: Text(
-                      'Cancel',
+                      context.l10n.commonCancel,
                       style: TextStyle(
                         color: colors['status_danger'],
                         fontSize: s(13.0),
@@ -1696,7 +1689,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             ),
           ),
           icon: AppIcon('check', size: s(18.0)),
-          label: const Text('Downloaded'),
+          label: Text(context.l10n.detailDownloaded),
           onPressed: null,
         );
       case kStatusFailed:
@@ -1705,7 +1698,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              'Failed: ${task.error ?? 'Unknown error'}',
+              context.l10n.detailFailed(task.error ?? context.l10n.detailUnknownError),
               style: TextStyle(
                 color: colors['status_danger'],
                 fontSize: s(12.0),
@@ -1724,7 +1717,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                 ),
               ),
               icon: AppIcon('download', size: s(18.0)),
-              label: const Text('Retry Download'),
+              label: Text(context.l10n.detailRetryDownload),
               onPressed: () => _startDownload(pub, acq, libraryDir),
             ),
           ],
@@ -1741,7 +1734,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             ),
           ),
           icon: AppIcon('download', size: s(18.0)),
-          label: const Text('Download'),
+          label: Text(context.l10n.detailDownload),
           onPressed: () => _startDownload(pub, acq, libraryDir),
         );
     }
@@ -1839,7 +1832,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             SizedBox(
               width: s(100.0),
               child: Text(
-                'Genre:',
+                context.l10n.labelColon(context.l10n.detailGenre),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: s(13.0),
@@ -1893,7 +1886,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
             SizedBox(
               width: s(100.0),
               child: Text(
-                'Subjects:',
+                context.l10n.labelColon(context.l10n.detailSubjects),
                 style: TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: s(13.0),
@@ -1966,7 +1959,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           SizedBox(
             width: s(100.0),
             child: Text(
-              'Links:',
+              context.l10n.labelColon(context.l10n.detailLinks),
               style: TextStyle(
                 fontWeight: FontWeight.bold,
                 fontSize: s(13.0),

@@ -33,6 +33,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/l10n.dart';
+
 const _feedPage = 'http://s/opds/books';
 const _manifest = 'http://s/opds/pubs/1';
 
@@ -451,9 +453,9 @@ void main() {
       // in Download's place.
       expect(find.text('File Path:'), findsNothing);
       expect(find.text('Download'), findsNothing);
-      expect(find.text(kReadLibraryCopyLabel), findsOneWidget);
+      expect(find.text(en.detailReadLibraryCopy), findsOneWidget);
 
-      await tester.tap(find.text(kReadLibraryCopyLabel));
+      await tester.tap(find.text(en.detailReadLibraryCopy));
       await _settle(tester);
       final local = tester.widget<ReaderScreen>(find.byType(ReaderScreen)).book;
       expect(local, isA<LocalReaderBook>().having((b) => b.comic.filePath, 'file', '/books/1.cbz'));
@@ -483,7 +485,7 @@ void main() {
       await _pump(tester, _plainBook(), database: db, downloads: downloads);
       await _settle(tester);
       expect(find.text('Download'), findsNothing, reason: 'Read Library Copy in its place');
-      expect(find.text(kReadLibraryCopyLabel), findsOneWidget);
+      expect(find.text(en.detailReadLibraryCopy), findsOneWidget);
       await tester.sendKeyEvent(LogicalKeyboardKey.keyD);
       await _settle(tester);
       expect(downloads.tasks, isEmpty);

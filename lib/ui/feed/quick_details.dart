@@ -11,6 +11,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/feed/feed_page.dart';
 import '../../core/feed/feed_reconciler.dart';
 import '../../core/feed/publication_detail.dart';
@@ -167,15 +168,15 @@ class _QuickDetailsState extends State<QuickDetails> {
       actions: closingActions([
         PopoverAction(
           iconName: 'eye',
-          tooltip: 'Details',
+          tooltip: context.l10n.commonDetails,
           enabled: widget.onDetails != null,
           onPressed: () => widget.onDetails?.call(),
         ),
-        if (widget.onSelect case final select?) PopoverAction(iconName: 'select', tooltip: 'Select', onPressed: select),
-        if (widget.onRead case final read?) PopoverAction(iconName: 'book', tooltip: 'Read', onPressed: read),
+        if (widget.onSelect case final select?) PopoverAction(iconName: 'select', tooltip: context.l10n.commonSelect, onPressed: select),
+        if (widget.onRead case final read?) PopoverAction(iconName: 'book', tooltip: context.l10n.commonRead, onPressed: read),
         PopoverAction(
           iconName: 'download',
-          tooltip: 'Download',
+          tooltip: context.l10n.detailDownload,
           enabled: download != null,
           onPressed: () => widget.onDownload(download!),
         ),

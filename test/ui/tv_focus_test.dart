@@ -697,11 +697,11 @@ void main() {
       expect(on(), 'search lists');
       expect(ringed(tester), isNull, reason: 'on the query');
       await press(tester, _right);
-      expect(ringed(tester), kPinTooltip);
+      expect(ringed(tester), en.searchPin);
       await press(tester, LogicalKeyboardKey.select);
       expect(find.text('lantern'), findsNWidgets(2), reason: 'pinned: in Favorites too');
       await press(tester, _right);
-      expect(ringed(tester), kRemoveTooltip);
+      expect(ringed(tester), en.commonRemove);
       await press(tester, LogicalKeyboardKey.select);
       expect(find.text('lantern'), findsOneWidget, reason: 'out of History (still a favourite)');
       expect(find.text('harbor'), findsOneWidget);
@@ -710,7 +710,7 @@ void main() {
       expect(on(), 'search lists');
       expect(ringed(tester), isNull, reason: "over to Favorites' query");
       await press(tester, _left);
-      expect(ringed(tester), kRemoveTooltip, reason: "back to History's x");
+      expect(ringed(tester), en.commonRemove, reason: "back to History's x");
       await press(tester, _left);
       await press(tester, _left);
       expect(ringed(tester), isNull);
@@ -729,7 +729,7 @@ void main() {
       expect(on(), 'search lists');
       await press(tester, LogicalKeyboardKey.select);
       await _settle(tester, 10);
-      expect(find.text(kSearchUnsupported), findsOneWidget, reason: 'the last row (harbor) searched');
+      expect(find.text(en.searchUnsupported), findsOneWidget, reason: 'the last row (harbor) searched');
       await _end(tester);
     });
 

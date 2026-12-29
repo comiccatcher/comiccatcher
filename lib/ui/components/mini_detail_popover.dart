@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
 import '../../core/metadata/formatting.dart';
 import '../style/ui_constants.dart';
 import '../style/window_size.dart';
@@ -93,13 +95,6 @@ class MiniDetailPopover extends StatefulWidget {
     this.loading = false,
   });
 
-  String _formatBytes(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-  }
-
   @override
   State<MiniDetailPopover> createState() => _MiniDetailPopoverState();
 }
@@ -127,8 +122,8 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
     if (widget.published != null && widget.published!.isNotEmpty) pubParts.add(widget.published!);
 
     final List<String> sizeParts = [];
-    if (widget.pages != null && widget.pages! > 0) sizeParts.add('${widget.pages} pages');
-    if (widget.bytes != null && widget.bytes! > 0) sizeParts.add(widget._formatBytes(widget.bytes!));
+    if (widget.pages != null && widget.pages! > 0) sizeParts.add(context.l10n.pageCount(widget.pages!));
+    if (widget.bytes != null && widget.bytes! > 0) sizeParts.add(fileSize(context.l10n, widget.bytes!));
 
     return Material(
       color: Colors.transparent,
@@ -248,7 +243,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                         Padding(
                           padding: EdgeInsets.only(left: 8 * s),
                           child: Tooltip(
-                            message: 'Open in browser: ${widget.webUrl}',
+                            message: context.l10n.openInBrowser(widget.webUrl!),
                             child: InkWell(
                               onTap: () => openLink(widget.webUrl!),
                               child: AppIcon(
@@ -282,7 +277,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                                     Padding(
                                       padding: EdgeInsets.only(right: 4 * s, bottom: 4 * s),
                                       child: Text(
-                                        '${c.split(':').first.trim()}:',
+                                        context.l10n.labelColon(creditRole(context.l10n, c.split(':').first.trim())),
                                         style: TextStyle(
                                           color: colors['content_secondary'],
                                           fontSize: 12 * t,

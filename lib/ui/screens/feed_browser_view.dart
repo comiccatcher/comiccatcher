@@ -585,7 +585,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               onToggle: () => _toggleSection(s.sectionId),
               cursor: _cursor,
               section: i,
-              seeAllLabel: s.selfUrl == null ? null : seeAllLabel(s.totalItems, shown: s.items.length),
+              seeAllLabel: s.selfUrl == null ? null : seeAllLabel(context.l10n, s.totalItems, shown: s.items.length),
               onSeeAll: s.selfUrl == null ? null : () => _openSection(s),
               // Python _show_header_context_menu.
               menuItems: [

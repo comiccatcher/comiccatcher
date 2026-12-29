@@ -685,5 +685,405 @@
   "selectMode": "Select Mode",
   "@selectMode": {
     "description": "Starts selecting cards for a bulk action (a menu item and tooltip)."
+  },
+  "searchPageTitle": "Search Catalog",
+  "@searchPageTitle": {
+    "description": "The search page's heading."
+  },
+  "searchHint": "Enter search query...",
+  "@searchHint": {
+    "description": "The search box's hint."
+  },
+  "searchButton": "Search",
+  "@searchButton": {
+    "description": "The search button; also the title of the message when a catalog can't be searched."
+  },
+  "searchHistory": "🕒 History",
+  "@searchHistory": {
+    "description": "The list of past searches (keep the clock emoji first)."
+  },
+  "searchFavorites": "⭐ Favorites",
+  "@searchFavorites": {
+    "description": "The list of pinned searches (keep the star emoji first)."
+  },
+  "searchClearHistory": "Clear History",
+  "@searchClearHistory": {
+    "description": "Empties the list of past searches."
+  },
+  "searchUnsupported": "Search is not supported by this catalog.",
+  "@searchUnsupported": {
+    "description": "The catalog offers no search."
+  },
+  "searchPin": "Pin to favorites",
+  "@searchPin": {
+    "description": "Tooltip: pins a past search to the favorites."
+  },
+  "commonRemove": "Remove",
+  "@commonRemove": {
+    "description": "Removes an item from a list (a tooltip)."
+  },
+  "searchHelpTitle": "Search Dashboard",
+  "@searchHelpTitle": {
+    "description": "The title of the search page's keyboard help sheet."
+  },
+  "searchHelpSection": "SEARCH DASHBOARD",
+  "@searchHelpSection": {
+    "description": "A heading (in capitals) in the search page's keyboard help."
+  },
+  "searchHelpFocus": "Focus search box",
+  "@searchHelpFocus": {
+    "description": "Help: what / does."
+  },
+  "searchHelpSearch": "Perform search with selected",
+  "@searchHelpSearch": {
+    "description": "Help: what Enter does."
+  },
+  "searchHelpDown": "Move from search box to list",
+  "@searchHelpDown": {
+    "description": "Help: what Down does."
+  },
+  "searchHelpUp": "Move from list back to search box",
+  "@searchHelpUp": {
+    "description": "Help: what Up does."
+  },
+  "searchHelpSwitch": "Switch between History and Favorites",
+  "@searchHelpSwitch": {
+    "description": "Help: what Left / Right do."
+  },
+  "searchHelpDelete": "Delete selected item",
+  "@searchHelpDelete": {
+    "description": "Help: what D does."
+  },
+  "searchHelpPin": "Pin to favorites (History only)",
+  "@searchHelpPin": {
+    "description": "Help: what P does."
+  },
+  "keyDown": "Down",
+  "@keyDown": {
+    "description": "Help: the Down arrow key, as a key name."
+  },
+  "keyUp": "Up",
+  "@keyUp": {
+    "description": "Help: the Up arrow key, as a key name."
+  },
+  "keyLeftRight": "Left / Right",
+  "@keyLeftRight": {
+    "description": "Help: the Left and Right arrow keys, as key names."
+  },
+  "detailUnknownBook": "Unknown Book",
+  "@detailUnknownBook": {
+    "description": "A book with no title (its place in the trail of pages)."
+  },
+  "detailReadLibraryCopy": "Read Library Copy",
+  "@detailReadLibraryCopy": {
+    "description": "Reads the downloaded copy of a catalog book."
+  },
+  "detailNote": "Note: {notes}",
+  "@detailNote": {
+    "description": "Why a catalog book's buttons are greyed out; notes are reasons joined by \" • \".",
+    "placeholders": {
+      "notes": {
+        "type": "String"
+      }
+    }
+  },
+  "detailStreamingUnavailable": "Page streaming not available",
+  "@detailStreamingUnavailable": {
+    "description": "A reason in detailNote: the book can't be read page by page from the server."
+  },
+  "detailHelpTitleLibrary": "Library Details Controls",
+  "@detailHelpTitleLibrary": {
+    "description": "The title of a library book's keyboard help sheet."
+  },
+  "detailHelpTitleCatalog": "Comic Details Controls",
+  "@detailHelpTitleCatalog": {
+    "description": "The title of a catalog book's keyboard help sheet."
+  },
+  "detailHelpSection": "DETAIL CONTROLS",
+  "@detailHelpSection": {
+    "description": "A heading (in capitals) in the details page's keyboard help."
+  },
+  "detailHelpRead": "Read this comic",
+  "@detailHelpRead": {
+    "description": "Help: what R / Enter do."
+  },
+  "detailHelpDownload": "Download this comic",
+  "@detailHelpDownload": {
+    "description": "Help: what D does."
+  },
+  "detailHelpScroll": "Scroll details",
+  "@detailHelpScroll": {
+    "description": "Help: what the arrow keys do."
+  },
+  "detailHelpPage": "Scroll by a page, to the top or the end",
+  "@detailHelpPage": {
+    "description": "Help: what Page Up / Page Down / Home / End do."
+  },
+  "detailHelpBack": "Go back",
+  "@detailHelpBack": {
+    "description": "Help: what Esc does."
+  },
+  "keyPaging": "Page Up / Page Down / Home / End",
+  "@keyPaging": {
+    "description": "Help: the paging keys, as key names."
+  },
+  "detailFinished": "Finished: {total} pages read",
+  "@detailFinished": {
+    "description": "A finished book's progress.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "detailPageOfPercent": "Page {current} of {total} ({percent}%)",
+  "@detailPageOfPercent": {
+    "description": "A book's reading progress.",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "detailPageOf": "Page {current} of {total}",
+  "@detailPageOf": {
+    "description": "A book's reading progress (no percentage known).",
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "detailPages": "{total} Pages",
+  "@detailPages": {
+    "description": "An unread book's page count.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "detailProgress": "Progress: {percent}%",
+  "@detailProgress": {
+    "description": "Reading progress when the page count is unknown.",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "detailShowLess": "Show Less",
+  "@detailShowLess": {
+    "description": "Shortens the summary."
+  },
+  "detailShowMore": "Show More",
+  "@detailShowMore": {
+    "description": "Shows the whole summary."
+  },
+  "detailReadNow": "Read Now",
+  "@detailReadNow": {
+    "description": "Opens an unread book in the reader."
+  },
+  "detailReadAgain": "Read Again",
+  "@detailReadAgain": {
+    "description": "Opens a finished book in the reader."
+  },
+  "detailResume": "Resume",
+  "@detailResume": {
+    "description": "Opens a book in the reader where it was left."
+  },
+  "detailDownload": "Download",
+  "@detailDownload": {
+    "description": "Downloads the book to the library (a button and tooltip)."
+  },
+  "detailBookDetails": "Book Details",
+  "@detailBookDetails": {
+    "description": "The details page's title outside a catalog."
+  },
+  "detailSeries": "Series",
+  "@detailSeries": {
+    "description": "A ribbon of the book's series (the series has no name)."
+  },
+  "detailCollection": "Collection",
+  "@detailCollection": {
+    "description": "A ribbon of a collection the book is in (with no name)."
+  },
+  "detailRelated": "Related",
+  "@detailRelated": {
+    "description": "A ribbon of related books (with no title)."
+  },
+  "detailPending": "Pending...",
+  "@detailPending": {
+    "description": "A download waiting to start."
+  },
+  "detailDownloading": "Downloading...",
+  "@detailDownloading": {
+    "description": "A download under way."
+  },
+  "detailDownloaded": "Downloaded",
+  "@detailDownloaded": {
+    "description": "The book is downloaded."
+  },
+  "detailFailed": "Failed: {error}",
+  "@detailFailed": {
+    "description": "A download failed; error is the reason.",
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "detailUnknownError": "Unknown error",
+  "@detailUnknownError": {
+    "description": "A download failed for no known reason."
+  },
+  "detailRetryDownload": "Retry Download",
+  "@detailRetryDownload": {
+    "description": "Tries a failed download again."
+  },
+  "detailFilePath": "File Path",
+  "@detailFilePath": {
+    "description": "A library book's file location (a label)."
+  },
+  "detailGenre": "Genre",
+  "@detailGenre": {
+    "description": "A label: the book's genres."
+  },
+  "detailSubjects": "Subjects",
+  "@detailSubjects": {
+    "description": "A label: the book's subjects."
+  },
+  "detailLinks": "Links",
+  "@detailLinks": {
+    "description": "A label: web links about the book."
+  },
+  "labelColon": "{label}:",
+  "@labelColon": {
+    "description": "A label before its value (e.g. \"Writer:\"); change the colon if the language writes it otherwise.",
+    "placeholders": {
+      "label": {
+        "type": "String"
+      }
+    }
+  },
+  "roleWriter": "Writer",
+  "@roleWriter": {
+    "description": "A credit's role: writer."
+  },
+  "roleAuthor": "Author",
+  "@roleAuthor": {
+    "description": "A credit's role: author."
+  },
+  "roleArtist": "Artist",
+  "@roleArtist": {
+    "description": "A credit's role: artist."
+  },
+  "rolePenciller": "Penciller",
+  "@rolePenciller": {
+    "description": "A credit's role: penciller."
+  },
+  "roleInker": "Inker",
+  "@roleInker": {
+    "description": "A credit's role: inker."
+  },
+  "roleColorist": "Colorist",
+  "@roleColorist": {
+    "description": "A credit's role: colorist."
+  },
+  "roleLetterer": "Letterer",
+  "@roleLetterer": {
+    "description": "A credit's role: letterer."
+  },
+  "roleCoverArtist": "Cover Artist",
+  "@roleCoverArtist": {
+    "description": "A credit's role: cover artist."
+  },
+  "roleEditor": "Editor",
+  "@roleEditor": {
+    "description": "A credit's role: editor."
+  },
+  "roleContributor": "Contributor",
+  "@roleContributor": {
+    "description": "A credit's role: contributor."
+  },
+  "seeAll": "More",
+  "@seeAll": {
+    "description": "A section's button opening all its items (short: it sits beside the section's title)."
+  },
+  "seeAllCount": "More ({total})",
+  "@seeAllCount": {
+    "description": "seeAll with the number of items.",
+    "placeholders": {
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "sizeBytes": "{size} B",
+  "@sizeBytes": {
+    "description": "A file size in bytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeKB": "{size} KB",
+  "@sizeKB": {
+    "description": "A file size in kilobytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeMB": "{size} MB",
+  "@sizeMB": {
+    "description": "A file size in megabytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "sizeGB": "{size} GB",
+  "@sizeGB": {
+    "description": "A file size in gigabytes.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "pageCount": "{count, plural, =1{1 page} other{{count} pages}}",
+  "@pageCount": {
+    "description": "A book's number of pages.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "openInBrowser": "Open in browser: {url}",
+  "@openInBrowser": {
+    "description": "Tooltip: opens a web page.",
+    "placeholders": {
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "commonRead": "Read",
+  "@commonRead": {
+    "description": "Opens a book in the reader (a tooltip)."
   }
 }

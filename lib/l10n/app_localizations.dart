@@ -987,6 +987,480 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Select Mode'**
   String get selectMode;
+
+  /// The search page's heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Catalog'**
+  String get searchPageTitle;
+
+  /// The search box's hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter search query...'**
+  String get searchHint;
+
+  /// The search button; also the title of the message when a catalog can't be searched.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get searchButton;
+
+  /// The list of past searches (keep the clock emoji first).
+  ///
+  /// In en, this message translates to:
+  /// **'🕒 History'**
+  String get searchHistory;
+
+  /// The list of pinned searches (keep the star emoji first).
+  ///
+  /// In en, this message translates to:
+  /// **'⭐ Favorites'**
+  String get searchFavorites;
+
+  /// Empties the list of past searches.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear History'**
+  String get searchClearHistory;
+
+  /// The catalog offers no search.
+  ///
+  /// In en, this message translates to:
+  /// **'Search is not supported by this catalog.'**
+  String get searchUnsupported;
+
+  /// Tooltip: pins a past search to the favorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to favorites'**
+  String get searchPin;
+
+  /// Removes an item from a list (a tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get commonRemove;
+
+  /// The title of the search page's keyboard help sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Dashboard'**
+  String get searchHelpTitle;
+
+  /// A heading (in capitals) in the search page's keyboard help.
+  ///
+  /// In en, this message translates to:
+  /// **'SEARCH DASHBOARD'**
+  String get searchHelpSection;
+
+  /// Help: what / does.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus search box'**
+  String get searchHelpFocus;
+
+  /// Help: what Enter does.
+  ///
+  /// In en, this message translates to:
+  /// **'Perform search with selected'**
+  String get searchHelpSearch;
+
+  /// Help: what Down does.
+  ///
+  /// In en, this message translates to:
+  /// **'Move from search box to list'**
+  String get searchHelpDown;
+
+  /// Help: what Up does.
+  ///
+  /// In en, this message translates to:
+  /// **'Move from list back to search box'**
+  String get searchHelpUp;
+
+  /// Help: what Left / Right do.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch between History and Favorites'**
+  String get searchHelpSwitch;
+
+  /// Help: what D does.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected item'**
+  String get searchHelpDelete;
+
+  /// Help: what P does.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin to favorites (History only)'**
+  String get searchHelpPin;
+
+  /// Help: the Down arrow key, as a key name.
+  ///
+  /// In en, this message translates to:
+  /// **'Down'**
+  String get keyDown;
+
+  /// Help: the Up arrow key, as a key name.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get keyUp;
+
+  /// Help: the Left and Right arrow keys, as key names.
+  ///
+  /// In en, this message translates to:
+  /// **'Left / Right'**
+  String get keyLeftRight;
+
+  /// A book with no title (its place in the trail of pages).
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown Book'**
+  String get detailUnknownBook;
+
+  /// Reads the downloaded copy of a catalog book.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Library Copy'**
+  String get detailReadLibraryCopy;
+
+  /// Why a catalog book's buttons are greyed out; notes are reasons joined by " • ".
+  ///
+  /// In en, this message translates to:
+  /// **'Note: {notes}'**
+  String detailNote(String notes);
+
+  /// A reason in detailNote: the book can't be read page by page from the server.
+  ///
+  /// In en, this message translates to:
+  /// **'Page streaming not available'**
+  String get detailStreamingUnavailable;
+
+  /// The title of a library book's keyboard help sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Library Details Controls'**
+  String get detailHelpTitleLibrary;
+
+  /// The title of a catalog book's keyboard help sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Comic Details Controls'**
+  String get detailHelpTitleCatalog;
+
+  /// A heading (in capitals) in the details page's keyboard help.
+  ///
+  /// In en, this message translates to:
+  /// **'DETAIL CONTROLS'**
+  String get detailHelpSection;
+
+  /// Help: what R / Enter do.
+  ///
+  /// In en, this message translates to:
+  /// **'Read this comic'**
+  String get detailHelpRead;
+
+  /// Help: what D does.
+  ///
+  /// In en, this message translates to:
+  /// **'Download this comic'**
+  String get detailHelpDownload;
+
+  /// Help: what the arrow keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll details'**
+  String get detailHelpScroll;
+
+  /// Help: what Page Up / Page Down / Home / End do.
+  ///
+  /// In en, this message translates to:
+  /// **'Scroll by a page, to the top or the end'**
+  String get detailHelpPage;
+
+  /// Help: what Esc does.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back'**
+  String get detailHelpBack;
+
+  /// Help: the paging keys, as key names.
+  ///
+  /// In en, this message translates to:
+  /// **'Page Up / Page Down / Home / End'**
+  String get keyPaging;
+
+  /// A finished book's progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished: {total} pages read'**
+  String detailFinished(int total);
+
+  /// A book's reading progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {current} of {total} ({percent}%)'**
+  String detailPageOfPercent(int current, int total, int percent);
+
+  /// A book's reading progress (no percentage known).
+  ///
+  /// In en, this message translates to:
+  /// **'Page {current} of {total}'**
+  String detailPageOf(int current, int total);
+
+  /// An unread book's page count.
+  ///
+  /// In en, this message translates to:
+  /// **'{total} Pages'**
+  String detailPages(int total);
+
+  /// Reading progress when the page count is unknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Progress: {percent}%'**
+  String detailProgress(int percent);
+
+  /// Shortens the summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Show Less'**
+  String get detailShowLess;
+
+  /// Shows the whole summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Show More'**
+  String get detailShowMore;
+
+  /// Opens an unread book in the reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Now'**
+  String get detailReadNow;
+
+  /// Opens a finished book in the reader.
+  ///
+  /// In en, this message translates to:
+  /// **'Read Again'**
+  String get detailReadAgain;
+
+  /// Opens a book in the reader where it was left.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get detailResume;
+
+  /// Downloads the book to the library (a button and tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get detailDownload;
+
+  /// The details page's title outside a catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Book Details'**
+  String get detailBookDetails;
+
+  /// A ribbon of the book's series (the series has no name).
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get detailSeries;
+
+  /// A ribbon of a collection the book is in (with no name).
+  ///
+  /// In en, this message translates to:
+  /// **'Collection'**
+  String get detailCollection;
+
+  /// A ribbon of related books (with no title).
+  ///
+  /// In en, this message translates to:
+  /// **'Related'**
+  String get detailRelated;
+
+  /// A download waiting to start.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending...'**
+  String get detailPending;
+
+  /// A download under way.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading...'**
+  String get detailDownloading;
+
+  /// The book is downloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get detailDownloaded;
+
+  /// A download failed; error is the reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed: {error}'**
+  String detailFailed(String error);
+
+  /// A download failed for no known reason.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown error'**
+  String get detailUnknownError;
+
+  /// Tries a failed download again.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry Download'**
+  String get detailRetryDownload;
+
+  /// A library book's file location (a label).
+  ///
+  /// In en, this message translates to:
+  /// **'File Path'**
+  String get detailFilePath;
+
+  /// A label: the book's genres.
+  ///
+  /// In en, this message translates to:
+  /// **'Genre'**
+  String get detailGenre;
+
+  /// A label: the book's subjects.
+  ///
+  /// In en, this message translates to:
+  /// **'Subjects'**
+  String get detailSubjects;
+
+  /// A label: web links about the book.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get detailLinks;
+
+  /// A label before its value (e.g. "Writer:"); change the colon if the language writes it otherwise.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}:'**
+  String labelColon(String label);
+
+  /// A credit's role: writer.
+  ///
+  /// In en, this message translates to:
+  /// **'Writer'**
+  String get roleWriter;
+
+  /// A credit's role: author.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get roleAuthor;
+
+  /// A credit's role: artist.
+  ///
+  /// In en, this message translates to:
+  /// **'Artist'**
+  String get roleArtist;
+
+  /// A credit's role: penciller.
+  ///
+  /// In en, this message translates to:
+  /// **'Penciller'**
+  String get rolePenciller;
+
+  /// A credit's role: inker.
+  ///
+  /// In en, this message translates to:
+  /// **'Inker'**
+  String get roleInker;
+
+  /// A credit's role: colorist.
+  ///
+  /// In en, this message translates to:
+  /// **'Colorist'**
+  String get roleColorist;
+
+  /// A credit's role: letterer.
+  ///
+  /// In en, this message translates to:
+  /// **'Letterer'**
+  String get roleLetterer;
+
+  /// A credit's role: cover artist.
+  ///
+  /// In en, this message translates to:
+  /// **'Cover Artist'**
+  String get roleCoverArtist;
+
+  /// A credit's role: editor.
+  ///
+  /// In en, this message translates to:
+  /// **'Editor'**
+  String get roleEditor;
+
+  /// A credit's role: contributor.
+  ///
+  /// In en, this message translates to:
+  /// **'Contributor'**
+  String get roleContributor;
+
+  /// A section's button opening all its items (short: it sits beside the section's title).
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get seeAll;
+
+  /// seeAll with the number of items.
+  ///
+  /// In en, this message translates to:
+  /// **'More ({total})'**
+  String seeAllCount(int total);
+
+  /// A file size in bytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} B'**
+  String sizeBytes(String size);
+
+  /// A file size in kilobytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} KB'**
+  String sizeKB(String size);
+
+  /// A file size in megabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} MB'**
+  String sizeMB(String size);
+
+  /// A file size in gigabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} GB'**
+  String sizeGB(String size);
+
+  /// A book's number of pages.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 page} other{{count} pages}}'**
+  String pageCount(int count);
+
+  /// Tooltip: opens a web page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser: {url}'**
+  String openInBrowser(String url);
+
+  /// Opens a book in the reader (a tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get commonRead;
 }
 
 class _AppLocalizationsDelegate

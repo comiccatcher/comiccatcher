@@ -200,12 +200,12 @@ void main() {
       await _tap(tester, find.byTooltip(en.feedSearchTab));
       expect(_tab(en.feedBrowseTab), findsOneWidget);
       expect(_tab(en.feedSearchTab), findsOneWidget);
-      expect(find.text(kSearchPageTitle), findsOneWidget);
-      expect(find.text(kHistoryTitle), findsOneWidget);
-      expect(find.text(kFavoritesTitle), findsOneWidget);
+      expect(find.text(en.searchPageTitle), findsOneWidget);
+      expect(find.text(en.searchHistory), findsOneWidget);
+      expect(find.text(en.searchFavorites), findsOneWidget);
       // The search button: its icon alone, named by its tooltip.
       expect(find.descendant(of: find.byType(ElevatedButton), matching: find.byType(Text)), findsNothing);
-      expect(find.byTooltip(kSearchButtonLabel), findsOneWidget);
+      expect(find.byTooltip(en.searchButton), findsOneWidget);
       expect(tester.takeException(), isNull);
       expect(_searchIcon, findsNothing, reason: "not on Search's pages");
       // The tabs stay, back on Browse, and so does Browse's icon.
@@ -258,8 +258,8 @@ void main() {
     expect(await tester.runAsync(_history), [_query, 'old']);
     // Back on the search page, the history lists both (a star each).
     await _key(tester, LogicalKeyboardKey.escape);
-    expect(find.byTooltip(kPinTooltip), findsNWidgets(2));
-    expect(find.text(kClearHistoryLabel), findsOneWidget);
+    expect(find.byTooltip(en.searchPin), findsNWidgets(2));
+    expect(find.text(en.searchClearHistory), findsOneWidget);
   });
 
   testWidgets('each tab keeps its pages while the other is shown', (tester) async {
@@ -285,7 +285,7 @@ void main() {
     expect(_crumbIcons(tester), [kSearchTabIcon, kSearchTabIcon], reason: 'the root, then the results');
     expect(_crumbTexts(tester), [">", "'$_query'"], reason: 'the search icon, then the query');
     await _tap(tester, find.byTooltip('Jump back to Start'));
-    expect(find.text(kSearchPageTitle), findsOneWidget, reason: 'the root crumb goes to Search, not Browse');
+    expect(find.text(en.searchPageTitle), findsOneWidget, reason: 'the root crumb goes to Search, not Browse');
   });
 
   testWidgets('tapping the tab shown returns it to its start', (tester) async {
@@ -304,7 +304,7 @@ void main() {
     await _toSearch(tester);
     await _searchFor(tester, _query);
     await _key(tester, LogicalKeyboardKey.escape);
-    expect(find.text(kSearchPageTitle), findsOneWidget);
+    expect(find.text(en.searchPageTitle), findsOneWidget);
     // The box has focus: Esc from the page, as the app routes it.
     FocusManager.instance.primaryFocus?.unfocus();
     await tester.pumpAndSettle();
@@ -380,7 +380,7 @@ void main() {
   testWidgets('/ switches to Search; Ctrl+B to Browse', (tester) async {
     await _pump(tester);
     await _key(tester, LogicalKeyboardKey.slash);
-    expect(find.text(kSearchPageTitle), findsOneWidget);
+    expect(find.text(en.searchPageTitle), findsOneWidget);
     await _key(tester, LogicalKeyboardKey.keyB, control: true);
     expect(find.text('Go to Sub'), findsOneWidget);
   });
@@ -395,14 +395,14 @@ void main() {
     expect(find.text('Go to Sub'), findsOneWidget);
     expect(server.requested.where((u) => u == _root).length, before + 1, reason: 'reloaded, as Python');
     await _toSearch(tester);
-    expect(find.text(kSearchPageTitle), findsOneWidget);
+    expect(find.text(en.searchPageTitle), findsOneWidget);
   });
 
   testWidgets('a catalog without search says so; the query is still kept', (tester) async {
     await _pump(tester, searchable: false);
     await _toSearch(tester);
     await _searchFor(tester, _query);
-    expect(find.text(kSearchUnsupported), findsOneWidget);
+    expect(find.text(en.searchUnsupported), findsOneWidget);
     expect(await tester.runAsync(_history), [_query]);
   });
 
@@ -415,16 +415,16 @@ void main() {
     expect(find.text('a'), findsOneWidget);
     expect(find.text('p'), findsOneWidget);
     // Pin b, then remove a, then clear the history.
-    await _tap(tester, find.byTooltip(kPinTooltip).at(1));
+    await _tap(tester, find.byTooltip(en.searchPin).at(1));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     expect((await tester.runAsync(() => _db.searchListsOf(_feed.id)))!.pinned, ['p', 'b']);
-    await _tap(tester, find.byTooltip(kRemoveTooltip).first);
+    await _tap(tester, find.byTooltip(en.commonRemove).first);
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     expect(await tester.runAsync(_history), ['b']);
-    await _tap(tester, find.text(kClearHistoryLabel));
+    await _tap(tester, find.text(en.searchClearHistory));
     await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
     expect(await tester.runAsync(_history), isEmpty);
-    expect(find.text(kClearHistoryLabel), findsNothing);
+    expect(find.text(en.searchClearHistory), findsNothing);
     expect((await tester.runAsync(() => _db.searchListsOf(_feed.id)))!.pinned, ['p', 'b']);
   });
 

@@ -43,4 +43,13 @@ void main() {
     ));
     expect(find.text('Library'), findsOneWidget);
   });
+
+  test('file sizes: bytes, KB and MB to one decimal, GB to two (as the popover always showed them)', () {
+    final en = lookupAppLocalizations(const Locale('en'));
+    expect(fileSize(en, 512), '512 B');
+    expect(fileSize(en, 1536), '1.5 KB');
+    expect(fileSize(en, 5 * 1024 * 1024 + 300 * 1024), '5.3 MB');
+    expect(fileSize(en, 3 * 1024 * 1024 * 1024 ~/ 2), '1.50 GB');
+  });
+
 }

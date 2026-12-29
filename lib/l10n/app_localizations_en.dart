@@ -501,4 +501,277 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get selectMode => 'Select Mode';
+
+  @override
+  String get searchPageTitle => 'Search Catalog';
+
+  @override
+  String get searchHint => 'Enter search query...';
+
+  @override
+  String get searchButton => 'Search';
+
+  @override
+  String get searchHistory => '🕒 History';
+
+  @override
+  String get searchFavorites => '⭐ Favorites';
+
+  @override
+  String get searchClearHistory => 'Clear History';
+
+  @override
+  String get searchUnsupported => 'Search is not supported by this catalog.';
+
+  @override
+  String get searchPin => 'Pin to favorites';
+
+  @override
+  String get commonRemove => 'Remove';
+
+  @override
+  String get searchHelpTitle => 'Search Dashboard';
+
+  @override
+  String get searchHelpSection => 'SEARCH DASHBOARD';
+
+  @override
+  String get searchHelpFocus => 'Focus search box';
+
+  @override
+  String get searchHelpSearch => 'Perform search with selected';
+
+  @override
+  String get searchHelpDown => 'Move from search box to list';
+
+  @override
+  String get searchHelpUp => 'Move from list back to search box';
+
+  @override
+  String get searchHelpSwitch => 'Switch between History and Favorites';
+
+  @override
+  String get searchHelpDelete => 'Delete selected item';
+
+  @override
+  String get searchHelpPin => 'Pin to favorites (History only)';
+
+  @override
+  String get keyDown => 'Down';
+
+  @override
+  String get keyUp => 'Up';
+
+  @override
+  String get keyLeftRight => 'Left / Right';
+
+  @override
+  String get detailUnknownBook => 'Unknown Book';
+
+  @override
+  String get detailReadLibraryCopy => 'Read Library Copy';
+
+  @override
+  String detailNote(String notes) {
+    return 'Note: $notes';
+  }
+
+  @override
+  String get detailStreamingUnavailable => 'Page streaming not available';
+
+  @override
+  String get detailHelpTitleLibrary => 'Library Details Controls';
+
+  @override
+  String get detailHelpTitleCatalog => 'Comic Details Controls';
+
+  @override
+  String get detailHelpSection => 'DETAIL CONTROLS';
+
+  @override
+  String get detailHelpRead => 'Read this comic';
+
+  @override
+  String get detailHelpDownload => 'Download this comic';
+
+  @override
+  String get detailHelpScroll => 'Scroll details';
+
+  @override
+  String get detailHelpPage => 'Scroll by a page, to the top or the end';
+
+  @override
+  String get detailHelpBack => 'Go back';
+
+  @override
+  String get keyPaging => 'Page Up / Page Down / Home / End';
+
+  @override
+  String detailFinished(int total) {
+    return 'Finished: $total pages read';
+  }
+
+  @override
+  String detailPageOfPercent(int current, int total, int percent) {
+    return 'Page $current of $total ($percent%)';
+  }
+
+  @override
+  String detailPageOf(int current, int total) {
+    return 'Page $current of $total';
+  }
+
+  @override
+  String detailPages(int total) {
+    return '$total Pages';
+  }
+
+  @override
+  String detailProgress(int percent) {
+    return 'Progress: $percent%';
+  }
+
+  @override
+  String get detailShowLess => 'Show Less';
+
+  @override
+  String get detailShowMore => 'Show More';
+
+  @override
+  String get detailReadNow => 'Read Now';
+
+  @override
+  String get detailReadAgain => 'Read Again';
+
+  @override
+  String get detailResume => 'Resume';
+
+  @override
+  String get detailDownload => 'Download';
+
+  @override
+  String get detailBookDetails => 'Book Details';
+
+  @override
+  String get detailSeries => 'Series';
+
+  @override
+  String get detailCollection => 'Collection';
+
+  @override
+  String get detailRelated => 'Related';
+
+  @override
+  String get detailPending => 'Pending...';
+
+  @override
+  String get detailDownloading => 'Downloading...';
+
+  @override
+  String get detailDownloaded => 'Downloaded';
+
+  @override
+  String detailFailed(String error) {
+    return 'Failed: $error';
+  }
+
+  @override
+  String get detailUnknownError => 'Unknown error';
+
+  @override
+  String get detailRetryDownload => 'Retry Download';
+
+  @override
+  String get detailFilePath => 'File Path';
+
+  @override
+  String get detailGenre => 'Genre';
+
+  @override
+  String get detailSubjects => 'Subjects';
+
+  @override
+  String get detailLinks => 'Links';
+
+  @override
+  String labelColon(String label) {
+    return '$label:';
+  }
+
+  @override
+  String get roleWriter => 'Writer';
+
+  @override
+  String get roleAuthor => 'Author';
+
+  @override
+  String get roleArtist => 'Artist';
+
+  @override
+  String get rolePenciller => 'Penciller';
+
+  @override
+  String get roleInker => 'Inker';
+
+  @override
+  String get roleColorist => 'Colorist';
+
+  @override
+  String get roleLetterer => 'Letterer';
+
+  @override
+  String get roleCoverArtist => 'Cover Artist';
+
+  @override
+  String get roleEditor => 'Editor';
+
+  @override
+  String get roleContributor => 'Contributor';
+
+  @override
+  String get seeAll => 'More';
+
+  @override
+  String seeAllCount(int total) {
+    return 'More ($total)';
+  }
+
+  @override
+  String sizeBytes(String size) {
+    return '$size B';
+  }
+
+  @override
+  String sizeKB(String size) {
+    return '$size KB';
+  }
+
+  @override
+  String sizeMB(String size) {
+    return '$size MB';
+  }
+
+  @override
+  String sizeGB(String size) {
+    return '$size GB';
+  }
+
+  @override
+  String pageCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pages',
+      one: '1 page',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String openInBrowser(String url) {
+    return 'Open in browser: $url';
+  }
+
+  @override
+  String get commonRead => 'Read';
 }

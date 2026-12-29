@@ -7,6 +7,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../style/ui_constants.dart';
 import 'book_card.dart' show cardOutline;
 
@@ -19,16 +20,13 @@ const double _kPadV = 2;
 /// Gap between a title and its See All button.
 const double kSeeAllGap = 8;
 
-/// The button's word. Python says "See All"; shortened here to sit
-/// beside the title.
-const String kSeeAllText = 'More';
-
-/// Python's label rule: the word, with the total when one is known and
-/// (where [shown] is given) larger than what is shown.
-String seeAllLabel(int? total, {int? shown}) {
-  if (total == null || total <= 0) return kSeeAllText;
-  if (shown != null && total <= shown) return kSeeAllText;
-  return '$kSeeAllText ($total)';
+/// Python's label rule: the word (Python's "See All", shortened to sit
+/// beside the title), with the total when one is known and (where [shown]
+/// is given) larger than what is shown.
+String seeAllLabel(AppLocalizations l, int? total, {int? shown}) {
+  if (total == null || total <= 0) return l.seeAll;
+  if (shown != null && total <= shown) return l.seeAll;
+  return l.seeAllCount(total);
 }
 
 class SeeAllButton extends StatelessWidget {

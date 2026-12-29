@@ -27,17 +27,6 @@ import '../style/ui_constants.dart';
 import '../style/window_size.dart';
 import '../components/downloads_button.dart';
 
-/// Python's texts.
-const String kSearchPageTitle = 'Search Catalog';
-const String kSearchHint = 'Enter search query...';
-const String kSearchButtonLabel = 'Search';
-const String kHistoryTitle = '🕒 History';
-const String kFavoritesTitle = '⭐ Favorites';
-const String kClearHistoryLabel = 'Clear History';
-const String kSearchUnsupported = 'Search is not supported by this catalog.';
-const String kPinTooltip = 'Pin to favorites';
-const String kRemoveTooltip = 'Remove';
-
 /// Python: the page's margins and spacing, the input's height (the search
 /// button's too), and the gap between History and Favorites.
 const double kSearchPageMarginH = 60;
@@ -56,20 +45,20 @@ const double kSearchItemButtonSize = 24;
 const double kSearchItemIconSize = 18;
 
 /// Python SearchRootView get_help_popover_sections.
-const List<HelpSection> kSearchHelp = [
-  (
-    'SEARCH DASHBOARD',
-    [
-      ('/', 'Focus search box'),
-      ('Enter', 'Perform search with selected'),
-      ('Down', 'Move from search box to list'),
-      ('Up', 'Move from list back to search box'),
-      ('Left / Right', 'Switch between History and Favorites'),
-      ('D', 'Delete selected item'),
-      ('P', 'Pin to favorites (History only)'),
-    ],
-  ),
-];
+List<HelpSection> searchHelp(AppLocalizations l) => [
+      (
+        l.searchHelpSection,
+        [
+          ('/', l.searchHelpFocus),
+          ('Enter', l.searchHelpSearch),
+          (l.keyDown, l.searchHelpDown),
+          (l.keyUp, l.searchHelpUp),
+          (l.keyLeftRight, l.searchHelpSwitch),
+          ('D', l.searchHelpDelete),
+          ('P', l.searchHelpPin),
+        ],
+      ),
+    ];
 
 /// The two lists.
 enum _List { history, pinned }
@@ -167,7 +156,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
   /// Python: QMessageBox.warning(self, "Search", ...).
   Future<void> _unsupported() {
     final colors = ref.read(themeProvider).colors;
-    return messageDialog(context, colors: colors, title: kSearchButtonLabel, message: kSearchUnsupported);
+    return messageDialog(context, colors: colors, title: context.l10n.searchButton, message: context.l10n.searchUnsupported);
   }
 
   void _togglePin(String query) {
@@ -333,8 +322,8 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
 
   @override
   Widget build(BuildContext context) => ViewHelp(
-        title: 'Search Dashboard',
-        sections: kSearchHelp,
+        title: context.l10n.searchHelpTitle,
+        sections: searchHelp(context.l10n),
         onBack: () => goBack(context),
         // Python on_manual_refresh: the search root's lists again.
         onRefresh: _load,
@@ -349,17 +338,17 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
     final margin = compact
         ? EdgeInsets.all(UIConstants.layoutMarginDefault * 2)
         : EdgeInsets.symmetric(horizontal: s(kSearchPageMarginH), vertical: s(kSearchPageMarginV));
-    final history = _section(colors, _List.history, kHistoryTitle, trailing: _history.isEmpty
+    final history = _section(colors, _List.history, context.l10n.searchHistory, trailing: _history.isEmpty
         ? null
         : Align(
             alignment: Alignment.centerRight,
             child: TextButton(
               focusNode: _clearFocus,
               onPressed: _clearHistory,
-              child: Text(kClearHistoryLabel, style: TextStyle(color: colors['brand_primary'])),
+              child: Text(context.l10n.searchClearHistory, style: TextStyle(color: colors['brand_primary'])),
             ),
           ));
-    final favorites = _section(colors, _List.pinned, kFavoritesTitle);
+    final favorites = _section(colors, _List.pinned, context.l10n.searchFavorites);
     return Scaffold(
       backgroundColor: colors['bg_main'],
       appBar: TvHeader(
@@ -400,7 +389,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                kSearchPageTitle,
+                context.l10n.searchPageTitle,
                 style: TextStyle(fontSize: s(24.0), fontWeight: FontWeight.bold, color: colors['content_primary']),
               ),
               SizedBox(height: s(kSearchPageSpacing)),
@@ -442,7 +431,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
             textInputAction: TextInputAction.search,
             style: TextStyle(color: colors['content_primary']),
             decoration: InputDecoration(
-              hintText: kSearchHint,
+              hintText: context.l10n.searchHint,
               hintStyle: TextStyle(color: colors['content_secondary']),
               filled: true,
               fillColor: colors['bg_item_hover'],
@@ -457,7 +446,7 @@ class _SearchRootViewState extends ConsumerState<SearchRootView> {
         SizedBox(
           width: s(kSearchInputHeight),
           child: Tooltip(
-            message: kSearchButtonLabel,
+            message: context.l10n.searchButton,
             child: ElevatedButton(
               focusNode: _buttonFocus,
               style: ElevatedButton.styleFrom(
@@ -569,9 +558,9 @@ class _SearchItem extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            if (!pinned) button(_Col.pin, 'star', colors['status_favorite'], kPinTooltip, onPin),
+            if (!pinned) button(_Col.pin, 'star', colors['status_favorite'], context.l10n.searchPin, onPin),
             SizedBox(width: s(kSearchItemMarginH)),
-            button(_Col.remove, 'close', colors['content_secondary'], kRemoveTooltip, onRemove),
+            button(_Col.remove, 'close', colors['content_secondary'], context.l10n.commonRemove, onRemove),
           ]),
         ),
       ),
