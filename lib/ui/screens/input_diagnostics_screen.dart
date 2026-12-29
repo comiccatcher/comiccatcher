@@ -16,7 +16,6 @@ import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 
 const String kInputDiagnosticsTitle = 'Input Diagnostics';
-const String kInputDiagnosticsLabel = 'Input diagnostics…';
 const String kInputDiagnosticsHint =
     'Scroll, pinch, flick, click or touch in the box. Each event is listed as it arrives.';
 const String kCopyLogLabel = 'Copy log';

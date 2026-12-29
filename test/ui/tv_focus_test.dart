@@ -545,7 +545,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(field);
       await tester.pumpAndSettle();
-      await tester.tap(find.text(UiSoundLevel.normal.label).last);
+      await tester.tap(find.text(uiSoundLabel(en, UiSoundLevel.normal)).last);
       await tester.pumpAndSettle();
       final container = ProviderScope.containerOf(tester.element(find.byType(AppShell)));
       expect(container.read(settingsProvider).uiSounds, UiSoundLevel.normal);

@@ -320,7 +320,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         Padding(
                           padding: EdgeInsets.symmetric(horizontal: UIConstants.layoutMarginDefault),
                           child: Text(
-                            kChooseFolderHint,
+                            context.l10n.folderChooseHint,
                             textAlign: TextAlign.center,
                             style: TextStyle(fontSize: s(14.0), color: colors['content_secondary']),
                           ),
@@ -328,7 +328,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         SizedBox(height: s(16.0)),
                         OutlinedButton(
                           onPressed: () => changeLibraryFolder(context, ref, pickFolder),
-                          child: Text(kChooseFolderLabel, style: TextStyle(color: colors['content_primary'])),
+                          child: Text(context.l10n.folderChoose, style: TextStyle(color: colors['content_primary'])),
                         ),
                       ] else ...[
                       SizedBox(height: s(8.0)),

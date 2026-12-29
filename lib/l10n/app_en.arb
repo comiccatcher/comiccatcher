@@ -1486,5 +1486,346 @@
   "readerNoCover": "No Cover",
   "@readerNoCover": {
     "description": "A book card with no cover image."
+  },
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "The settings screen's title in its top bar; also its help sheet's title."
+  },
+  "settingsThemeMode": "THEME MODE",
+  "@settingsThemeMode": {
+    "description": "Settings heading (capitals): the colour theme."
+  },
+  "settingsUiScale": "UI SCALE",
+  "@settingsUiScale": {
+    "description": "Settings heading (capitals): the interface's size."
+  },
+  "settingsSmaller": "Smaller (Ctrl + -)",
+  "@settingsSmaller": {
+    "description": "Tooltip: a smaller interface; Ctrl + - is the key."
+  },
+  "settingsLarger": "Larger (Ctrl + +)",
+  "@settingsLarger": {
+    "description": "Tooltip: a larger interface; Ctrl + + is the key."
+  },
+  "settingsResetScale": "Reset (Ctrl + 0)",
+  "@settingsResetScale": {
+    "description": "Puts the interface's size back; Ctrl + 0 is the key."
+  },
+  "settingsInterfaceMode": "INTERFACE MODE",
+  "@settingsInterfaceMode": {
+    "description": "Settings heading (capitals): desktop, touch or TV."
+  },
+  "settingsModeAutomatic": "Automatic ({mode})",
+  "@settingsModeAutomatic": {
+    "description": "Interface mode choice: picked from the device; mode is the one picked.",
+    "placeholders": {
+      "mode": {
+        "type": "String"
+      }
+    }
+  },
+  "modeDesktop": "Desktop",
+  "@modeDesktop": {
+    "description": "Interface mode: mouse and keyboard."
+  },
+  "modeTouch": "Touch",
+  "@modeTouch": {
+    "description": "Interface mode: phones and tablets."
+  },
+  "modeTv": "TV",
+  "@modeTv": {
+    "description": "Interface mode: a TV with a remote."
+  },
+  "settingsUiSounds": "INTERFACE SOUNDS",
+  "@settingsUiSounds": {
+    "description": "Settings heading (capitals): TV mode's click sounds."
+  },
+  "soundOff": "Off",
+  "@soundOff": {
+    "description": "Interface sounds level."
+  },
+  "soundImperceptible": "Imperceptible",
+  "@soundImperceptible": {
+    "description": "Interface sounds level: too quiet to hear (keeps a sound bar awake)."
+  },
+  "soundQuiet": "Quiet",
+  "@soundQuiet": {
+    "description": "Interface sounds level."
+  },
+  "soundNormal": "Normal",
+  "@soundNormal": {
+    "description": "Interface sounds level."
+  },
+  "settingsLibraryFolder": "LIBRARY FOLDER",
+  "@settingsLibraryFolder": {
+    "description": "Settings heading (capitals): where the comics are."
+  },
+  "settingsMisc": "MISC. SETTINGS",
+  "@settingsMisc": {
+    "description": "Settings heading (capitals): other settings."
+  },
+  "settingsAllowNonComics": "Allow downloading non-comic formats (e.g. EPUB/MOBI)",
+  "@settingsAllowNonComics": {
+    "description": "Settings: a switch."
+  },
+  "settingsDebug": "DEBUG",
+  "@settingsDebug": {
+    "description": "Settings heading (capitals): developer settings."
+  },
+  "settingsDebugZoom": "Show zoom level in reader",
+  "@settingsDebugZoom": {
+    "description": "Settings (debug): a switch."
+  },
+  "settingsDebugBar": "Show debug bar on catalog pages",
+  "@settingsDebugBar": {
+    "description": "Settings (debug): a switch."
+  },
+  "settingsDebugLog": "View recent log",
+  "@settingsDebugLog": {
+    "description": "Settings (debug): opens the app's log."
+  },
+  "settingsInputDiagnostics": "Input diagnostics…",
+  "@settingsInputDiagnostics": {
+    "description": "Settings (debug): opens a screen showing key presses."
+  },
+  "settingsMaintenance": "SYSTEM MAINTENANCE",
+  "@settingsMaintenance": {
+    "description": "Settings heading (capitals)."
+  },
+  "settingsMaintenanceHint": "Perform maintenance tasks to free up space or fix database issues:",
+  "@settingsMaintenanceHint": {
+    "description": "Settings: above the maintenance buttons."
+  },
+  "settingsClearImageCache": "Clear Image Cache",
+  "@settingsClearImageCache": {
+    "description": "Settings: deletes the saved cover images."
+  },
+  "settingsImageCacheCleared": "Image cache cleared!",
+  "@settingsImageCacheCleared": {
+    "description": "Said after settingsClearImageCache."
+  },
+  "settingsClearDataCache": "Clear Data Cache",
+  "@settingsClearDataCache": {
+    "description": "Settings: forgets the saved catalog pages."
+  },
+  "settingsDataCacheCleared": "Data cache cleared!",
+  "@settingsDataCacheCleared": {
+    "description": "Said after settingsClearDataCache."
+  },
+  "settingsWipeLibrary": "Wipe Library DB",
+  "@settingsWipeLibrary": {
+    "description": "Settings: empties the library's database (a button and its dialog's title)."
+  },
+  "settingsWipeLibraryMessage": "Are you sure you want to reset the local library database?\n\nWARNING: This will permanently wipe all reading progress for local comics. The database will be rebuilt automatically next time you visit the Library.",
+  "@settingsWipeLibraryMessage": {
+    "description": "Asks before settingsWipeLibrary."
+  },
+  "settingsWipe": "Wipe",
+  "@settingsWipe": {
+    "description": "Confirms settingsWipeLibrary."
+  },
+  "settingsLibraryWiped": "Local library database has been cleared.",
+  "@settingsLibraryWiped": {
+    "description": "Said after settingsWipeLibrary."
+  },
+  "settingsAbout": "ABOUT",
+  "@settingsAbout": {
+    "description": "Settings heading (capitals): the app's name and version."
+  },
+  "settingsAppDescription": "A comic browser/streamer/downloader/reader for OPDS catalogs",
+  "@settingsAppDescription": {
+    "description": "The app's one-line description."
+  },
+  "settingsProjectHome": "Project Home on GitHub",
+  "@settingsProjectHome": {
+    "description": "A link to the app's web page."
+  },
+  "themeLight": "Light",
+  "@themeLight": {
+    "description": "A colour theme."
+  },
+  "themeDark": "Dark",
+  "@themeDark": {
+    "description": "A colour theme."
+  },
+  "themeOled": "OLED (Black)",
+  "@themeOled": {
+    "description": "A colour theme: pure black, for OLED screens."
+  },
+  "themeBlue": "Deep Blue",
+  "@themeBlue": {
+    "description": "A colour theme."
+  },
+  "themeLightBlue": "Light Blue (Fresh)",
+  "@themeLightBlue": {
+    "description": "A colour theme."
+  },
+  "themeTeal": "Dark Teal",
+  "@themeTeal": {
+    "description": "A colour theme."
+  },
+  "themeLightTeal": "Light Teal",
+  "@themeLightTeal": {
+    "description": "A colour theme."
+  },
+  "folderChange": "Change Folder...",
+  "@folderChange": {
+    "description": "Chooses another library folder."
+  },
+  "folderWhere": "Where is it?",
+  "@folderWhere": {
+    "description": "Tooltip of the info button beside the library folder (iPhone, iPad)."
+  },
+  "folderFilesBefore": "The library is in the Files app, under",
+  "@folderFilesBefore": {
+    "description": "iPhone/iPad: the start of the sentence before the folder's location."
+  },
+  "folderFilesLocation": "On My iPad (or iPhone) › ComicCatcher",
+  "@folderFilesLocation": {
+    "description": "iPhone/iPad: the library's place in the Files app; use the Files app's own name for \"On My iPad\" in the language."
+  },
+  "folderFilesAfter": "Comics you download are saved there, and you can also copy your own in with the Files app.",
+  "@folderFilesAfter": {
+    "description": "iPhone/iPad: after the folder's location."
+  },
+  "commonOk": "OK",
+  "@commonOk": {
+    "description": "Closes a message."
+  },
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "Saves (a tooltip)."
+  },
+  "folderUpdated": "Library folder updated to: {name}",
+  "@folderUpdated": {
+    "description": "Said when the library folder changes.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "folderChoose": "Choose Folder...",
+  "@folderChoose": {
+    "description": "Chooses a library folder (the empty library, while comics are in the app's own storage)."
+  },
+  "folderChooseHint": "The library is in the app's private storage, which other apps can't reach. Choose a folder to read your comics from; downloads will go there too.",
+  "@folderChooseHint": {
+    "description": "Under folderChoose."
+  },
+  "storageTitle": "Comics in App Storage",
+  "@storageTitle": {
+    "description": "Title of the dialog when the library leaves the app's own storage."
+  },
+  "storageComics": "{count, plural, =1{1 comic} other{{count} comics}} ({size})",
+  "@storageComics": {
+    "description": "A number of comics and their total size.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageMessage": "{count, plural, =1{{comics} is in the app's private storage, which other apps can't reach and which is deleted when the app is uninstalled.\n\nMove it to {folder}?} other{{comics} are in the app's private storage, which other apps can't reach and which is deleted when the app is uninstalled.\n\nMove them to {folder}?}}",
+  "@storageMessage": {
+    "description": "Asks what to do with the comics; comics is storageComics, folder the new library folder.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "comics": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "storageMove": "Move",
+  "@storageMove": {
+    "description": "Moves the comics to the new folder."
+  },
+  "storageLeave": "Leave",
+  "@storageLeave": {
+    "description": "Leaves the comics where they are."
+  },
+  "storageMoving": "Moving {done} of {total}...",
+  "@storageMoving": {
+    "description": "Progress while moving comics.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "storageDeleting": "Deleting...",
+  "@storageDeleting": {
+    "description": "Progress while deleting comics."
+  },
+  "storageMoved": "Moved {comics} to {folder}",
+  "@storageMoved": {
+    "description": "Said after moving; comics is storageComics.",
+    "placeholders": {
+      "comics": {
+        "type": "String"
+      },
+      "folder": {
+        "type": "String"
+      }
+    }
+  },
+  "storageDeleted": "Deleted {comics}",
+  "@storageDeleted": {
+    "description": "Said after deleting; comics is storageComics.",
+    "placeholders": {
+      "comics": {
+        "type": "String"
+      }
+    }
+  },
+  "storageStopped": "Stopped after {done} of {total}: {error}",
+  "@storageStopped": {
+    "description": "Moving or deleting failed part way.",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "storageLeft": "Comics left in app storage: {count} ({size})",
+  "@storageLeft": {
+    "description": "Settings: comics still in the app's own storage.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageMoveOrDelete": "Move or Delete...",
+  "@storageMoveOrDelete": {
+    "description": "Settings: asks what to do with storageLeft's comics."
+  },
+  "colorSelect": "Select Color",
+  "@colorSelect": {
+    "description": "The colour picker's default title."
+  },
+  "colorHex": "Hex",
+  "@colorHex": {
+    "description": "The colour picker's text field for a hex colour code (#rrggbb)."
   }
 }

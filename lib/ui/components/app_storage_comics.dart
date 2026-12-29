@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/metadata/formatting.dart';
 import '../../data/library/app_storage.dart';
 import '../../data/library/library_store.dart';
@@ -14,27 +15,12 @@ import '../../data/providers.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 
-/// The empty Library's button and hint while the library is the app's
-/// private folder.
-const String kChooseFolderLabel = 'Choose Folder...';
-const String kChooseFolderHint =
-    'The library is in the app\'s private storage, which other apps can\'t reach. '
-    'Choose a folder to read your comics from; downloads will go there too.';
-
 /// What was done with comics in app storage.
 enum AppStorageChoice { move, delete, leave }
-
-/// The dialog's buttons.
-const String kMoveComicsLabel = 'Move';
-const String kDeleteComicsLabel = 'Delete';
-const String kLeaveComicsLabel = 'Leave';
 
 /// The library setting [dir] as shown.
 String libraryFolderName(WidgetRef ref, String dir) =>
     libraryStoreFor(dir, appStorageDir: ref.read(appStorageLibraryDirProvider)).displayRoot;
-
-/// Said when the library folder changes to the one shown as [name].
-String libraryFolderUpdatedText(String name) => 'Library folder updated to: $name';
 
 /// Asks for a library folder with [pick] (opened at the current one) and
 /// makes it the library. Leaving the app's private folder, its comics are
@@ -53,7 +39,7 @@ Future<bool> changeLibraryFolder(BuildContext context, WidgetRef ref, Future<Str
   await ref.read(settingsProvider.notifier).setLibraryDir(dir);
   if (context.mounted) {
     ScaffoldMessenger.maybeOf(context)
-        ?.showSnackBar(SnackBar(content: Text(libraryFolderUpdatedText(libraryFolderName(ref, dir)))));
+        ?.showSnackBar(SnackBar(content: Text(context.l10n.folderUpdated(libraryFolderName(ref, dir)))));
   }
   return true;
 }
@@ -64,31 +50,30 @@ Future<AppStorageChoice?> handleAppStorageComics(
     BuildContext context, WidgetRef ref, List<StoreEntry> comics, LibraryStore to) async {
   final colors = ref.read(themeProvider).colors;
   final bytes = comics.fold<int>(0, (sum, e) => sum + e.size);
-  final what = '${comics.length} ${comics.length == 1 ? 'comic' : 'comics'} (${formatFileSize(bytes)})';
+  final l = context.l10n;
+  final what = l.storageComics(comics.length, formatFileSize(bytes));
   final choice = await showDialog<AppStorageChoice>(
     context: context,
     barrierDismissible: false,
     builder: (context) => AlertDialog(
       backgroundColor: colors['card_bg'],
-      title: Text('Comics in App Storage', style: TextStyle(color: colors['content_primary'])),
+      title: Text(l.storageTitle, style: TextStyle(color: colors['content_primary'])),
       content: Text(
-        '$what ${comics.length == 1 ? 'is' : 'are'} in the app\'s private storage, which other apps can\'t reach '
-        'and which is deleted when the app is uninstalled.\n\n'
-        'Move ${comics.length == 1 ? 'it' : 'them'} to ${to.displayRoot}?',
+        l.storageMessage(comics.length, what, to.displayRoot),
         style: TextStyle(color: colors['content_secondary']),
       ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, AppStorageChoice.leave),
-          child: Text(kLeaveComicsLabel, style: TextStyle(color: colors['content_secondary'])),
+          child: Text(l.storageLeave, style: TextStyle(color: colors['content_secondary'])),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, AppStorageChoice.delete),
-          child: Text(kDeleteComicsLabel, style: TextStyle(color: colors['status_danger'])),
+          child: Text(l.commonDelete, style: TextStyle(color: colors['status_danger'])),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, AppStorageChoice.move),
-          child: Text(kMoveComicsLabel, style: TextStyle(color: colors['brand_primary'])),
+          child: Text(l.storageMove, style: TextStyle(color: colors['brand_primary'])),
         ),
       ],
     ),
@@ -108,7 +93,7 @@ Future<AppStorageChoice?> handleAppStorageComics(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              choice == AppStorageChoice.move ? 'Moving $n of ${comics.length}...' : 'Deleting...',
+              choice == AppStorageChoice.move ? l.storageMoving(n, comics.length) : l.storageDeleting,
               style: TextStyle(color: colors['content_primary']),
             ),
             SizedBox(height: UIConstants.layoutMarginDefault),
@@ -123,13 +108,13 @@ Future<AppStorageChoice?> handleAppStorageComics(
   try {
     if (choice == AppStorageChoice.move) {
       await moveComics(comics, to, db, onMoved: (n) => done.value = n);
-      message = 'Moved $what to ${to.displayRoot}';
+      message = l.storageMoved(what, to.displayRoot);
     } else {
       await deleteComicFiles(comics, db);
-      message = 'Deleted $what';
+      message = l.storageDeleted(what);
     }
   } catch (e) {
-    message = 'Stopped after ${done.value} of ${comics.length}: $e';
+    message = l.storageStopped(done.value, comics.length, '$e');
     result = null;
   }
   navigator.pop();
@@ -183,7 +168,7 @@ class _AppStorageComicsRowState extends ConsumerState<AppStorageComicsRow> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Comics left in app storage: ${comics.length} (${formatFileSize(bytes)})',
+                context.l10n.storageLeft(comics.length, formatFileSize(bytes)),
                 style: TextStyle(fontSize: s(14.0), color: colors['content_primary']),
               ),
               OutlinedButton(
@@ -191,7 +176,7 @@ class _AppStorageComicsRowState extends ConsumerState<AppStorageComicsRow> {
                   await handleAppStorageComics(context, ref, comics, ref.read(libraryStoreProvider));
                   if (mounted) setState(() => _for = null);
                 },
-                child: Text('Move or Delete...', style: TextStyle(color: colors['content_primary'])),
+                child: Text(context.l10n.storageMoveOrDelete, style: TextStyle(color: colors['content_primary'])),
               ),
             ],
           ),

@@ -36,8 +36,6 @@ import '../../data/platform/ui_sounds.dart';
 import '../keys/tv_click_sounds.dart';
 import '../keys/tv_text_input.dart';
 
-/// Settings: TV mode's interface sounds.
-const String kUiSoundsSection = 'INTERFACE SOUNDS';
 
 
 // Providers for navigation index tracking
@@ -59,15 +57,20 @@ bool navBarAtBottom(Size window, AppMode mode) =>
     WindowSizeClass.forWidth(window.width).isCompact ||
     (mode == AppMode.touch && window.height > window.width);
 
-/// Settings > Debug (Python: the DEBUG environment variable).
-const String kDebugSection = 'DEBUG';
-const String kDebugZoomLevelLabel = 'Show zoom level in reader';
-const String kDebugBarLabel = 'Show debug bar on catalog pages';
-const String kDebugLogLabel = 'View recent log';
+/// An interface mode's name.
+String appModeLabel(AppLocalizations l, AppMode mode) => switch (mode) {
+      AppMode.desktop => l.modeDesktop,
+      AppMode.touch => l.modeTouch,
+      AppMode.tv => l.modeTv,
+    };
 
-/// Settings > Misc. (Python settings.py misc_group).
-const String kMiscSection = 'MISC. SETTINGS';
-const String kAllowNonComicsLabel = 'Allow downloading non-comic formats (e.g. EPUB/MOBI)';
+/// An interface sound level's name.
+String uiSoundLabel(AppLocalizations l, UiSoundLevel level) => switch (level) {
+      UiSoundLevel.off => l.soundOff,
+      UiSoundLevel.imperceptible => l.soundImperceptible,
+      UiSoundLevel.quiet => l.soundQuiet,
+      UiSoundLevel.normal => l.soundNormal,
+    };
 
 class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
@@ -164,7 +167,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       const FeedsTab(),
       // Python SettingsView: only the common keys.
       // TV: Esc as the remote's Back (to the rail).
-      ViewHelp(title: 'Settings', onBack: tv ? _toRail : null, child: _buildSettingsView(context, ref)),
+      ViewHelp(title: context.l10n.settingsTitle, onBack: tv ? _toRail : null, child: _buildSettingsView(context, ref)),
     ];
     if (tv) {
       for (var i = 0; i < pages.length; i++) {
@@ -328,7 +331,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       backgroundColor: colors['bg_main'],
       appBar: AppBar(
         title: Text(
-          'Settings',
+          context.l10n.settingsTitle,
           style: TextStyle(
             fontSize: headerTitleSize(context),
           ),
@@ -342,7 +345,7 @@ class _AppShellState extends ConsumerState<AppShell> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'THEME MODE',
+            context.l10n.settingsThemeMode,
             style: TextStyle(
               fontSize: s(12.0),
               fontWeight: FontWeight.bold,
@@ -364,7 +367,7 @@ class _AppShellState extends ConsumerState<AppShell> {
               return DropdownMenuItem<String>(
                 value: themeName,
                 child: Text(
-                  kThemeLabels[themeName] ?? themeName,
+                  themeLabel(context.l10n, themeName),
                   style: TextStyle(color: colors['content_primary']),
                 ),
               );
@@ -377,7 +380,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
           SizedBox(height: s(20.0)),
           Text(
-            'UI SCALE',
+            context.l10n.settingsUiScale,
             style: TextStyle(
               fontSize: s(12.0),
               fontWeight: FontWeight.bold,
@@ -394,14 +397,14 @@ class _AppShellState extends ConsumerState<AppShell> {
               onChanged: ref.read(settingsProvider.notifier).setUiScale,
               colors: colors,
               keyPrefix: 'ui-scale',
-              downTooltip: 'Smaller (Ctrl + -)',
-              upTooltip: 'Larger (Ctrl + +)',
-              resetLabel: 'Reset (Ctrl + 0)',
+              downTooltip: context.l10n.settingsSmaller,
+              upTooltip: context.l10n.settingsLarger,
+              resetLabel: context.l10n.settingsResetScale,
             ),
           ),
           SizedBox(height: s(20.0)),
           Text(
-            'INTERFACE MODE',
+            context.l10n.settingsInterfaceMode,
             style: TextStyle(
               fontSize: s(12.0),
               fontWeight: FontWeight.bold,
@@ -426,14 +429,14 @@ class _AppShellState extends ConsumerState<AppShell> {
               DropdownMenuItem<String>(
                 value: kAppModeAuto,
                 child: Text(
-                  'Automatic (${detectAppMode(ref.watch(hostOperatingSystemProvider), television: ref.watch(televisionProvider)).label})',
+                  context.l10n.settingsModeAutomatic(appModeLabel(context.l10n, detectAppMode(ref.watch(hostOperatingSystemProvider), television: ref.watch(televisionProvider)))),
                   style: TextStyle(color: colors['content_primary']),
                 ),
               ),
               for (final mode in AppMode.values)
                 DropdownMenuItem<String>(
                   value: mode.value,
-                  child: Text(mode.label, style: TextStyle(color: colors['content_primary'])),
+                  child: Text(appModeLabel(context.l10n, mode), style: TextStyle(color: colors['content_primary'])),
                 ),
             ],
             onChanged: (val) {
@@ -444,7 +447,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           if (ref.watch(appModeProvider) == AppMode.tv) ...[
             SizedBox(height: s(20.0)),
             Text(
-              kUiSoundsSection,
+              context.l10n.settingsUiSounds,
               style: TextStyle(
                 fontSize: s(12.0),
                 fontWeight: FontWeight.bold,
@@ -467,7 +470,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                 for (final level in UiSoundLevel.values)
                   DropdownMenuItem(
                     value: level,
-                    child: Text(level.label, style: TextStyle(color: colors['content_primary'])),
+                    child: Text(uiSoundLabel(context.l10n, level), style: TextStyle(color: colors['content_primary'])),
                   ),
               ],
               onChanged: (level) {
@@ -477,7 +480,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ],
           SizedBox(height: s(20.0)),
           Text(
-            'LIBRARY FOLDER',
+            context.l10n.settingsLibraryFolder,
             style: TextStyle(
               fontSize: s(12.0),
               fontWeight: FontWeight.bold,
@@ -488,7 +491,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           LibraryFolderField(colors: colors),
           SizedBox(height: s(20.0)),
           Text(
-            kMiscSection,
+            context.l10n.settingsMisc,
             style: TextStyle(
               fontSize: s(12.0),
               fontWeight: FontWeight.bold,
@@ -498,7 +501,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           SwitchListTile(
             key: const ValueKey('setting-allow-non-comics'),
             contentPadding: EdgeInsets.zero,
-            title: Text(kAllowNonComicsLabel, style: TextStyle(color: colors['content_primary'])),
+            title: Text(context.l10n.settingsAllowNonComics, style: TextStyle(color: colors['content_primary'])),
             value: settings.allowNonComics,
             onChanged: ref.read(settingsProvider.notifier).setAllowNonComics,
           ),
@@ -506,7 +509,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           Divider(color: colors['layout_divider'], thickness: s(1.0)),
           SizedBox(height: s(20.0)),
           Text(
-            kDebugSection,
+            context.l10n.settingsDebug,
             style: TextStyle(
               fontSize: s(12.0),
               fontWeight: FontWeight.bold,
@@ -516,28 +519,28 @@ class _AppShellState extends ConsumerState<AppShell> {
           SwitchListTile(
             key: const ValueKey('setting-debug-zoom'),
             contentPadding: EdgeInsets.zero,
-            title: Text(kDebugZoomLevelLabel, style: TextStyle(color: colors['content_primary'])),
+            title: Text(context.l10n.settingsDebugZoom, style: TextStyle(color: colors['content_primary'])),
             value: settings.debugZoomLevel,
             onChanged: ref.read(settingsProvider.notifier).setDebugZoomLevel,
           ),
           SwitchListTile(
             key: const ValueKey('setting-debug-bar'),
             contentPadding: EdgeInsets.zero,
-            title: Text(kDebugBarLabel, style: TextStyle(color: colors['content_primary'])),
+            title: Text(context.l10n.settingsDebugBar, style: TextStyle(color: colors['content_primary'])),
             value: settings.debugBar,
             onChanged: ref.read(settingsProvider.notifier).setDebugBar,
           ),
           ListTile(
             key: const ValueKey('setting-debug-log'),
             contentPadding: EdgeInsets.zero,
-            title: Text(kDebugLogLabel, style: TextStyle(color: colors['content_primary'])),
+            title: Text(context.l10n.settingsDebugLog, style: TextStyle(color: colors['content_primary'])),
             trailing: Icon(Icons.chevron_right, color: colors['content_secondary']),
             onTap: () => showDebugLog(context, ref),
           ),
           ListTile(
             key: const ValueKey('setting-input-diagnostics'),
             contentPadding: EdgeInsets.zero,
-            title: Text(kInputDiagnosticsLabel, style: TextStyle(color: colors['content_primary'])),
+            title: Text(context.l10n.settingsInputDiagnostics, style: TextStyle(color: colors['content_primary'])),
             trailing: Icon(Icons.chevron_right, color: colors['content_secondary']),
             onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const InputDiagnosticsScreen())),
           ),
@@ -545,7 +548,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           Divider(color: colors['layout_divider'], thickness: s(1.0)),
           SizedBox(height: s(20.0)),
           Text(
-            'SYSTEM MAINTENANCE',
+            context.l10n.settingsMaintenance,
             style: TextStyle(
               fontSize: s(12.0),
               fontWeight: FontWeight.bold,
@@ -554,7 +557,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           ),
           SizedBox(height: s(10.0)),
           Text(
-            'Perform maintenance tasks to free up space or fix database issues:',
+            context.l10n.settingsMaintenanceHint,
             style: TextStyle(
               fontSize: s(14.0),
               color: colors['content_primary'],
@@ -567,7 +570,7 @@ class _AppShellState extends ConsumerState<AppShell> {
             children: [
               OutlinedButton.icon(
                 icon: Icon(Icons.refresh, size: s(16.0), color: colors['brand_primary']),
-                label: Text('Clear Image Cache', style: TextStyle(color: colors['content_primary'])),
+                label: Text(context.l10n.settingsClearImageCache, style: TextStyle(color: colors['content_primary'])),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: colors['card_border']!),
                 ),
@@ -580,27 +583,27 @@ class _AppShellState extends ConsumerState<AppShell> {
                   }
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Image cache cleared!')),
+                      SnackBar(content: Text(context.l10n.settingsImageCacheCleared)),
                     );
                   }
                 },
               ),
               OutlinedButton.icon(
                 icon: Icon(Icons.refresh, size: s(16.0), color: colors['brand_primary']),
-                label: Text('Clear Data Cache', style: TextStyle(color: colors['content_primary'])),
+                label: Text(context.l10n.settingsClearDataCache, style: TextStyle(color: colors['content_primary'])),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: colors['card_border']!),
                 ),
                 onPressed: () {
                   clearFeedCaches(ref.read(liveFeedLoadersProvider));
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Data cache cleared!')),
+                    SnackBar(content: Text(context.l10n.settingsDataCacheCleared)),
                   );
                 },
               ),
               OutlinedButton.icon(
                 icon: Icon(Icons.delete, size: s(16.0), color: colors['status_danger']),
-                label: Text('Wipe Library DB', style: TextStyle(color: colors['status_danger'])),
+                label: Text(context.l10n.settingsWipeLibrary, style: TextStyle(color: colors['status_danger'])),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: colors['status_danger']!),
                 ),
@@ -608,9 +611,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                   final yes = await confirmDialog(
                     context,
                     colors: colors,
-                    title: 'Wipe Library DB',
-                    message: 'Are you sure you want to reset the local library database?\n\nWARNING: This will permanently wipe all reading progress for local comics. The database will be rebuilt automatically next time you visit the Library.',
-                    confirmLabel: 'Wipe',
+                    title: context.l10n.settingsWipeLibrary,
+                    message: context.l10n.settingsWipeLibraryMessage,
+                    confirmLabel: context.l10n.settingsWipe,
                     destructive: true,
                   );
                   if (!yes) return;
@@ -618,7 +621,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                   await db.delete(db.comics).go();
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Local library database has been cleared.')),
+                      SnackBar(content: Text(context.l10n.settingsLibraryWiped)),
                     );
                   }
                 },
@@ -630,7 +633,7 @@ class _AppShellState extends ConsumerState<AppShell> {
           Divider(color: colors['layout_divider'], thickness: s(1.0)),
           SizedBox(height: s(20.0)),
           Text(
-            'ABOUT',
+            context.l10n.settingsAbout,
             style: TextStyle(
               fontSize: s(12.0),
               fontWeight: FontWeight.bold,
@@ -672,7 +675,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     ),
                     SizedBox(height: s(4.0)),
                     Text(
-                      'A comic browser/streamer/downloader/reader for OPDS catalogs',
+                      context.l10n.settingsAppDescription,
                       style: TextStyle(
                         fontSize: s(14.0),
                         color: colors['content_secondary'],
@@ -691,7 +694,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                             AppIcon('globe', size: s(16.0), color: colors['brand_primary']),
                             SizedBox(width: s(5.0)),
                             Text(
-                              'Project Home on GitHub',
+                              context.l10n.settingsProjectHome,
                               style: TextStyle(
                                 fontSize: s(14.0),
                                 color: colors['brand_primary'],

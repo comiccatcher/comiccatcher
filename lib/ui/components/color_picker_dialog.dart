@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/reader/page_background.dart';
 import '../style/ui_constants.dart';
 
@@ -20,7 +21,7 @@ Future<Rgb?> showColorPickerDialog(
   BuildContext context, {
   required Rgb initial,
   required Map<String, Color> colors,
-  String title = 'Select Color',
+  String? title,
 }) =>
     showDialog<Rgb>(
       context: context,
@@ -30,9 +31,10 @@ Future<Rgb?> showColorPickerDialog(
 class ColorPickerDialog extends StatefulWidget {
   final Rgb initial;
   final Map<String, Color> colors;
-  final String title;
+  /// The dialog's title (null: colorSelect, "Select Color").
+  final String? title;
 
-  const ColorPickerDialog({super.key, required this.initial, required this.colors, required this.title});
+  const ColorPickerDialog({super.key, required this.initial, required this.colors, this.title});
 
   @override
   State<ColorPickerDialog> createState() => _ColorPickerDialogState();
@@ -78,7 +80,7 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
     final c = _color;
     return AlertDialog(
       backgroundColor: colors['card_bg'],
-      title: Text(widget.title, style: text),
+      title: Text(widget.title ?? context.l10n.colorSelect, style: text),
       content: SizedBox(
         width: s(_kDialogWidth),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
@@ -103,7 +105,7 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
                 key: const ValueKey('color-hex'),
                 controller: _hex,
                 style: text,
-                decoration: const InputDecoration(labelText: 'Hex'),
+                decoration: InputDecoration(labelText: context.l10n.colorHex),
                 inputFormatters: [FilteringTextInputFormatter.allow(RegExp('[#0-9a-fA-F]')), LengthLimitingTextInputFormatter(7)],
                 onChanged: (v) {
                   final parsed = parseHexColor(v.toLowerCase());
@@ -115,8 +117,8 @@ class _ColorPickerDialogState extends State<ColorPickerDialog> {
         ]),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text('Cancel', style: text)),
-        TextButton(onPressed: () => Navigator.pop(context, _color), child: Text('OK', style: text)),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(context.l10n.commonCancel, style: text)),
+        TextButton(onPressed: () => Navigator.pop(context, _color), child: Text(context.l10n.commonOk, style: text)),
       ],
     );
   }

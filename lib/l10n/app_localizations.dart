@@ -2055,6 +2055,414 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No Cover'**
   String get readerNoCover;
+
+  /// The settings screen's title in its top bar; also its help sheet's title.
+  ///
+  /// In en, this message translates to:
+  /// **'Settings'**
+  String get settingsTitle;
+
+  /// Settings heading (capitals): the colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'THEME MODE'**
+  String get settingsThemeMode;
+
+  /// Settings heading (capitals): the interface's size.
+  ///
+  /// In en, this message translates to:
+  /// **'UI SCALE'**
+  String get settingsUiScale;
+
+  /// Tooltip: a smaller interface; Ctrl + - is the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller (Ctrl + -)'**
+  String get settingsSmaller;
+
+  /// Tooltip: a larger interface; Ctrl + + is the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger (Ctrl + +)'**
+  String get settingsLarger;
+
+  /// Puts the interface's size back; Ctrl + 0 is the key.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset (Ctrl + 0)'**
+  String get settingsResetScale;
+
+  /// Settings heading (capitals): desktop, touch or TV.
+  ///
+  /// In en, this message translates to:
+  /// **'INTERFACE MODE'**
+  String get settingsInterfaceMode;
+
+  /// Interface mode choice: picked from the device; mode is the one picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic ({mode})'**
+  String settingsModeAutomatic(String mode);
+
+  /// Interface mode: mouse and keyboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Desktop'**
+  String get modeDesktop;
+
+  /// Interface mode: phones and tablets.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch'**
+  String get modeTouch;
+
+  /// Interface mode: a TV with a remote.
+  ///
+  /// In en, this message translates to:
+  /// **'TV'**
+  String get modeTv;
+
+  /// Settings heading (capitals): TV mode's click sounds.
+  ///
+  /// In en, this message translates to:
+  /// **'INTERFACE SOUNDS'**
+  String get settingsUiSounds;
+
+  /// Interface sounds level.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get soundOff;
+
+  /// Interface sounds level: too quiet to hear (keeps a sound bar awake).
+  ///
+  /// In en, this message translates to:
+  /// **'Imperceptible'**
+  String get soundImperceptible;
+
+  /// Interface sounds level.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet'**
+  String get soundQuiet;
+
+  /// Interface sounds level.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get soundNormal;
+
+  /// Settings heading (capitals): where the comics are.
+  ///
+  /// In en, this message translates to:
+  /// **'LIBRARY FOLDER'**
+  String get settingsLibraryFolder;
+
+  /// Settings heading (capitals): other settings.
+  ///
+  /// In en, this message translates to:
+  /// **'MISC. SETTINGS'**
+  String get settingsMisc;
+
+  /// Settings: a switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow downloading non-comic formats (e.g. EPUB/MOBI)'**
+  String get settingsAllowNonComics;
+
+  /// Settings heading (capitals): developer settings.
+  ///
+  /// In en, this message translates to:
+  /// **'DEBUG'**
+  String get settingsDebug;
+
+  /// Settings (debug): a switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Show zoom level in reader'**
+  String get settingsDebugZoom;
+
+  /// Settings (debug): a switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Show debug bar on catalog pages'**
+  String get settingsDebugBar;
+
+  /// Settings (debug): opens the app's log.
+  ///
+  /// In en, this message translates to:
+  /// **'View recent log'**
+  String get settingsDebugLog;
+
+  /// Settings (debug): opens a screen showing key presses.
+  ///
+  /// In en, this message translates to:
+  /// **'Input diagnostics…'**
+  String get settingsInputDiagnostics;
+
+  /// Settings heading (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'SYSTEM MAINTENANCE'**
+  String get settingsMaintenance;
+
+  /// Settings: above the maintenance buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Perform maintenance tasks to free up space or fix database issues:'**
+  String get settingsMaintenanceHint;
+
+  /// Settings: deletes the saved cover images.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Image Cache'**
+  String get settingsClearImageCache;
+
+  /// Said after settingsClearImageCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Image cache cleared!'**
+  String get settingsImageCacheCleared;
+
+  /// Settings: forgets the saved catalog pages.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Data Cache'**
+  String get settingsClearDataCache;
+
+  /// Said after settingsClearDataCache.
+  ///
+  /// In en, this message translates to:
+  /// **'Data cache cleared!'**
+  String get settingsDataCacheCleared;
+
+  /// Settings: empties the library's database (a button and its dialog's title).
+  ///
+  /// In en, this message translates to:
+  /// **'Wipe Library DB'**
+  String get settingsWipeLibrary;
+
+  /// Asks before settingsWipeLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Are you sure you want to reset the local library database?\n\nWARNING: This will permanently wipe all reading progress for local comics. The database will be rebuilt automatically next time you visit the Library.'**
+  String get settingsWipeLibraryMessage;
+
+  /// Confirms settingsWipeLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Wipe'**
+  String get settingsWipe;
+
+  /// Said after settingsWipeLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Local library database has been cleared.'**
+  String get settingsLibraryWiped;
+
+  /// Settings heading (capitals): the app's name and version.
+  ///
+  /// In en, this message translates to:
+  /// **'ABOUT'**
+  String get settingsAbout;
+
+  /// The app's one-line description.
+  ///
+  /// In en, this message translates to:
+  /// **'A comic browser/streamer/downloader/reader for OPDS catalogs'**
+  String get settingsAppDescription;
+
+  /// A link to the app's web page.
+  ///
+  /// In en, this message translates to:
+  /// **'Project Home on GitHub'**
+  String get settingsProjectHome;
+
+  /// A colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// A colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// A colour theme: pure black, for OLED screens.
+  ///
+  /// In en, this message translates to:
+  /// **'OLED (Black)'**
+  String get themeOled;
+
+  /// A colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Deep Blue'**
+  String get themeBlue;
+
+  /// A colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light Blue (Fresh)'**
+  String get themeLightBlue;
+
+  /// A colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark Teal'**
+  String get themeTeal;
+
+  /// A colour theme.
+  ///
+  /// In en, this message translates to:
+  /// **'Light Teal'**
+  String get themeLightTeal;
+
+  /// Chooses another library folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Change Folder...'**
+  String get folderChange;
+
+  /// Tooltip of the info button beside the library folder (iPhone, iPad).
+  ///
+  /// In en, this message translates to:
+  /// **'Where is it?'**
+  String get folderWhere;
+
+  /// iPhone/iPad: the start of the sentence before the folder's location.
+  ///
+  /// In en, this message translates to:
+  /// **'The library is in the Files app, under'**
+  String get folderFilesBefore;
+
+  /// iPhone/iPad: the library's place in the Files app; use the Files app's own name for "On My iPad" in the language.
+  ///
+  /// In en, this message translates to:
+  /// **'On My iPad (or iPhone) › ComicCatcher'**
+  String get folderFilesLocation;
+
+  /// iPhone/iPad: after the folder's location.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics you download are saved there, and you can also copy your own in with the Files app.'**
+  String get folderFilesAfter;
+
+  /// Closes a message.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get commonOk;
+
+  /// Saves (a tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get commonSave;
+
+  /// Said when the library folder changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Library folder updated to: {name}'**
+  String folderUpdated(String name);
+
+  /// Chooses a library folder (the empty library, while comics are in the app's own storage).
+  ///
+  /// In en, this message translates to:
+  /// **'Choose Folder...'**
+  String get folderChoose;
+
+  /// Under folderChoose.
+  ///
+  /// In en, this message translates to:
+  /// **'The library is in the app\'s private storage, which other apps can\'t reach. Choose a folder to read your comics from; downloads will go there too.'**
+  String get folderChooseHint;
+
+  /// Title of the dialog when the library leaves the app's own storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics in App Storage'**
+  String get storageTitle;
+
+  /// A number of comics and their total size.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 comic} other{{count} comics}} ({size})'**
+  String storageComics(int count, String size);
+
+  /// Asks what to do with the comics; comics is storageComics, folder the new library folder.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{comics} is in the app\'s private storage, which other apps can\'t reach and which is deleted when the app is uninstalled.\n\nMove it to {folder}?} other{{comics} are in the app\'s private storage, which other apps can\'t reach and which is deleted when the app is uninstalled.\n\nMove them to {folder}?}}'**
+  String storageMessage(int count, String comics, String folder);
+
+  /// Moves the comics to the new folder.
+  ///
+  /// In en, this message translates to:
+  /// **'Move'**
+  String get storageMove;
+
+  /// Leaves the comics where they are.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get storageLeave;
+
+  /// Progress while moving comics.
+  ///
+  /// In en, this message translates to:
+  /// **'Moving {done} of {total}...'**
+  String storageMoving(int done, int total);
+
+  /// Progress while deleting comics.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleting...'**
+  String get storageDeleting;
+
+  /// Said after moving; comics is storageComics.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved {comics} to {folder}'**
+  String storageMoved(String comics, String folder);
+
+  /// Said after deleting; comics is storageComics.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted {comics}'**
+  String storageDeleted(String comics);
+
+  /// Moving or deleting failed part way.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped after {done} of {total}: {error}'**
+  String storageStopped(int done, int total, String error);
+
+  /// Settings: comics still in the app's own storage.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics left in app storage: {count} ({size})'**
+  String storageLeft(int count, String size);
+
+  /// Settings: asks what to do with storageLeft's comics.
+  ///
+  /// In en, this message translates to:
+  /// **'Move or Delete...'**
+  String get storageMoveOrDelete;
+
+  /// The colour picker's default title.
+  ///
+  /// In en, this message translates to:
+  /// **'Select Color'**
+  String get colorSelect;
+
+  /// The colour picker's text field for a hex colour code (#rrggbb).
+  ///
+  /// In en, this message translates to:
+  /// **'Hex'**
+  String get colorHex;
 }
 
 class _AppLocalizationsDelegate

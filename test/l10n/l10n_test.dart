@@ -4,14 +4,17 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
 import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
 import 'package:comiccatcher_flutter/core/reader/page_background.dart';
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/core/reader/spreads.dart';
+import 'package:comiccatcher_flutter/data/platform/ui_sounds.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/l10n/l10n.dart';
 import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_labels.dart';
+import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show appModeLabel, uiSoundLabel;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,7 +69,7 @@ void main() {
     expect(creditRole(en, 'Translator'), 'Translator');
   });
 
-  test("the reader's choices each have their own name", () {
+  test("the reader's and settings' choices each have their own name", () {
     final en = lookupAppLocalizations(const Locale('en'));
     void distinct<T>(List<T> values, String Function(AppLocalizations, T) name) {
       final names = [for (final v in values) name(en, v)];
@@ -80,6 +83,10 @@ void main() {
     distinct(PageQuality.values, qualityLabel);
     distinct(TapTurn.values, tapTurnLabel);
     distinct(SwipeTurn.values, swipeTurnLabel);
+    distinct(AppMode.values, appModeLabel);
+    distinct(UiSoundLevel.values, uiSoundLabel);
+    expect(appModeLabel(en, AppMode.tv), 'TV');
+    expect(uiSoundLabel(en, UiSoundLevel.imperceptible), 'Imperceptible');
     expect(backgroundLabel(en, BackgroundMode.black), 'Black');
     expect(fitLabel(en, FitMode.fitWidth), 'Full Width');
   });

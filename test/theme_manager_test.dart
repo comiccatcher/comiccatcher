@@ -4,6 +4,8 @@ import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:comiccatcher_flutter/data/providers.dart' show kDefaultTheme;
 
+import 'support/l10n.dart';
+
 void main() {
   group('UIConstants Scaling Tests', () {
     test('Calculates scaled dimensions correctly based on scale factor', () {
@@ -69,9 +71,13 @@ void main() {
   });
 
   test('every theme has a label, as Python names it', () {
-    expect(kThemeLabels.keys, unorderedEquals(kThemeColorHexes.keys));
-    expect(kThemeLabels['oled'], 'OLED (Black)');
-    expect(kThemeLabels['light_blue'], 'Light Blue (Fresh)');
+    final names = [for (final theme in kThemeColorHexes.keys) themeLabel(en, theme)];
+    expect(names.toSet(), hasLength(kThemeColorHexes.length), reason: 'each its own: $names');
+    for (final theme in kThemeColorHexes.keys) {
+      expect(themeLabel(en, theme), isNot(theme), reason: '$theme has a name');
+    }
+    expect(themeLabel(en, 'oled'), 'OLED (Black)');
+    expect(themeLabel(en, 'light_blue'), 'Light Blue (Fresh)');
   });
 
   test('Dark Teal is dark, on the icon teal and cream', () {

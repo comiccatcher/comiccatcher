@@ -1075,4 +1075,246 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readerNoCover => 'No Cover';
+
+  @override
+  String get settingsTitle => 'Settings';
+
+  @override
+  String get settingsThemeMode => 'THEME MODE';
+
+  @override
+  String get settingsUiScale => 'UI SCALE';
+
+  @override
+  String get settingsSmaller => 'Smaller (Ctrl + -)';
+
+  @override
+  String get settingsLarger => 'Larger (Ctrl + +)';
+
+  @override
+  String get settingsResetScale => 'Reset (Ctrl + 0)';
+
+  @override
+  String get settingsInterfaceMode => 'INTERFACE MODE';
+
+  @override
+  String settingsModeAutomatic(String mode) {
+    return 'Automatic ($mode)';
+  }
+
+  @override
+  String get modeDesktop => 'Desktop';
+
+  @override
+  String get modeTouch => 'Touch';
+
+  @override
+  String get modeTv => 'TV';
+
+  @override
+  String get settingsUiSounds => 'INTERFACE SOUNDS';
+
+  @override
+  String get soundOff => 'Off';
+
+  @override
+  String get soundImperceptible => 'Imperceptible';
+
+  @override
+  String get soundQuiet => 'Quiet';
+
+  @override
+  String get soundNormal => 'Normal';
+
+  @override
+  String get settingsLibraryFolder => 'LIBRARY FOLDER';
+
+  @override
+  String get settingsMisc => 'MISC. SETTINGS';
+
+  @override
+  String get settingsAllowNonComics =>
+      'Allow downloading non-comic formats (e.g. EPUB/MOBI)';
+
+  @override
+  String get settingsDebug => 'DEBUG';
+
+  @override
+  String get settingsDebugZoom => 'Show zoom level in reader';
+
+  @override
+  String get settingsDebugBar => 'Show debug bar on catalog pages';
+
+  @override
+  String get settingsDebugLog => 'View recent log';
+
+  @override
+  String get settingsInputDiagnostics => 'Input diagnostics…';
+
+  @override
+  String get settingsMaintenance => 'SYSTEM MAINTENANCE';
+
+  @override
+  String get settingsMaintenanceHint =>
+      'Perform maintenance tasks to free up space or fix database issues:';
+
+  @override
+  String get settingsClearImageCache => 'Clear Image Cache';
+
+  @override
+  String get settingsImageCacheCleared => 'Image cache cleared!';
+
+  @override
+  String get settingsClearDataCache => 'Clear Data Cache';
+
+  @override
+  String get settingsDataCacheCleared => 'Data cache cleared!';
+
+  @override
+  String get settingsWipeLibrary => 'Wipe Library DB';
+
+  @override
+  String get settingsWipeLibraryMessage =>
+      'Are you sure you want to reset the local library database?\n\nWARNING: This will permanently wipe all reading progress for local comics. The database will be rebuilt automatically next time you visit the Library.';
+
+  @override
+  String get settingsWipe => 'Wipe';
+
+  @override
+  String get settingsLibraryWiped => 'Local library database has been cleared.';
+
+  @override
+  String get settingsAbout => 'ABOUT';
+
+  @override
+  String get settingsAppDescription =>
+      'A comic browser/streamer/downloader/reader for OPDS catalogs';
+
+  @override
+  String get settingsProjectHome => 'Project Home on GitHub';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get themeOled => 'OLED (Black)';
+
+  @override
+  String get themeBlue => 'Deep Blue';
+
+  @override
+  String get themeLightBlue => 'Light Blue (Fresh)';
+
+  @override
+  String get themeTeal => 'Dark Teal';
+
+  @override
+  String get themeLightTeal => 'Light Teal';
+
+  @override
+  String get folderChange => 'Change Folder...';
+
+  @override
+  String get folderWhere => 'Where is it?';
+
+  @override
+  String get folderFilesBefore => 'The library is in the Files app, under';
+
+  @override
+  String get folderFilesLocation => 'On My iPad (or iPhone) › ComicCatcher';
+
+  @override
+  String get folderFilesAfter =>
+      'Comics you download are saved there, and you can also copy your own in with the Files app.';
+
+  @override
+  String get commonOk => 'OK';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String folderUpdated(String name) {
+    return 'Library folder updated to: $name';
+  }
+
+  @override
+  String get folderChoose => 'Choose Folder...';
+
+  @override
+  String get folderChooseHint =>
+      'The library is in the app\'s private storage, which other apps can\'t reach. Choose a folder to read your comics from; downloads will go there too.';
+
+  @override
+  String get storageTitle => 'Comics in App Storage';
+
+  @override
+  String storageComics(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count comics',
+      one: '1 comic',
+    );
+    return '$_temp0 ($size)';
+  }
+
+  @override
+  String storageMessage(int count, String comics, String folder) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$comics are in the app\'s private storage, which other apps can\'t reach and which is deleted when the app is uninstalled.\n\nMove them to $folder?',
+      one:
+          '$comics is in the app\'s private storage, which other apps can\'t reach and which is deleted when the app is uninstalled.\n\nMove it to $folder?',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageMove => 'Move';
+
+  @override
+  String get storageLeave => 'Leave';
+
+  @override
+  String storageMoving(int done, int total) {
+    return 'Moving $done of $total...';
+  }
+
+  @override
+  String get storageDeleting => 'Deleting...';
+
+  @override
+  String storageMoved(String comics, String folder) {
+    return 'Moved $comics to $folder';
+  }
+
+  @override
+  String storageDeleted(String comics) {
+    return 'Deleted $comics';
+  }
+
+  @override
+  String storageStopped(int done, int total, String error) {
+    return 'Stopped after $done of $total: $error';
+  }
+
+  @override
+  String storageLeft(int count, String size) {
+    return 'Comics left in app storage: $count ($size)';
+  }
+
+  @override
+  String get storageMoveOrDelete => 'Move or Delete...';
+
+  @override
+  String get colorSelect => 'Select Color';
+
+  @override
+  String get colorHex => 'Hex';
 }

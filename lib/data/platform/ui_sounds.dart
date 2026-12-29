@@ -12,15 +12,14 @@ import 'television.dart';
 
 /// The levels, by setting value; [volume] from 0 to 1.
 enum UiSoundLevel {
-  off('off', 'Off', 0),
-  imperceptible('imperceptible', 'Imperceptible', 0.002),
-  quiet('quiet', 'Quiet', 0.15),
-  normal('normal', 'Normal', 0.6);
+  off('off', 0),
+  imperceptible('imperceptible', 0.002),
+  quiet('quiet', 0.15),
+  normal('normal', 0.6);
 
   final String value;
-  final String label;
   final double volume;
-  const UiSoundLevel(this.value, this.label, this.volume);
+  const UiSoundLevel(this.value, this.volume);
 
   static UiSoundLevel parse(String? value) =>
       values.where((l) => l.value == value).firstOrNull ?? kDefaultUiSoundLevel;

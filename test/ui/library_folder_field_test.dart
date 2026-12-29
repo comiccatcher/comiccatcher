@@ -11,6 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/l10n.dart';
+
 Future<ProviderContainer> _pump(WidgetTester tester, LibraryFolderField field, {bool? deviceCanPick}) async {
   SharedPreferences.setMockInitialValues({kSettingLibraryDir: '/comics'});
   final container = ProviderContainer(overrides: [
@@ -38,7 +40,7 @@ void main() {
       }),
     );
     expect(tester.widget<TextField>(find.byType(TextField)).readOnly, isTrue, reason: 'as Python');
-    await tester.tap(find.text(kChangeFolderLabel));
+    await tester.tap(find.text(en.folderChange));
     await tester.pumpAndSettle();
     expect(openedAt, '/comics');
     expect(container.read(settingsProvider).libraryDir, '/elsewhere');
@@ -48,24 +50,24 @@ void main() {
   testWidgets("not told: as the device found at start-up; Android without a chooser (Google TV): the folder alone",
       (tester) async {
     await _pump(tester, LibraryFolderField(colors: _colors, asLabel: true), deviceCanPick: true);
-    expect(find.text(kChangeFolderLabel), findsOneWidget);
+    expect(find.text(en.folderChange), findsOneWidget);
 
     await _pump(tester, LibraryFolderField(colors: _colors, asLabel: true), deviceCanPick: false);
-    expect(find.text(kChangeFolderLabel), findsNothing);
+    expect(find.text(en.folderChange), findsNothing);
     expect(find.byType(TextField), findsNothing, reason: 'no path to type');
     expect(find.text('/comics'), findsOneWidget);
   });
 
   testWidgets('cancelling the dialog changes nothing', (tester) async {
     final container = await _pump(tester, LibraryFolderField(colors: _colors, canPick: true, pick: (_) async => null));
-    await tester.tap(find.text(kChangeFolderLabel));
+    await tester.tap(find.text(en.folderChange));
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).libraryDir, '/comics');
   });
 
   testWidgets('without the dialog: type the path and save', (tester) async {
     final container = await _pump(tester, LibraryFolderField(colors: _colors, canPick: false, filesHint: false));
-    expect(find.text(kChangeFolderLabel), findsNothing);
+    expect(find.text(en.folderChange), findsNothing);
     await tester.enterText(find.byType(TextField), '/typed');
     await tester.tap(find.byTooltip('Save'));
     await tester.pumpAndSettle();
@@ -75,13 +77,13 @@ void main() {
   testWidgets("iOS: the folder as a label; its info button says where it is in Files", (tester) async {
     await _pump(tester, LibraryFolderField(colors: _colors, canPick: false, filesHint: true));
     expect(find.byType(TextField), findsNothing);
-    expect(find.text(kChangeFolderLabel), findsNothing);
+    expect(find.text(en.folderChange), findsNothing);
     expect(find.text('/comics'), findsOneWidget);
-    expect(find.textContaining(kFilesAppLocation, findRichText: true), findsNothing);
+    expect(find.textContaining(en.folderFilesLocation, findRichText: true), findsNothing);
     await tester.tap(find.byKey(const ValueKey('library-files-info')));
     await tester.pumpAndSettle();
-    expect(find.textContaining(kFilesAppLocation, findRichText: true), findsOneWidget);
-    expect(find.textContaining(kFilesAppInfoAfter, findRichText: true), findsOneWidget);
+    expect(find.textContaining(en.folderFilesLocation, findRichText: true), findsOneWidget);
+    expect(find.textContaining(en.folderFilesAfter, findRichText: true), findsOneWidget);
   });
 
   testWidgets('a folder path shows in the fixed-width font', (tester) async {
@@ -92,7 +94,7 @@ void main() {
   testWidgets('an Android granted folder: the setting holds its reference, the field its name', (tester) async {
     const tree = 'content://com.android.externalstorage.documents/tree/primary%3AComics';
     final container = await _pump(tester, LibraryFolderField(colors: _colors, canPick: true, pick: (_) async => tree));
-    await tester.tap(find.text(kChangeFolderLabel));
+    await tester.tap(find.text(en.folderChange));
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).libraryDir, tree);
     expect(tester.widget<TextField>(find.byType(TextField)).controller!.text, 'Comics');
@@ -108,9 +110,9 @@ void main() {
     expect(find.byType(TextField), findsNothing);
     expect(find.text('/comics'), findsOneWidget);
     final label = tester.getRect(find.text('/comics'));
-    final button = tester.getRect(find.text(kChangeFolderLabel));
+    final button = tester.getRect(find.text(en.folderChange));
     expect(button.top, greaterThan(label.bottom), reason: 'the button under the folder');
-    await tester.tap(find.text(kChangeFolderLabel));
+    await tester.tap(find.text(en.folderChange));
     await tester.pumpAndSettle();
     expect(find.text('Comics'), findsOneWidget);
   });
@@ -118,7 +120,7 @@ void main() {
   testWidgets('as a field (desktop): the button beside it, as Python', (tester) async {
     await _pump(tester, LibraryFolderField(colors: _colors, canPick: true, asLabel: false, pick: (_) async => null));
     final field = tester.getRect(find.byType(TextField));
-    final button = tester.getRect(find.text(kChangeFolderLabel));
+    final button = tester.getRect(find.text(en.folderChange));
     expect(button.left, greaterThan(field.right));
   });
 }

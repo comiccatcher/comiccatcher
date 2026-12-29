@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
+import '../../l10n/l10n.dart';
 import 'page_transitions.dart';
 import 'ui_constants.dart';
 
@@ -35,15 +36,17 @@ const Map<String, String> kReaderColorHexes = {
 // Theme color definitions matching theme_manager.py exactly
 /// The themes' names as Settings shows them (port: views/settings.py,
 /// theme_combo).
-const Map<String, String> kThemeLabels = {
-  'light': 'Light',
-  'dark': 'Dark',
-  'oled': 'OLED (Black)',
-  'blue': 'Deep Blue',
-  'light_blue': 'Light Blue (Fresh)',
-  'teal': 'Dark Teal',
-  'light_teal': 'Light Teal',
-};
+/// A theme's name ([name]: a kThemeColorHexes key); an unknown one as it is.
+String themeLabel(AppLocalizations l, String name) => switch (name) {
+      'light' => l.themeLight,
+      'dark' => l.themeDark,
+      'oled' => l.themeOled,
+      'blue' => l.themeBlue,
+      'light_blue' => l.themeLightBlue,
+      'teal' => l.themeTeal,
+      'light_teal' => l.themeLightTeal,
+      _ => name,
+    };
 
 /// The dark themes (the rest are light).
 const Set<String> kDarkThemes = {'dark', 'oled', 'blue', 'teal'};

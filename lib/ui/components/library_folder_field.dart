@@ -14,21 +14,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import 'app_storage_comics.dart';
 import '../../data/providers.dart';
 import '../platform/pick_folder.dart';
 import '../style/ui_constants.dart';
-
-/// Python btn_browse_path's text.
-const String kChangeFolderLabel = 'Change Folder...';
-
-/// iOS: where the app's folder is, and how comics get into it (Info.plist
-/// shares it), in a popup from the info button beside it.
-const String kFilesAppInfoTooltip = 'Where is it?';
-const String kFilesAppInfoBefore = 'The library is in the Files app, under';
-const String kFilesAppLocation = 'On My iPad (or iPhone) › ComicCatcher';
-const String kFilesAppInfoAfter =
-    'Comics you download are saved there, and you can also copy your own in with the Files app.';
 
 class LibraryFolderField extends ConsumerStatefulWidget {
   final Map<String, Color> colors;
@@ -69,7 +59,7 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
   void _set(String dir) {
     if (dir.isEmpty) return;
     ref.read(settingsProvider.notifier).setLibraryDir(dir);
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(libraryFolderUpdatedText(_shown(dir)))));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(context.l10n.folderUpdated(_shown(dir)))));
   }
 
   Future<void> _change() => changeLibraryFolder(context, ref, widget.pick);
@@ -82,11 +72,13 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         content: Text.rich(TextSpan(style: text, children: [
-          const TextSpan(text: '$kFilesAppInfoBefore '),
-          TextSpan(text: kFilesAppLocation, style: monoText(text)),
-          const TextSpan(text: '.\n\n$kFilesAppInfoAfter'),
+          // iOS: where the app's folder is, and how comics get into it
+          // (Info.plist shares it).
+          TextSpan(text: '${context.l10n.folderFilesBefore} '),
+          TextSpan(text: context.l10n.folderFilesLocation, style: monoText(text)),
+          TextSpan(text: '.\n\n${context.l10n.folderFilesAfter}'),
         ])),
-        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: const Text('OK'))],
+        actions: [TextButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(context.l10n.commonOk))],
       ),
     );
   }
@@ -115,7 +107,7 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
         border: OutlineInputBorder(borderSide: BorderSide(color: colors['card_border']!, width: s(1.0))),
         suffixIcon: canPick
             ? null
-            : IconButton(tooltip: 'Save', icon: const Icon(Icons.save), onPressed: () => _set(_text.text.trim())),
+            : IconButton(tooltip: context.l10n.commonSave, icon: const Icon(Icons.save), onPressed: () => _set(_text.text.trim())),
       ),
       onSubmitted: canPick ? null : (val) => _set(val.trim()),
     );
@@ -128,14 +120,14 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
         Flexible(child: label),
         IconButton(
           key: const ValueKey('library-files-info'),
-          tooltip: kFilesAppInfoTooltip,
+          tooltip: context.l10n.folderWhere,
           icon: Icon(Icons.info_outline, size: s(20.0), color: colors['content_secondary']),
           onPressed: () => _showFilesInfo(context),
         ),
       ]);
     }
     final button =
-        OutlinedButton(onPressed: _change, child: Text(kChangeFolderLabel, style: TextStyle(color: colors['content_primary'])));
+        OutlinedButton(onPressed: _change, child: Text(context.l10n.folderChange, style: TextStyle(color: colors['content_primary'])));
     if (widget.asLabel) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,

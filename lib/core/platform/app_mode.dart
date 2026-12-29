@@ -13,14 +13,13 @@
 /// larger reader bars, the launch animation, and the path bar off (Back
 /// goes back).
 enum AppMode {
-  desktop('desktop', 'Desktop'),
-  touch('touch', 'Touch'),
-  tv('tv', 'TV');
+  desktop('desktop'),
+  touch('touch'),
+  tv('tv');
 
   /// The saved value.
   final String value;
-  final String label;
-  const AppMode(this.value, this.label);
+  const AppMode(this.value);
 
   /// The mode saved as [value], or null (automatic, or unknown).
   static AppMode? parse(String? value) {
