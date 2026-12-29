@@ -2463,6 +2463,300 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hex'**
   String get colorHex;
+
+  /// The downloads panel's title, and its header button's tooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get downloadsTitle;
+
+  /// Removes finished downloads from the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Completed'**
+  String get downloadsClearCompleted;
+
+  /// The downloads list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'No active downloads'**
+  String get downloadsNone;
+
+  /// Tooltip: stops a download.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel Download'**
+  String get downloadsCancel;
+
+  /// Tooltip: removes a finished download from the list.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from list'**
+  String get downloadsRemove;
+
+  /// TV: the screen that lets a phone add catalogs (its title, and the button's tooltip).
+  ///
+  /// In en, this message translates to:
+  /// **'Set Up from Another Device'**
+  String get tvSetupTitle;
+
+  /// TV setup: above the QR code and address.
+  ///
+  /// In en, this message translates to:
+  /// **'On a phone or computer on the same network, scan the code or open:'**
+  String get tvSetupHowTo;
+
+  /// TV setup: a warning under the address.
+  ///
+  /// In en, this message translates to:
+  /// **'While this screen is open, catalog details sent from that page cross your home network unencrypted.'**
+  String get tvSetupUnencrypted;
+
+  /// TV setup: no network to serve the page on.
+  ///
+  /// In en, this message translates to:
+  /// **'This device isn\'t on a network.'**
+  String get tvSetupNoNetwork;
+
+  /// TV setup: while the page's server starts.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting…'**
+  String get tvSetupStarting;
+
+  /// TV setup: accepts a change sent from the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get tvSetupAccept;
+
+  /// TV setup: rejects a change sent from the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get tvSetupReject;
+
+  /// TV setup: asks before adding a catalog sent from the phone.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the catalog \"{name}\" ({url})?'**
+  String tvSetupAdd(String name, String url);
+
+  /// TV setup: asks before saving a catalog's changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the changes to \"{name}\"?'**
+  String tvSetupSave(String name);
+
+  /// TV setup: asks before saving a catalog's changes, its name changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the changes to \"{name}\" (renamed \"{newName}\")?'**
+  String tvSetupSaveRenamed(String name, String newName);
+
+  /// TV setup: asks before deleting a catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the catalog \"{name}\"?'**
+  String tvSetupDelete(String name);
+
+  /// Connection test result (capitals): the catalog answered.
+  ///
+  /// In en, this message translates to:
+  /// **'SUCCESS'**
+  String get connectionSuccess;
+
+  /// Connection test result (capitals): it didn't.
+  ///
+  /// In en, this message translates to:
+  /// **'CONNECTION FAILED'**
+  String get connectionFailed;
+
+  /// Tooltip of a header's menu button (more actions).
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get headerMore;
+
+  /// The keyboard help sheet's title when a screen names none.
+  ///
+  /// In en, this message translates to:
+  /// **'Controls'**
+  String get helpDefaultTitle;
+
+  /// Keyboard help heading (capitals): keys that work everywhere.
+  ///
+  /// In en, this message translates to:
+  /// **'GLOBAL NAVIGATION'**
+  String get helpGlobalNavigation;
+
+  /// Help: what Ctrl + F does.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to Catalogs list'**
+  String get helpJumpCatalogs;
+
+  /// Help: what Ctrl + L does.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to Library'**
+  String get helpJumpLibrary;
+
+  /// Help: what Ctrl + +/- do.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust UI scaling'**
+  String get helpAdjustScale;
+
+  /// Help: what Ctrl + 0 does.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset UI scaling'**
+  String get helpResetScale;
+
+  /// Help: what F11 / F do.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle fullscreen'**
+  String get helpFullscreen;
+
+  /// Help: what F5 does.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh the current view'**
+  String get helpRefresh;
+
+  /// Help: what Ctrl + Q does.
+  ///
+  /// In en, this message translates to:
+  /// **'Quit application'**
+  String get helpQuit;
+
+  /// Keyboard help heading (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'HELP'**
+  String get helpHelp;
+
+  /// Help: what H / Ctrl + H do.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle this help popover'**
+  String get helpToggle;
+
+  /// At the foot of the keyboard help.
+  ///
+  /// In en, this message translates to:
+  /// **'Click anywhere or press any key to close'**
+  String get helpClose;
+
+  /// Keyboard help heading (capitals): moving between cards with the keys.
+  ///
+  /// In en, this message translates to:
+  /// **'KEYBOARD CURSOR'**
+  String get helpKeyboardCursor;
+
+  /// Help: what Ctrl + arrow keys do.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter cursor mode and move across visible cards'**
+  String get helpCursorMove;
+
+  /// Help: what Enter does on a card.
+  ///
+  /// In en, this message translates to:
+  /// **'Open focused card'**
+  String get helpCursorOpen;
+
+  /// Help: what the Menu key does on a card.
+  ///
+  /// In en, this message translates to:
+  /// **'Open focused card menu'**
+  String get helpCursorMenu;
+
+  /// Help: what Space does on a card.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle bulk-selection on focused card'**
+  String get helpCursorSelect;
+
+  /// Help: what Esc, the mouse or another key do.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit cursor mode'**
+  String get helpCursorExit;
+
+  /// Keyboard help heading (capitals).
+  ///
+  /// In en, this message translates to:
+  /// **'VIEW CONTROLS'**
+  String get helpViewControls;
+
+  /// Help: what T does.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle item labels'**
+  String get helpToggleLabels;
+
+  /// Help: what Z / Shift+Z do.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger / smaller cards'**
+  String get helpCardSize;
+
+  /// Help: what S does.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle bulk-selection mode'**
+  String get helpSelectMode;
+
+  /// Help: what \ does.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle all sections (expand/collapse)'**
+  String get helpToggleSections;
+
+  /// Help: what [ does.
+  ///
+  /// In en, this message translates to:
+  /// **'Toggle active section'**
+  String get helpToggleSection;
+
+  /// Help: what ] does.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow section link (e.g. See All)'**
+  String get helpFollowLink;
+
+  /// Help: Ctrl with the arrow keys.
+  ///
+  /// In en, this message translates to:
+  /// **'Ctrl + Arrows'**
+  String get keyCtrlArrows;
+
+  /// Help: the Menu key, or Shift with F10.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu / Shift+F10'**
+  String get keyMenu;
+
+  /// Help: the space bar.
+  ///
+  /// In en, this message translates to:
+  /// **'Space'**
+  String get keySpace;
+
+  /// Help: Esc, the mouse, or any other key.
+  ///
+  /// In en, this message translates to:
+  /// **'Esc / Mouse / Other key'**
+  String get keyEscMouseOther;
+
+  /// Screen reader: a card still loading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get cardLoading;
 }
 
 class _AppLocalizationsDelegate

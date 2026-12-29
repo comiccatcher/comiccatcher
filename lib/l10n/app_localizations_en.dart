@@ -1317,4 +1317,162 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get colorHex => 'Hex';
+
+  @override
+  String get downloadsTitle => 'Downloads';
+
+  @override
+  String get downloadsClearCompleted => 'Clear Completed';
+
+  @override
+  String get downloadsNone => 'No active downloads';
+
+  @override
+  String get downloadsCancel => 'Cancel Download';
+
+  @override
+  String get downloadsRemove => 'Remove from list';
+
+  @override
+  String get tvSetupTitle => 'Set Up from Another Device';
+
+  @override
+  String get tvSetupHowTo =>
+      'On a phone or computer on the same network, scan the code or open:';
+
+  @override
+  String get tvSetupUnencrypted =>
+      'While this screen is open, catalog details sent from that page cross your home network unencrypted.';
+
+  @override
+  String get tvSetupNoNetwork => 'This device isn\'t on a network.';
+
+  @override
+  String get tvSetupStarting => 'Starting…';
+
+  @override
+  String get tvSetupAccept => 'Accept';
+
+  @override
+  String get tvSetupReject => 'Reject';
+
+  @override
+  String tvSetupAdd(String name, String url) {
+    return 'Add the catalog \"$name\" ($url)?';
+  }
+
+  @override
+  String tvSetupSave(String name) {
+    return 'Save the changes to \"$name\"?';
+  }
+
+  @override
+  String tvSetupSaveRenamed(String name, String newName) {
+    return 'Save the changes to \"$name\" (renamed \"$newName\")?';
+  }
+
+  @override
+  String tvSetupDelete(String name) {
+    return 'Delete the catalog \"$name\"?';
+  }
+
+  @override
+  String get connectionSuccess => 'SUCCESS';
+
+  @override
+  String get connectionFailed => 'CONNECTION FAILED';
+
+  @override
+  String get headerMore => 'More';
+
+  @override
+  String get helpDefaultTitle => 'Controls';
+
+  @override
+  String get helpGlobalNavigation => 'GLOBAL NAVIGATION';
+
+  @override
+  String get helpJumpCatalogs => 'Jump to Catalogs list';
+
+  @override
+  String get helpJumpLibrary => 'Jump to Library';
+
+  @override
+  String get helpAdjustScale => 'Adjust UI scaling';
+
+  @override
+  String get helpResetScale => 'Reset UI scaling';
+
+  @override
+  String get helpFullscreen => 'Toggle fullscreen';
+
+  @override
+  String get helpRefresh => 'Refresh the current view';
+
+  @override
+  String get helpQuit => 'Quit application';
+
+  @override
+  String get helpHelp => 'HELP';
+
+  @override
+  String get helpToggle => 'Toggle this help popover';
+
+  @override
+  String get helpClose => 'Click anywhere or press any key to close';
+
+  @override
+  String get helpKeyboardCursor => 'KEYBOARD CURSOR';
+
+  @override
+  String get helpCursorMove =>
+      'Enter cursor mode and move across visible cards';
+
+  @override
+  String get helpCursorOpen => 'Open focused card';
+
+  @override
+  String get helpCursorMenu => 'Open focused card menu';
+
+  @override
+  String get helpCursorSelect => 'Toggle bulk-selection on focused card';
+
+  @override
+  String get helpCursorExit => 'Exit cursor mode';
+
+  @override
+  String get helpViewControls => 'VIEW CONTROLS';
+
+  @override
+  String get helpToggleLabels => 'Toggle item labels';
+
+  @override
+  String get helpCardSize => 'Larger / smaller cards';
+
+  @override
+  String get helpSelectMode => 'Toggle bulk-selection mode';
+
+  @override
+  String get helpToggleSections => 'Toggle all sections (expand/collapse)';
+
+  @override
+  String get helpToggleSection => 'Toggle active section';
+
+  @override
+  String get helpFollowLink => 'Follow section link (e.g. See All)';
+
+  @override
+  String get keyCtrlArrows => 'Ctrl + Arrows';
+
+  @override
+  String get keyMenu => 'Menu / Shift+F10';
+
+  @override
+  String get keySpace => 'Space';
+
+  @override
+  String get keyEscMouseOther => 'Esc / Mouse / Other key';
+
+  @override
+  String get cardLoading => 'Loading';
 }

@@ -269,7 +269,7 @@ Future<void> _menu(WidgetTester tester, List<String> path) async {
 void main() {
   testWidgets("the window title is the book's while it is open", (tester) async {
     final shown = <String>[];
-    final title = WindowTitle(shown.add)..setSection('Library');
+    final title = WindowTitle(shown.add)..setSection(kLibrarySection, 'Library');
     await _open(tester, windowTitle: title);
     expect(shown.last, 'ComicCatcher - Test Series #3');
     await _close(tester);
@@ -570,7 +570,7 @@ void main() {
   testWidgets('past the last page the next book is offered; going on opens it in place', (tester) async {
     final moves = <int>[];
     final shown = <String>[];
-    await _openShelf(tester, moves: moves, windowTitle: WindowTitle(shown.add)..setSection('Library'));
+    await _openShelf(tester, moves: moves, windowTitle: WindowTitle(shown.add)..setSection(kLibrarySection, 'Library'));
     await _key(tester, LogicalKeyboardKey.end);
     await _realTime(tester, rounds: 5);
     expect(await _counterIs(tester, '6 / 6'), isTrue);

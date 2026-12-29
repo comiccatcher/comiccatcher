@@ -1827,5 +1827,227 @@
   "colorHex": "Hex",
   "@colorHex": {
     "description": "The colour picker's text field for a hex colour code (#rrggbb)."
+  },
+  "downloadsTitle": "Downloads",
+  "@downloadsTitle": {
+    "description": "The downloads panel's title, and its header button's tooltip."
+  },
+  "downloadsClearCompleted": "Clear Completed",
+  "@downloadsClearCompleted": {
+    "description": "Removes finished downloads from the list."
+  },
+  "downloadsNone": "No active downloads",
+  "@downloadsNone": {
+    "description": "The downloads list is empty."
+  },
+  "downloadsCancel": "Cancel Download",
+  "@downloadsCancel": {
+    "description": "Tooltip: stops a download."
+  },
+  "downloadsRemove": "Remove from list",
+  "@downloadsRemove": {
+    "description": "Tooltip: removes a finished download from the list."
+  },
+  "tvSetupTitle": "Set Up from Another Device",
+  "@tvSetupTitle": {
+    "description": "TV: the screen that lets a phone add catalogs (its title, and the button's tooltip)."
+  },
+  "tvSetupHowTo": "On a phone or computer on the same network, scan the code or open:",
+  "@tvSetupHowTo": {
+    "description": "TV setup: above the QR code and address."
+  },
+  "tvSetupUnencrypted": "While this screen is open, catalog details sent from that page cross your home network unencrypted.",
+  "@tvSetupUnencrypted": {
+    "description": "TV setup: a warning under the address."
+  },
+  "tvSetupNoNetwork": "This device isn't on a network.",
+  "@tvSetupNoNetwork": {
+    "description": "TV setup: no network to serve the page on."
+  },
+  "tvSetupStarting": "Starting…",
+  "@tvSetupStarting": {
+    "description": "TV setup: while the page's server starts."
+  },
+  "tvSetupAccept": "Accept",
+  "@tvSetupAccept": {
+    "description": "TV setup: accepts a change sent from the phone."
+  },
+  "tvSetupReject": "Reject",
+  "@tvSetupReject": {
+    "description": "TV setup: rejects a change sent from the phone."
+  },
+  "tvSetupAdd": "Add the catalog \"{name}\" ({url})?",
+  "@tvSetupAdd": {
+    "description": "TV setup: asks before adding a catalog sent from the phone.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "url": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSetupSave": "Save the changes to \"{name}\"?",
+  "@tvSetupSave": {
+    "description": "TV setup: asks before saving a catalog's changes.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSetupSaveRenamed": "Save the changes to \"{name}\" (renamed \"{newName}\")?",
+  "@tvSetupSaveRenamed": {
+    "description": "TV setup: asks before saving a catalog's changes, its name changed.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "newName": {
+        "type": "String"
+      }
+    }
+  },
+  "tvSetupDelete": "Delete the catalog \"{name}\"?",
+  "@tvSetupDelete": {
+    "description": "TV setup: asks before deleting a catalog.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "connectionSuccess": "SUCCESS",
+  "@connectionSuccess": {
+    "description": "Connection test result (capitals): the catalog answered."
+  },
+  "connectionFailed": "CONNECTION FAILED",
+  "@connectionFailed": {
+    "description": "Connection test result (capitals): it didn't."
+  },
+  "headerMore": "More",
+  "@headerMore": {
+    "description": "Tooltip of a header's menu button (more actions)."
+  },
+  "helpDefaultTitle": "Controls",
+  "@helpDefaultTitle": {
+    "description": "The keyboard help sheet's title when a screen names none."
+  },
+  "helpGlobalNavigation": "GLOBAL NAVIGATION",
+  "@helpGlobalNavigation": {
+    "description": "Keyboard help heading (capitals): keys that work everywhere."
+  },
+  "helpJumpCatalogs": "Jump to Catalogs list",
+  "@helpJumpCatalogs": {
+    "description": "Help: what Ctrl + F does."
+  },
+  "helpJumpLibrary": "Jump to Library",
+  "@helpJumpLibrary": {
+    "description": "Help: what Ctrl + L does."
+  },
+  "helpAdjustScale": "Adjust UI scaling",
+  "@helpAdjustScale": {
+    "description": "Help: what Ctrl + +/- do."
+  },
+  "helpResetScale": "Reset UI scaling",
+  "@helpResetScale": {
+    "description": "Help: what Ctrl + 0 does."
+  },
+  "helpFullscreen": "Toggle fullscreen",
+  "@helpFullscreen": {
+    "description": "Help: what F11 / F do."
+  },
+  "helpRefresh": "Refresh the current view",
+  "@helpRefresh": {
+    "description": "Help: what F5 does."
+  },
+  "helpQuit": "Quit application",
+  "@helpQuit": {
+    "description": "Help: what Ctrl + Q does."
+  },
+  "helpHelp": "HELP",
+  "@helpHelp": {
+    "description": "Keyboard help heading (capitals)."
+  },
+  "helpToggle": "Toggle this help popover",
+  "@helpToggle": {
+    "description": "Help: what H / Ctrl + H do."
+  },
+  "helpClose": "Click anywhere or press any key to close",
+  "@helpClose": {
+    "description": "At the foot of the keyboard help."
+  },
+  "helpKeyboardCursor": "KEYBOARD CURSOR",
+  "@helpKeyboardCursor": {
+    "description": "Keyboard help heading (capitals): moving between cards with the keys."
+  },
+  "helpCursorMove": "Enter cursor mode and move across visible cards",
+  "@helpCursorMove": {
+    "description": "Help: what Ctrl + arrow keys do."
+  },
+  "helpCursorOpen": "Open focused card",
+  "@helpCursorOpen": {
+    "description": "Help: what Enter does on a card."
+  },
+  "helpCursorMenu": "Open focused card menu",
+  "@helpCursorMenu": {
+    "description": "Help: what the Menu key does on a card."
+  },
+  "helpCursorSelect": "Toggle bulk-selection on focused card",
+  "@helpCursorSelect": {
+    "description": "Help: what Space does on a card."
+  },
+  "helpCursorExit": "Exit cursor mode",
+  "@helpCursorExit": {
+    "description": "Help: what Esc, the mouse or another key do."
+  },
+  "helpViewControls": "VIEW CONTROLS",
+  "@helpViewControls": {
+    "description": "Keyboard help heading (capitals)."
+  },
+  "helpToggleLabels": "Toggle item labels",
+  "@helpToggleLabels": {
+    "description": "Help: what T does."
+  },
+  "helpCardSize": "Larger / smaller cards",
+  "@helpCardSize": {
+    "description": "Help: what Z / Shift+Z do."
+  },
+  "helpSelectMode": "Toggle bulk-selection mode",
+  "@helpSelectMode": {
+    "description": "Help: what S does."
+  },
+  "helpToggleSections": "Toggle all sections (expand/collapse)",
+  "@helpToggleSections": {
+    "description": "Help: what \\ does."
+  },
+  "helpToggleSection": "Toggle active section",
+  "@helpToggleSection": {
+    "description": "Help: what [ does."
+  },
+  "helpFollowLink": "Follow section link (e.g. See All)",
+  "@helpFollowLink": {
+    "description": "Help: what ] does."
+  },
+  "keyCtrlArrows": "Ctrl + Arrows",
+  "@keyCtrlArrows": {
+    "description": "Help: Ctrl with the arrow keys."
+  },
+  "keyMenu": "Menu / Shift+F10",
+  "@keyMenu": {
+    "description": "Help: the Menu key, or Shift with F10."
+  },
+  "keySpace": "Space",
+  "@keySpace": {
+    "description": "Help: the space bar."
+  },
+  "keyEscMouseOther": "Esc / Mouse / Other key",
+  "@keyEscMouseOther": {
+    "description": "Help: Esc, the mouse, or any other key."
+  },
+  "cardLoading": "Loading",
+  "@cardLoading": {
+    "description": "Screen reader: a card still loading."
   }
 }

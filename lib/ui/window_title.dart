@@ -13,8 +13,8 @@ import 'package:window_manager/window_manager.dart';
 const String kAppName = 'ComicCatcher';
 const String kWindowTitleSeparator = ' - ';
 
-/// The tabs' names, in order: the navigation labels and the window title.
-const List<String> kNavSectionNames = ['Library', 'Catalogs', 'Settings'];
+/// The tabs, in order (their names: navSectionLabels, in the language).
+const int kSectionCount = 3;
 const int kLibrarySection = 0;
 const int kCatalogsSection = 1;
 const int kSettingsSection = 2;
@@ -34,29 +34,32 @@ String composeWindowTitle({String? section, String? sectionDetail, String? book}
 /// and the reader the book it opens and closes.
 class WindowTitle {
   final void Function(String title) _apply;
-  String? _section;
-  final Map<String, String> _sectionDetails = {};
+  int? _section;
+  String? _sectionName;
+  final Map<int, String> _sectionDetails = {};
   String? _book;
   String? _shown;
 
   WindowTitle(this._apply);
 
-  String get text => composeWindowTitle(section: _section, sectionDetail: _sectionDetails[_section], book: _book);
+  String get text => composeWindowTitle(section: _sectionName, sectionDetail: _sectionDetails[_section], book: _book);
 
-  void setSection(String section) {
+  /// The tab shown ([section], kLibrarySection...), named [name].
+  void setSection(int section, String name) {
     _section = section;
+    _sectionName = name;
     _update();
   }
 
   /// What is open in [section] ([detail]); shown while that tab is.
-  void setSectionDetail(String section, String detail) {
+  void setSectionDetail(int section, String detail) {
     _sectionDetails[section] = detail;
     _update();
   }
 
   /// Removes [section]'s detail if it is still [detail]: a page closing
   /// after the next one opened does not clear the newer name.
-  void clearSectionDetail(String section, String detail) {
+  void clearSectionDetail(int section, String detail) {
     if (_sectionDetails[section] != detail) return;
     _sectionDetails.remove(section);
     _update();

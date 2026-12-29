@@ -214,7 +214,7 @@ Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle
 
 /// Phone layout: open the top bar's More menu and pick [label].
 Future<void> _headerAction(WidgetTester tester, String label) async {
-  await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+  await tester.tap(find.byTooltip(en.headerMore));
   await tester.pumpAndSettle();
   await tester.tap(find.text(label));
   await tester.pumpAndSettle();
@@ -248,7 +248,7 @@ void main() {
 
   testWidgets('refresh on a phone: in the More menu in desktop mode, not on touch', (tester) async {
     await _pump(tester, const Size(390, 844), _feed(_root, 'Home'), mode: AppMode.touch);
-    await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+    await tester.tap(find.byTooltip(en.headerMore));
     await tester.pumpAndSettle();
     expect(find.text(en.commonRefresh), findsNothing);
   });
@@ -458,7 +458,7 @@ void main() {
 
   testWidgets('no facets, no filter entry in the phone menu', (tester) async {
     await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
-    await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+    await tester.tap(find.byTooltip(en.headerMore));
     await tester.pumpAndSettle();
     expect(find.text('View options'), findsOneWidget);
     expect(find.text('Filter and sort'), findsNothing);
@@ -632,7 +632,7 @@ void main() {
     });
 
     testWidgets("the window title names the open catalog until it closes", (tester) async {
-      final title = WindowTitle((_) {})..setSection(kNavSectionNames[kCatalogsSection]);
+      final title = WindowTitle((_) {})..setSection(kCatalogsSection, en.navCatalogs);
       await _pump(tester, sizes['tablet']!, _feed(_root, 'My Server'), windowTitle: title);
       expect(title.text, 'ComicCatcher - Catalogs - My Server');
       await tester.tap(find.text('All Books'));
@@ -1135,7 +1135,7 @@ void main() {
 
     testWidgets("on a phone it's in the More menu", (tester) async {
       await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
-      await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+      await tester.tap(find.byTooltip(en.headerMore));
       await tester.pumpAndSettle();
       await tester.tap(find.text(en.selectMode));
       await tester.pumpAndSettle();

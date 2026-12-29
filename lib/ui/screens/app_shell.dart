@@ -41,7 +41,7 @@ import '../keys/tv_text_input.dart';
 // Providers for navigation index tracking
 final navIndexProvider = StateProvider<int>((ref) {
   final last = ref.read(settingsProvider).lastNavIndex;
-  return last >= 0 && last < kNavSectionNames.length ? last : kCatalogsSection;
+  return last >= 0 && last < kSectionCount ? last : kCatalogsSection;
 });
 
 /// The phone layout's bottom bar, icons only.
@@ -90,7 +90,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   /// remembers where in it the D-pad was when it went to the rail.
   final FocusNode _railFocus = FocusNode(debugLabel: 'rail');
   final List<FocusScopeNode> _tabScopes = [
-    for (final name in kNavSectionNames) FocusScopeNode(debugLabel: name),
+    for (var i = 0; i < kSectionCount; i++) FocusScopeNode(debugLabel: 'section $i'),
   ];
   bool _tvStarted = false;
 
@@ -185,8 +185,9 @@ class _AppShellState extends ConsumerState<AppShell> {
     final bottomBar = navBarAtBottom(MediaQuery.sizeOf(context), ref.watch(appModeProvider));
 
     // Desktop window title: "ComicCatcher - <tab>" (the reader overrides it).
+    final sectionName = navSectionLabels(context.l10n)[navIndex];
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) ref.read(windowTitleProvider).setSection(kNavSectionNames[navIndex]);
+      if (mounted) ref.read(windowTitleProvider).setSection(navIndex, sectionName);
     });
 
 

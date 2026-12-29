@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../l10n/l10n.dart';
 import '../style/ui_constants.dart';
 
 /// One help row: the keys and what they do.
@@ -110,7 +111,7 @@ class _HelpPopoverState extends State<HelpPopover> {
                     ],
                     SizedBox(height: s(10)),
                     Text(
-                      'Click anywhere or press any key to close',
+                      context.l10n.helpClose,
                       textAlign: TextAlign.center,
                       style: TextStyle(color: colors['content_secondary'], fontSize: s(11), fontStyle: FontStyle.italic),
                     ),

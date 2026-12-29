@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/l10n.dart';
 import '../support/no_scan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -47,7 +48,7 @@ void main() {
     for (final label in _wideButtons) {
       expect(find.byTooltip(label), findsOneWidget, reason: label);
     }
-    expect(find.byTooltip(kHeaderMoreTooltip), findsNothing);
+    expect(find.byTooltip(en.headerMore), findsNothing);
     await _end(tester);
   });
 
@@ -56,7 +57,7 @@ void main() {
     for (final label in _wideButtons) {
       expect(find.byTooltip(label), findsNothing, reason: label);
     }
-    await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+    await tester.tap(find.byTooltip(en.headerMore));
     await tester.pumpAndSettle();
     for (final label in ['Select Mode', 'Scan Library', 'Show Labels', 'Card Size', 'Sort By']) {
       expect(find.text(label), findsOneWidget, reason: label);
@@ -69,7 +70,7 @@ void main() {
 
   testWidgets('phone: Select Mode fits, its actions as icons', (tester) async {
     await _pump(tester, const Size(360, 640));
-    await tester.tap(find.byTooltip(kHeaderMoreTooltip));
+    await tester.tap(find.byTooltip(en.headerMore));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Select Mode'));
     await tester.pumpAndSettle();

@@ -10,6 +10,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/images/image_providers.dart';
 import '../../data/providers.dart';
 import '../../data/platform/television.dart';
@@ -20,27 +21,18 @@ import '../style/header_theme.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 
-const String kTvSetupTitle = 'Set Up from Another Device';
-const String kTvSetupHowTo = 'On a phone or computer on the same network, scan the code or open:';
-const String kTvSetupUnencrypted =
-    'While this screen is open, catalog details sent from that page cross your home network unencrypted.';
-const String kTvSetupNoNetwork = "This device isn't on a network.";
-const String kTvSetupStarting = 'Starting…';
-const String kTvSetupAccept = 'Accept';
-const String kTvSetupReject = 'Reject';
-
 /// Sizes (before UI scaling).
 const double kTvSetupQrSize = 220;
 const double kTvSetupGap = 24;
 const double kTvSetupAddressSize = 22;
 
 /// How a change sent from the page reads on the TV.
-String setupChangeQuestion(SetupChange change) => switch (change) {
-      SetupSave(:final draft, existing: null) => 'Add the catalog "${draft.name}" (${draft.url})?',
+String setupChangeQuestion(AppLocalizations l, SetupChange change) => switch (change) {
+      SetupSave(:final draft, existing: null) => l.tvSetupAdd(draft.name, draft.url),
       SetupSave(:final draft, :final existing?) => existing.name == draft.name
-          ? 'Save the changes to "${draft.name}"?'
-          : 'Save the changes to "${existing.name}" (renamed "${draft.name}")?',
-      SetupDelete(:final feed) => 'Delete the catalog "${feed.name}"?',
+          ? l.tvSetupSave(draft.name)
+          : l.tvSetupSaveRenamed(existing.name, draft.name),
+      SetupDelete(:final feed) => l.tvSetupDelete(feed.name),
     };
 
 class TvSetupScreen extends ConsumerStatefulWidget {
@@ -124,7 +116,7 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
     final text = TextStyle(color: colors['content_primary'], fontSize: s(16));
     final address = _address;
     return ViewHelp(
-      title: kTvSetupTitle,
+      title: context.l10n.tvSetupTitle,
       // Esc: as the remote's Back (the PopScope below decides).
       onBack: () => Navigator.of(context).maybePop(),
       child: PopScope(
@@ -135,13 +127,13 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
       },
       child: Scaffold(
         backgroundColor: colors['bg_main'],
-        appBar: AppBar(title: Text(kTvSetupTitle, style: TextStyle(fontSize: headerTitleSize(context)))),
+        appBar: AppBar(title: Text(context.l10n.tvSetupTitle, style: TextStyle(fontSize: headerTitleSize(context)))),
         body: Padding(
           padding: EdgeInsets.all(s(kTvSetupGap)),
           child: !_started
-              ? Text(kTvSetupStarting, style: text)
+              ? Text(context.l10n.tvSetupStarting, style: text)
               : address == null
-                  ? Text(kTvSetupNoNetwork, style: text)
+                  ? Text(context.l10n.tvSetupNoNetwork, style: text)
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         // Dark on light, as scanners expect.
@@ -152,14 +144,14 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
                         SizedBox(width: s(kTvSetupGap)),
                         Expanded(
                           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(kTvSetupHowTo, style: text),
+                            Text(context.l10n.tvSetupHowTo, style: text),
                             SizedBox(height: s(kTvSetupGap / 2)),
                             SelectableText(address,
                                 key: const Key('setup-address'),
                                 style: text.copyWith(
                                     fontSize: s(kTvSetupAddressSize), fontWeight: FontWeight.bold, color: colors['brand_primary'])),
                             SizedBox(height: s(kTvSetupGap)),
-                            Text(kTvSetupUnencrypted, style: text.copyWith(color: colors['content_secondary'])),
+                            Text(context.l10n.tvSetupUnencrypted, style: text.copyWith(color: colors['content_secondary'])),
                           ]),
                         ),
                       ]),
@@ -178,11 +170,11 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
         child: Padding(
           padding: EdgeInsets.all(s(kTvSetupGap / 2)),
           child: Row(children: [
-            Expanded(child: Text(setupChangeQuestion(change.change), style: text)),
+            Expanded(child: Text(setupChangeQuestion(context.l10n, change.change), style: text)),
             SizedBox(width: s(kTvSetupGap / 2)),
-            FilledButton(focusNode: _accept, onPressed: () => _answer(true), child: const Text(kTvSetupAccept)),
+            FilledButton(focusNode: _accept, onPressed: () => _answer(true), child: Text(context.l10n.tvSetupAccept)),
             SizedBox(width: s(kTvSetupGap / 2)),
-            OutlinedButton(onPressed: () => _answer(false), child: const Text(kTvSetupReject)),
+            OutlinedButton(onPressed: () => _answer(false), child: Text(context.l10n.tvSetupReject)),
           ]),
         ),
       );

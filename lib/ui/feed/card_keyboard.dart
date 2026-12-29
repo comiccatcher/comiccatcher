@@ -10,6 +10,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import '../../l10n/l10n.dart';
 import '../../core/feed/card_cursor.dart';
 import '../components/help_popover.dart';
 import 'card_cursor_controller.dart';
@@ -264,7 +265,8 @@ final Set<LogicalKeyboardKey> _kModifierKeys = {
 /// Python get_help_popover_sections: the cursor's keys and the view keys.
 /// [layout]: what P does here; [bulk]: what D does; [followLink]: whether
 /// ] does anything; [extra]: the view's own keys.
-List<HelpSection> cardKeysHelp({
+List<HelpSection> cardKeysHelp(
+  AppLocalizations l, {
   required String layout,
   required String bulk,
   bool followLink = true,
@@ -272,26 +274,26 @@ List<HelpSection> cardKeysHelp({
 }) =>
     [
       (
-        'KEYBOARD CURSOR',
+        l.helpKeyboardCursor,
         [
-          ('Ctrl + Arrows', 'Enter cursor mode and move across visible cards'),
-          ('Enter', 'Open focused card'),
-          ('Menu / Shift+F10', 'Open focused card menu'),
-          ('Space', 'Toggle bulk-selection on focused card'),
-          ('Esc / Mouse / Other key', 'Exit cursor mode'),
+          (l.keyCtrlArrows, l.helpCursorMove),
+          ('Enter', l.helpCursorOpen),
+          (l.keyMenu, l.helpCursorMenu),
+          (l.keySpace, l.helpCursorSelect),
+          (l.keyEscMouseOther, l.helpCursorExit),
         ],
       ),
       (
-        'VIEW CONTROLS',
+        l.helpViewControls,
         [
           ('P', layout),
-          ('T', 'Toggle item labels'),
-          ('Z / Shift+Z', 'Larger / smaller cards'),
-          ('S', 'Toggle bulk-selection mode'),
+          ('T', l.helpToggleLabels),
+          ('Z / Shift+Z', l.helpCardSize),
+          ('S', l.helpSelectMode),
           ('D', bulk),
-          ('\\', 'Toggle all sections (expand/collapse)'),
-          ('[', 'Toggle active section'),
-          if (followLink) (']', 'Follow section link (e.g. See All)'),
+          ('\\', l.helpToggleSections),
+          ('[', l.helpToggleSection),
+          if (followLink) (']', l.helpFollowLink),
           ...extra,
         ],
       ),

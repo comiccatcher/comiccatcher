@@ -5,6 +5,7 @@
 import 'package:comiccatcher_flutter/core/build_info.dart';
 import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/l10n/l10n.dart' show navSectionLabels;
 import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
@@ -15,6 +16,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:comiccatcher_flutter/ui/style/window_size.dart';
+
+import '../support/l10n.dart';
 
 void main() {
   for (final (from, to) in [(WindowSizeClass.mediumMinWidth + 200, WindowSizeClass.mediumMinWidth - 200), (WindowSizeClass.mediumMinWidth - 200, WindowSizeClass.mediumMinWidth + 200)]) {
@@ -50,7 +53,7 @@ void main() {
   }
 
   testWidgets('three tabs, no Downloads; a saved tab out of range opens Catalogs', (tester) async {
-    SharedPreferences.setMockInitialValues({kSettingLastNavIndex: kNavSectionNames.length});
+    SharedPreferences.setMockInitialValues({kSettingLastNavIndex: kSectionCount});
     final prefs = await SharedPreferences.getInstance();
     final shown = <String>[];
     tester.view.physicalSize = const Size(WindowSizeClass.mediumMinWidth + 200, 800);
@@ -64,10 +67,10 @@ void main() {
       child: const ComicCatcherApp(),
     ));
     await tester.pump();
-    expect(kNavSectionNames, ['Library', 'Catalogs', 'Settings']);
+    expect(navSectionLabels(en), ['Library', 'Catalogs', 'Settings']);
     expect(tester.widget<NavigationRail>(find.byType(NavigationRail)).destinations, hasLength(3));
     expect(find.text('Downloads'), findsNothing);
-    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[kCatalogsSection]}');
+    expect(shown.last, 'ComicCatcher - ${navSectionLabels(en)[kCatalogsSection]}');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
@@ -87,10 +90,10 @@ void main() {
       child: const ComicCatcherApp(),
     ));
     await tester.pump();
-    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[kCatalogsSection]}');
-    await tester.tap(find.text(kNavSectionNames[kSettingsSection]));
+    expect(shown.last, 'ComicCatcher - ${navSectionLabels(en)[kCatalogsSection]}');
+    await tester.tap(find.text(navSectionLabels(en)[kSettingsSection]));
     await tester.pump(const Duration(seconds: 1));
-    expect(shown.last, 'ComicCatcher - ${kNavSectionNames[kSettingsSection]}');
+    expect(shown.last, 'ComicCatcher - ${navSectionLabels(en)[kSettingsSection]}');
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
@@ -106,7 +109,7 @@ void main() {
       child: const ComicCatcherApp(),
     ));
     await tester.pump();
-    await tester.tap(find.text(kNavSectionNames[kSettingsSection]));
+    await tester.tap(find.text(navSectionLabels(en)[kSettingsSection]));
     await tester.pump(const Duration(seconds: 1));
     await tester.scrollUntilVisible(find.text(kDevelopmentBuild), 200, scrollable: find.byType(Scrollable).last);
     expect(find.text(kDevelopmentBuild), findsOneWidget, reason: 'tests run unstamped');

@@ -14,29 +14,27 @@
 
 import 'package:flutter/widgets.dart';
 
+import '../../l10n/l10n.dart';
 import '../components/help_popover.dart';
-
-/// Python's title when a view names none.
-const String kDefaultHelpTitle = 'Controls';
 
 /// Python get_common_help_sections, limited to the keys handled here.
 /// [windowed]: full screen and quit are desktop-window keys.
-List<HelpSection> commonHelpSections({required bool windowed}) => [
+List<HelpSection> commonHelpSections(AppLocalizations l, {required bool windowed}) => [
       (
-        'GLOBAL NAVIGATION',
+        l.helpGlobalNavigation,
         [
-          ('Ctrl + F', 'Jump to Catalogs list'),
-          ('Ctrl + L', 'Jump to Library'),
-          ('Ctrl + +/-', 'Adjust UI scaling'),
-          ('Ctrl + 0', 'Reset UI scaling'),
-          if (windowed) ('F11 / F', 'Toggle fullscreen'),
-          ('F5', 'Refresh the current view'),
-          if (windowed) ('Ctrl + Q', 'Quit application'),
+          ('Ctrl + F', l.helpJumpCatalogs),
+          ('Ctrl + L', l.helpJumpLibrary),
+          ('Ctrl + +/-', l.helpAdjustScale),
+          ('Ctrl + 0', l.helpResetScale),
+          if (windowed) ('F11 / F', l.helpFullscreen),
+          ('F5', l.helpRefresh),
+          if (windowed) ('Ctrl + Q', l.helpQuit),
         ],
       ),
       (
-        'HELP',
-        [('H / Ctrl + H', 'Toggle this help popover')],
+        l.helpHelp,
+        [('H / Ctrl + H', l.helpToggle)],
       ),
     ];
 

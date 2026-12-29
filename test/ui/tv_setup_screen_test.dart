@@ -20,6 +20,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/l10n.dart';
+
 class _NoIcons extends FeedIconStore {
   @override
   Future<void> fetchIfMissing(String url, Dio dio) async {}
@@ -105,7 +107,7 @@ void main() {
     final address = _address(tester);
     expect(address, matches(RegExp(r'^http://127\.0\.0\.1:\d+/[a-z2-9]{8}/$')));
     expect(tester.widget<QrImageView>(find.byType(QrImageView)), isNotNull);
-    expect(find.text(kTvSetupUnencrypted), findsOneWidget);
+    expect(find.text(en.tvSetupUnencrypted), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await _settle(tester);
   });
@@ -173,11 +175,11 @@ void main() {
       pinnedSearches: kEmptyJsonList,
       customHeaders: kEmptyJsonObject,
     );
-    expect(setupChangeQuestion(SetupDelete(existing)), 'Delete the catalog "Old Shelf"?');
+    expect(setupChangeQuestion(en, SetupDelete(existing)), 'Delete the catalog "Old Shelf"?');
     expect(
-        setupChangeQuestion(SetupSave(_named('New Shelf'), existing: existing)),
+        setupChangeQuestion(en, SetupSave(_named('New Shelf'), existing: existing)),
         'Save the changes to "Old Shelf" (renamed "New Shelf")?');
-    expect(setupChangeQuestion(SetupSave(_named('Old Shelf'), existing: existing)),
+    expect(setupChangeQuestion(en, SetupSave(_named('Old Shelf'), existing: existing)),
         'Save the changes to "Old Shelf"?');
   });
 }

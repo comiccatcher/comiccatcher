@@ -11,6 +11,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/l10n.dart';
+
 /// A server that never answers: a download started stays under way.
 class _Hanging implements HttpClientAdapter {
   final List<RequestOptions> requests = [];
@@ -58,7 +60,7 @@ Future<void> _pump(WidgetTester tester, List<DownloadTask> tasks, {Size size = c
 }
 
 Future<void> _open(WidgetTester tester) async {
-  await tester.tap(find.byTooltip(kDownloadsTitle));
+  await tester.tap(find.byTooltip(en.downloadsTitle));
   // A download under way animates: no settling.
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
@@ -73,7 +75,7 @@ List<String> _titles(WidgetTester tester) => tester
 void main() {
   testWidgets('no downloads, no button', (tester) async {
     await _pump(tester, []);
-    expect(find.byTooltip(kDownloadsTitle), findsNothing);
+    expect(find.byTooltip(en.downloadsTitle), findsNothing);
   });
 
   testWidgets('the badge counts the downloads under way', (tester) async {
@@ -82,7 +84,7 @@ void main() {
       _task('2', kStatusPending),
       _task('3', kStatusCompleted, progress: 1),
     ]);
-    expect(find.byTooltip(kDownloadsTitle), findsOneWidget);
+    expect(find.byTooltip(en.downloadsTitle), findsOneWidget);
     expect(find.descendant(of: find.byType(Badge), matching: find.text('2')), findsOneWidget);
   });
 
@@ -98,7 +100,7 @@ void main() {
         _task('2', kStatusDownloading, progress: 0.42),
       ], size: size.value);
       await _open(tester);
-      expect(find.text(kDownloadsTitle), findsWidgets);
+      expect(find.text(en.downloadsTitle), findsWidgets);
       expect(_titles(tester), ['Book 2', 'Book 1']);
       expect(find.text('42%'), findsOneWidget);
       expect(find.text(kStatusCompleted), findsOneWidget);
@@ -112,10 +114,10 @@ void main() {
       _task('2', kStatusDownloading, progress: 0.4),
     ]);
     await _open(tester);
-    await tester.tap(find.byTooltip(kCancelDownloadTooltip));
+    await tester.tap(find.byTooltip(en.downloadsCancel));
     await tester.pumpAndSettle();
     expect(_manager.tasks['2']!.status, kStatusCancelled);
-    await tester.tap(find.byTooltip(kRemoveDownloadTooltip).last);
+    await tester.tap(find.byTooltip(en.downloadsRemove).last);
     await tester.pumpAndSettle();
     expect(_manager.tasks.containsKey('1'), isFalse);
   });
@@ -128,7 +130,7 @@ void main() {
       _task('4', kStatusDownloading, progress: 0.1),
     ]);
     await _open(tester);
-    await tester.tap(find.text(kClearCompletedLabel));
+    await tester.tap(find.text(en.downloadsClearCompleted));
     await tester.pump();
     expect(_manager.tasks.keys, ['4']);
     expect(_titles(tester), ['Book 4']);
@@ -139,10 +141,10 @@ void main() {
     testWidgets('emptied by Clear Completed, the list closes (${size.key})', (tester) async {
       await _pump(tester, [_task('1', kStatusCompleted, progress: 1)], size: size.value);
       await _open(tester);
-      await tester.tap(find.text(kClearCompletedLabel));
+      await tester.tap(find.text(en.downloadsClearCompleted));
       await tester.pumpAndSettle();
-      expect(find.text(kClearCompletedLabel), findsNothing);
-      expect(find.byTooltip(kDownloadsTitle), findsNothing);
+      expect(find.text(en.downloadsClearCompleted), findsNothing);
+      expect(find.byTooltip(en.downloadsTitle), findsNothing);
       expect(tester.takeException(), isNull);
     });
   }
@@ -150,16 +152,16 @@ void main() {
   testWidgets('the last download removed: the list closes', (tester) async {
     await _pump(tester, [_task('1', kStatusFailed, error: 'boom')]);
     await _open(tester);
-    await tester.tap(find.byTooltip(kRemoveDownloadTooltip));
+    await tester.tap(find.byTooltip(en.downloadsRemove));
     await tester.pumpAndSettle();
-    expect(find.text(kClearCompletedLabel), findsNothing);
+    expect(find.text(en.downloadsClearCompleted), findsNothing);
   });
 
   testWidgets('a failure shows its error, and Retry starts it again with its headers', (tester) async {
     await _pump(tester, [_task('1', kStatusFailed, error: 'Server said no')]);
     await _open(tester);
     expect(find.text('Server said no'), findsOneWidget);
-    await tester.tap(find.text(kRetryLabel));
+    await tester.tap(find.text(en.commonRetry));
     // The request goes out a few steps later.
     for (var i = 0; i < 5; i++) {
       await tester.pump(const Duration(milliseconds: 50));

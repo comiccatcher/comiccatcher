@@ -4,10 +4,10 @@
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../style/theme_manager.dart' show getIconData;
 import '../style/window_size.dart';
 
-const String kHeaderMoreTooltip = 'More';
 
 /// Whether a top bar folds its actions into [HeaderOverflowMenu].
 bool foldHeaderActions(BuildContext context) => WindowSizeClass.of(context).isCompact;
@@ -30,7 +30,7 @@ class _HeaderOverflowMenuState extends State<HeaderOverflowMenu> {
         menuChildren: widget.items(() => _button.currentContext ?? context),
         builder: (context, controller, _) => IconButton(
           key: _button,
-          tooltip: kHeaderMoreTooltip,
+          tooltip: context.l10n.headerMore,
           icon: Icon(getIconData('menu')),
           onPressed: () => controller.isOpen ? controller.close() : controller.open(),
         ),

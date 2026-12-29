@@ -12,10 +12,10 @@ void main() {
   test('sets the window only when the title changes', () {
     final shown = <String>[];
     final t = WindowTitle(shown.add)
-      ..setSection('Catalogs')
-      ..setSection('Catalogs')
+      ..setSection(kCatalogsSection, 'Catalogs')
+      ..setSection(kCatalogsSection, 'Catalogs')
       ..setBook('Saga #1')
-      ..setSection('Library') // tab changed under the reader: book stays
+      ..setSection(kLibrarySection, 'Library') // tab changed under the reader: book stays
       ..setBook(null);
     expect(shown, ['ComicCatcher - Catalogs', 'ComicCatcher - Saga #1', 'ComicCatcher - Library']);
     expect(t.text, 'ComicCatcher - Library');
@@ -25,23 +25,23 @@ void main() {
     expect(composeWindowTitle(section: 'Catalogs', sectionDetail: 'My Server'), 'ComicCatcher - Catalogs - My Server');
     expect(composeWindowTitle(section: 'Catalogs', sectionDetail: 'My Server', book: 'Saga #1'), 'ComicCatcher - Saga #1');
     final t = WindowTitle((_) {})
-      ..setSection('Catalogs')
-      ..setSectionDetail('Catalogs', 'My Server');
+      ..setSection(kCatalogsSection, 'Catalogs')
+      ..setSectionDetail(kCatalogsSection, 'My Server');
     expect(t.text, 'ComicCatcher - Catalogs - My Server');
-    t.setSection('Library');
+    t.setSection(kLibrarySection, 'Library');
     expect(t.text, 'ComicCatcher - Library');
-    t.setSection('Catalogs');
+    t.setSection(kCatalogsSection, 'Catalogs');
     expect(t.text, 'ComicCatcher - Catalogs - My Server');
   });
 
   test('a closing page does not clear a newer catalog name', () {
     final t = WindowTitle((_) {})
-      ..setSection('Catalogs')
-      ..setSectionDetail('Catalogs', 'Old')
-      ..setSectionDetail('Catalogs', 'New')
-      ..clearSectionDetail('Catalogs', 'Old');
+      ..setSection(kCatalogsSection, 'Catalogs')
+      ..setSectionDetail(kCatalogsSection, 'Old')
+      ..setSectionDetail(kCatalogsSection, 'New')
+      ..clearSectionDetail(kCatalogsSection, 'Old');
     expect(t.text, 'ComicCatcher - Catalogs - New');
-    t.clearSectionDetail('Catalogs', 'New');
+    t.clearSectionDetail(kCatalogsSection, 'New');
     expect(t.text, 'ComicCatcher - Catalogs');
   });
 }

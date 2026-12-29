@@ -12,6 +12,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../feed/elided_label.dart';
 import '../style/ui_constants.dart';
 import 'app_icon.dart';
@@ -259,7 +260,7 @@ class BookCard extends StatelessWidget {
     );
     return Semantics(
       button: !loading,
-      label: loading ? 'Loading' : title,
+      label: loading ? context.l10n.cardLoading : title,
       // Python helpEvent: the full label on hover, cut off or not. Mouse
       // only: on touch a long press opens quick details.
       child: loading

@@ -8,6 +8,7 @@ import 'package:archive/archive.dart';
 import 'dart:ui' show ViewFocusDirection, ViewFocusEvent, ViewFocusState;
 
 import 'package:comiccatcher_flutter/core/platform/ui_scale.dart';
+import 'package:comiccatcher_flutter/l10n/l10n.dart' show navSectionLabels;
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
@@ -413,7 +414,7 @@ void main() {
     await _key(tester, _up);
     expect(_focusIn<TvHeader>(), isTrue);
     for (var i = 0; i < 4; i++) {
-      if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip == kTvSetupTitle) break;
+      if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip == en.tvSetupTitle) break;
       await _key(tester, _right);
     }
     await _key(tester, _enter);
@@ -453,13 +454,13 @@ void main() {
     await _pump(tester, kSettingsSection);
     await tester.binding.handlePopRoute();
     await _settle(tester);
-    expect(_railOn(tester, kNavSectionNames[kSettingsSection]), isTrue);
+    expect(_railOn(tester, navSectionLabels(en)[kSettingsSection]), isTrue);
     expect(left, isNot(contains('SystemNavigator.pop')));
 
     await _key(tester, _right); // back in Settings
-    expect(_railOn(tester, kNavSectionNames[kSettingsSection]), isFalse);
+    expect(_railOn(tester, navSectionLabels(en)[kSettingsSection]), isFalse);
     await _key(tester, _esc);
-    expect(_railOn(tester, kNavSectionNames[kSettingsSection]), isTrue);
+    expect(_railOn(tester, navSectionLabels(en)[kSettingsSection]), isTrue);
 
     await tester.binding.handlePopRoute();
     await _settle(tester);
@@ -473,7 +474,7 @@ void main() {
     expect(_focusIn<FeedsListScreen>(), isTrue);
     await tester.binding.handlePopRoute();
     await _settle(tester);
-    expect(_railOn(tester, kNavSectionNames[kCatalogsSection]), isTrue);
+    expect(_railOn(tester, navSectionLabels(en)[kCatalogsSection]), isTrue);
     await _key(tester, _right);
     await _key(tester, _enter);
     await _settle(tester, 20);

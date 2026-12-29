@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/feed/connection_test.dart';
 import '../style/ui_constants.dart';
 import 'app_icon.dart';
@@ -65,7 +66,7 @@ class ConnectionTestDialog extends StatelessWidget {
               ),
               SizedBox(height: s(_kSpacing)),
               Text(
-                result.success ? 'SUCCESS' : 'CONNECTION FAILED',
+                result.success ? context.l10n.connectionSuccess : context.l10n.connectionFailed,
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: s(_kTitleFont),

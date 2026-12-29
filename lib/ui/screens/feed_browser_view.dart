@@ -150,7 +150,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       }
       final title = ref.read(windowTitleProvider);
       _windowTitle = title;
-      title.setSectionDetail(kNavSectionNames[kCatalogsSection], widget.feed.name);
+      title.setSectionDetail(kCatalogsSection, widget.feed.name);
     }
   }
 
@@ -174,7 +174,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   @override
   void dispose() {
     _space?.noteSelecting(this, false);
-    _windowTitle?.clearSectionDetail(kNavSectionNames[kCatalogsSection], widget.feed.name);
+    _windowTitle?.clearSectionDetail(kCatalogsSection, widget.feed.name);
     _labelTimer?.cancel();
     _session
       ..removeListener(_onSession)
@@ -409,7 +409,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         // Python BaseBrowserView get_help_popover_sections: the keys
         // handled so far.
         sections: [
-          ...cardKeysHelp(layout: context.l10n.browserHelpLayout, bulk: context.l10n.browserHelpBulk),
+          ...cardKeysHelp(context.l10n, layout: context.l10n.browserHelpLayout, bulk: context.l10n.browserHelpBulk),
           if (FeedSpaceScope.maybeOf(context) != null) feedControlsHelp(context.l10n),
         ],
         // Python: leave select mode first; then the page before, or (from

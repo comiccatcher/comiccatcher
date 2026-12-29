@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:comiccatcher_flutter/core/platform/ui_scale.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/l10n/l10n.dart' show navSectionLabels;
 import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/components/help_popover.dart';
 import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
@@ -25,6 +26,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:comiccatcher_flutter/ui/screens/input_diagnostics_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import '../support/l10n.dart';
 
 Future<SharedPreferences> _app(WidgetTester tester, {Map<String, Object> prefs = const {}, String? dataDir}) async {
   SharedPreferences.setMockInitialValues(prefs);
@@ -80,7 +83,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 400));
     expect(_helpTitle(tester), isNull);
 
-    await tester.tap(find.text(kNavSectionNames[kSettingsSection]));
+    await tester.tap(find.text(navSectionLabels(en)[kSettingsSection]));
     await tester.pump(const Duration(seconds: 1));
     await _key(tester, LogicalKeyboardKey.keyH);
     expect(_helpTitle(tester), 'Settings');
@@ -313,7 +316,7 @@ void main() {
   });
 
   test('the common help names F5 as a refresh', () {
-    final rows = [for (final (_, keys) in commonHelpSections(windowed: true)) ...keys];
+    final rows = [for (final (_, keys) in commonHelpSections(en, windowed: true)) ...keys];
     expect(rows, contains(('F5', 'Refresh the current view')));
   });
 }

@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/providers.dart';
 import '../components/help_popover.dart';
 import '../screens/app_shell.dart' show navIndexProvider;
@@ -91,8 +92,9 @@ class _AppKeysState extends ConsumerState<AppKeys> {
       transitionDuration: Duration.zero,
       reverseTransitionDuration: Duration.zero,
       pageBuilder: (context, _, __) => HelpPopover(
-        title: view?.title ?? kDefaultHelpTitle,
-        sections: [...?view?.sections, ...commonHelpSections(windowed: hasDesktopWindow)],
+        // Python's title when a view names none.
+        title: view?.title ?? context.l10n.helpDefaultTitle,
+        sections: [...?view?.sections, ...commonHelpSections(context.l10n, windowed: hasDesktopWindow)],
         colors: colors,
         onClose: () => Navigator.of(context).pop(),
       ),

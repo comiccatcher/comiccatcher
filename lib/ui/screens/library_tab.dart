@@ -127,6 +127,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   Widget build(BuildContext context) => ViewHelp(
         title: context.l10n.libraryHelpTitle,
         sections: cardKeysHelp(
+          context.l10n,
           layout: context.l10n.libraryHelpLayout,
           bulk: context.l10n.libraryHelpBulk,
           followLink: false,

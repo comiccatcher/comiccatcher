@@ -9,7 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../screens/app_shell.dart' show navIndexProvider;
 
 class TabNavigator extends ConsumerWidget {
-  /// The tab's index in the shell (kNavSectionNames).
+  /// The tab's index in the shell (kLibrarySection...).
   final int section;
   final GlobalKey<NavigatorState> navigatorKey;
 

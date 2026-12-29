@@ -139,7 +139,7 @@ void main() {
     final test = tester.getRect(find.byKey(const ValueKey('test-connection')));
     expect(test.top, greaterThanOrEqualTo(tester.getRect(find.widgetWithText(TextFormField, 'Custom Headers')).bottom));
     expect(test.bottom, lessThan(tester.getRect(find.text(en.catalogBrowsing)).top));
-    expect(test.bottom, lessThan(tester.getRect(find.text(kCancelLabel)).top));
+    expect(test.bottom, lessThan(tester.getRect(find.text(en.commonCancel)).top));
     for (final (choice, label) in [('Username / Password', 'Password'), ('Bearer Token', 'Token'), ('API Key', 'API Key')]) {
       await tester.tap(find.byType(DropdownButtonFormField<String>).first);
       await tester.pumpAndSettle();
@@ -157,7 +157,7 @@ void main() {
     await _menu(tester, 'Feed 1');
     await tester.tap(find.text(en.commonDelete));
     await tester.pumpAndSettle();
-    await tester.tap(find.text(kCancelLabel));
+    await tester.tap(find.text(en.commonCancel));
     await _settle(tester);
     expect(await tester.runAsync(() => db.select(db.feeds).get()), hasLength(2));
 

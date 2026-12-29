@@ -273,7 +273,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
             IconButton(
               icon: Icon(Icons.qr_code, size: headerIconSize(context, 24.0), color: colors['brand_primary']),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TvSetupScreen())),
-              tooltip: kTvSetupTitle,
+              tooltip: context.l10n.tvSetupTitle,
             ),
           const DownloadsButton(),
           // TV mode: no Add, nor a catalog's Edit and Delete menu (their

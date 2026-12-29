@@ -11,6 +11,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../l10n/l10n.dart';
 import '../../data/api/download_manager.dart';
 import '../../data/providers.dart';
 import '../style/header_theme.dart';
@@ -18,14 +19,6 @@ import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import 'adaptive_panel.dart';
 import 'app_icon.dart';
-
-/// Python's texts.
-const String kDownloadsTitle = 'Downloads';
-const String kClearCompletedLabel = 'Clear Completed';
-const String kNoDownloads = 'No active downloads';
-const String kCancelDownloadTooltip = 'Cancel Download';
-const String kRemoveDownloadTooltip = 'Remove from list';
-const String kRetryLabel = 'Retry';
 
 /// Python DownloadPopover's width.
 const double kDownloadsPanelWidth = 350;
@@ -61,7 +54,7 @@ class DownloadsButton extends ConsumerWidget {
     final active = tasks.values.where(isActiveDownload).length;
     return Builder(
       builder: (anchor) => IconButton(
-        tooltip: kDownloadsTitle,
+        tooltip: context.l10n.downloadsTitle,
         icon: Badge(
           isLabelVisible: active > 0,
           label: Text('$active'),
@@ -108,7 +101,7 @@ class DownloadsPanel extends ConsumerWidget {
               padding: pad,
               child: Row(children: [
                 Expanded(
-                  child: Text(kDownloadsTitle,
+                  child: Text(context.l10n.downloadsTitle,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                           fontSize: UIConstants.fontSizeSectionHeader,
@@ -117,7 +110,7 @@ class DownloadsPanel extends ConsumerWidget {
                 ),
                 OutlinedButton(
                   onPressed: tasks.any(isFinishedDownload) ? manager.clearCompleted : null,
-                  child: const Text(kClearCompletedLabel),
+                  child: Text(context.l10n.downloadsClearCompleted),
                 ),
               ]),
             ),
@@ -125,7 +118,7 @@ class DownloadsPanel extends ConsumerWidget {
             if (tasks.isEmpty)
               Padding(
                 padding: EdgeInsets.all(UIConstants.layoutMarginDefault),
-                child: Text(kNoDownloads,
+                child: Text(context.l10n.downloadsNone,
                     textAlign: TextAlign.center,
                     style: TextStyle(color: colors['content_secondary'], fontStyle: FontStyle.italic)),
               ),
@@ -179,7 +172,7 @@ class _DownloadRow extends StatelessWidget {
                     fontWeight: FontWeight.bold, fontSize: s(kDownloadTitleFontSize), color: colors['content_primary'])),
           ),
           IconButton(
-            tooltip: active ? kCancelDownloadTooltip : kRemoveDownloadTooltip,
+            tooltip: active ? context.l10n.downloadsCancel : context.l10n.downloadsRemove,
             icon: AppIcon('close', size: s(kDownloadActionIconSize), color: colors['content_secondary']),
             padding: EdgeInsets.zero,
             constraints: BoxConstraints.tightFor(width: s(kDownloadActionSize), height: s(kDownloadActionSize)),
@@ -214,7 +207,7 @@ class _DownloadRow extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               icon: AppIcon('download', size: s(kRetryIconSize), color: colors['brand_primary']),
-              label: const Text(kRetryLabel),
+              label: Text(context.l10n.commonRetry),
               onPressed: () => manager.startDownload(task.bookId, task.title, task.url, task.headers),
             ),
           ),

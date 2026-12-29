@@ -5,6 +5,8 @@ import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/l10n.dart';
+
 void main() {
   final colors = AppTheme.fromName('dark').colors;
 
@@ -31,7 +33,7 @@ void main() {
 
   testWidgets('false when cancelled or dismissed', (tester) async {
     var answer = await ask(tester);
-    await tester.tap(find.text(kCancelLabel));
+    await tester.tap(find.text(en.commonCancel));
     await tester.pumpAndSettle();
     expect(await answer, isFalse);
 
@@ -44,8 +46,8 @@ void main() {
   testWidgets("the theme's colours: danger for a destructive confirm, else the accent", (tester) async {
     await ask(tester, destructive: true);
     expect(colorOf(tester, 'Delete'), colors['status_danger']);
-    expect(colorOf(tester, kCancelLabel), colors['content_secondary']);
-    await tester.tap(find.text(kCancelLabel));
+    expect(colorOf(tester, en.commonCancel), colors['content_secondary']);
+    await tester.tap(find.text(en.commonCancel));
     await tester.pumpAndSettle();
     await ask(tester);
     expect(colorOf(tester, 'Delete'), colors['brand_primary']);

@@ -4,10 +4,11 @@
 
 import 'package:flutter/material.dart';
 
-const String kCancelLabel = 'Cancel';
+import '../../l10n/l10n.dart';
+
 
 /// Asks [message] under [title]: true when [confirmLabel] is chosen, false
-/// for [cancelLabel] or when dismissed. [destructive] draws the confirm
+/// for [cancelLabel] (null: Cancel) or when dismissed. [destructive] draws the confirm
 /// button in the danger colour.
 Future<bool> confirmDialog(
   BuildContext context, {
@@ -15,7 +16,7 @@ Future<bool> confirmDialog(
   required String title,
   required String message,
   required String confirmLabel,
-  String cancelLabel = kCancelLabel,
+  String? cancelLabel,
   bool destructive = false,
 }) async {
   final yes = await showDialog<bool>(
@@ -27,7 +28,7 @@ Future<bool> confirmDialog(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: Text(cancelLabel, style: TextStyle(color: colors['content_secondary'])),
+          child: Text(cancelLabel ?? context.l10n.commonCancel, style: TextStyle(color: colors['content_secondary'])),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
