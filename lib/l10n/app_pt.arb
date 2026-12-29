@@ -526,5 +526,15 @@
   "storageFreeOf": "{free} livres de {total}",
   "themeServerDark": "{server} escuro",
   "themeServerLight": "{server} claro",
-  "libraryFolderUsage": "{count, plural, one{1 arquivo} other{{count} arquivos}} · {size}"
+  "libraryFolderUsage": "{count, plural, one{1 arquivo} other{{count} arquivos}} · {size}",
+  "readerClip": "Recortar e compartilhar",
+  "readerClipHint": "Arraste para desenhar um quadro",
+  "readerClipConfirm": "Recortar",
+  "readerClipSize": "{width} × {height} pixels",
+  "readerClipShare": "Compartilhar",
+  "readerClipCopy": "Copiar",
+  "readerClipSave": "Salvar como…",
+  "readerClipCopied": "Copiada para a área de transferência",
+  "readerClipCopyFailed": "Não foi possível copiar a imagem",
+  "readerClipSaved": "Salva em {path}"
 }

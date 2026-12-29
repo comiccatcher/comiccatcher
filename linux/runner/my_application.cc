@@ -5,12 +5,40 @@
 #include <gdk/gdkx.h>
 #endif
 
+#include <cstring>
+
 #include "flutter/generated_plugin_registrant.h"
 
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  // The app's own calls (lib/data/platform: kDeviceChannel).
+  FlMethodChannel* device_channel;
 };
+
+// The device channel: "copyImage" puts a PNG (the argument's bytes) on the
+// clipboard as an image (the reader's clips); true when it could be read.
+static void device_method_cb(FlMethodChannel* channel, FlMethodCall* call, gpointer user_data) {
+  g_autoptr(FlMethodResponse) response = nullptr;
+  if (strcmp(fl_method_call_get_name(call), "copyImage") == 0) {
+    FlValue* args = fl_method_call_get_args(call);
+    gboolean copied = FALSE;
+    if (fl_value_get_type(args) == FL_VALUE_TYPE_UINT8_LIST) {
+      g_autoptr(GdkPixbufLoader) loader = gdk_pixbuf_loader_new();
+      const gboolean written = gdk_pixbuf_loader_write(loader, fl_value_get_uint8_list(args), fl_value_get_length(args), nullptr);
+      const gboolean closed = gdk_pixbuf_loader_close(loader, nullptr);
+      GdkPixbuf* pixbuf = written && closed ? gdk_pixbuf_loader_get_pixbuf(loader) : nullptr;
+      if (pixbuf != nullptr) {
+        gtk_clipboard_set_image(gtk_clipboard_get(GDK_SELECTION_CLIPBOARD), pixbuf);
+        copied = TRUE;
+      }
+    }
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(fl_value_new_bool(copied)));
+  } else {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  fl_method_call_respond(call, response, nullptr);
+}
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
@@ -87,6 +115,11 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->device_channel = fl_method_channel_new(fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+                                               "comiccatcher/device", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->device_channel, device_method_cb, self, nullptr);
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
@@ -133,6 +166,7 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_object(&self->device_channel);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

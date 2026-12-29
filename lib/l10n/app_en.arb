@@ -2514,5 +2514,58 @@
         "type": "String"
       }
     }
+  },
+  "readerClip": "Clip & Share",
+  "@readerClip": {
+    "description": "The reader menu's entry that starts clip mode: drag a box over the page to share that part."
+  },
+  "readerClipHint": "Drag to draw a box",
+  "@readerClipHint": {
+    "description": "Clip mode: the hint shown until a box is drawn."
+  },
+  "readerClipConfirm": "Clip",
+  "@readerClipConfirm": {
+    "description": "Clip mode: the button that clips the box's part of the page."
+  },
+  "readerClipSize": "{width} × {height} pixels",
+  "@readerClipSize": {
+    "description": "Clip mode's result: the clipped image's size in pixels.",
+    "placeholders": {
+      "width": {
+        "type": "int"
+      },
+      "height": {
+        "type": "int"
+      }
+    }
+  },
+  "readerClipShare": "Share",
+  "@readerClipShare": {
+    "description": "Clip mode's result (desktop): the button opening the system's share dialog."
+  },
+  "readerClipCopy": "Copy",
+  "@readerClipCopy": {
+    "description": "Clip mode's result (Linux): the button putting the image on the clipboard."
+  },
+  "readerClipSave": "Save As…",
+  "@readerClipSave": {
+    "description": "Clip mode's result (desktop): the button saving the image to a file."
+  },
+  "readerClipCopied": "Copied to the clipboard",
+  "@readerClipCopied": {
+    "description": "Clip mode's result: said once the image is on the clipboard."
+  },
+  "readerClipCopyFailed": "Couldn't copy the image",
+  "@readerClipCopyFailed": {
+    "description": "Clip mode's result: said when the image couldn't be put on the clipboard."
+  },
+  "readerClipSaved": "Saved to {path}",
+  "@readerClipSaved": {
+    "description": "Clip mode's result: said once the image is saved, with the file's path.",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
   }
 }

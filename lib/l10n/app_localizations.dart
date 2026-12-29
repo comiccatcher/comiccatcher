@@ -3267,6 +3267,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, one{1 file} other{{count} files}} · {size}'**
   String libraryFolderUsage(int count, String size);
+
+  /// The reader menu's entry that starts clip mode: drag a box over the page to share that part.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip & Share'**
+  String get readerClip;
+
+  /// Clip mode: the hint shown until a box is drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to draw a box'**
+  String get readerClipHint;
+
+  /// Clip mode: the button that clips the box's part of the page.
+  ///
+  /// In en, this message translates to:
+  /// **'Clip'**
+  String get readerClipConfirm;
+
+  /// Clip mode's result: the clipped image's size in pixels.
+  ///
+  /// In en, this message translates to:
+  /// **'{width} × {height} pixels'**
+  String readerClipSize(int width, int height);
+
+  /// Clip mode's result (desktop): the button opening the system's share dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get readerClipShare;
+
+  /// Clip mode's result (Linux): the button putting the image on the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get readerClipCopy;
+
+  /// Clip mode's result (desktop): the button saving the image to a file.
+  ///
+  /// In en, this message translates to:
+  /// **'Save As…'**
+  String get readerClipSave;
+
+  /// Clip mode's result: said once the image is on the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied to the clipboard'**
+  String get readerClipCopied;
+
+  /// Clip mode's result: said when the image couldn't be put on the clipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t copy the image'**
+  String get readerClipCopyFailed;
+
+  /// Clip mode's result: said once the image is saved, with the file's path.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved to {path}'**
+  String readerClipSaved(String path);
 }
 
 class _AppLocalizationsDelegate

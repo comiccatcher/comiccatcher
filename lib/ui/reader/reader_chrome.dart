@@ -119,7 +119,6 @@ class ReaderHeader extends StatelessWidget {
 
   /// Builds the menu button (it anchors the menu).
   final Widget menuButton;
-
   const ReaderHeader({
     super.key,
     required this.metrics,

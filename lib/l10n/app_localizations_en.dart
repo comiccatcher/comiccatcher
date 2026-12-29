@@ -1788,4 +1788,38 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 · $size';
   }
+
+  @override
+  String get readerClip => 'Clip & Share';
+
+  @override
+  String get readerClipHint => 'Drag to draw a box';
+
+  @override
+  String get readerClipConfirm => 'Clip';
+
+  @override
+  String readerClipSize(int width, int height) {
+    return '$width × $height pixels';
+  }
+
+  @override
+  String get readerClipShare => 'Share';
+
+  @override
+  String get readerClipCopy => 'Copy';
+
+  @override
+  String get readerClipSave => 'Save As…';
+
+  @override
+  String get readerClipCopied => 'Copied to the clipboard';
+
+  @override
+  String get readerClipCopyFailed => 'Couldn\'t copy the image';
+
+  @override
+  String readerClipSaved(String path) {
+    return 'Saved to $path';
+  }
 }

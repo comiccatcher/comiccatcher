@@ -11,6 +11,7 @@ import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
 import 'package:comiccatcher_flutter/ui/reader/book_panels.dart';
 import 'package:comiccatcher_flutter/ui/reader/page_scrubber.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_background.dart';
+import 'package:comiccatcher_flutter/ui/reader/clip_overlay.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
 import 'package:comiccatcher_flutter/ui/components/position_pill.dart';
 import 'package:comiccatcher_flutter/ui/components/settings_panel.dart';
@@ -746,12 +747,14 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets("Desktop's menu has Exit Reader and Show Help; Touch has no menu, its button opens the settings", (tester) async {
+  testWidgets("Desktop's menu has Exit Reader, Show Help and Clip; Touch's only Clip and the settings; TV has no menu",
+      (tester) async {
     await _open(tester, prefs: {kSettingAppMode: 'desktop'});
     await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
     await tester.pump();
     expect(find.text(en.readerExit), findsOneWidget);
     expect(find.text(en.readerShowHelp), findsOneWidget);
+    expect(find.text(en.readerClip), findsOneWidget);
     await tester.tap(find.text(en.readerShowHelp));
     await tester.pump();
     await tester.pump();
@@ -759,13 +762,26 @@ void main() {
     await _close(tester);
 
     await _open(tester, prefs: {kSettingAppMode: 'touch'});
-    expect(tester.widget<ReaderBarButton>(find.ancestor(of: find.byTooltip('Reader Settings'), matching: find.byType(ReaderBarButton))).icon, 'sliders');
-    await tester.tap(find.byTooltip('Reader Settings'));
+    expect(find.byTooltip('Reader Settings'), findsNothing, reason: 'the button is a menu now');
+    await tester.tap(find.byTooltip('Show menu'));
     await tester.pump();
-    expect(find.byKey(const ValueKey('reader-settings')), findsOneWidget);
-    expect(_settingsEntry(), findsNothing, reason: 'no menu');
-    expect(find.text(en.readerExit), findsNothing);
-    expect(find.text(en.readerShowHelp), findsNothing);
+    expect(find.text(en.readerClip), findsOneWidget);
+    expect(_settingsEntry(), findsOneWidget);
+    expect(find.text(en.readerExit), findsNothing, reason: 'the bar has Back');
+    expect(find.text(en.readerShowHelp), findsNothing, reason: "the help is the keys'");
+    await tester.tap(find.text(en.readerClip));
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(ClipOverlay), findsOneWidget, reason: 'clip mode, from the menu');
+    await tester.tap(find.byKey(const ValueKey('clip-cancel')));
+    await tester.pump();
+    expect(find.byType(ClipOverlay), findsNothing);
+    await _close(tester);
+
+    await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+    await _slid(tester);
+    await _holdSelect(tester); // the bars
+    expect(tester.widget<ReaderBarButton>(find.ancestor(of: find.byTooltip('Reader Settings'), matching: find.byType(ReaderBarButton))).icon, 'sliders');
     await _close(tester);
   });
 

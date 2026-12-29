@@ -1803,4 +1803,38 @@ class AppLocalizationsEs extends AppLocalizations {
     );
     return '$_temp0 · $size';
   }
+
+  @override
+  String get readerClip => 'Recortar y compartir';
+
+  @override
+  String get readerClipHint => 'Arrastra para dibujar un recuadro';
+
+  @override
+  String get readerClipConfirm => 'Recortar';
+
+  @override
+  String readerClipSize(int width, int height) {
+    return '$width × $height píxeles';
+  }
+
+  @override
+  String get readerClipShare => 'Compartir';
+
+  @override
+  String get readerClipCopy => 'Copiar';
+
+  @override
+  String get readerClipSave => 'Guardar como…';
+
+  @override
+  String get readerClipCopied => 'Copiada al portapapeles';
+
+  @override
+  String get readerClipCopyFailed => 'No se pudo copiar la imagen';
+
+  @override
+  String readerClipSaved(String path) {
+    return 'Guardada en $path';
+  }
 }

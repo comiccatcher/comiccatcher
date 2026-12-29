@@ -53,6 +53,9 @@ import 'book_panels.dart';
 import 'page_scrubber.dart';
 import 'reader_background.dart';
 import '../components/settings_panel.dart';
+import 'clip_overlay.dart';
+import 'clip_preview.dart';
+import 'page_clip.dart';
 import 'reader_chrome.dart';
 import 'reader_viewport.dart';
 
@@ -190,6 +193,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   // Overlays (Python _overlays_visible).
   // Not in Python: hidden when a book opens (Python shows them).
   bool _overlays = false;
+
+  /// Clip mode is on (a box drawn over the page).
+  bool _clipping = false;
   // Made in initState: a reader closed while opening never builds them,
   // and making one in dispose is not allowed.
   late final AnimationController _overlaySlide;
@@ -506,6 +512,44 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         ),
       );
 
+  /// Clip mode (Chunky's): the bars and any panel put away, a box drawn
+  /// over the page.
+  void _startClip() {
+    _closePanels();
+    _setOverlays(false);
+    setState(() => _clipping = true);
+  }
+
+  void _endClip() {
+    setState(() => _clipping = false);
+    _viewport?.requestFocus();
+  }
+
+  /// The box drawn, in the reader's coordinates (the viewport's: it fills
+  /// the reader): cut from the pages under it, then shared.
+  Future<void> _clip(Rect box) async {
+    final source = _source;
+    final pages = _viewport?.controller.pageRects;
+    _endClip();
+    if (source == null || pages == null) return;
+    final png = await cutClip(source, box, pages);
+    if (png == null || !mounted) return;
+    final size = await imageSize(png);
+    if (!mounted) return;
+    // Named for the first page under the box; the share popover (iPad)
+    // points at where it was.
+    final page = pages.firstWhere((p) => p.$2.overlaps(box)).$1;
+    final reader = _stackKey.currentContext?.findRenderObject() as RenderBox?;
+    await shareClip(
+      context,
+      png: png,
+      name: clipFileName(_book.title, page + 1),
+      size: Size(size.$1.toDouble(), size.$2.toDouble()),
+      origin: reader == null ? box : box.shift(reader.localToGlobal(Offset.zero)),
+      colors: ref.read(themeProvider).colors,
+    );
+  }
+
   /// Middle tap / click and Enter.
   void _toggleOverlays() {
     if (_overlays) {
@@ -695,7 +739,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// Desktop's menu: full screen, exit, help and the settings. Touch and
   /// TV have no menu: the button opens the settings (fingers have the
   /// header's back, a remote its Back).
-  bool get _hasMenu => _mode == AppMode.desktop;
+  /// TV has no menu (no clip there): its button opens the settings.
+  bool get _hasMenu => _mode != AppMode.tv;
 
   void _openMenu({bool centred = false, Offset? atGlobal}) {
     if (!_hasMenu) return _openSettings();
@@ -907,7 +952,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
                 metrics: _metrics,
                 colors: colors,
                 icon: _hasMenu ? 'menu' : 'sliders',
-                tooltip: context.l10n.readerSettings,
+                tooltip: _hasMenu ? MaterialLocalizations.of(context).showMenuTooltip : context.l10n.readerSettings,
                 onPressed: () {
                   _showOverlays();
                   _openMenu();
@@ -997,6 +1042,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         if (_info) _infoPanel(colors),
         if (_settings) _settingsPanel(colors),
         if (_adjacent case final a?) _adjacentPanel(a.direction, a.index, colors),
+        if (_clipping)
+          Positioned.fill(
+            // Back (Android's, the remote's) leaves clip mode, not the book.
+            child: PopScope(
+              canPop: false,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) _endClip();
+              },
+              child: ClipOverlay(colors: colors, onCancel: _endClip, onClip: _clip),
+            ),
+          ),
         if (_help)
           Positioned.fill(child: ReaderHelp(colors: colors, fullScreen: _windowed, onClose: _closeHelp)),
       ],
@@ -1270,8 +1326,17 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
           onPressed: _toggleFullScreen,
           child: Text(_fullScreen ? context.l10n.readerExitFullScreen : context.l10n.readerEnterFullScreen, style: text),
         ),
-      MenuItemButton(leadingIcon: icon('back'), onPressed: _exit, child: Text(context.l10n.readerExit, style: text)),
-      MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text(context.l10n.readerShowHelp, style: text)),
+      // Touch: Back is the bar's own button, and the help is the keys'.
+      if (_mode == AppMode.desktop) ...[
+        MenuItemButton(leadingIcon: icon('back'), onPressed: _exit, child: Text(context.l10n.readerExit, style: text)),
+        MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text(context.l10n.readerShowHelp, style: text)),
+      ],
+      MenuItemButton(
+        key: const ValueKey('reader-clip-entry'),
+        leadingIcon: icon('scissors'),
+        onPressed: _startClip,
+        child: Text(context.l10n.readerClip, style: text),
+      ),
       MenuItemButton(
         key: const ValueKey('reader-settings-entry'),
         leadingIcon: icon('sliders'),
