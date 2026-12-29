@@ -677,6 +677,46 @@ void main() {
     await _close(tester);
   });
 
+  testWidgets("the bottom bar: the scrubber across, under it the flow, the counter and the layout, centred; each button cycles and says what it is now", (tester) async {
+    final r = await _open(tester);
+    ReaderViewport view() => tester.widget<ReaderViewport>(find.byType(ReaderViewport));
+    final flow = find.byKey(const Key('reader-flow-button'));
+    final layout = find.byKey(const Key('reader-layout-button'));
+    final counter = find.text(tester.widget<ReaderFooter>(find.byType(ReaderFooter)).counter);
+    final scrubber = tester.getRect(find.byType(PageScrubber));
+    expect(tester.getCenter(flow).dx, lessThan(tester.getCenter(counter).dx));
+    expect(tester.getCenter(layout).dx, greaterThan(tester.getCenter(counter).dx));
+    for (final f in [flow, counter, layout]) {
+      expect(tester.getCenter(f).dy, greaterThan(scrubber.bottom), reason: 'under the scrubber');
+    }
+    expect(tester.getCenter(counter).dx, moreOrLessEquals(scrubber.center.dx, epsilon: 1), reason: 'centred');
+    expect(scrubber.width, greaterThan(tester.view.physicalSize.width * 0.9), reason: 'across the bar');
+    ReaderBarButton button(Finder f) => tester.widget<ReaderBarButton>(f);
+
+    await tester.tap(flow);
+    await tester.pump();
+    expect(view().rtl, isTrue);
+    expect(button(flow).icon, 'flow_rtl');
+    expect(find.text(en.readerRtl), findsOneWidget);
+    expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowRtl);
+
+    await tester.tap(layout);
+    await tester.pump();
+    expect(view().layout, PageLayout.single.nextInCycle);
+    expect(button(layout).icon, kLayoutIcons[PageLayout.single.nextInCycle]);
+    expect(find.text(layoutLabel(en, PageLayout.single.nextInCycle)), findsOneWidget);
+
+    await tester.tap(flow);
+    await tester.pump();
+    expect(view().layout, PageLayout.continuous);
+    expect(button(flow).icon, 'flow_continuous');
+    expect(button(layout).enabled, isFalse, reason: 'no display mode in continuous flow');
+    await tester.tap(layout);
+    await tester.pump();
+    expect(view().layout, PageLayout.continuous, reason: 'dimmed: does nothing');
+    await _close(tester);
+  });
+
   testWidgets('a book opens in saved continuous flow; choosing a display mode leaves it', (tester) async {
     final r = await _open(tester, prefs: {kSettingReaderFlow: kReaderFlowContinuous});
     ReaderViewport view() => tester.widget<ReaderViewport>(find.byType(ReaderViewport));
@@ -1008,6 +1048,14 @@ void main() {
       await _holdSelect(tester);
     }
     int page(WidgetTester t) => t.widget<ReaderViewport>(find.byType(ReaderViewport)).index;
+
+    testWidgets("no flow or layout buttons in the bottom bar (the scrubber's Left and Right turn pages); the menu has both", (tester) async {
+      await openTv(tester);
+      expect(find.byType(ReaderFooter), findsOneWidget);
+      expect(find.byKey(const Key('reader-flow-button')), findsNothing);
+      expect(find.byKey(const Key('reader-layout-button')), findsNothing);
+      await _close(tester);
+    });
 
     testWidgets('the overlays take D-pad focus on the menu button; Esc hides them and the arrows turn again',
         (tester) async {

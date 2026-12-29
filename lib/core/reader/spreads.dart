@@ -118,6 +118,10 @@ class SpreadPairing {
   }
 
   /// Counter text, e.g. "3–4 / 24" or "1 / 24".
+  /// The widest [counter] this book can show (its last page, paired when
+  /// pages pair), to size the counter's slot by.
+  String get widestCounter => paired ? '$total–$total / $total' : '$total / $total';
+
   String counter(int index) {
     final s = spreadAt(index);
     final desc = s.second != null ? '${s.first + 1}–${s.second! + 1}' : '${s.first + 1}';

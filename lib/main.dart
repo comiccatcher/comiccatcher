@@ -13,6 +13,7 @@ import 'ui/platform/linux_launcher.dart';
 import 'ui/keys/app_keys.dart';
 import 'ui/keys/ui_scale_keys.dart';
 import 'ui/style/ui_constants.dart';
+import 'ui/platform/window_size_option.dart';
 import 'core/platform/ui_scale.dart';
 import 'core/platform/app_mode.dart';
 import 'data/images/image_providers.dart';
@@ -35,6 +36,7 @@ void main(List<String> args) async {
     print('  -h, --help       Show this help message');
     print('  --debug=<spec>   Set logging level/modules (e.g., --debug=all, --debug=scanner)');
     print('  --mode=<mode>    Interface mode for this launch: ${AppMode.values.map((m) => m.value).join(', ')}');
+    print('  --size=<W>x<H>   Window size for this launch, in logical pixels (desktop; e.g. a phone\'s: 412x915)');
     exit(0);
   }
 
@@ -45,6 +47,11 @@ void main(List<String> args) async {
     print('MAIN: Initializing windowManager...');
     await windowManager.ensureInitialized();
     await windowManager.setMinimumSize(kMinWindowSize);
+    final size = windowSizeFromArgs(args);
+    if (size != null) await windowManager.setSize(size);
+    if (size == null && args.any((a) => a.startsWith(kSizeOption))) {
+      print('MAIN: Window size ignored; use $kSizeOption<width>x<height>');
+    }
   }
   // Ubuntu's app grid and dock icon (Python _ensure_desktop_entry).
   if (Platform.isLinux) unawaited(ensureDesktopEntry());

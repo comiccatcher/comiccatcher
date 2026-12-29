@@ -68,6 +68,9 @@ const Duration kPageNumberFade = Duration(milliseconds: 200);
 /// Its gap above the bottom edge (or the system's gesture bar).
 const double kPageNumberMargin = 16;
 
+/// How long a note (first page, a flow chosen...) stays.
+const Duration kNoteLinger = Duration(milliseconds: 900);
+
 /// The reader menu's border, in logical pixels.
 const double kReaderMenuBorderWidth = 1;
 
@@ -127,6 +130,10 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// The page number shown briefly on a turn (while the bars are hidden).
   bool _pageNumberShown = false;
   Timer? _pageNumberTimer;
+
+  /// The short note showing (Python show_toast), and when it goes.
+  String? _note;
+  Timer? _noteTimer;
 
   // A new viewport for each book.
   var _viewportKey = GlobalKey<ReaderViewportState>();
@@ -366,6 +373,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   void dispose() {
     _saveTimer?.cancel();
     _pageNumberTimer?.cancel();
+    _noteTimer?.cancel();
     _overlaySlide.dispose();
     _menuFocus.dispose();
     _menuFirst.dispose();
@@ -514,6 +522,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   void _cycleFlow() {
     if (_continuous) return _setRtl(false);
     _rtl ? _setContinuous() : _setRtl(true);
+  }
+
+  /// The reading flow's icon and name, as the menu and footer show it.
+  String get _flowIcon => _continuous ? 'flow_continuous' : (_rtl ? 'flow_rtl' : 'flow_ltr');
+  String _flowName(AppLocalizations l) => _continuous ? l.readerContinuous : (_rtl ? l.readerRtl : l.readerLtr);
+
+  /// The footer's buttons (as Chunky's): cycle, and say what it now is.
+  void _tapFlow() {
+    _cycleFlow();
+    _showNote(_flowName(context.l10n));
+  }
+
+  void _tapLayout() {
+    _setLayout(_layout.nextInCycle);
+    _showNote(layoutLabel(context.l10n, _layout));
   }
 
   /// The flow the pages are shown in: right to left only when paged.
@@ -749,13 +772,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
 
   /// A short note at the bottom (Python show_toast).
   void _showNote(String note) {
-    final messenger = ScaffoldMessenger.of(context);
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(SnackBar(
-      content: Text(note),
-      duration: const Duration(milliseconds: 900),
-      behavior: SnackBarBehavior.floating,
-    ));
+    _noteTimer?.cancel();
+    _noteTimer = Timer(kNoteLinger, () {
+      if (mounted) setState(() => _note = null);
+    });
+    setState(() => _note = note);
   }
 
   // ---- Build -------------------------------------------------------------------------
@@ -882,6 +903,30 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               metrics: _metrics,
               colors: colors,
               counter: _pairing(s).counter(shown),
+              widestCounter: _pairing(s).widestCounter,
+              // TV: the scrubber's Left and Right turn pages, so these
+              // couldn't be reached; the menu has both.
+              leading: _mode == AppMode.tv
+                  ? null
+                  : ReaderBarButton(
+                      key: const Key('reader-flow-button'),
+                      metrics: _metrics,
+                      colors: colors,
+                      icon: _flowIcon,
+                      tooltip: context.l10n.readerReadingFlow,
+                      onPressed: _tapFlow,
+                    ),
+              trailing: _mode == AppMode.tv
+                  ? null
+                  : ReaderBarButton(
+                      key: const Key('reader-layout-button'),
+                      metrics: _metrics,
+                      colors: colors,
+                      icon: kLayoutIcons[_layout]!,
+                      tooltip: context.l10n.readerDisplayMode,
+                      enabled: !_continuous,
+                      onPressed: _tapLayout,
+                    ),
               scrubber: _tvScrubber(s, colors, PageScrubber(
                 pageCount: s.pageCount,
                 index: shown,
@@ -915,6 +960,16 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               readerWidth: MediaQuery.sizeOf(context).width,
             ),
         ],
+        // A note: a small pill in the middle, above the bottom bar when it
+        // shows (Python's toast), as the page number on a turn is.
+        if (_note case final note?)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: MediaQuery.paddingOf(context).bottom +
+                UIConstants.s(kPageNumberMargin + (_overlays ? _metrics.footerHeight : 0)),
+            child: IgnorePointer(child: Center(child: PositionPill(key: const ValueKey('reader-note'), text: note, colors: colors))),
+          ),
         if (_panelUp)
           // Python's popovers close on a click elsewhere.
           Positioned.fill(
@@ -1138,7 +1193,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         child: Text(context.l10n.readerDisplayMode, style: text),
       ),
       SubmenuButton(
-        leadingIcon: icon(_continuous ? 'flow_continuous' : (_rtl ? 'flow_rtl' : 'flow_ltr')),
+        leadingIcon: icon(_flowIcon),
         menuStyle: _menuStyle(colors),
         menuChildren: [
           for (final (rtl, label) in [(false, context.l10n.readerLtr), (true, context.l10n.readerRtl)])

@@ -55,14 +55,12 @@ const Map<PageLayout, String> kLayoutIcons = {
 /// Bar sizes (logical px, before UI scaling).
 class ReaderChromeMetrics {
   final double headerHeight;
-  final double footerHeight;
   final double buttonSize;
   final double iconSize;
   final double scrubberHeight;
 
   const ReaderChromeMetrics({
     required this.headerHeight,
-    required this.footerHeight,
     required this.buttonSize,
     required this.iconSize,
     required this.scrubberHeight,
@@ -70,11 +68,15 @@ class ReaderChromeMetrics {
 
   /// Python _layout_overlays and READER_BTN_SIZE / READER_ICON_SIZE.
   static const desktop =
-      ReaderChromeMetrics(headerHeight: 38, footerHeight: 50, buttonSize: 36, iconSize: 20, scrubberHeight: 30);
+      ReaderChromeMetrics(headerHeight: 38, buttonSize: 36, iconSize: 20, scrubberHeight: 30);
 
   /// Touch-sized targets (Material's 48 px minimum).
   static const touch =
-      ReaderChromeMetrics(headerHeight: 52, footerHeight: 60, buttonSize: 48, iconSize: 24, scrubberHeight: 44);
+      ReaderChromeMetrics(headerHeight: 52, buttonSize: 48, iconSize: 24, scrubberHeight: 44);
+
+  /// The footer: the scrubber across, and under it a row of buttons (the
+  /// flow, the counter, the display mode), with its margins.
+  double get footerHeight => _kFooterTop + scrubberHeight + buttonSize + _kFooterBottom;
 }
 
 // Text sizes before UI scaling: Python's, but the title 2 smaller than its
@@ -89,8 +91,20 @@ const double kCompactReaderSubtitleFont = 12;
 
 /// Python header margins (10, 5, 10, 5): the title's top and bottom room.
 const double _kTitleVerticalMargin = 5;
-const double _kCounterFont = 16;
-const double _kCounterWidth = 95;
+const double _kCounterFont = 13;
+
+/// The footer's margins: above the scrubber, below the button row, and at
+/// the sides.
+const double _kFooterTop = 6;
+const double _kFooterBottom = 4;
+const double _kFooterSide = 10;
+
+/// Room either side of the counter.
+const double _kCounterPadding = 6;
+
+/// A footer button's colour's strength when it doesn't apply (the layout
+/// in continuous flow).
+const double kReaderButtonDimmedAlpha = 0.35;
 
 class ReaderHeader extends StatelessWidget {
   final ReaderChromeMetrics metrics;
@@ -199,6 +213,9 @@ class ReaderBarButton extends StatelessWidget {
   /// TV: so the reader can put D-pad focus here.
   final FocusNode? focusNode;
 
+  /// Off: dimmed, and does nothing.
+  final bool enabled;
+
   const ReaderBarButton({
     super.key,
     required this.metrics,
@@ -207,6 +224,7 @@ class ReaderBarButton extends StatelessWidget {
     required this.tooltip,
     required this.onPressed,
     this.focusNode,
+    this.enabled = true,
   });
 
   @override
@@ -218,9 +236,11 @@ class ReaderBarButton extends StatelessWidget {
       child: IconButton(
         padding: EdgeInsets.zero,
         tooltip: tooltip,
-        onPressed: onPressed,
+        onPressed: enabled ? onPressed : null,
         focusNode: focusNode,
-        icon: AppIcon(icon, size: UIConstants.s(metrics.iconSize), color: colors['reader_overlay_text']),
+        icon: AppIcon(icon,
+            size: UIConstants.s(metrics.iconSize),
+            color: enabled ? colors['reader_overlay_text'] : colors['reader_overlay_text']!.withValues(alpha: kReaderButtonDimmedAlpha)),
       ),
     );
   }
@@ -231,14 +251,35 @@ class ReaderFooter extends StatelessWidget {
   final Map<String, Color> colors;
   final String counter;
 
+  /// The widest counter this book shows: the counter's slot fits it, so the
+  /// scrubber doesn't shift as the numbers change.
+  final String widestCounter;
+
   /// The PageScrubber (in TV mode wrapped to take D-pad focus).
   final Widget scrubber;
 
-  const ReaderFooter({super.key, required this.metrics, required this.colors, required this.counter, required this.scrubber});
+  /// Either side of the counter, under the scrubber: the reading flow's
+  /// button and the display mode's; none on TV.
+  final Widget? leading;
+  final Widget? trailing;
+
+  const ReaderFooter(
+      {super.key, required this.metrics, required this.colors, required this.counter, required this.widestCounter, required this.scrubber, this.leading, this.trailing});
+
+  /// [text]'s width in [style], as it would be drawn here.
+  static double _textWidth(BuildContext context, String text, TextStyle style) => (TextPainter(
+        text: TextSpan(text: text, style: DefaultTextStyle.of(context).style.merge(style)),
+        textDirection: Directionality.of(context),
+        textScaler: MediaQuery.textScalerOf(context),
+        maxLines: 1,
+      )..layout())
+          .width
+          .ceilToDouble();
 
   @override
   Widget build(BuildContext context) {
     final s = UIConstants.s;
+    final counterStyle = TextStyle(color: colors['reader_overlay_text'], fontSize: s(_kCounterFont), fontWeight: FontWeight.bold);
     return Material(
       color: colors['reader_overlay_bg'],
       child: SafeArea(
@@ -246,19 +287,28 @@ class ReaderFooter extends StatelessWidget {
         child: SizedBox(
           height: s(metrics.footerHeight),
           child: Padding(
-            padding: EdgeInsets.fromLTRB(s(10), s(6), s(10), s(8)),
-            child: Row(
+            padding: EdgeInsets.fromLTRB(s(_kFooterSide), s(_kFooterTop), s(_kFooterSide), s(_kFooterBottom)),
+            child: Column(
               children: [
+                SizedBox(height: s(metrics.scrubberHeight), child: scrubber),
+                // Centred under it: the flow, the counter, the display mode.
                 SizedBox(
-                  width: s(_kCounterWidth),
-                  child: Text(
-                    counter,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: colors['reader_overlay_text'], fontSize: s(_kCounterFont), fontWeight: FontWeight.bold),
+                  height: s(metrics.buttonSize),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      ?leading,
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: s(_kCounterPadding)),
+                        child: SizedBox(
+                          width: _textWidth(context, widestCounter, counterStyle),
+                          child: Text(counter, textAlign: TextAlign.center, maxLines: 1, style: counterStyle),
+                        ),
+                      ),
+                      ?trailing,
+                    ],
                   ),
                 ),
-                SizedBox(width: s(10)),
-                Expanded(child: SizedBox(height: s(metrics.scrubberHeight), child: scrubber)),
               ],
             ),
           ),
