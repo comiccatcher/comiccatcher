@@ -536,5 +536,9 @@
   "readerClipSave": "Enregistrer sous…",
   "readerClipCopied": "Copiée dans le presse-papiers",
   "readerClipCopyFailed": "Impossible de copier l'image",
-  "readerClipSaved": "Enregistrée dans {path}"
+  "readerClipSaved": "Enregistrée dans {path}",
+  "settingsStartScreen": "Écran de démarrage",
+  "settingsStartLastVisited": "Dernière visitée",
+  "settingsStartCatalogList": "Liste des catalogues",
+  "settingsSectionStartup": "Démarrage"
 }

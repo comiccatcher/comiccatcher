@@ -2567,5 +2567,21 @@
         "type": "String"
       }
     }
+  },
+  "settingsStartScreen": "Startup Screen",
+  "@settingsStartScreen": {
+    "description": "Settings > Startup: where the app starts (the last visited section, the library, the catalog list or one catalog)."
+  },
+  "settingsStartLastVisited": "Last Visited",
+  "@settingsStartLastVisited": {
+    "description": "Settings > Startup Screen: start where the app was left (the section, and the catalog open then)."
+  },
+  "settingsStartCatalogList": "Catalog List",
+  "@settingsStartCatalogList": {
+    "description": "Settings > Startup Screen: start on the list of catalogs (each catalog is offered too, by its name)."
+  },
+  "settingsSectionStartup": "Startup",
+  "@settingsSectionStartup": {
+    "description": "Settings: the heading over what happens when the app starts (the startup screen, the animation)."
   }
 }

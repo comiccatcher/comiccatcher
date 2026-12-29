@@ -1822,4 +1822,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String readerClipSaved(String path) {
     return 'Saved to $path';
   }
+
+  @override
+  String get settingsStartScreen => 'Startup Screen';
+
+  @override
+  String get settingsStartLastVisited => 'Last Visited';
+
+  @override
+  String get settingsStartCatalogList => 'Catalog List';
+
+  @override
+  String get settingsSectionStartup => 'Startup';
 }

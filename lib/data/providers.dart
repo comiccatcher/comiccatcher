@@ -48,6 +48,23 @@ const String kSettingStartupAnimation = 'startup_animation';
 /// [kLanguageAuto]: the device's.
 const String kSettingLanguage = 'language';
 const String kLanguageAuto = '';
+
+/// Settings > Startup: where the app starts. [kStartLastVisited]: the
+/// section last shown (not Settings: the library then), and the catalog
+/// open when it was left; else the library, the catalog list, or one
+/// catalog ([startFeedScreen]) at its start.
+const String kSettingStartScreen = 'start_screen';
+const String kStartLastVisited = '';
+const String kStartLibrary = 'library';
+const String kStartCatalogs = 'catalogs';
+const String _kStartFeedPrefix = 'feed:';
+
+/// The start screen that is catalog [id].
+String startFeedScreen(String id) => '$_kStartFeedPrefix$id';
+
+/// The catalog [screen] starts in, if it is one.
+String? startFeedId(String screen) =>
+    screen.startsWith(_kStartFeedPrefix) ? screen.substring(_kStartFeedPrefix.length) : null;
 const String kSettingGroupBy = 'group_by';
 const String kSettingLabelFocus = 'library_label_focus';
 const String kSettingViewMode = 'view_mode';
@@ -192,6 +209,9 @@ class SettingsState {
   final bool startupAnimation;
   final String language;
 
+  /// Where the app starts ([kSettingStartScreen]).
+  final String startScreen;
+
   /// TV mode's interface sounds.
   final UiSoundLevel uiSounds;
 
@@ -218,6 +238,7 @@ class SettingsState {
     this.allowNonComics = false,
     this.startupAnimation = true,
     this.language = kLanguageAuto,
+    this.startScreen = kStartLastVisited,
     this.uiSounds = kDefaultUiSoundLevel,
   });
 
@@ -244,6 +265,7 @@ class SettingsState {
     bool? allowNonComics,
     bool? startupAnimation,
     String? language,
+    String? startScreen,
     UiSoundLevel? uiSounds,
   }) {
     return SettingsState(
@@ -269,6 +291,7 @@ class SettingsState {
       allowNonComics: allowNonComics ?? this.allowNonComics,
       startupAnimation: startupAnimation ?? this.startupAnimation,
       language: language ?? this.language,
+      startScreen: startScreen ?? this.startScreen,
       uiSounds: uiSounds ?? this.uiSounds,
     );
   }
@@ -301,6 +324,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           allowNonComics: _prefs.getBool(kSettingAllowNonComics) ?? false,
           startupAnimation: _prefs.getBool(kSettingStartupAnimation) ?? true,
           language: _prefs.getString(kSettingLanguage) ?? kLanguageAuto,
+          startScreen: _prefs.getString(kSettingStartScreen) ?? kStartLastVisited,
           uiSounds: UiSoundLevel.parse(_prefs.getString(kSettingUiSounds)),
         )) {
     if (state.libraryDir.isEmpty || appStorageMoves) {
@@ -393,6 +417,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setStartupAnimation(bool show) async {
     state = state.copyWith(startupAnimation: show);
     await _prefs.setBool(kSettingStartupAnimation, show);
+  }
+
+  Future<void> setStartScreen(String screen) async {
+    state = state.copyWith(startScreen: screen);
+    await _prefs.setString(kSettingStartScreen, screen);
   }
 
   Future<void> setLanguage(String language) async {

@@ -53,11 +53,16 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
     });
   }
 
+  /// The catalog to open at start: Settings > Startup Screen's, or with
+  /// Last Visited the one open when the app was left. One since removed:
+  /// the list.
   Future<void> _restoreLastFeed() async {
     final settings = ref.read(settingsProvider);
-    if (settings.lastFeedId.isNotEmpty) {
+    final id = startFeedId(settings.startScreen) ??
+        (settings.startScreen == kStartLastVisited ? settings.lastFeedId : '');
+    if (id.isNotEmpty) {
       final db = ref.read(databaseProvider);
-      final feed = await db.getFeedById(settings.lastFeedId);
+      final feed = await db.getFeedById(id);
       if (feed != null && mounted) {
         _navigatorKey.currentState?.push(
           MaterialPageRoute(builder: (context) => FeedSpace(feed: feed)),
@@ -75,6 +80,15 @@ class _FeedsTabState extends ConsumerState<FeedsTab> {
 
   @override
   Widget build(BuildContext context) {
+    // The start catalog removed (here, from another device, a wipe): the
+    // start is the catalog list.
+    ref.listen(feedsStreamProvider, (_, next) {
+      final id = startFeedId(ref.read(settingsProvider).startScreen);
+      final feeds = next.value;
+      if (id != null && feeds != null && !feeds.any((f) => f.id == id)) {
+        ref.read(settingsProvider.notifier).setStartScreen(kStartCatalogs);
+      }
+    });
     return TabNavigator(
       section: kCatalogsSection,
       navigatorKey: _navigatorKey,

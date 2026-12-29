@@ -3327,6 +3327,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved to {path}'**
   String readerClipSaved(String path);
+
+  /// Settings > Startup: where the app starts (the last visited section, the library, the catalog list or one catalog).
+  ///
+  /// In en, this message translates to:
+  /// **'Startup Screen'**
+  String get settingsStartScreen;
+
+  /// Settings > Startup Screen: start where the app was left (the section, and the catalog open then).
+  ///
+  /// In en, this message translates to:
+  /// **'Last Visited'**
+  String get settingsStartLastVisited;
+
+  /// Settings > Startup Screen: start on the list of catalogs (each catalog is offered too, by its name).
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog List'**
+  String get settingsStartCatalogList;
+
+  /// Settings: the heading over what happens when the app starts (the startup screen, the animation).
+  ///
+  /// In en, this message translates to:
+  /// **'Startup'**
+  String get settingsSectionStartup;
 }
 
 class _AppLocalizationsDelegate

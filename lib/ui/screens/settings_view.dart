@@ -14,6 +14,7 @@ import '../../core/build_info.dart';
 import '../../core/platform/app_mode.dart';
 import '../../core/platform/ui_scale.dart';
 import '../../data/images/image_providers.dart';
+import '../../data/local/database.dart' show Feed;
 import '../../data/local/app_data.dart' show kLocalCoversFolder;
 import '../../data/opds/opds_providers.dart';
 import '../../data/platform/ui_sounds.dart';
@@ -122,13 +123,6 @@ class SettingsView extends ConsumerWidget {
                   () => notifier.setLanguage(locale.languageCode)),
           ],
         ),
-        SwitchSetting(
-          id: 'startup-animation',
-          icon: 'play',
-          label: l.settingsStartupAnimation,
-          value: settings.startupAnimation,
-          onChanged: notifier.setStartupAnimation,
-        ),
         // Ctrl + / - / 0 on a keyboard; here for touch screens too.
         ControlSetting(
           icon: 'type',
@@ -142,6 +136,30 @@ class SettingsView extends ConsumerWidget {
             downTooltip: l.settingsSmaller,
             upTooltip: l.settingsLarger,
           ),
+        ),
+      ]),
+      SettingsGroup(l.settingsSectionStartup, [
+        ChoiceSetting(
+          id: 'start-screen',
+          icon: 'home',
+          label: l.settingsStartScreen,
+          options: [
+            option(l.settingsStartLastVisited, settings.startScreen == kStartLastVisited,
+                () => notifier.setStartScreen(kStartLastVisited)),
+            option(l.navLibrary, settings.startScreen == kStartLibrary, () => notifier.setStartScreen(kStartLibrary)),
+            option(l.settingsStartCatalogList, settings.startScreen == kStartCatalogs,
+                () => notifier.setStartScreen(kStartCatalogs)),
+            for (final feed in ref.watch(feedsStreamProvider).value ?? const <Feed>[])
+              option(feed.name, settings.startScreen == startFeedScreen(feed.id),
+                  () => notifier.setStartScreen(startFeedScreen(feed.id))),
+          ],
+        ),
+        SwitchSetting(
+          id: 'startup-animation',
+          icon: 'play',
+          label: l.settingsStartupAnimation,
+          value: settings.startupAnimation,
+          onChanged: notifier.setStartupAnimation,
         ),
       ]),
       SettingsGroup(l.settingsSectionLibrary, [

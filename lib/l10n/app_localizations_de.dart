@@ -1837,4 +1837,16 @@ class AppLocalizationsDe extends AppLocalizations {
   String readerClipSaved(String path) {
     return 'Gespeichert unter $path';
   }
+
+  @override
+  String get settingsStartScreen => 'Startbildschirm';
+
+  @override
+  String get settingsStartLastVisited => 'Zuletzt besucht';
+
+  @override
+  String get settingsStartCatalogList => 'Katalogliste';
+
+  @override
+  String get settingsSectionStartup => 'Start';
 }

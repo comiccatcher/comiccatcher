@@ -536,5 +536,9 @@
   "readerClipSave": "Speichern unter…",
   "readerClipCopied": "In die Zwischenablage kopiert",
   "readerClipCopyFailed": "Das Bild konnte nicht kopiert werden",
-  "readerClipSaved": "Gespeichert unter {path}"
+  "readerClipSaved": "Gespeichert unter {path}",
+  "settingsStartScreen": "Startbildschirm",
+  "settingsStartLastVisited": "Zuletzt besucht",
+  "settingsStartCatalogList": "Katalogliste",
+  "settingsSectionStartup": "Start"
 }

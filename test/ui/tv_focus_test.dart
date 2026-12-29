@@ -194,6 +194,8 @@ Future<void> _pump(WidgetTester tester, int tab,
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
       coverCacheProvider.overrideWith((ref, auth) => CoverCache(Dio()..httpClientAdapter = server)),
       uiClickProvider.overrideWithValue((volume) async => _clicks.add(volume)),
+      // Started in [tab] (Settings is never a start of its own).
+      navIndexProvider.overrideWith((ref) => tab),
     ],
     child: ComicCatcherApp(splash: splash),
   ));

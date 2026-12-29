@@ -5,6 +5,7 @@
 import 'dart:io';
 
 import 'package:comiccatcher_flutter/core/platform/ui_scale.dart';
+import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/l10n/l10n.dart' show navSectionLabels;
 import 'package:comiccatcher_flutter/main.dart';
@@ -20,6 +21,7 @@ import 'package:comiccatcher_flutter/ui/style/window_size.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:comiccatcher_flutter/ui/components/debug_bar.dart' show kDebugLogsTitle;
 import 'package:comiccatcher_flutter/data/local/app_data.dart' show kLogFile;
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -36,10 +38,15 @@ Future<SharedPreferences> _app(WidgetTester tester, {Map<String, Object> prefs =
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   addTearDown(() => UIConstants.setScaleFactor(kUiScaleDefault));
+  final db = AppDatabase(NativeDatabase.memory());
+  addTearDown(db.close);
   await tester.pumpWidget(ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(sp),
+      databaseProvider.overrideWithValue(db), // Settings lists the catalogs
       if (dataDir != null) appDataDirProvider.overrideWith((ref) async => dataDir),
+      // Started in that section (Settings is never a start of its own).
+      if (prefs[kSettingLastNavIndex] case final int section) navIndexProvider.overrideWith((ref) => section),
     ],
     child: const ComicCatcherApp(),
   ));

@@ -24,10 +24,18 @@ import '../keys/tv_text_input.dart';
 
 
 // Providers for navigation index tracking
-final navIndexProvider = StateProvider<int>((ref) {
-  final last = ref.read(settingsProvider).lastNavIndex;
+final navIndexProvider = StateProvider<int>((ref) => startSection(ref.read(settingsProvider)));
+
+/// The section the app starts in, by Settings > Startup Screen: the one
+/// last shown (Settings: the library instead; none yet: the catalogs).
+int startSection(SettingsState settings) {
+  final screen = settings.startScreen;
+  if (screen == kStartLibrary) return kLibrarySection;
+  if (screen == kStartCatalogs || startFeedId(screen) != null) return kCatalogsSection;
+  final last = settings.lastNavIndex;
+  if (last == kSettingsSection) return kLibrarySection;
   return last >= 0 && last < kSectionCount ? last : kCatalogsSection;
-});
+}
 
 /// The phone layout's bottom bar, icons only.
 const double kBottomBarHeight = 56;

@@ -1839,4 +1839,16 @@ class AppLocalizationsFr extends AppLocalizations {
   String readerClipSaved(String path) {
     return 'Enregistrée dans $path';
   }
+
+  @override
+  String get settingsStartScreen => 'Écran de démarrage';
+
+  @override
+  String get settingsStartLastVisited => 'Dernière visitée';
+
+  @override
+  String get settingsStartCatalogList => 'Liste des catalogues';
+
+  @override
+  String get settingsSectionStartup => 'Démarrage';
 }

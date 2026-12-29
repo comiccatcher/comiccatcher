@@ -536,5 +536,9 @@
   "readerClipSave": "Salva con nome…",
   "readerClipCopied": "Copiata negli appunti",
   "readerClipCopyFailed": "Impossibile copiare l'immagine",
-  "readerClipSaved": "Salvata in {path}"
+  "readerClipSaved": "Salvata in {path}",
+  "settingsStartScreen": "Schermata iniziale",
+  "settingsStartLastVisited": "Ultima visitata",
+  "settingsStartCatalogList": "Elenco dei cataloghi",
+  "settingsSectionStartup": "Avvio"
 }
