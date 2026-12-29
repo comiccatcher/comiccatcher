@@ -4,7 +4,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:comiccatcher_flutter/l10n/l10n.dart' show AppLocalizations;
 import 'package:comiccatcher_flutter/l10n/app_localizations_en.dart';
 import 'package:comiccatcher_flutter/data/feed/feed_save.dart';
@@ -53,7 +52,7 @@ Future<void> _pump(WidgetTester tester, {AppLocalizations? language}) async {
     ],
     child: MaterialApp(
       localizationsDelegates: [
-        if (language != null) _Language(language),
+        if (language != null) GivenLanguage(language),
         DefaultMaterialLocalizations.delegate,
         DefaultWidgetsLocalizations.delegate,
       ],
@@ -107,18 +106,6 @@ Future<String> _send(String address, Map<String, String> fields) async {
   final body = await res.transform(utf8.decoder).join();
   client.close();
   return body;
-}
-
-/// A language given to the app, whatever the locale.
-class _Language extends LocalizationsDelegate<AppLocalizations> {
-  final AppLocalizations language;
-  const _Language(this.language);
-  @override
-  bool isSupported(Locale locale) => true;
-  @override
-  Future<AppLocalizations> load(Locale locale) => SynchronousFuture(language);
-  @override
-  bool shouldReload(_Language old) => old.language != language;
 }
 
 /// A stand-in language for the page.

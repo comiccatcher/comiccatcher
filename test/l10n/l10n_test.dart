@@ -22,7 +22,22 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show Intl;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/l10n.dart';
+
 void main() {
+  test("a catalog's untitled parts: each its own message", () {
+    final t = feedFallbackTitles(en);
+    expect([t.feed, t.browse, t.publications, t.group, t.up, t.untitled, t.unknown], [
+      en.feedFallbackPage,
+      en.feedFallbackBrowse,
+      en.feedFallbackPublications,
+      en.feedFallbackGroup,
+      en.feedFallbackUp,
+      en.feedFallbackUntitled,
+      en.feedFallbackUnknown,
+    ]);
+  });
+
   test('every English message has a description for translators', () {
     final arb = jsonDecode(File('lib/l10n/app_en.arb').readAsStringSync()) as Map<String, dynamic>;
     final messages = arb.keys.where((k) => !k.startsWith('@'));

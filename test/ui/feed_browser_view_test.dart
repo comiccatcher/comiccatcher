@@ -4,6 +4,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:comiccatcher_flutter/l10n/l10n.dart' show AppLocalizations;
+import 'package:comiccatcher_flutter/l10n/app_localizations_en.dart';
 import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
 import 'package:comiccatcher_flutter/data/feed/feed_session.dart';
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
@@ -176,7 +178,7 @@ class _RecordingIcons extends FeedIconStore {
 late AppDatabase _db;
 
 /// [appKeys]: with the app-wide keys (Esc, F5), as the app has them.
-Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false, AppMode? mode, FeedIconStore? icons, bool debugBar = false}) async {
+Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false, AppMode? mode, FeedIconStore? icons, bool debugBar = false, AppLocalizations? language}) async {
   final navigator = GlobalKey<NavigatorState>();
   SharedPreferences.setMockInitialValues({});
   _db = AppDatabase(NativeDatabase.memory());
@@ -201,6 +203,11 @@ Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle
     ],
     child: MaterialApp(
       navigatorKey: navigator,
+      localizationsDelegates: [
+        if (language != null) GivenLanguage(language),
+        DefaultMaterialLocalizations.delegate,
+        DefaultWidgetsLocalizations.delegate,
+      ],
       builder: appKeys ? (context, child) => AppKeys(navigatorKey: navigator, child: child!) : null,
       // The catalog in a tab's navigator, as the shell has it.
       home: appKeys
@@ -299,6 +306,12 @@ void main() {
       expect(find.byType(CardRibbon), findsOneWidget, reason: 'the shared ribbon, as in the library');
     });
   }
+
+  testWidgets("a section the server leaves untitled is named in the app's language", (tester) async {
+    await _pump(tester, const Size(1600, 1000), _feed(_root, 'Home'), language: _OtherLanguage());
+    expect(find.text('Parcourir'), findsOneWidget);
+    expect(find.text('Browse'), findsNothing);
+  });
 
   testWidgets("section headers are the library's: shared header, chevron in the text colour", (tester) async {
     await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
@@ -1296,4 +1309,11 @@ class _FakeDownloads extends DownloadManager {
   @override
   Future<void> startDownload(String bookId, String title, String url, [Map<String, String>? headers]) async =>
       started.add((bookId, title, url));
+}
+
+/// A stand-in language for the catalog.
+class _OtherLanguage extends AppLocalizationsEn {
+  _OtherLanguage() : super('fr');
+  @override
+  String get feedFallbackBrowse => 'Parcourir';
 }

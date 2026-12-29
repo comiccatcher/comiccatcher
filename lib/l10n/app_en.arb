@@ -2246,5 +2246,33 @@
         "type": "String"
       }
     }
+  },
+  "feedFallbackPage": "Feed",
+  "@feedFallbackPage": {
+    "description": "A catalog page's title when the server gives none."
+  },
+  "feedFallbackBrowse": "Browse",
+  "@feedFallbackBrowse": {
+    "description": "A catalog page's section of links to other pages, when the server gives it no title."
+  },
+  "feedFallbackPublications": "Publications",
+  "@feedFallbackPublications": {
+    "description": "A catalog page's section of books, when the server gives it no title."
+  },
+  "feedFallbackGroup": "Group",
+  "@feedFallbackGroup": {
+    "description": "A section of a catalog page, when the server gives it no title."
+  },
+  "feedFallbackUp": "Up",
+  "@feedFallbackUp": {
+    "description": "A link to the page above, in the path bar, when the server gives it no title."
+  },
+  "feedFallbackUntitled": "Untitled",
+  "@feedFallbackUntitled": {
+    "description": "A link to another catalog page, when the server gives it no title."
+  },
+  "feedFallbackUnknown": "Unknown",
+  "@feedFallbackUnknown": {
+    "description": "A book's title when the server gives none."
   }
 }

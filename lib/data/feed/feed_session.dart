@@ -34,6 +34,10 @@ class FeedSession extends ChangeNotifier {
   final FeedLoader loader;
   final bool allowNonComics;
 
+  /// The words for titles a feed leaves out, in the app's language; pages
+  /// already loaded keep theirs.
+  FeedFallbackTitles titles = const FeedFallbackTitles();
+
   /// The page currently shown. Changes when paged mode moves between pages.
   String url;
 
@@ -139,7 +143,7 @@ class FeedSession extends ChangeNotifier {
   }
 
   FeedPage _reconcile(OPDSFeed feed, String target, int? expectedPage) {
-    final p = FeedReconciler.reconcile(feed, target, allowNonComics: allowNonComics);
+    final p = FeedReconciler.reconcile(feed, target, allowNonComics: allowNonComics, titles: titles);
     // Servers that omit currentPage (Codex 1.2): trust the page we asked for.
     // Python infers it from the " (Page N)" history title.
     if (expectedPage != null && feed.metadata?.currentPage == null && p.currentPage == 1) {
@@ -323,7 +327,7 @@ class FeedSession extends ChangeNotifier {
     try {
       final feed = await loader.getFeed(target);
       if (gen != _generation) return;
-      final fetched = FeedReconciler.reconcile(feed, target, allowNonComics: allowNonComics);
+      final fetched = FeedReconciler.reconcile(feed, target, allowNonComics: allowNonComics, titles: titles);
       final mainId = main?.sectionId;
       final match = fetched.sections.where((s) => s.sectionId == mainId).firstOrNull ?? fetched.mainSection;
       if (match != null) grid?.setItemsForPage(pageNo, match.items);
@@ -351,7 +355,7 @@ class FeedSession extends ChangeNotifier {
     try {
       final feed = await loader.getFeed(next);
       if (gen != _generation) return;
-      final fetched = FeedReconciler.reconcile(feed, next, allowNonComics: allowNonComics);
+      final fetched = FeedReconciler.reconcile(feed, next, allowNonComics: allowNonComics, titles: titles);
       nextUrl = fetched.nextUrl;
       if (mode == FeedScrollMode.infiniteGrid) {
         final m = fetched.mainSection;

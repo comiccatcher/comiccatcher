@@ -21,13 +21,38 @@ const String kFacetRelMarker = 'facet';
 const String kStartRel = 'start';
 const String kOpdsJsonMimeMarker = 'opds+json';
 
-const String kUntitled = 'Untitled';
-const String kUnknownTitle = 'Unknown';
-const String kDefaultFeedTitle = 'Feed';
-const String kBrowseSectionTitle = 'Browse';
-const String kPublicationsSectionTitle = 'Publications';
-const String kGroupSectionTitle = 'Group';
-const String kUpBreadcrumbTitle = 'Up';
+/// The words filled in where a feed leaves a title out: English unless
+/// the app gives them in its language.
+class FeedFallbackTitles {
+  /// A page.
+  final String feed;
+
+  /// The top-level navigation and publications sections.
+  final String browse;
+  final String publications;
+
+  /// A group.
+  final String group;
+
+  /// An "up" or "via" breadcrumb.
+  final String up;
+
+  /// A navigation link.
+  final String untitled;
+
+  /// A publication.
+  final String unknown;
+
+  const FeedFallbackTitles({
+    this.feed = 'Feed',
+    this.browse = 'Browse',
+    this.publications = 'Publications',
+    this.group = 'Group',
+    this.up = 'Up',
+    this.untitled = 'Untitled',
+    this.unknown = 'Unknown',
+  });
+}
 
 const Set<String> kPaginationRels = {'next', 'previous', 'first', 'last'};
 const Set<String> kBreadcrumbRels = {'up', 'via'};
@@ -100,10 +125,11 @@ final RegExp _genericPathSuffix = RegExp(r'/(page|offset|start)/\d+$');
 
 class FeedReconciler {
   /// Reconciles [feed], fetched from [baseUrl], into a [FeedPage].
-  static FeedPage reconcile(OPDSFeed feed, String baseUrl, {bool allowNonComics = false}) {
+  static FeedPage reconcile(OPDSFeed feed, String baseUrl,
+      {bool allowNonComics = false, FeedFallbackTitles titles = const FeedFallbackTitles()}) {
     final m = feed.metadata;
 
-    var pageTitle = kDefaultFeedTitle;
+    var pageTitle = titles.feed;
     String? pageSubtitle;
     if (m != null) {
       if (pyTruthy(m.title)) pageTitle = m.title!;
@@ -156,11 +182,11 @@ class FeedReconciler {
         if (relStr.contains(kStartRel) || (pyTruthy(link.title) && link.title!.toLowerCase() == kStartRel)) {
           continue;
         }
-        navItems.add(_navItem(link));
+        navItems.add(_navItem(link, titles));
       }
       if (navItems.isNotEmpty) {
         sections.add(FeedSection(
-          title: kBrowseSectionTitle,
+          title: titles.browse,
           sectionId: _orElse(m?.identifier, 'nav_$logicalId'),
           items: navItems,
           totalItems: navItems.length,
@@ -178,13 +204,13 @@ class FeedReconciler {
       final groupItems = <FeedItem>[];
       // Note: group publications do not honour allowNonComics (as in Python).
       for (final pub in group.publications ?? const <Publication>[]) {
-        groupItems.add(pubToItem(pub, baseUrl));
+        groupItems.add(pubToItem(pub, baseUrl, titles: titles));
       }
       for (final link in group.navigation ?? const <Link>[]) {
         final relStr = _relString(link);
         if (relStr.contains(kFacetRelMarker)) continue;
         if (hasTopStart && relStr.contains(kStartRel)) continue;
-        groupItems.add(_navItem(link));
+        groupItems.add(_navItem(link, titles));
       }
       if (groupItems.isEmpty) continue;
 
@@ -204,7 +230,7 @@ class FeedReconciler {
       final source = sources.isNotEmpty ? 'group[$i]:${sources.join('+')}' : 'group[$i]';
 
       sections.add(FeedSection(
-        title: _orElse(gm.title, kGroupSectionTitle),
+        title: _orElse(gm.title, titles.group),
         sectionId: _orElse(gm.identifier, 'group_${pyStr(gm.title)}'),
         items: groupItems,
         totalItems: _intOrElse(gm.numberOfItems, groupItems.length),
@@ -219,9 +245,9 @@ class FeedReconciler {
     // 3. Top-level publications.
     final publications = feed.publications;
     if (publications != null && publications.isNotEmpty) {
-      final pubItems = [for (final pub in publications) pubToItem(pub, baseUrl, allowNonComics: allowNonComics)];
+      final pubItems = [for (final pub in publications) pubToItem(pub, baseUrl, allowNonComics: allowNonComics, titles: titles)];
       sections.add(FeedSection(
-        title: kPublicationsSectionTitle,
+        title: titles.publications,
         sectionId: _orElse(m?.identifier, 'pubs_$logicalId'),
         items: pubItems,
         totalItems: pubItems.length,
@@ -337,17 +363,17 @@ class FeedReconciler {
     page.breadcrumbs = [
       for (final l in feed.links)
         if (_rels(l).any(kBreadcrumbRels.contains))
-          Breadcrumb(title: _orElse(l.title, kUpBreadcrumbTitle), url: urljoin(baseUrl, l.href)),
+          Breadcrumb(title: _orElse(l.title, titles.up), url: urljoin(baseUrl, l.href)),
     ];
 
     return page;
   }
 
-  static FeedItem _navItem(Link link) {
+  static FeedItem _navItem(Link link, FeedFallbackTitles titles) {
     final thumb = link.properties?['thumbnail'];
     return FeedItem(
       type: ItemType.folder,
-      title: _orElse(link.title, kUntitled),
+      title: _orElse(link.title, titles.untitled),
       coverUrl: thumb is String ? thumb : null,
       rawLink: link,
       identifier: link.href ?? '',
@@ -355,7 +381,8 @@ class FeedReconciler {
   }
 
   /// Converts a publication into a card.
-  static FeedItem pubToItem(Publication pub, String baseUrl, {bool allowNonComics = false}) {
+  static FeedItem pubToItem(Publication pub, String baseUrl,
+      {bool allowNonComics = false, FeedFallbackTitles titles = const FeedFallbackTitles()}) {
     final images = pub.images;
     final coverUrl = (images != null && images.isNotEmpty) ? urljoin(baseUrl, images.first.href) : null;
 
@@ -408,7 +435,7 @@ class FeedReconciler {
 
     return FeedItem(
       type: type,
-      title: m != null ? (m.title ?? kUnknownTitle) : kUnknownTitle,
+      title: m?.title ?? titles.unknown,
       subtitle: subtitle,
       series: seriesName,
       imprint: imprint,

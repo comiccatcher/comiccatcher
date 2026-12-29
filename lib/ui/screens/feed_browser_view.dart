@@ -161,6 +161,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   void didChangeDependencies() {
     super.didChangeDependencies();
     _space = FeedSpaceScope.read(context);
+    _session.titles = feedFallbackTitles(context.l10n);
     // Browse's first page: reloaded when the header is clicked from Search.
     if (widget.from == null) _space?.browseRootReload = () => _session.load(refresh: true);
   }

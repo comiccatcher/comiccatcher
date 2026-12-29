@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_fr.dart';
 
 // ignore_for_file: type=lint
 
@@ -92,7 +93,10 @@ abstract class AppLocalizations {
       ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('en')];
+  static const List<Locale> supportedLocales = <Locale>[
+    Locale('en'),
+    Locale('fr'),
+  ];
 
   /// The navigation rail's (or bar's) item for the library of downloaded comics.
   ///
@@ -2985,6 +2989,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Deleted: \"{name}\".'**
   String setupPageDeleted(String name);
+
+  /// A catalog page's title when the server gives none.
+  ///
+  /// In en, this message translates to:
+  /// **'Feed'**
+  String get feedFallbackPage;
+
+  /// A catalog page's section of links to other pages, when the server gives it no title.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse'**
+  String get feedFallbackBrowse;
+
+  /// A catalog page's section of books, when the server gives it no title.
+  ///
+  /// In en, this message translates to:
+  /// **'Publications'**
+  String get feedFallbackPublications;
+
+  /// A section of a catalog page, when the server gives it no title.
+  ///
+  /// In en, this message translates to:
+  /// **'Group'**
+  String get feedFallbackGroup;
+
+  /// A link to the page above, in the path bar, when the server gives it no title.
+  ///
+  /// In en, this message translates to:
+  /// **'Up'**
+  String get feedFallbackUp;
+
+  /// A link to another catalog page, when the server gives it no title.
+  ///
+  /// In en, this message translates to:
+  /// **'Untitled'**
+  String get feedFallbackUntitled;
+
+  /// A book's title when the server gives none.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get feedFallbackUnknown;
 }
 
 class _AppLocalizationsDelegate
@@ -2998,7 +3044,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en'].contains(locale.languageCode);
+      <String>['en', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -3009,6 +3055,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'fr':
+      return AppLocalizationsFr();
   }
 
   throw FlutterError(

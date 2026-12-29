@@ -133,8 +133,10 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
   // to the carousel's own feed (Python resolves them against the detail
   // page's URL when opening one).
   Future<List<FeedItem>> _load() async {
+    final titles = feedFallbackTitles(context.l10n);
     final feed = await ref.read(feedLoaderProvider(_auth)).getFeed(widget.url);
-    final page = FeedReconciler.reconcile(feed, widget.url, allowNonComics: ref.read(settingsProvider).allowNonComics);
+    final page = FeedReconciler.reconcile(feed, widget.url,
+        allowNonComics: ref.read(settingsProvider).allowNonComics, titles: titles);
     return [
       for (final s in page.sections)
         if (s.sourceElement == kSourceRootPublications) ...s.items,

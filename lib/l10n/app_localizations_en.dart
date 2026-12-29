@@ -1612,4 +1612,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String setupPageDeleted(String name) {
     return 'Deleted: \"$name\".';
   }
+
+  @override
+  String get feedFallbackPage => 'Feed';
+
+  @override
+  String get feedFallbackBrowse => 'Browse';
+
+  @override
+  String get feedFallbackPublications => 'Publications';
+
+  @override
+  String get feedFallbackGroup => 'Group';
+
+  @override
+  String get feedFallbackUp => 'Up';
+
+  @override
+  String get feedFallbackUntitled => 'Untitled';
+
+  @override
+  String get feedFallbackUnknown => 'Unknown';
 }

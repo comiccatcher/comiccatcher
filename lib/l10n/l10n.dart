@@ -5,6 +5,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:intl/intl.dart';
 
+import '../core/feed/feed_reconciler.dart' show FeedFallbackTitles;
 import 'app_localizations.dart';
 
 export 'app_localizations.dart';
@@ -18,6 +19,17 @@ extension L10n on BuildContext {
 }
 
 /// The navigation items' names, in the shell's order (kLibrarySection...).
+/// The words for titles a catalog leaves out, in [l]'s language.
+FeedFallbackTitles feedFallbackTitles(AppLocalizations l) => FeedFallbackTitles(
+      feed: l.feedFallbackPage,
+      browse: l.feedFallbackBrowse,
+      publications: l.feedFallbackPublications,
+      group: l.feedFallbackGroup,
+      up: l.feedFallbackUp,
+      untitled: l.feedFallbackUntitled,
+      unknown: l.feedFallbackUnknown,
+    );
+
 List<String> navSectionLabels(AppLocalizations l) => [l.navLibrary, l.navCatalogs, l.navSettings];
 
 /// A credit's role, as the metadata names it (Writer, Penciller...: the
