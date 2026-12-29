@@ -74,7 +74,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get libraryScan => 'Scansiona libreria';
 
   @override
-  String get libraryViewPreferences => 'Preferenze di visualizzazione';
+  String get libraryViewPreferences => 'Opzioni di visualizzazione';
 
   @override
   String get libraryDeleteSelected => 'Elimina selezionati';
@@ -1763,6 +1763,11 @@ class AppLocalizationsIt extends AppLocalizations {
   @override
   String storageLibrary(String size) {
     return 'Fumetti $size';
+  }
+
+  @override
+  String storageRecentlyDeleted(String size) {
+    return 'Eliminati di recente (in File) $size';
   }
 
   @override

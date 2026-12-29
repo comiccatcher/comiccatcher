@@ -235,7 +235,7 @@ abstract class AppLocalizations {
   /// Tooltip of the button that opens the library's view menu.
   ///
   /// In en, this message translates to:
-  /// **'View Preferences'**
+  /// **'View Options'**
   String get libraryViewPreferences;
 
   /// Select mode: deletes the selected comics.
@@ -799,13 +799,13 @@ abstract class AppLocalizations {
   /// Opens the catalog's filter and sort choices (a menu item and tooltip).
   ///
   /// In en, this message translates to:
-  /// **'Filter and sort'**
+  /// **'Filter and Sort'**
   String get browserFilterSort;
 
   /// Opens the view options (a menu item and tooltip).
   ///
   /// In en, this message translates to:
-  /// **'View options'**
+  /// **'View Options'**
   String get browserViewOptions;
 
   /// The catalog page could not be loaded (no reason given).
@@ -3237,6 +3237,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Comics {size}'**
   String storageLibrary(String size);
+
+  /// Settings > Storage (iOS): deleted comics still in the Files app's Recently Deleted for the app's folder, taking space until emptied there. Use the Files app's own names.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently Deleted (in Files) {size}'**
+  String storageRecentlyDeleted(String size);
 
   /// Settings > Storage: a partition's free space and size.
   ///

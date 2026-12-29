@@ -84,7 +84,7 @@
   "@libraryScan": {
     "description": "Searches the library folder for comics (a button and its tooltip)."
   },
-  "libraryViewPreferences": "View Preferences",
+  "libraryViewPreferences": "View Options",
   "@libraryViewPreferences": {
     "description": "Tooltip of the button that opens the library's view menu."
   },
@@ -519,11 +519,11 @@
       }
     }
   },
-  "browserFilterSort": "Filter and sort",
+  "browserFilterSort": "Filter and Sort",
   "@browserFilterSort": {
     "description": "Opens the catalog's filter and sort choices (a menu item and tooltip)."
   },
-  "browserViewOptions": "View options",
+  "browserViewOptions": "View Options",
   "@browserViewOptions": {
     "description": "Opens the view options (a menu item and tooltip)."
   },
@@ -2457,6 +2457,15 @@
   "storageLibrary": "Comics {size}",
   "@storageLibrary": {
     "description": "Settings > Storage: comics in the app's own storage.",
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "storageRecentlyDeleted": "Recently Deleted (in Files) {size}",
+  "@storageRecentlyDeleted": {
+    "description": "Settings > Storage (iOS): deleted comics still in the Files app's Recently Deleted for the app's folder, taking space until emptied there. Use the Files app's own names.",
     "placeholders": {
       "size": {
         "type": "String"

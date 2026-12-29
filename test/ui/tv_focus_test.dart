@@ -884,6 +884,32 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets("the library grouped: Right along a carousel till it scrolls, then Left back to its first card and on to the rail",
+      (tester) async {
+    await _pump(tester, kLibrarySection,
+        settings: {kSettingViewMode: kViewModeGroup, kSettingGroupBy: kGroupBySeries},
+        library: const [],
+        series: {for (var n = 1; n <= 16; n++) 'Amber Coast $n.cbz': 'Amber Coast'});
+    await _key(tester, _left);
+    expect(_railOn(tester, 'Library'), isTrue);
+    await _key(tester, _right);
+    expect(_focusIn<LibraryScreen>(), isTrue);
+    const steps = 8;
+    for (var i = 0; i < steps; i++) {
+      await _key(tester, _right);
+      await _settle(tester, 8);
+    }
+    for (var i = 0; i < steps; i++) {
+      await _key(tester, _left);
+      await _settle(tester, 8);
+    }
+    expect(_focusIn<LibraryScreen>(), isTrue, reason: 'on the first card');
+    await _key(tester, _left);
+    await _settle(tester, 8);
+    expect(_railOn(tester, 'Library'), isTrue, reason: 'Left from the first card: the rail');
+    await _end(tester);
+  });
+
   testWidgets("the library grouped: scrolled down and back up, a group's header shows with its cards", (tester) async {
     await _pump(tester, kLibrarySection,
         settings: {kSettingViewMode: kViewModeGroup, kSettingGroupBy: kGroupBySeries},

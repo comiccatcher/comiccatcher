@@ -73,7 +73,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get libraryScan => 'Escanear biblioteca';
 
   @override
-  String get libraryViewPreferences => 'Preferências de exibição';
+  String get libraryViewPreferences => 'Opções de exibição';
 
   @override
   String get libraryDeleteSelected => 'Excluir selecionados';
@@ -1757,6 +1757,11 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String storageLibrary(String size) {
     return 'Quadrinhos $size';
+  }
+
+  @override
+  String storageRecentlyDeleted(String size) {
+    return 'Apagados Recentemente (no Arquivos) $size';
   }
 
   @override

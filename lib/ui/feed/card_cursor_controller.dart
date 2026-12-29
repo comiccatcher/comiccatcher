@@ -195,8 +195,10 @@ class CardCursorController extends ChangeNotifier {
         final above = header == null ? null : _headers[header];
         if (above != null && above.mounted) {
           Scrollable.ensureVisible(above, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
-          return;
         }
+        // The card too (after its header: the page stays put, being below
+        // it): a carousel scrolls back to it, else Left goes on from a card
+        // off screen (under the rail) and never reaches the first.
         Scrollable.ensureVisible(
           context,
           alignmentPolicy: forwards ? ScrollPositionAlignmentPolicy.keepVisibleAtEnd : ScrollPositionAlignmentPolicy.keepVisibleAtStart,

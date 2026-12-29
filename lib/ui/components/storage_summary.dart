@@ -39,6 +39,8 @@ class StorageSummaryView extends ConsumerWidget {
         l.storageDatabase(formatFileSize(usage.database)),
         l.storageOther(formatFileSize(usage.other)),
         if (usage.library > 0) l.storageLibrary(formatFileSize(usage.library)),
+        // Where deleted comics went (iOS), to free in the Files app.
+        if (usage.trash > 0) l.storageRecentlyDeleted(formatFileSize(usage.trash)),
       ])
         Text('$_kBullet $kind', style: secondary),
     ]);

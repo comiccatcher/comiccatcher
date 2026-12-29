@@ -39,6 +39,17 @@ void main() {
     expect(const DiskSpace(free: 50000 * mb, total: 100000 * mb).lowFor(500000 * mb), isFalse, reason: 'not low');
   });
 
+  test("a folder's size leaves hidden ones out (iOS's Recently Deleted); that folder sized on its own", () async {
+    final dir = Directory.systemTemp.createTempSync('cc_size');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    File('${dir.path}/A.cbz').writeAsBytesSync(List.filled(300, 0));
+    Directory('${dir.path}/$kIosTrashFolder/Old #1').createSync(recursive: true);
+    File('${dir.path}/$kIosTrashFolder/Old #1/page.jpg').writeAsBytesSync(List.filled(40, 0));
+    File('${dir.path}/.DS_Store').writeAsBytesSync(List.filled(5, 0));
+    expect(await folderSize(dir.path), 300);
+    expect(await folderSize('${dir.path}/$kIosTrashFolder'), 40);
+  });
+
   test("the library folder's files, comics or not, and their bytes; hidden ones left out", () async {
     final dir = Directory.systemTemp.createTempSync('cc_usage');
     addTearDown(() => dir.deleteSync(recursive: true));

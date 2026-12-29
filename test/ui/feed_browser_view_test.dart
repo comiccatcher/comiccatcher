@@ -267,7 +267,7 @@ void main() {
         find.ancestor(of: find.byKey(const Key('breadcrumbs')), matching: find.byType(Container)).first);
     expect((band.decoration as BoxDecoration).color, AppTheme.fromName(kDefaultTheme).colors['bg_header'],
         reason: 'a band of its own');
-    await tester.tap(find.byTooltip('View options'));
+    await tester.tap(find.byTooltip('View Options'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(en.viewShowPathBar));
     await tester.pumpAndSettle();
@@ -279,7 +279,7 @@ void main() {
   testWidgets('Touch mode: no path bar until switched on in View options (a phone too)', (tester) async {
     await _pump(tester, const Size(390, 844), _feed(_root, 'Home'), mode: AppMode.touch);
     expect(find.byType(BreadcrumbBar), findsNothing);
-    await _headerAction(tester, 'View options');
+    await _headerAction(tester, 'View Options');
     final toggle = find.widgetWithText(SwitchListTile, en.viewShowPathBar);
     expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
     await tester.tap(toggle);
@@ -454,7 +454,7 @@ void main() {
 
   testWidgets('facets: one group opens on its page, the active choice checked, counts shown; picking one opens it', (tester) async {
     final server = await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
-    await _headerAction(tester, 'Filter and sort');
+    await _headerAction(tester, 'Filter and Sort');
     await tester.pumpAndSettle();
     // One group: straight to its page, under its name.
     expect(find.text('Sort'), findsOneWidget);
@@ -469,15 +469,15 @@ void main() {
 
   testWidgets('no facets, no filter button', (tester) async {
     await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
-    expect(find.byTooltip('Filter and sort'), findsNothing);
+    expect(find.byTooltip('Filter and Sort'), findsNothing);
   });
 
   testWidgets('no facets, no filter entry in the phone menu', (tester) async {
     await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
     await tester.tap(find.byTooltip(en.headerMore));
     await tester.pumpAndSettle();
-    expect(find.text('View options'), findsOneWidget);
-    expect(find.text('Filter and sort'), findsNothing);
+    expect(find.text('View Options'), findsOneWidget);
+    expect(find.text('Filter and Sort'), findsNothing);
   });
 
   testWidgets('pinch out on the grid makes cards bigger, pinch in smaller', (tester) async {
@@ -530,7 +530,7 @@ void main() {
   testWidgets('paged mode: switch on, page through, title and mode saved', (tester) async {
     await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
     expect(find.text('Page 1 of 10'), findsNothing);
-    await _headerAction(tester, 'View options');
+    await _headerAction(tester, 'View Options');
     await tester.pumpAndSettle();
     // Display opens its page; pick, and close the options.
     await tester.tap(find.text('Display'));
@@ -579,7 +579,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(_crumbs(tester), ['>', 'All Books']);
 
-      await tester.tap(find.byTooltip('Filter and sort'));
+      await tester.tap(find.byTooltip('Filter and Sort'));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('setting-option-Date')));
       await tester.pumpAndSettle();
@@ -606,7 +606,7 @@ void main() {
       final server = await _pump(tester, sizes['phone']!, _feed(_root, 'My Server'));
       await tester.tap(find.text('All Books'));
       await tester.pumpAndSettle();
-      await _headerAction(tester, 'Filter and sort');
+      await _headerAction(tester, 'Filter and Sort');
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const ValueKey('setting-option-Date')));
       await tester.pumpAndSettle();
@@ -737,7 +737,7 @@ void main() {
 
     testWidgets('narrow layout: the actions fold into one More menu', (tester) async {
       final server = await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
-      for (final label in ['Filter and sort', 'View options', 'Refresh']) {
+      for (final label in ['Filter and Sort', 'View Options', 'Refresh']) {
         expect(find.byTooltip(label), findsNothing, reason: label);
       }
       final actions = find.descendant(of: find.byType(AppBar), matching: find.byType(IconButton));
@@ -754,7 +754,7 @@ void main() {
     double scale() => ProviderScope.containerOf(tester.element(find.byType(FeedBrowserView).first)).read(settingsProvider).cardScale;
     double cardWidth() => tester.getSize(find.byType(FeedCard).first).width;
     final before = cardWidth();
-    await tester.tap(find.byTooltip('View options'));
+    await tester.tap(find.byTooltip('View Options'));
     await tester.pumpAndSettle();
     expect(find.text('100 %'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('card-scale-up')));
@@ -772,7 +772,7 @@ void main() {
   testWidgets("view options: General, Cards and This catalog; the size's stepper on its line; Back from a page to the list",
       (tester) async {
     await _pump(tester, sizes['phone']!, _feed('$_books?page=1', 'All Books'));
-    await _headerAction(tester, 'View options');
+    await _headerAction(tester, 'View Options');
     await tester.pumpAndSettle();
     final headings = [en.viewSectionGeneral, en.viewSectionCards, en.viewSectionCatalog]
         .map((t) => tester.getTopLeft(find.text(t)).dy)
@@ -796,7 +796,7 @@ void main() {
   testWidgets('paged to scrolled keeps the place', (tester) async {
     await _pump(tester, sizes['phone']!, _feed('$_books?page=4', 'All Books', pagingMode: 'paged'));
     expect(find.text('Page 4 of 10'), findsOneWidget);
-    await _headerAction(tester, 'View options');
+    await _headerAction(tester, 'View Options');
     await tester.pumpAndSettle();
     // Display opens its page; pick, and close the options.
     await tester.tap(find.text('Display'));
@@ -811,7 +811,7 @@ void main() {
 
   testWidgets('view options: bottom sheet on a phone', (tester) async {
     await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
-    await _headerAction(tester, 'View options');
+    await _headerAction(tester, 'View Options');
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
     expect(find.text('Card size'), findsOneWidget);
@@ -819,8 +819,8 @@ void main() {
 
   testWidgets('view options: popover under the button on wide screens', (tester) async {
     await _pump(tester, sizes['desktop']!, _feed(_root, 'Home'));
-    final button = tester.getRect(find.byTooltip('View options'));
-    await tester.tap(find.byTooltip('View options'));
+    final button = tester.getRect(find.byTooltip('View Options'));
+    await tester.tap(find.byTooltip('View Options'));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsNothing);
     final panel = tester.getRect(find.ancestor(of: find.text('Card size'), matching: find.byType(Material)).first);

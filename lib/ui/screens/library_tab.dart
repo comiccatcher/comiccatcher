@@ -269,17 +269,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               onPressed: () => _setSelecting(!_selection.on),
             ),
 
+            IconButton(
+              icon: AppIcon(kScanLibraryIcon, size: headerIconSize(context, 24.0)),
+              onPressed: scanState.isScanning ? null : _scan,
+              tooltip: context.l10n.libraryScan,
+            ),
+            // Last: its panel drops flush with the window's edge.
             Builder(
               builder: (anchor) => IconButton(
                 icon: AppIcon('sliders', size: headerIconSize(context, 24.0)),
                 tooltip: context.l10n.libraryViewPreferences,
                 onPressed: () => showLibraryViewOptions(anchor),
               ),
-            ),
-            IconButton(
-              icon: AppIcon(kScanLibraryIcon, size: headerIconSize(context, 24.0)),
-              onPressed: scanState.isScanning ? null : _scan,
-              tooltip: context.l10n.libraryScan,
             ),
           ],
         ],

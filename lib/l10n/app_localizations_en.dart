@@ -73,7 +73,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get libraryScan => 'Scan Library';
 
   @override
-  String get libraryViewPreferences => 'View Preferences';
+  String get libraryViewPreferences => 'View Options';
 
   @override
   String get libraryDeleteSelected => 'Delete Selected';
@@ -390,10 +390,10 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get browserFilterSort => 'Filter and sort';
+  String get browserFilterSort => 'Filter and Sort';
 
   @override
-  String get browserViewOptions => 'View options';
+  String get browserViewOptions => 'View Options';
 
   @override
   String get browserLoadError => 'Failed to load catalog page';
@@ -1752,6 +1752,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String storageLibrary(String size) {
     return 'Comics $size';
+  }
+
+  @override
+  String storageRecentlyDeleted(String size) {
+    return 'Recently Deleted (in Files) $size';
   }
 
   @override

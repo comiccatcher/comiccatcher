@@ -473,17 +473,17 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                         onPressed: () => _showFacets(anchor(), facets),
                         child: Text(context.l10n.browserFilterSort),
                       ),
-                    MenuItemButton(
-                      leadingIcon: const AppIcon('sliders'),
-                      onPressed: () => _showViewOptions(anchor()),
-                      child: Text(context.l10n.browserViewOptions),
-                    ),
                     if (refreshButton)
                       MenuItemButton(
                         leadingIcon: const AppIcon(kReloadIcon),
                         onPressed: () => _session.load(refresh: true),
                         child: Text(context.l10n.commonRefresh),
                       ),
+                    MenuItemButton(
+                      leadingIcon: const AppIcon('sliders'),
+                      onPressed: () => _showViewOptions(anchor()),
+                      child: Text(context.l10n.browserViewOptions),
+                    ),
                   ],
                 ),
               ]
@@ -506,6 +506,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
             selectedIcon: AppIcon('select', color: colors['brand_primary']),
             onPressed: () => _setSelecting(!_selection.on),
           ),
+          if (refreshButton)
+            IconButton(
+              tooltip: context.l10n.commonRefresh,
+              icon: const AppIcon(kReloadIcon),
+              onPressed: () => _session.load(refresh: true),
+            ),
+          // Last: its panel drops flush with the window's edge.
           Builder(
             builder: (anchor) => IconButton(
               tooltip: context.l10n.browserViewOptions,
@@ -513,12 +520,6 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               onPressed: () => _showViewOptions(anchor),
             ),
           ),
-          if (refreshButton)
-            IconButton(
-              tooltip: context.l10n.commonRefresh,
-              icon: const AppIcon(kReloadIcon),
-              onPressed: () => _session.load(refresh: true),
-            ),
               ],
       )),
       body: BrowseScope(trail: trail, child: Column(children: [

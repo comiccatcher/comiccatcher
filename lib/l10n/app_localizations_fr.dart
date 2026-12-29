@@ -75,7 +75,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get libraryScan => 'Analyser la bibliothèque';
 
   @override
-  String get libraryViewPreferences => 'Préférences d\'affichage';
+  String get libraryViewPreferences => 'Options d\'affichage';
 
   @override
   String get libraryDeleteSelected => 'Supprimer la sélection';
@@ -1769,6 +1769,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String storageLibrary(String size) {
     return 'Bandes dessinées $size';
+  }
+
+  @override
+  String storageRecentlyDeleted(String size) {
+    return 'Supprimés récemment (dans Fichiers) $size';
   }
 
   @override

@@ -14,7 +14,7 @@ import '../support/l10n.dart';
 import '../support/no_scan.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-const List<String> _wideButtons = ['Select Mode', 'View Preferences', 'Scan Library'];
+const List<String> _wideButtons = ['Select Mode', 'Scan Library', 'View Options'];
 
 Future<ProviderContainer> _pump(WidgetTester tester, Size size) async {
   SharedPreferences.setMockInitialValues({kSettingLibraryDir: '/books', kSettingShowLabels: false});
