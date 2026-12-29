@@ -488,12 +488,6 @@ class AppLocalizationsFr extends AppLocalizations {
   String get viewShowPathBar => 'Afficher le chemin';
 
   @override
-  String get viewExpandAll => 'Tout déplier';
-
-  @override
-  String get viewCollapseAll => 'Tout replier';
-
-  @override
   String get crumbHome => 'Accueil';
 
   @override
@@ -858,7 +852,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get readerFitCustom => 'Zoom personnalisé';
 
   @override
-  String get readerDisplayMode => 'Mode d\'affichage';
+  String get readerDisplayMode => 'Mise en page';
 
   @override
   String get readerLayoutSingle => 'Page simple';
@@ -873,10 +867,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get readerFirstPageCover => 'La première page est la couverture';
 
   @override
-  String get readerSwapOffset => 'Inverser le décalage des doubles pages (O)';
-
-  @override
-  String get readerResetOffset => 'Rétablir le décalage des doubles pages (O)';
+  String get readerSwapOffset => 'Inverser le décalage des doubles pages';
 
   @override
   String get readerReadingFlow => 'Sens de lecture';
@@ -939,10 +930,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get readerBgTemporalVibe => 'Échantillon : ambiance temporelle';
 
   @override
-  String get readerImageFilters => 'Filtres d\'image';
-
-  @override
-  String get readerDeYellow => 'Atténuer le jaunissement (contraste auto)';
+  String get readerDeYellow => 'Contraste auto (anti-jaunissement)';
 
   @override
   String get readerExitTooltip => 'Quitter le lecteur';
@@ -1727,4 +1715,13 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get libraryViewFiles => 'Fichiers';
+
+  @override
+  String get readerSectionReading => 'Lecture';
+
+  @override
+  String get readerSectionAppearance => 'Apparence';
+
+  @override
+  String get readerSectionPageTurning => 'Tourner les pages';
 }

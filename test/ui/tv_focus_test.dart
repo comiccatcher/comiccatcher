@@ -857,19 +857,6 @@ void main() {
     });
   }
 
-  for (final mode in ['tv', 'desktop']) {
-    testWidgets("the catalog browser's View Options ($mode): Expand all and Collapse all ${mode == 'tv' ? 'hidden' : 'shown'}",
-        (tester) async {
-      await _pump(tester, kCatalogsSection, reopen: true, mode: mode);
-      await tester.tap(find.byTooltip('View options'));
-      await _settle(tester, 10);
-      final shown = mode == 'tv' ? findsNothing : findsOneWidget;
-      expect(find.text('Expand all'), shown);
-      expect(find.text('Collapse all'), shown);
-      await _end(tester);
-    });
-  }
-
   testWidgets("scrolled down and back up, a section's header shows with its top row (not left just off screen)",
       (tester) async {
     await _pump(tester, kCatalogsSection, reopen: true);

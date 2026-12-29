@@ -2,6 +2,8 @@
 // desktop (side rail) and mobile (bottom bar) layouts, as when a window is
 // resized or a phone rotated across the breakpoint.
 
+import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
+import 'dart:math' as math;
 import 'package:comiccatcher_flutter/core/build_info.dart';
 import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
@@ -51,6 +53,33 @@ void main() {
       await tester.pump(const Duration(seconds: 1)); // let pending timers run
     });
   }
+
+  testWidgets("the rail's selected icon stands out from its pill in every theme", (tester) async {
+    double contrast(Color a, Color b) {
+      final (x, y) = (a.computeLuminance(), b.computeLuminance());
+      return (math.max(x, y) + 0.05) / (math.min(x, y) + 0.05);
+    }
+
+    tester.view.physicalSize = const Size(WindowSizeClass.mediumMinWidth + 200, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    for (final theme in kThemeColorHexes.keys) {
+      SharedPreferences.setMockInitialValues({kSettingTheme: theme});
+      final prefs = await SharedPreferences.getInstance();
+      await tester.pumpWidget(ProviderScope(
+        overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        child: const ComicCatcherApp(),
+      ));
+      await tester.pump();
+      final rail = find.byType(NavigationRail);
+      final icon = tester.widget<NavigationRail>(rail).selectedIconTheme!.color!;
+      final pill = Theme.of(tester.element(rail)).colorScheme.secondaryContainer;
+      // WCAG's least for icons and other non-text marks.
+      expect(contrast(icon, pill), greaterThanOrEqualTo(3), reason: theme);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    }
+  });
 
   testWidgets('three tabs, no Downloads; a saved tab out of range opens Catalogs', (tester) async {
     SharedPreferences.setMockInitialValues({kSettingLastNavIndex: kSectionCount});

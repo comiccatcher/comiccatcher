@@ -958,18 +958,6 @@ abstract class AppLocalizations {
   /// **'Show path bar'**
   String get viewShowPathBar;
 
-  /// View options: opens every collapsed section.
-  ///
-  /// In en, this message translates to:
-  /// **'Expand all'**
-  String get viewExpandAll;
-
-  /// View options: collapses every section.
-  ///
-  /// In en, this message translates to:
-  /// **'Collapse all'**
-  String get viewCollapseAll;
-
   /// The catalog's start page, in the trail of pages.
   ///
   /// In en, this message translates to:
@@ -1570,7 +1558,7 @@ abstract class AppLocalizations {
   /// **'Show Help (H)'**
   String get readerShowHelp;
 
-  /// Reader menu: how pages are scaled (a submenu).
+  /// Reader settings: how pages are scaled.
   ///
   /// In en, this message translates to:
   /// **'Page Quality'**
@@ -1588,7 +1576,7 @@ abstract class AppLocalizations {
   /// **'Smooth'**
   String get readerQualitySmooth;
 
-  /// Reader menu: how a page fits the screen (a submenu).
+  /// Reader settings: how a page fits the screen.
   ///
   /// In en, this message translates to:
   /// **'Page Scaling'**
@@ -1624,10 +1612,10 @@ abstract class AppLocalizations {
   /// **'Custom Zoom'**
   String get readerFitCustom;
 
-  /// Reader menu: one or two pages at a time (a submenu).
+  /// Reader settings: one or two pages at a time.
   ///
   /// In en, this message translates to:
-  /// **'Display Mode'**
+  /// **'Page Layout'**
   String get readerDisplayMode;
 
   /// Display mode choice.
@@ -1657,16 +1645,10 @@ abstract class AppLocalizations {
   /// Reader display menu: in two-page spreads, shifts which pages are paired (pages 2+3 instead of 1+2), for books whose spreads come out misaligned; O is its key.
   ///
   /// In en, this message translates to:
-  /// **'Swap Two-Page Offset (O)'**
+  /// **'Swap Two-Page Offset'**
   String get readerSwapOffset;
 
-  /// Display mode: undoes readerSwapOffset; O is the key.
-  ///
-  /// In en, this message translates to:
-  /// **'Reset Two-Page Offset (O)'**
-  String get readerResetOffset;
-
-  /// Reader menu: the reading direction (a submenu).
+  /// Reader settings: the reading direction.
   ///
   /// In en, this message translates to:
   /// **'Reading Flow'**
@@ -1708,7 +1690,7 @@ abstract class AppLocalizations {
   /// **'Disabled'**
   String get readerTurnDisabled;
 
-  /// Reader menu: the colour around the page (a submenu).
+  /// Reader settings: the colour around the page.
   ///
   /// In en, this message translates to:
   /// **'Background Color'**
@@ -1786,16 +1768,10 @@ abstract class AppLocalizations {
   /// **'Sampling: Temporal Vibe'**
   String get readerBgTemporalVibe;
 
-  /// Reader menu: filters on the page image (a submenu).
-  ///
-  /// In en, this message translates to:
-  /// **'Image Filters'**
-  String get readerImageFilters;
-
   /// Reader image filter: makes old paper that has yellowed look white again, by stretching the page's contrast.
   ///
   /// In en, this message translates to:
-  /// **'De-Yellow (Auto Contrast)'**
+  /// **'Auto Contrast (De-Yellow)'**
   String get readerDeYellow;
 
   /// Tooltip of the reader's back button; also a help line.
@@ -3165,6 +3141,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Files'**
   String get libraryViewFiles;
+
+  /// Reader settings: the heading over reading flow, display mode and page scaling.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading'**
+  String get readerSectionReading;
+
+  /// Reader settings: the heading over the background, image filters and page quality.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get readerSectionAppearance;
+
+  /// Reader settings: the heading over how pages turn (taps, swipes, zoom reset, page number).
+  ///
+  /// In en, this message translates to:
+  /// **'Page Turning'**
+  String get readerSectionPageTurning;
 }
 
 class _AppLocalizationsDelegate

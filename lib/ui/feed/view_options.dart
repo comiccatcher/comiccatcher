@@ -1,8 +1,8 @@
-// Browser view options: card size, labels, the path bar, expand/collapse all
-// sections.
+// Browser view options: card size, labels, the path bar. Expand and
+// collapse all sections are in the section headers' menu.
 //
 // port: ui/views/base_browser.py (cycle_card_size, _toggle_labels),
-//       ui/views/feed_browser.py (expand_all, collapse_all, toggle_labels)
+//       ui/views/feed_browser.py (toggle_labels)
 // Phones get a bottom sheet; wide windows get a popover anchored under the
 // button that opened it (what mouse users expect). Same controls in both.
 // Keyboard shortcuts and the header context menu come with step 8.
@@ -45,8 +45,6 @@ Future<void> showViewOptions(
   BuildContext anchorContext, {
   bool? paged,
   ValueChanged<bool>? onPagedChanged,
-  VoidCallback? onExpandAll,
-  VoidCallback? onCollapseAll,
   bool pathBar = false,
 }) =>
     showAdaptivePanel<void>(
@@ -55,18 +53,14 @@ Future<void> showViewOptions(
         pathBar: pathBar,
         paged: paged,
         onPagedChanged: onPagedChanged,
-        onExpandAll: onExpandAll,
-        onCollapseAll: onCollapseAll,
       ),
     );
 
 class _ViewOptions extends ConsumerStatefulWidget {
   final bool? paged;
   final ValueChanged<bool>? onPagedChanged;
-  final VoidCallback? onExpandAll;
-  final VoidCallback? onCollapseAll;
   final bool pathBar;
-  const _ViewOptions({this.paged, this.onPagedChanged, this.onExpandAll, this.onCollapseAll, this.pathBar = false});
+  const _ViewOptions({this.paged, this.onPagedChanged, this.pathBar = false});
 
   @override
   ConsumerState<_ViewOptions> createState() => _ViewOptionsState();
@@ -74,9 +68,6 @@ class _ViewOptions extends ConsumerStatefulWidget {
 
 class _ViewOptionsState extends ConsumerState<_ViewOptions> {
   late bool? _paged = widget.paged;
-
-  VoidCallback? get onExpandAll => widget.onExpandAll;
-  VoidCallback? get onCollapseAll => widget.onCollapseAll;
 
   @override
   Widget build(BuildContext context) {
@@ -139,39 +130,6 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                 title: Text(context.l10n.viewShowPathBar),
                 value: showBreadcrumbs(ref),
                 onChanged: notifier.setShowPathBar,
-              ),
-            if (onExpandAll != null || onCollapseAll != null)
-              Padding(
-                padding: pad,
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.unfold_more),
-                        label: Text(context.l10n.viewExpandAll),
-                        onPressed: onExpandAll == null
-                            ? null
-                            : () {
-                                onExpandAll!();
-                                Navigator.of(context).pop();
-                              },
-                      ),
-                    ),
-                    SizedBox(width: UIConstants.s(12)),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        icon: const Icon(Icons.unfold_less),
-                        label: Text(context.l10n.viewCollapseAll),
-                        onPressed: onCollapseAll == null
-                            ? null
-                            : () {
-                                onCollapseAll!();
-                                Navigator.of(context).pop();
-                              },
-                      ),
-                    ),
-                  ],
-                ),
               ),
           ],
         ),

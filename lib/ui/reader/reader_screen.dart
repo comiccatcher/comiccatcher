@@ -52,6 +52,7 @@ import '../style/window_size.dart';
 import 'book_panels.dart';
 import 'page_scrubber.dart';
 import 'reader_background.dart';
+import 'reader_settings_panel.dart';
 import 'reader_chrome.dart';
 import 'reader_viewport.dart';
 
@@ -171,6 +172,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// The book info popup is up, hanging this far from the top (the
   /// header's height, once it is laid out).
   bool _info = false;
+
+  /// The reader settings panel is up.
+  bool _settings = false;
   double? _infoTop;
 
   /// The card offering the book [direction] (+1 / -1) places along the
@@ -182,7 +186,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
 
   /// TV: the menu's first entry, focused as it opens (opened from code, a
   /// MenuAnchor leaves the focus where it was).
-  final FocusNode _menuFirst = FocusNode(debugLabel: 'reader menu first entry');
   late final SharedPreferences _prefs;
 
   // Overlays (Python _overlays_visible).
@@ -353,17 +356,27 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     WidgetsBinding.instance.addPostFrameCallback((_) => _measureHeader());
   }
 
+  /// The menu's Reader Settings: the panel, over the book.
+  void _openSettings() {
+    setState(() {
+      _info = false;
+      _adjacent = null;
+      _settings = true;
+    });
+  }
+
   void _measureHeader() {
     final box = _headerKey.currentContext?.findRenderObject() as RenderBox?;
     if (!mounted || box == null || !box.hasSize || box.size.height == _infoTop) return;
     setState(() => _infoTop = box.size.height);
   }
 
-  bool get _panelUp => _info || _adjacent != null;
+  bool get _panelUp => _info || _settings || _adjacent != null;
 
   void _closePanels() {
     setState(() {
       _info = false;
+      _settings = false;
       _adjacent = null;
     });
     _viewport?.requestFocus();
@@ -376,7 +389,6 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _noteTimer?.cancel();
     _overlaySlide.dispose();
     _menuFocus.dispose();
-    _menuFirst.dispose();
     _scrubFocus.dispose();
     _cursorTimer?.cancel();
     _saveProgress();
@@ -542,6 +554,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
   /// The flow the pages are shown in: right to left only when paged.
   bool get _flowRtl => _rtl && !_continuous;
 
+  /// Pages may be shown in pairs: two-page or auto, and not continuous.
+  bool get _mayPair => !_continuous && _layout != PageLayout.single;
+
   /// The layout the pages are shown in: continuous overrides the display
   /// mode.
   PageLayout get _viewLayout => _continuous ? PageLayout.continuous : _layout;
@@ -676,7 +691,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
 
   /// Opens the menu under its button, (M key) in the middle of the reader,
   /// or (right-click) at the pointer, [atGlobal].
+  /// Desktop's menu: full screen, exit, help and the settings. Touch and
+  /// TV have no menu: the button opens the settings (fingers have the
+  /// header's back, a remote its Back).
+  bool get _hasMenu => _mode == AppMode.desktop;
+
   void _openMenu({bool centred = false, Offset? atGlobal}) {
+    if (!_hasMenu) return _openSettings();
     final stack = _stackKey.currentContext?.findRenderObject() as RenderBox?;
     if (stack == null) return;
     final button = _menuButtonKey.currentContext?.findRenderObject() as RenderBox?;
@@ -685,13 +706,8 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         : !centred && button != null
             ? stack.globalToLocal(button.localToGlobal(Offset(0, button.size.height)))
             : stack.size.center(Offset.zero);
-    setState(() {}); // menu entries reflect the current fit and settings
+    setState(() {}); // menu entries reflect the current settings
     _menu.open(position: at);
-    if (_mode == AppMode.tv) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _menu.isOpen) _menuFirst.requestFocus();
-      });
-    }
   }
 
   Future<void> _toggleFullScreen() async {
@@ -886,7 +902,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
                 focusNode: _menuFocus,
                 metrics: _metrics,
                 colors: colors,
-                icon: 'menu',
+                icon: _hasMenu ? 'menu' : 'sliders',
                 tooltip: context.l10n.readerSettings,
                 onPressed: () {
                   _showOverlays();
@@ -904,29 +920,24 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               colors: colors,
               counter: _pairing(s).counter(shown),
               widestCounter: _pairing(s).widestCounter,
-              // TV: the scrubber's Left and Right turn pages, so these
-              // couldn't be reached; the menu has both.
-              leading: _mode == AppMode.tv
-                  ? null
-                  : ReaderBarButton(
-                      key: const Key('reader-flow-button'),
-                      metrics: _metrics,
-                      colors: colors,
-                      icon: _flowIcon,
-                      tooltip: context.l10n.readerReadingFlow,
-                      onPressed: _tapFlow,
-                    ),
-              trailing: _mode == AppMode.tv
-                  ? null
-                  : ReaderBarButton(
-                      key: const Key('reader-layout-button'),
-                      metrics: _metrics,
-                      colors: colors,
-                      icon: kLayoutIcons[_layout]!,
-                      tooltip: context.l10n.readerDisplayMode,
-                      enabled: !_continuous,
-                      onPressed: _tapLayout,
-                    ),
+              // Under the scrubber: on TV, Down from it reaches them.
+              leading: ReaderBarButton(
+                key: const Key('reader-flow-button'),
+                metrics: _metrics,
+                colors: colors,
+                icon: _flowIcon,
+                tooltip: context.l10n.readerReadingFlow,
+                onPressed: _tapFlow,
+              ),
+              trailing: ReaderBarButton(
+                key: const Key('reader-layout-button'),
+                metrics: _metrics,
+                colors: colors,
+                icon: kLayoutIcons[_layout]!,
+                tooltip: context.l10n.readerDisplayMode,
+                enabled: !_continuous,
+                onPressed: _tapLayout,
+              ),
               scrubber: _tvScrubber(s, colors, PageScrubber(
                 pageCount: s.pageCount,
                 index: shown,
@@ -980,6 +991,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
             ),
           ),
         if (_info) _infoPanel(colors),
+        if (_settings) _settingsPanel(colors),
         if (_adjacent case final a?) _adjacentPanel(a.direction, a.index, colors),
         if (_help)
           Positioned.fill(child: ReaderHelp(colors: colors, fullScreen: _windowed, onClose: _closeHelp)),
@@ -1045,6 +1057,111 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     );
   }
 
+  /// The settings panel: a sheet from the bottom on a phone, else at the
+  /// right, full height.
+  Widget _settingsPanel(Map<String, Color> colors) {
+    final screen = MediaQuery.sizeOf(context);
+    final sheet = WindowSizeClass.of(context).isCompact;
+    final panel = ReaderSettingsPanel(
+      key: const ValueKey('reader-settings'),
+      colors: colors,
+      title: context.l10n.readerSettings,
+      sheet: sheet,
+      firstFocus: _mode == AppMode.tv,
+      onClose: _closePanels,
+      children: _settingsEntries(colors),
+    );
+    return sheet
+        ? Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: ConstrainedBox(constraints: BoxConstraints(maxHeight: screen.height * kReaderSheetHeightRatio), child: panel),
+          )
+        : Positioned(top: 0, right: 0, bottom: 0, width: UIConstants.s(kReaderPanelWidth), child: panel);
+  }
+
+  /// The reader's settings, most reached for first; the touch screen's
+  /// page turning in Touch mode only.
+  List<Widget> _settingsEntries(Map<String, Color> colors) {
+    final l = context.l10n;
+    final fit = _viewport?.controller.fit ?? FitMode.fitPage;
+    ReaderOption option(String label, bool selected, VoidCallback onSelected, [String? icon]) =>
+        ReaderOption(label: label, selected: selected, onSelected: onSelected, icon: icon);
+    return [
+      ReaderSettingsSection(colors: colors, title: l.readerSectionReading, children: [
+        ReaderSettingsChoice(colors: colors, label: l.readerReadingFlow, options: [
+          option(l.readerLtr, !_rtl && !_continuous, () => _setRtl(false), 'flow_ltr'),
+          option(l.readerRtl, _rtl && !_continuous, () => _setRtl(true), 'flow_rtl'),
+          option(l.readerContinuous, _continuous, _setContinuous, 'flow_continuous'),
+        ]),
+        ReaderSettingsChoice(colors: colors, label: l.readerDisplayMode, options: [
+          for (final layout in PageLayout.cycle)
+            option(layoutLabel(l, layout), layout == _layout && !_continuous, () => _setLayout(layout), kLayoutIcons[layout]),
+        ]),
+        // Pairing pages, under the layout: nothing to pair in single page
+        // or continuous.
+        ReaderSettingsSub(children: [
+          ReaderSettingsSwitch(
+              colors: colors,
+              label: l.readerFirstPageCover,
+              value: _firstPageIsCover,
+              onChanged: _setFirstPageIsCover,
+              enabled: _mayPair),
+          ReaderSettingsSwitch(
+              colors: colors,
+              label: l.readerSwapOffset,
+              value: _offsetSwapped,
+              onChanged: (_) => _swapOffset(),
+              enabled: _mayPair),
+        ]),
+        ReaderSettingsChoice(colors: colors, label: l.readerPageScaling, options: [
+          for (final mode in FitMode.cycle)
+            option(fitLabel(l, mode), mode == fit, () {
+              _viewport?.controller.setFit(mode);
+              setState(() {});
+            }, kFitIcons[mode]),
+        ]),
+      ]),
+      ReaderSettingsSection(colors: colors, title: l.readerSectionAppearance, children: [
+        ReaderSettingsChoice(colors: colors, label: l.readerBackground, options: [
+          for (final mode in BackgroundMode.values)
+            option(backgroundLabel(l, mode), mode == _bgMode,
+                mode == BackgroundMode.custom ? () => _chooseCustomBg(colors) : () => _setBgMode(mode), kBackgroundIcons[mode]),
+        ]),
+        ReaderSettingsSwitch(colors: colors, label: l.readerDeYellow, value: _deYellow, onChanged: (_) => _toggleDeYellow()),
+        ReaderSettingsChoice(colors: colors, label: l.readerPageQuality, options: [
+          for (final q in PageQuality.values) option(qualityLabel(l, q), q == _quality, () => _setQuality(q), q.icon),
+        ]),
+      ]),
+      ReaderSettingsSection(colors: colors, title: l.readerSectionPageTurning, children: [
+        ReaderSettingsSwitch(colors: colors, label: l.readerResetZoom, value: _resetZoom, onChanged: _setResetZoom),
+        ReaderSettingsSwitch(
+            colors: colors, label: l.readerPageNumber, value: _pageNumberOnTurn, onChanged: _setPageNumberOnTurn),
+        // Touch mode only (modelled on Chunky; not in Python).
+        if (_touchMode) ...[
+          ReaderSettingsChoice(colors: colors, label: l.readerSwipeTurn, options: [
+            for (final t in SwipeTurn.values) option(swipeTurnLabel(l, t), t == _swipeTurn, () => _setSwipeTurn(t)),
+          ]),
+          ReaderSettingsChoice(colors: colors, label: l.readerTapTurn, options: [
+            for (final t in TapTurn.values) option(tapTurnLabel(l, t), t == _tapTurn, () => _setTapTurn(t)),
+          ]),
+          // Where a tap turns, under it: nothing while taps don't turn.
+          ReaderSettingsSub(children: [
+            ReaderSettingsChoice(
+              colors: colors,
+              label: l.readerTapZone,
+              enabled: _tapTurn != TapTurn.disabled,
+              options: [
+                for (final zone in kTouchTapZones) option(tapZoneLabel(zone), zone == _tapZone, () => _setTapZone(zone)),
+              ],
+            ),
+          ]),
+        ],
+      ]),
+    ];
+  }
+
   /// Python _handle_boundary's placement: beside the page, on the side the
   /// book lies (the next book on the right, mirrored right-to-left).
   Widget _adjacentPanel(int direction, int index, Map<String, Color> colors) {
@@ -1108,183 +1225,21 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     final size = UIConstants.s(18);
     Widget icon(String name) => AppIcon(name, size: size, color: fg);
     final text = TextStyle(color: fg);
-    final fit = _viewport?.controller.fit ?? FitMode.fitPage;
-    final check = Icon(Icons.check, size: size, color: fg);
-    // TV: the first entry takes the focus as the menu opens.
-    final firstFocus = _mode == AppMode.tv ? _menuFirst : null;
     return [
       if (_windowed)
         MenuItemButton(
-          focusNode: firstFocus,
           leadingIcon: icon(_fullScreen ? 'minimize' : 'fullscreen'),
           onPressed: _toggleFullScreen,
           child: Text(_fullScreen ? context.l10n.readerExitFullScreen : context.l10n.readerEnterFullScreen, style: text),
         ),
-      // Keyboard entries: in Touch mode the header's back button leaves, and
-      // the help lists keys (a remote has none of them: TV has no help yet).
-      if (!_touchMode)
-        MenuItemButton(
-            focusNode: _windowed ? null : firstFocus,
-            leadingIcon: icon('back'),
-            onPressed: _exit,
-            child: Text(context.l10n.readerExit, style: text)),
-      if (_mode == AppMode.desktop) ...[
-        MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text(context.l10n.readerShowHelp, style: text)),
-      ],
+      MenuItemButton(leadingIcon: icon('back'), onPressed: _exit, child: Text(context.l10n.readerExit, style: text)),
+      MenuItemButton(leadingIcon: icon('help'), onPressed: _toggleHelp, child: Text(context.l10n.readerShowHelp, style: text)),
       const Divider(height: 1),
-      SubmenuButton(
-        leadingIcon: icon(_quality.icon),
-        menuStyle: _menuStyle(colors),
-        menuChildren: [
-          for (final q in PageQuality.values)
-            MenuItemButton(
-              leadingIcon: icon(q.icon),
-              trailingIcon: q == _quality ? check : SizedBox(width: size),
-              onPressed: () => _setQuality(q),
-              child: Text(qualityLabel(context.l10n, q), style: text),
-            ),
-        ],
-        child: Text(context.l10n.readerPageQuality, style: text),
-      ),
-      SubmenuButton(
-        leadingIcon: icon(kFitIcons[fit]!),
-        menuStyle: _menuStyle(colors),
-        menuChildren: [
-          for (final mode in FitMode.cycle)
-            MenuItemButton(
-              leadingIcon: icon(kFitIcons[mode]!),
-              trailingIcon: mode == fit ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
-              onPressed: () => _viewport?.controller.setFit(mode),
-              child: Text(fitLabel(context.l10n, mode), style: text),
-            ),
-          const Divider(height: 1),
-          CheckboxMenuButton(
-            value: _resetZoom,
-            onChanged: (v) => _setResetZoom(v ?? false),
-            child: Text(context.l10n.readerResetZoom, style: text),
-          ),
-        ],
-        child: Text(context.l10n.readerPageScaling, style: text),
-      ),
-      SubmenuButton(
-        leadingIcon: icon(kLayoutIcons[_layout]!),
-        menuStyle: _menuStyle(colors),
-        menuChildren: [
-          for (final layout in PageLayout.cycle)
-            MenuItemButton(
-              leadingIcon: icon(kLayoutIcons[layout]!),
-              trailingIcon:
-                  layout == _layout && !_continuous ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
-              onPressed: () => _setLayout(layout),
-              child: Text(layoutLabel(context.l10n, layout), style: text),
-            ),
-          const Divider(height: 1),
-          CheckboxMenuButton(
-            value: _firstPageIsCover,
-            onChanged: (v) => _setFirstPageIsCover(v ?? true),
-            child: Text(context.l10n.readerFirstPageCover, style: text),
-          ),
-          MenuItemButton(
-            leadingIcon: SizedBox(width: size),
-            onPressed: _swapOffset,
-            child: Text(_offsetSwapped ? context.l10n.readerResetOffset : context.l10n.readerSwapOffset, style: text),
-          ),
-        ],
-        child: Text(context.l10n.readerDisplayMode, style: text),
-      ),
-      SubmenuButton(
-        leadingIcon: icon(_flowIcon),
-        menuStyle: _menuStyle(colors),
-        menuChildren: [
-          for (final (rtl, label) in [(false, context.l10n.readerLtr), (true, context.l10n.readerRtl)])
-            MenuItemButton(
-              leadingIcon: icon(rtl ? 'flow_rtl' : 'flow_ltr'),
-              trailingIcon: rtl == _rtl && !_continuous ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
-              onPressed: () => _setRtl(rtl),
-              child: Text(label, style: text),
-            ),
-          MenuItemButton(
-            leadingIcon: icon('flow_continuous'),
-            trailingIcon: _continuous ? Icon(Icons.check, size: size, color: fg) : SizedBox(width: size),
-            onPressed: _setContinuous,
-            child: Text(context.l10n.readerContinuous, style: text),
-          ),
-        ],
-        child: Text(context.l10n.readerReadingFlow, style: text),
-      ),
-      CheckboxMenuButton(
-        value: _pageNumberOnTurn,
-        onChanged: (v) => _setPageNumberOnTurn(v ?? false),
-        child: Text(context.l10n.readerPageNumber, style: text),
-      ),
-      // Touch mode only (modelled on Chunky; not in Python).
-      if (_touchMode) ...[
-        SubmenuButton(
-          leadingIcon: Icon(Icons.touch_app, size: size, color: fg),
-          menuStyle: _menuStyle(colors),
-          menuChildren: [
-            for (final t in TapTurn.values)
-              MenuItemButton(
-                trailingIcon: t == _tapTurn ? check : SizedBox(width: size),
-                onPressed: () => _setTapTurn(t),
-                child: Text(tapTurnLabel(context.l10n, t), style: text),
-              ),
-          ],
-          child: Text(context.l10n.readerTapTurn, style: text),
-        ),
-        SubmenuButton(
-          leadingIcon: Icon(Icons.width_normal, size: size, color: fg),
-          menuStyle: _menuStyle(colors),
-          menuChildren: [
-            for (final zone in kTouchTapZones)
-              MenuItemButton(
-                trailingIcon: zone == _tapZone ? check : SizedBox(width: size),
-                onPressed: () => _setTapZone(zone),
-                child: Text(tapZoneLabel(zone), style: text),
-              ),
-          ],
-          child: Text(context.l10n.readerTapZone, style: text),
-        ),
-        SubmenuButton(
-          leadingIcon: Icon(Icons.swipe, size: size, color: fg),
-          menuStyle: _menuStyle(colors),
-          menuChildren: [
-            for (final t in SwipeTurn.values)
-              MenuItemButton(
-                trailingIcon: t == _swipeTurn ? check : SizedBox(width: size),
-                onPressed: () => _setSwipeTurn(t),
-                child: Text(swipeTurnLabel(context.l10n, t), style: text),
-              ),
-          ],
-          child: Text(context.l10n.readerSwipeTurn, style: text),
-        ),
-      ],
-      SubmenuButton(
-        leadingIcon: icon(kBackgroundIcons[_bgMode]!),
-        menuStyle: _menuStyle(colors),
-        menuChildren: [
-          for (final mode in BackgroundMode.values)
-            MenuItemButton(
-              leadingIcon: icon(kBackgroundIcons[mode]!),
-              trailingIcon: mode == _bgMode ? check : SizedBox(width: size),
-              onPressed: mode == BackgroundMode.custom ? () => _chooseCustomBg(colors) : () => _setBgMode(mode),
-              child: Text(backgroundLabel(context.l10n, mode), style: text),
-            ),
-        ],
-        child: Text(context.l10n.readerBackground, style: text),
-      ),
-      const Divider(height: 1),
-      SubmenuButton(
-        leadingIcon: icon('filter'),
-        menuStyle: _menuStyle(colors),
-        menuChildren: [
-          CheckboxMenuButton(
-            value: _deYellow,
-            onChanged: (_) => _toggleDeYellow(),
-            child: Text(context.l10n.readerDeYellow, style: text),
-          ),
-        ],
-        child: Text(context.l10n.readerImageFilters, style: text),
+      MenuItemButton(
+        key: const ValueKey('reader-settings-entry'),
+        leadingIcon: icon('sliders'),
+        onPressed: _openSettings,
+        child: Text(context.l10n.readerSettings, style: text),
       ),
     ];
   }

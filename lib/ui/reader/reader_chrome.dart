@@ -91,7 +91,7 @@ const double kCompactReaderSubtitleFont = 12;
 
 /// Python header margins (10, 5, 10, 5): the title's top and bottom room.
 const double _kTitleVerticalMargin = 5;
-const double _kCounterFont = 13;
+const double _kCounterFont = 16;
 
 /// The footer's margins: above the scrubber, below the button row, and at
 /// the sides.

@@ -485,12 +485,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get viewShowPathBar => 'Show path bar';
 
   @override
-  String get viewExpandAll => 'Expand all';
-
-  @override
-  String get viewCollapseAll => 'Collapse all';
-
-  @override
   String get crumbHome => 'Home';
 
   @override
@@ -854,7 +848,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerFitCustom => 'Custom Zoom';
 
   @override
-  String get readerDisplayMode => 'Display Mode';
+  String get readerDisplayMode => 'Page Layout';
 
   @override
   String get readerLayoutSingle => 'Single Page';
@@ -869,10 +863,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerFirstPageCover => 'First Page Is Cover';
 
   @override
-  String get readerSwapOffset => 'Swap Two-Page Offset (O)';
-
-  @override
-  String get readerResetOffset => 'Reset Two-Page Offset (O)';
+  String get readerSwapOffset => 'Swap Two-Page Offset';
 
   @override
   String get readerReadingFlow => 'Reading Flow';
@@ -935,10 +926,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get readerBgTemporalVibe => 'Sampling: Temporal Vibe';
 
   @override
-  String get readerImageFilters => 'Image Filters';
-
-  @override
-  String get readerDeYellow => 'De-Yellow (Auto Contrast)';
+  String get readerDeYellow => 'Auto Contrast (De-Yellow)';
 
   @override
   String get readerExitTooltip => 'Exit Reader';
@@ -1710,4 +1698,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get libraryViewFiles => 'Files';
+
+  @override
+  String get readerSectionReading => 'Reading';
+
+  @override
+  String get readerSectionAppearance => 'Appearance';
+
+  @override
+  String get readerSectionPageTurning => 'Page Turning';
 }

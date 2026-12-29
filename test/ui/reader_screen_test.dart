@@ -13,6 +13,7 @@ import 'package:comiccatcher_flutter/ui/reader/page_scrubber.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_background.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
 import 'package:comiccatcher_flutter/ui/components/position_pill.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_settings_panel.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
@@ -255,15 +256,44 @@ Future<void> _close(WidgetTester tester) async {
 
 /// Opens the reader menu with a right-click and follows [path] (submenus,
 /// then the entry).
-Future<void> _menu(WidgetTester tester, List<String> path) async {
+/// The menu's Reader Settings entry: found while the menu is open.
+Finder _settingsEntry() => find.byKey(const ValueKey('reader-settings-entry'));
+
+Finder _settingsClose() => find.byKey(const ValueKey('reader-settings-close'));
+
+/// Opens Reader Settings from the menu.
+Future<void> _openSettings(WidgetTester tester) async {
   await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
   await tester.pump();
-  for (final label in path) {
-    await tester.tap(find.text(label).last);
+  // Desktop's menu has it; Touch and TV open the settings straight away.
+  if (_settingsEntry().evaluate().isNotEmpty) {
+    await tester.tap(_settingsEntry());
+    await tester.pump(); // menu items act after the frame
+  }
+  await tester.pump();
+}
+
+/// In Reader Settings, picks [label]: a switch's or an action's, or one
+/// of the setting [under]'s choices (opened first). Then closes the panel
+/// unless [close] is false.
+Future<void> _setting(WidgetTester tester, String label, {String? under, bool close = true}) async {
+  await _openSettings(tester);
+  if (under != null) {
+    await tester.ensureVisible(find.text(under));
+    await tester.tap(find.text(under));
+    await tester.pumpAndSettle();
+  }
+  final target = under == null
+      ? find.text(label)
+      : find.byKey(ValueKey('reader-option-$label'));
+  await tester.ensureVisible(target);
+  await tester.pump();
+  await tester.tap(target);
+  await tester.pump();
+  if (close) {
+    await tester.tap(_settingsClose());
     await tester.pump();
   }
-  await tester.pump(); // menu items act after the frame
-  await tester.pump(const Duration(milliseconds: 50));
 }
 
 void main() {
@@ -405,33 +435,32 @@ void main() {
   testWidgets('Page Scaling > Reset Zoom on Page Turn is saved for every book', (tester) async {
     final r = await _open(tester, overlays: false);
     expect(r.prefs.getBool(kSettingReaderResetZoom), isNull, reason: 'off by default');
-    await _menu(tester, ['Page Scaling', en.readerResetZoom]);
+    await _setting(tester, en.readerResetZoom);
     expect(r.prefs.getBool(kSettingReaderResetZoom), isTrue);
     expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).resetZoomOnTurn, isTrue);
     await _close(tester);
   });
 
-  testWidgets("Touch mode's menu sets Tap and Swipe Page-Turn for every book; Desktop mode has neither",
+  testWidgets("Touch mode's Reader Settings set Tap and Swipe Page-Turn for every book; Desktop mode has neither",
       (tester) async {
     final r = await _open(tester, prefs: {kSettingAppMode: 'touch'}, overlays: false);
     int page() => tester.state<ReaderViewportState>(find.byType(ReaderViewport)).index;
-    await _menu(tester, [en.readerTapTurn, tapTurnLabel(en, TapTurn.disabled)]);
+    await _setting(tester, tapTurnLabel(en, TapTurn.disabled), under: en.readerTapTurn);
     expect(r.prefs.getString(kSettingReaderTapTurn), TapTurn.disabled.value);
     await tester.tapAt(const Offset(390, 400));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     expect(page(), 2, reason: 'a side tap no longer turns');
-    await _menu(tester, [en.readerSwipeTurn, swipeTurnLabel(en, SwipeTurn.disabled)]);
+    await _setting(tester, swipeTurnLabel(en, SwipeTurn.disabled), under: en.readerSwipeTurn);
     expect(r.prefs.getString(kSettingReaderSwipeTurn), SwipeTurn.disabled.value);
     await _close(tester);
 
     await _open(tester, prefs: {kSettingAppMode: 'desktop'}, overlays: false);
-    await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
-    await tester.pump();
-    expect(find.text('Page Scaling'), findsOneWidget, reason: 'the menu is open');
+    await _openSettings(tester);
+    expect(find.text(en.readerResetZoom), findsOneWidget, reason: 'the settings are open');
     expect(find.text(en.readerTapTurn), findsNothing);
     expect(find.text(en.readerSwipeTurn), findsNothing);
     expect(find.text(en.readerTapZone), findsNothing);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.tap(_settingsClose());
     await tester.pump();
     await _close(tester);
   });
@@ -446,7 +475,7 @@ void main() {
     await tester.tapAt(at);
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     expect(page(), start, reason: 'the middle at 15 %');
-    await _menu(tester, [en.readerTapZone, tapZoneLabel(0.35)]);
+    await _setting(tester, tapZoneLabel(0.35), under: en.readerTapZone);
     expect(r.prefs.getDouble(kSettingReaderTapZone), 0.35);
     await tester.tapAt(at);
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
@@ -454,11 +483,9 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('the reader menu and its submenus have a border', (tester) async {
+  testWidgets('the reader menu has a border', (tester) async {
     await _open(tester, prefs: {kSettingAppMode: 'desktop'}, overlays: false);
     await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
-    await tester.pump();
-    await tester.tap(find.text('Page Scaling'));
     await tester.pump();
     final borders = tester
         .widgetList<Material>(find.ancestor(of: find.byType(MenuItemButton), matching: find.byType(Material)))
@@ -468,8 +495,6 @@ void main() {
         .where((side) => side.style != BorderStyle.none && side.width > 0)
         .toSet();
     expect(borders, isNotEmpty);
-    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
     await _close(tester);
@@ -505,7 +530,7 @@ void main() {
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
     await tester.pump();
-    expect(find.text('Page Scaling'), findsOneWidget);
+    expect(_settingsEntry(), findsOneWidget);
     expect(find.text('Auto-Hide Controls'), findsNothing, reason: 'the overlays always hide');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
@@ -728,7 +753,7 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('the menu has Exit Reader and Show Help in Desktop mode only', (tester) async {
+  testWidgets("Desktop's menu has Exit Reader and Show Help; Touch has no menu, its button opens the settings", (tester) async {
     await _open(tester, prefs: {kSettingAppMode: 'desktop'});
     await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
     await tester.pump();
@@ -741,9 +766,11 @@ void main() {
     await _close(tester);
 
     await _open(tester, prefs: {kSettingAppMode: 'touch'});
+    expect(tester.widget<ReaderBarButton>(find.ancestor(of: find.byTooltip('Reader Settings'), matching: find.byType(ReaderBarButton))).icon, 'sliders');
     await tester.tap(find.byTooltip('Reader Settings'));
     await tester.pump();
-    expect(find.text('Page Scaling'), findsOneWidget, reason: 'the menu is open');
+    expect(find.byKey(const ValueKey('reader-settings')), findsOneWidget);
+    expect(_settingsEntry(), findsNothing, reason: 'no menu');
     expect(find.text('Exit Reader (Esc)'), findsNothing);
     expect(find.text('Show Help (H)'), findsNothing);
     await _close(tester);
@@ -770,7 +797,7 @@ void main() {
     final r = await _open(tester);
     FilterQuality quality() => tester.widget<Image>(find.descendant(of: find.byType(ReaderViewport), matching: find.byType(Image))).filterQuality;
     expect(quality(), FilterQuality.medium);
-    await _menu(tester, ['Page Quality', 'Fast']);
+    await _setting(tester, 'Fast', under: en.readerPageQuality);
     expect(quality(), FilterQuality.none);
     expect(r.prefs.getString(kSettingReaderScaling), 'fast');
     await _close(tester);
@@ -780,10 +807,10 @@ void main() {
     final r = await _open(tester);
     BackgroundMode mode() => tester.widget<ReaderBackground>(find.byType(ReaderBackground)).mode;
     expect(mode(), BackgroundMode.black, reason: "Python's default");
-    await _menu(tester, ['Background Color', 'White']);
+    await _setting(tester, 'White', under: en.readerBackground);
     expect(mode(), BackgroundMode.white);
     expect(r.prefs.getString(kSettingReaderBgMode), 'white');
-    await _menu(tester, ['Background Color', 'Sampling: Edge Median']);
+    await _setting(tester, 'Sampling: Edge Median', under: en.readerBackground);
     expect(mode(), BackgroundMode.median);
     await _key(tester, LogicalKeyboardKey.keyR);
     await _key(tester, LogicalKeyboardKey.keyR); // continuous
@@ -802,11 +829,13 @@ void main() {
     final r = await _open(tester, prefs: {kSettingReaderBgMode: 'white', kSettingReaderBgColor: '#102030'});
     ReaderBackground bg() => tester.widget<ReaderBackground>(find.byType(ReaderBackground));
     expect(bg().custom, (r: 0x10, g: 0x20, b: 0x30), reason: 'the saved colour');
-    await _menu(tester, ['Background Color', 'Custom Color...']);
+    await _setting(tester, 'Custom Color...', under: en.readerBackground, close: false);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
     expect(bg().mode, BackgroundMode.white);
-    await _menu(tester, ['Background Color', 'Custom Color...']);
+    await tester.tap(_settingsClose());
+    await tester.pump();
+    await _setting(tester, 'Custom Color...', under: en.readerBackground, close: false);
     expect(find.text('Select Background Color'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('color-hex')), '#336699');
     await tester.tap(find.text('OK'));
@@ -815,34 +844,30 @@ void main() {
     expect(bg().custom, (r: 0x33, g: 0x66, b: 0x99));
     expect(r.prefs.getString(kSettingReaderBgMode), 'custom');
     expect(r.prefs.getString(kSettingReaderBgColor), '#336699');
+    await tester.tap(_settingsClose());
+    await tester.pump();
     await _close(tester);
   });
 
-  testWidgets('Image Filters > De-Yellow filters the page once its levels are known; not saved', (tester) async {
+  testWidgets('De-Yellow filters the page once its levels are known; not saved', (tester) async {
     final r = await _open(tester);
     final filtered = find.descendant(of: find.byType(ReaderViewport), matching: find.byType(ColorFiltered));
     expect(filtered, findsNothing);
-    await _menu(tester, ['Image Filters', 'De-Yellow (Auto Contrast)']);
+    await _setting(tester, en.readerDeYellow);
     await _realTime(tester, rounds: 5);
     expect(filtered, findsOneWidget);
     expect(tester.widget<ReaderBackground>(find.byType(ReaderBackground)).deYellow, isTrue);
     expect(r.prefs.getKeys().where((k) => k.contains('yellow')), isEmpty);
-    await _menu(tester, ['Image Filters', 'De-Yellow (Auto Contrast)']);
+    await _setting(tester, en.readerDeYellow);
     expect(filtered, findsNothing);
     await _close(tester);
   });
 
-  testWidgets("the menu's Reading Flow has Continuous Vertical", (tester) async {
+  testWidgets("Reader Settings' Reading Flow has Continuous Vertical", (tester) async {
     final r = await _open(tester);
     tester.view.physicalSize = const Size(1200, 800);
     await tester.pump();
-    await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
-    await tester.pump();
-    await tester.tap(find.text('Reading Flow'));
-    await tester.pump();
-    await tester.tap(find.text('Continuous Vertical'));
-    await tester.pump();
-    await tester.pump();
+    await _setting(tester, 'Continuous Vertical', under: en.readerReadingFlow);
     expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).layout, PageLayout.continuous);
     expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowContinuous);
     await _close(tester);
@@ -871,9 +896,8 @@ void main() {
     await _close(tester);
   });
 
-  testWidgets('a right-click opens the reader menu at the pointer; Reading Flow sets the flow', (tester) async {
+  testWidgets('a right-click opens the reader menu at the pointer; its Reader Settings set the flow', (tester) async {
     final r = await _open(tester);
-    // Room for the submenu beside the menu.
     tester.view.physicalSize = const Size(1200, 800);
     await tester.pump();
     // Near the left edge: on this narrow screen a menu further right is
@@ -881,18 +905,113 @@ void main() {
     const at = Offset(10, 300);
     await tester.tapAt(at, buttons: kSecondaryMouseButton);
     await tester.pump();
-    final scaling = find.text('Page Scaling');
+    final scaling = _settingsEntry();
     expect(scaling, findsOneWidget);
     // The menu's first entry starts at the pointer.
     expect((tester.getTopLeft(find.byType(MenuItemButton).first) - at).distance, lessThan(30));
 
-    await tester.tap(find.text('Reading Flow'));
+    await tester.tap(_settingsEntry());
     await tester.pump();
-    await tester.tap(find.text('Right to Left (RtL)'));
     await tester.pump();
-    await tester.pump(); // menu items act after the frame that closes the menu
+    await tester.tap(find.text(en.readerReadingFlow));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('reader-option-${en.readerRtl}')));
+    await tester.pump();
+    await tester.tap(_settingsClose());
+    await tester.pump();
     expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).rtl, isTrue);
     expect(r.prefs.getString(kSettingReaderFlow), kReaderFlowRtl);
+    await _close(tester);
+  });
+
+  testWidgets('Reader Settings: a sheet from the bottom on a phone, at the right on a wide window, grouped; Esc closes it',
+      (tester) async {
+    await _open(tester, overlays: false);
+    final panel = find.byKey(const ValueKey('reader-settings'));
+    Size screen() => tester.view.physicalSize / tester.view.devicePixelRatio;
+    await _openSettings(tester);
+    expect(tester.getRect(panel).bottom, screen().height);
+    expect(tester.getRect(panel).width, screen().width);
+    final headings = [en.readerSectionReading, en.readerSectionAppearance, en.readerSectionPageTurning]
+        .map((t) => tester.getTopLeft(find.text(t)).dy)
+        .toList();
+    expect(headings, orderedEquals([...headings]..sort()), reason: 'reading, appearance, page turning');
+    await tester.tap(_settingsClose());
+    await tester.pump();
+    expect(panel, findsNothing);
+
+    tester.view.physicalSize = const Size(1200, 800);
+    await tester.pump();
+    await _openSettings(tester);
+    final rect = tester.getRect(panel);
+    expect((rect.top, rect.right, rect.bottom), (0.0, screen().width, screen().height));
+    expect(rect.width, kReaderPanelWidth);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump();
+    expect(panel, findsNothing);
+    expect(find.byType(ReaderViewport), findsOneWidget, reason: 'the reader stays');
+    await _close(tester);
+  });
+
+  testWidgets("Reader Settings: a setting is one line with its choice; a tap opens its choices, one to a line, a choice closes them",
+      (tester) async {
+    await _open(tester, overlays: false);
+    await _openSettings(tester);
+    final row = find.widgetWithText(ReaderSettingsChoice, en.readerPageQuality);
+    final chips = find.descendant(of: row, matching: find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('reader-option-')));
+    final current = tester.widget<ReaderSettingsChoice>(row).options.singleWhere((o) => o.selected).label;
+    expect(find.descendant(of: row, matching: find.text(current)), findsOneWidget, reason: 'the current choice');
+    expect(chips, findsNothing);
+    await tester.ensureVisible(row);
+    await tester.tap(find.text(en.readerPageQuality));
+    await tester.pumpAndSettle();
+    expect(chips, findsNWidgets(PageQuality.values.length));
+    await tester.tap(find.byKey(const ValueKey('reader-option-Fast')));
+    await tester.pumpAndSettle();
+    expect(chips, findsNothing);
+    expect(find.descendant(of: row, matching: find.text('Fast')), findsOneWidget);
+    await tester.tap(_settingsClose());
+    await tester.pump();
+    await _close(tester);
+  });
+
+  testWidgets('Reader Settings: what would change nothing is greyed out; swipe before tap; no key hints', (tester) async {
+    await _open(tester, prefs: {kSettingAppMode: 'touch', kSettingReaderLayout: PageLayout.single.value}, overlays: false);
+    await _openSettings(tester);
+    bool cover() => tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, en.readerFirstPageCover)).onChanged != null;
+    bool swap() => tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, en.readerSwapOffset)).onChanged != null;
+    bool zone() => tester.widget<ReaderSettingsChoice>(find.widgetWithText(ReaderSettingsChoice, en.readerTapZone)).enabled;
+    expect((cover(), swap()), (false, false), reason: 'nothing to pair in single page');
+    expect(en.readerSwapOffset, isNot(contains('(O)')));
+
+    // Frame by frame: a new layout keeps the reader busy, never settled.
+    Future<void> frames() async {
+      for (var i = 0; i < 20; i++) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+    }
+
+    Future<void> pick(String setting, String choice) async {
+      await tester.ensureVisible(find.text(setting));
+      await tester.tap(find.text(setting));
+      await frames();
+      await tester.ensureVisible(find.byKey(ValueKey('reader-option-$choice')));
+      await frames();
+      await tester.tap(find.byKey(ValueKey('reader-option-$choice')));
+      await frames();
+    }
+
+    await pick(en.readerDisplayMode, layoutLabel(en, PageLayout.spread));
+    expect((cover(), swap()), (true, true));
+    await pick(en.readerReadingFlow, en.readerContinuous);
+    expect((cover(), swap()), (false, false), reason: 'nor in continuous');
+
+    expect(tester.getTopLeft(find.text(en.readerSwipeTurn)).dy, lessThan(tester.getTopLeft(find.text(en.readerTapTurn)).dy));
+    expect(zone(), isTrue);
+    await pick(en.readerTapTurn, tapTurnLabel(en, TapTurn.disabled));
+    expect(zone(), isFalse, reason: 'taps no longer turn');
+    await tester.tap(_settingsClose());
+    await tester.pump();
     await _close(tester);
   });
 
@@ -900,13 +1019,13 @@ void main() {
     await _open(tester);
     await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
     await tester.pump();
-    expect(find.text('Page Scaling'), findsOneWidget);
+    expect(_settingsEntry(), findsOneWidget);
     // On the forward tap zone, above the menu (which opens downwards from
     // the click) and below the header.
     await tester.tapAt(const Offset(390, 150));
     await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 50));
     await _realTime(tester, rounds: 5);
-    expect(find.text('Page Scaling'), findsNothing);
+    expect(_settingsEntry(), findsNothing);
     expect(await _counterIs(tester, '3 / 6'), isTrue);
     await _close(tester);
   });
@@ -1009,28 +1128,16 @@ void main() {
       await _close(tester);
     });
 
-    testWidgets('the menu: Display Mode, and First Page Is Cover (saved)', (tester) async {
+    testWidgets('Reader Settings: Display Mode, and First Page Is Cover (saved)', (tester) async {
       final r = await _open(tester);
       tester.view.physicalSize = const Size(1200, 800);
       await tester.pump();
-      await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
-      await tester.pump();
-      await tester.tap(find.text('Display Mode'));
-      await tester.pump();
-      await tester.tap(find.text('Two-Page Spread'));
-      await tester.pump();
-      await tester.pump();
+      await _setting(tester, 'Two-Page Spread', under: en.readerDisplayMode);
       await _realTime(tester, rounds: 5);
       expect(r.prefs.getString(kSettingReaderLayout), PageLayout.spread.value);
       expect(await _counterIs(tester, '2–3 / 6'), isTrue);
 
-      await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
-      await tester.pump();
-      await tester.tap(find.text('Display Mode'));
-      await tester.pump();
-      await tester.tap(find.text('First Page Is Cover'));
-      await tester.pump();
-      await tester.pump();
+      await _setting(tester, 'First Page Is Cover');
       await _realTime(tester, rounds: 5);
       expect(r.prefs.getBool(kSettingReaderFirstPageCover), isFalse);
       expect(await _counterIs(tester, '3–4 / 6'), isTrue);
@@ -1049,11 +1156,25 @@ void main() {
     }
     int page(WidgetTester t) => t.widget<ReaderViewport>(find.byType(ReaderViewport)).index;
 
-    testWidgets("no flow or layout buttons in the bottom bar (the scrubber's Left and Right turn pages); the menu has both", (tester) async {
+    testWidgets('the flow and layout buttons: down from the scrubber, across between them, Enter cycles; up goes back', (tester) async {
       await openTv(tester);
-      expect(find.byType(ReaderFooter), findsOneWidget);
-      expect(find.byKey(const Key('reader-flow-button')), findsNothing);
-      expect(find.byKey(const Key('reader-layout-button')), findsNothing);
+      final flow = find.byKey(const Key('reader-flow-button'));
+      final layout = find.byKey(const Key('reader-layout-button'));
+      bool has(Finder f) =>
+          FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<ReaderBarButton>() == tester.widget(f);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(focused(), 'reader scrubber');
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(has(flow), isTrue, reason: 'the nearer of the row under the scrubber');
+      await _key(tester, LogicalKeyboardKey.arrowRight);
+      expect(has(layout), isTrue, reason: 'across the counter');
+      await _key(tester, LogicalKeyboardKey.arrowLeft);
+      expect(has(flow), isTrue);
+      await _key(tester, LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).rtl, isTrue);
+      await _key(tester, LogicalKeyboardKey.arrowUp);
+      expect(focused(), 'reader scrubber');
       await _close(tester);
     });
 
@@ -1122,7 +1243,7 @@ void main() {
     });
 
     testWidgets('a long hold of Select shows the bars and nothing more: the focus reaches the menu button only once '
-        'Select is let go (the hold would press it); the menu opens with its first entry focused', (tester) async {
+        'Select is let go (the hold would press it); the settings open on their first choice', (tester) async {
       await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
       await _slid(tester);
       await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
@@ -1135,24 +1256,50 @@ void main() {
       await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
       await tester.pump();
       await _slid(tester);
-      expect(find.text('Page Scaling'), findsNothing, reason: 'the menu did not open');
+      expect(find.byKey(const ValueKey('reader-settings')), findsNothing, reason: 'the settings did not open');
       expect(focused(), 'reader menu button');
 
       await _key(tester, LogicalKeyboardKey.select);
       await tester.pump();
-      expect(find.text('Page Scaling'), findsOneWidget);
-      expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<MenuItemButton>(), isNotNull,
-          reason: 'on its first entry');
+      await tester.pump();
+      expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<ReaderSettingsChoice>()?.label,
+          en.readerReadingFlow);
       await _close(tester);
     });
 
-    testWidgets('Enter on the menu button opens the menu: Exit Reader, but no keyboard help or touch settings',
+    testWidgets('Reader Settings: the remote starts on its first choice; Esc closes it, back on the page', (tester) async {
+      await openTv(tester);
+      await _key(tester, LogicalKeyboardKey.enter);
+      await tester.pump();
+      await tester.pump();
+      final inPanel = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<ReaderSettingsPanel>();
+      expect(inPanel, isNotNull);
+      expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<ReaderSettingsChoice>()?.label,
+          en.readerReadingFlow);
+      // Enter opens the flow's choices; Down, Down and Enter picks the
+      // second, right to left.
+      await _key(tester, LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ReaderViewport>(find.byType(ReaderViewport)).rtl, isTrue);
+      await _key(tester, LogicalKeyboardKey.escape);
+      await tester.pump();
+      expect(find.byKey(const ValueKey('reader-settings')), findsNothing);
+      expect(focused(), 'reader');
+      await _close(tester);
+    });
+
+    testWidgets('Enter on the settings button opens the settings, no menu: no Exit Reader, help or touch settings',
         (tester) async {
       await openTv(tester);
       await _key(tester, LogicalKeyboardKey.enter);
       await tester.pump();
-      expect(find.text('Page Scaling'), findsOneWidget, reason: 'the menu is open');
-      expect(find.text('Exit Reader (Esc)'), findsOneWidget);
+      expect(find.byKey(const ValueKey('reader-settings')), findsOneWidget);
+      expect(_settingsEntry(), findsNothing);
+      expect(find.text('Exit Reader (Esc)'), findsNothing);
       expect(find.text('Show Help (H)'), findsNothing);
       expect(find.text(en.readerTapTurn), findsNothing);
       await _close(tester);
@@ -1193,13 +1340,10 @@ void main() {
       await _close(tester);
     });
 
-    testWidgets('Desktop and Touch: off until switched on in the menu, which is saved', (tester) async {
+    testWidgets('Desktop and Touch: off until switched on in Reader Settings, which is saved', (tester) async {
       final r = await _open(tester, prefs: {kSettingAppMode: 'desktop'});
       expect(pill(), findsNothing);
-      await tester.tapAt(const Offset(10, 300), buttons: kSecondaryMouseButton);
-      await tester.pump();
-      await tester.tap(find.text(en.readerPageNumber));
-      await tester.pump();
+      await _setting(tester, en.readerPageNumber);
       expect(r.prefs.getBool(kSettingReaderPageNumber), isTrue);
       await _close(tester);
 

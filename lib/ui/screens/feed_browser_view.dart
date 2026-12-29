@@ -274,17 +274,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   void _showViewOptions(BuildContext anchor) {
-    // TV mode: no collapsing (a header takes no focus, so a collapsed
-    // section couldn't be opened again by remote).
-    final collapsible = _session.sections.length > 1 && ref.read(appModeProvider) != AppMode.tv;
-    showViewOptions(
-      anchor,
-      paged: _session.paged,
-      onPagedChanged: _setPaged,
-      onExpandAll: collapsible ? () => _setCollapsed({}) : null,
-      onCollapseAll: collapsible ? () => _setCollapsed({for (final s in _session.sections) s.sectionId}) : null,
-      pathBar: true,
-    );
+    showViewOptions(anchor, paged: _session.paged, onPagedChanged: _setPaged, pathBar: true);
   }
 
   bool _onScroll(ScrollNotification n) {

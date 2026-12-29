@@ -662,14 +662,6 @@
   "@viewShowPathBar": {
     "description": "View options: the trail of pages opened, under the header."
   },
-  "viewExpandAll": "Expand all",
-  "@viewExpandAll": {
-    "description": "View options: opens every collapsed section."
-  },
-  "viewCollapseAll": "Collapse all",
-  "@viewCollapseAll": {
-    "description": "View options: collapses every section."
-  },
   "crumbHome": "Home",
   "@crumbHome": {
     "description": "The catalog's start page, in the trail of pages."
@@ -1156,7 +1148,7 @@
   },
   "readerPageQuality": "Page Quality",
   "@readerPageQuality": {
-    "description": "Reader menu: how pages are scaled (a submenu)."
+    "description": "Reader settings: how pages are scaled."
   },
   "readerQualityFast": "Fast",
   "@readerQualityFast": {
@@ -1168,7 +1160,7 @@
   },
   "readerPageScaling": "Page Scaling",
   "@readerPageScaling": {
-    "description": "Reader menu: how a page fits the screen (a submenu)."
+    "description": "Reader settings: how a page fits the screen."
   },
   "readerFitPage": "Fit to Window",
   "@readerFitPage": {
@@ -1190,9 +1182,9 @@
   "@readerFitCustom": {
     "description": "Page scaling choice: the zoom set by hand."
   },
-  "readerDisplayMode": "Display Mode",
+  "readerDisplayMode": "Page Layout",
   "@readerDisplayMode": {
-    "description": "Reader menu: one or two pages at a time (a submenu)."
+    "description": "Reader settings: one or two pages at a time."
   },
   "readerLayoutSingle": "Single Page",
   "@readerLayoutSingle": {
@@ -1210,17 +1202,13 @@
   "@readerFirstPageCover": {
     "description": "Reader display menu: a checkbox; on, the first page (the cover) stands alone and spreads start with pages 2 and 3."
   },
-  "readerSwapOffset": "Swap Two-Page Offset (O)",
+  "readerSwapOffset": "Swap Two-Page Offset",
   "@readerSwapOffset": {
     "description": "Reader display menu: in two-page spreads, shifts which pages are paired (pages 2+3 instead of 1+2), for books whose spreads come out misaligned; O is its key."
   },
-  "readerResetOffset": "Reset Two-Page Offset (O)",
-  "@readerResetOffset": {
-    "description": "Display mode: undoes readerSwapOffset; O is the key."
-  },
   "readerReadingFlow": "Reading Flow",
   "@readerReadingFlow": {
-    "description": "Reader menu: the reading direction (a submenu)."
+    "description": "Reader settings: the reading direction."
   },
   "readerLtr": "Left to Right (LtR)",
   "@readerLtr": {
@@ -1248,7 +1236,7 @@
   },
   "readerBackground": "Background Color",
   "@readerBackground": {
-    "description": "Reader menu: the colour around the page (a submenu)."
+    "description": "Reader settings: the colour around the page."
   },
   "readerBgBlack": "Black",
   "@readerBgBlack": {
@@ -1298,11 +1286,7 @@
   "@readerBgTemporalVibe": {
     "description": "Reader background choice (see readerBgVibe): the page's dominant vivid hue, fading gently to the next page's as pages turn."
   },
-  "readerImageFilters": "Image Filters",
-  "@readerImageFilters": {
-    "description": "Reader menu: filters on the page image (a submenu)."
-  },
-  "readerDeYellow": "De-Yellow (Auto Contrast)",
+  "readerDeYellow": "Auto Contrast (De-Yellow)",
   "@readerDeYellow": {
     "description": "Reader image filter: makes old paper that has yellowed look white again, by stretching the page's contrast."
   },
@@ -2393,5 +2377,17 @@
   "libraryViewFiles": "Files",
   "@libraryViewFiles": {
     "description": "Library top bar, after the title in smaller text: the current view. The library's folders and files (the View menu's File Mode)."
+  },
+  "readerSectionReading": "Reading",
+  "@readerSectionReading": {
+    "description": "Reader settings: the heading over reading flow, display mode and page scaling."
+  },
+  "readerSectionAppearance": "Appearance",
+  "@readerSectionAppearance": {
+    "description": "Reader settings: the heading over the background, image filters and page quality."
+  },
+  "readerSectionPageTurning": "Page Turning",
+  "@readerSectionPageTurning": {
+    "description": "Reader settings: the heading over how pages turn (taps, swipes, zoom reset, page number)."
   }
 }

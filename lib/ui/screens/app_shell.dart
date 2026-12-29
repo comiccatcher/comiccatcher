@@ -226,9 +226,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                   // D-pad's ring mark it there.
                   useIndicator: !tv,
                   // The selected icon as large as the rest (as ever drawn:
-                  // AppIcon long ignored the 28 asked here).
+                  // AppIcon long ignored the 28 asked here), and in the
+                  // colour for text on the accent, which fills its pill (in
+                  // light themes the selected text's colour is the accent's
+                  // own, or near it). TV has no pill.
                   selectedIconTheme: IconThemeData(
-                    color: colors['text_selected'],
+                    color: colors[tv ? 'text_selected' : 'text_on_accent'],
                     size: s(24.0),
                   ),
                   unselectedIconTheme: IconThemeData(
