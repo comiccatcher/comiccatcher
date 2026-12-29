@@ -70,6 +70,13 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
     unawaited(_start());
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // The page in the app's language (not the phone's).
+    _server.l10n = context.l10n;
+  }
+
   Future<void> _start() async {
     final host = await widget.host();
     _server.deviceName = await widget.name();

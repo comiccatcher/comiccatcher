@@ -2781,6 +2781,210 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, other{{count} Miscellaneous}}'**
   String libraryMiscGroupCount(int count);
+
+  /// The setup page's name for the TV app; device is the TV's name.
+  ///
+  /// In en, this message translates to:
+  /// **'ComicCatcher on {device}'**
+  String setupPageApp(String device);
+
+  /// Setup page (on a phone): the list of catalogs' heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogs'**
+  String get setupPageCatalogs;
+
+  /// Setup page: the catalog list is empty.
+  ///
+  /// In en, this message translates to:
+  /// **'None yet.'**
+  String get setupPageNone;
+
+  /// Setup page: a button, and the add form's heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a catalog'**
+  String get setupPageAdd;
+
+  /// Setup page: under the list; app is setupPageApp or ComicCatcher.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} asks before any change is made.'**
+  String setupPageAsksChange(String app);
+
+  /// Setup page: the edit form's heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit {name}'**
+  String setupPageEditTitle(String name);
+
+  /// Setup page: a group of fields (the name and address).
+  ///
+  /// In en, this message translates to:
+  /// **'Catalog'**
+  String get setupPageCatalog;
+
+  /// Setup page: a field.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get setupPageName;
+
+  /// Setup page: a field, the catalog's web address.
+  ///
+  /// In en, this message translates to:
+  /// **'Address (URL)'**
+  String get setupPageAddress;
+
+  /// Setup page: a group of fields (how to sign in).
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in'**
+  String get setupPageSignIn;
+
+  /// Setup page: the sign-in method (a choice).
+  ///
+  /// In en, this message translates to:
+  /// **'Method'**
+  String get setupPageMethod;
+
+  /// Setup page: sign-in choice.
+  ///
+  /// In en, this message translates to:
+  /// **'None'**
+  String get setupPageAuthNone;
+
+  /// Setup page: sign-in choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Username and password'**
+  String get setupPageAuthBasic;
+
+  /// Setup page: sign-in choice, and its field: an access token.
+  ///
+  /// In en, this message translates to:
+  /// **'Token'**
+  String get setupPageAuthToken;
+
+  /// Setup page: sign-in choice, and its field.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get setupPageAuthApiKey;
+
+  /// Setup page: a field.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get setupPageUsername;
+
+  /// Setup page: a field.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get setupPagePassword;
+
+  /// Setup page: shown in an empty secret field when editing; left empty, the saved one is kept.
+  ///
+  /// In en, this message translates to:
+  /// **'(unchanged)'**
+  String get setupPageUnchanged;
+
+  /// Setup page: a group of fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Options'**
+  String get setupPageOptions;
+
+  /// Setup page: a switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the server\'s certificate'**
+  String get setupPageVerify;
+
+  /// Setup page: a switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip the book details screen'**
+  String get setupPageSkip;
+
+  /// Setup page: how long lists are shown (a choice).
+  ///
+  /// In en, this message translates to:
+  /// **'Paging'**
+  String get setupPagePaging;
+
+  /// Setup page: paging choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Scrolled'**
+  String get setupPageScrolled;
+
+  /// Setup page: paging choice.
+  ///
+  /// In en, this message translates to:
+  /// **'Paged'**
+  String get setupPagePaged;
+
+  /// Setup page: a field of extra HTTP headers.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom headers (one \"Name: value\" a line)'**
+  String get setupPageHeaders;
+
+  /// Setup page: sends the form to the TV.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to ComicCatcher'**
+  String get setupPageSend;
+
+  /// Setup page: under the form; app is setupPageApp or ComicCatcher.
+  ///
+  /// In en, this message translates to:
+  /// **'{app} asks before saving.'**
+  String setupPageAsksSave(String app);
+
+  /// Setup page: a link.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to the list'**
+  String get setupPageBack;
+
+  /// Setup page: the result's heading when the change was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get setupPageDone;
+
+  /// Setup page: the result's heading when it wasn't.
+  ///
+  /// In en, this message translates to:
+  /// **'Not done'**
+  String get setupPageNotDone;
+
+  /// Setup page: the form was sent without them.
+  ///
+  /// In en, this message translates to:
+  /// **'A catalog needs a name and an address.'**
+  String get setupPageNeedsNameUrl;
+
+  /// Setup page: the TV rejected the change.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved: the change was declined in {app}.'**
+  String setupPageDeclined(String app);
+
+  /// Setup page: the catalog was saved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved: \"{name}\".'**
+  String setupPageSaved(String name);
+
+  /// Setup page: the catalog was deleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted: \"{name}\".'**
+  String setupPageDeleted(String name);
 }
 
 class _AppLocalizationsDelegate

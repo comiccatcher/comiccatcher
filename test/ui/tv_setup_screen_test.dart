@@ -4,6 +4,9 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show SynchronousFuture;
+import 'package:comiccatcher_flutter/l10n/l10n.dart' show AppLocalizations;
+import 'package:comiccatcher_flutter/l10n/app_localizations_en.dart';
 import 'package:comiccatcher_flutter/data/feed/feed_save.dart';
 import 'package:comiccatcher_flutter/data/images/feed_icon_store.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
@@ -29,7 +32,7 @@ class _NoIcons extends FeedIconStore {
 
 late AppDatabase _db;
 
-Future<void> _pump(WidgetTester tester) async {
+Future<void> _pump(WidgetTester tester, {AppLocalizations? language}) async {
   // Widget tests answer every HttpClient request themselves (with an
   // error); these talk to the real server on the loopback address.
   final overrides = HttpOverrides.current;
@@ -49,6 +52,11 @@ Future<void> _pump(WidgetTester tester) async {
       feedIconStoreProvider.overrideWithValue(_NoIcons()),
     ],
     child: MaterialApp(
+      localizationsDelegates: [
+        if (language != null) _Language(language),
+        DefaultMaterialLocalizations.delegate,
+        DefaultWidgetsLocalizations.delegate,
+      ],
       home: Builder(
         builder: (context) => Scaffold(
           body: Center(
@@ -101,7 +109,48 @@ Future<String> _send(String address, Map<String, String> fields) async {
   return body;
 }
 
+/// A language given to the app, whatever the locale.
+class _Language extends LocalizationsDelegate<AppLocalizations> {
+  final AppLocalizations language;
+  const _Language(this.language);
+  @override
+  bool isSupported(Locale locale) => true;
+  @override
+  Future<AppLocalizations> load(Locale locale) => SynchronousFuture(language);
+  @override
+  bool shouldReload(_Language old) => old.language != language;
+}
+
+/// A stand-in language for the page.
+class _OtherLanguage extends AppLocalizationsEn {
+  _OtherLanguage() : super('fr');
+  @override
+  String get setupPageCatalogs => 'Catalogues';
+}
+
+/// The page at [address], as a browser gets it.
+Future<String> _page(String address) async {
+  final client = HttpClient();
+  final res = await (await client.getUrl(Uri.parse(address))).close();
+  final body = await res.transform(utf8.decoder).join();
+  client.close();
+  return body;
+}
+
 void main() {
+  testWidgets("the page is in the app's language (the TV's), not the phone's", (tester) async {
+    await _pump(tester, language: _OtherLanguage());
+    late Future<String> reply;
+    await tester.runAsync(() async {
+      reply = _page(_address(tester));
+    });
+    final page = await _reply(tester, reply);
+    expect(page, contains('<html lang="fr">'));
+    expect(page, contains('<h1>Catalogues</h1>'));
+    await tester.pumpWidget(const SizedBox());
+    await _settle(tester);
+  });
+
   testWidgets("the page's address and its QR code; the unencrypted warning", (tester) async {
     await _pump(tester);
     final address = _address(tester);

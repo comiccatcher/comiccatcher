@@ -12,7 +12,10 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:math';
 
+import 'package:flutter/widgets.dart' show Locale;
+
 import '../../core/util/header_lines.dart';
+import '../../l10n/l10n.dart';
 import '../feed/feed_save.dart';
 import '../feed/feed_session.dart' show kPagingModePaged, kPagingModeScrolled;
 import '../images/feed_icon_store.dart';
@@ -82,6 +85,9 @@ class SetupServer {
 
   /// The app's logo (PNG), for the pages' header; none without.
   Uint8List? logo;
+
+  /// The pages' language: the app's (the TV's), whichever the phone's is.
+  AppLocalizations l10n = lookupAppLocalizations(const Locale('en'));
 
   HttpServer? _server;
   final StreamController<PendingChange> _changes = StreamController.broadcast();
@@ -214,7 +220,7 @@ class SetupServer {
   /// accepted. The answer page.
   Future<String> _decide(SetupChange change) async {
     if (change is SetupSave && (change.draft.name.isEmpty || change.draft.url.isEmpty)) {
-      return _result('A catalog needs a name and an address.', ok: false);
+      return _result(l10n.setupPageNeedsNameUrl, ok: false);
     }
     final pending = PendingChange(change);
     _waiting.add(pending);
@@ -224,14 +230,14 @@ class SetupServer {
       return false;
     });
     _waiting.remove(pending);
-    if (!yes) return _result('Not saved: the change was declined in $_app.', ok: false);
+    if (!yes) return _result(l10n.setupPageDeclined(_app), ok: false);
     switch (change) {
       case SetupSave(:final draft, :final existing):
         await saveFeed(db, icons, draft, existing: existing);
-        return _result('Saved: "${draft.name}".', ok: true);
+        return _result(l10n.setupPageSaved(draft.name), ok: true);
       case SetupDelete(:final feed):
         await db.deleteFeed(feed.id);
-        return _result('Deleted: "${feed.name}".', ok: true);
+        return _result(l10n.setupPageDeleted(feed.name), ok: true);
     }
   }
 
@@ -242,7 +248,7 @@ class SetupServer {
   static final HtmlEscape _esc = const HtmlEscape();
 
   /// The app, and the device it runs on if known (not escaped).
-  String get _app => deviceName == null ? 'ComicCatcher' : 'ComicCatcher on $deviceName';
+  String get _app => deviceName == null ? 'ComicCatcher' : l10n.setupPageApp(deviceName!);
 
   static const String _css = '''
 :root{color-scheme:light dark;--bg:#f5f6f8;--bar:#ffffff;--card:#ffffff;--fg:#1a1d21;--dim:#5a6270;
@@ -292,11 +298,14 @@ form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}
 ''';
 
   String _shell(String title, String body) => '''<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="${_esc.convert(l10n.localeName)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ComicCatcher: ${_esc.convert(title)}</title>
 <style>$_css</style></head>
 <body><header>${logo == null ? '' : '<img class="logo" src="/$code/$kSetupLogoPath" alt="">'}ComicCatcher${deviceName == null ? '' : '<span class="device">${_esc.convert(deviceName!)}</span>'}</header>
 <main><h1>${_esc.convert(title)}</h1>$body</main></body></html>''';
+
+  /// [s] in a page, escaped.
+  String t(String s) => _esc.convert(s);
 
   Future<String> _listPage() async {
     // As the app lists them.
@@ -305,15 +314,15 @@ form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}
       final id = Uri.encodeComponent(f.id);
       return '<div class="card feed"><div class="info"><div class="name">${_esc.convert(f.name)}</div>'
           '<div class="url">${_esc.convert(f.url)}</div></div>'
-          '<div class="actions"><a class="btn quiet" href="/$code/edit/$id">Edit</a>'
+          '<div class="actions"><a class="btn quiet" href="/$code/edit/$id">${t(l10n.commonEdit)}</a>'
           '<form method="post" action="/$code/delete"><input type="hidden" name="id" value="${_esc.convert(f.id)}">'
-          '<button class="btn danger">Delete</button></form></div></div>';
+          '<button class="btn danger">${t(l10n.commonDelete)}</button></form></div></div>';
     }).join();
     return _shell(
-        'Catalogs',
-        '${items.isEmpty ? '<div class="card empty">None yet.</div>' : items}'
-            '<p><a class="btn wide" href="/$code/add">Add a catalog</a></p>'
-            '<p class="note">${_esc.convert(_app)} asks before any change is made.</p>');
+        l10n.setupPageCatalogs,
+        '${items.isEmpty ? '<div class="card empty">${t(l10n.setupPageNone)}</div>' : items}'
+            '<p><a class="btn wide" href="/$code/add">${t(l10n.setupPageAdd)}</a></p>'
+            '<p class="note">${t(l10n.setupPageAsksChange(_app))}</p>');
   }
 
   String _formPage(Feed? feed) {
@@ -321,43 +330,43 @@ form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}
     String sel(bool on) => on ? ' selected' : '';
     String check(bool on) => on ? ' checked' : '';
     final auth = feed?.authType ?? kAuthNone;
-    final kept = feed == null ? '' : ' placeholder="(unchanged)"';
-    return _shell(feed == null ? 'Add a catalog' : 'Edit ${feed.name}', '''
+    final kept = feed == null ? '' : ' placeholder="${t(l10n.setupPageUnchanged)}"';
+    return _shell(feed == null ? l10n.setupPageAdd : l10n.setupPageEditTitle(feed.name), '''
 <form method="post" action="/$code/save">
 <input type="hidden" name="id" value="${v(feed?.id)}">
-<fieldset><legend>Catalog</legend>
-<label>Name<input name="name" required value="${v(feed?.name)}"></label>
-<label>Address (URL)<input name="url" type="url" required placeholder="https://" value="${v(feed?.url)}"></label>
+<fieldset><legend>${t(l10n.setupPageCatalog)}</legend>
+<label>${t(l10n.setupPageName)}<input name="name" required value="${v(feed?.name)}"></label>
+<label>${t(l10n.setupPageAddress)}<input name="url" type="url" required placeholder="https://" value="${v(feed?.url)}"></label>
 </fieldset>
-<fieldset><legend>Sign-in</legend>
-<label>Method<select name="auth">
-<option value="$kAuthNone"${sel(auth == kAuthNone)}>None</option>
-<option value="$kAuthBasic"${sel(auth == kAuthBasic)}>Username and password</option>
-<option value="$kAuthBearer"${sel(auth == kAuthBearer)}>Token</option>
-<option value="$kAuthApiKey"${sel(auth == kAuthApiKey)}>API key</option></select></label>
+<fieldset><legend>${t(l10n.setupPageSignIn)}</legend>
+<label>${t(l10n.setupPageMethod)}<select name="auth">
+<option value="$kAuthNone"${sel(auth == kAuthNone)}>${t(l10n.setupPageAuthNone)}</option>
+<option value="$kAuthBasic"${sel(auth == kAuthBasic)}>${t(l10n.setupPageAuthBasic)}</option>
+<option value="$kAuthBearer"${sel(auth == kAuthBearer)}>${t(l10n.setupPageAuthToken)}</option>
+<option value="$kAuthApiKey"${sel(auth == kAuthApiKey)}>${t(l10n.setupPageAuthApiKey)}</option></select></label>
 <div class="auth auth-$kAuthBasic">
-<label>Username<input name="username" autocomplete="off" value="${v(feed?.username)}"></label>
-<label>Password<input name="password" type="password" autocomplete="off"$kept></label></div>
-<div class="auth auth-$kAuthBearer"><label>Token<input name="token" type="password" autocomplete="off"$kept></label></div>
-<div class="auth auth-$kAuthApiKey"><label>API key<input name="apikey" type="password" autocomplete="off"$kept></label></div>
+<label>${t(l10n.setupPageUsername)}<input name="username" autocomplete="off" value="${v(feed?.username)}"></label>
+<label>${t(l10n.setupPagePassword)}<input name="password" type="password" autocomplete="off"$kept></label></div>
+<div class="auth auth-$kAuthBearer"><label>${t(l10n.setupPageAuthToken)}<input name="token" type="password" autocomplete="off"$kept></label></div>
+<div class="auth auth-$kAuthApiKey"><label>${t(l10n.setupPageAuthApiKey)}<input name="apikey" type="password" autocomplete="off"$kept></label></div>
 </fieldset>
-<fieldset><legend>Options</legend>
-<label class="switch">Check the server's certificate<input type="checkbox" name="verify"${check(feed?.verifySsl ?? true)}></label>
-<label class="switch">Skip the book details screen<input type="checkbox" name="skip"${check(feed?.skipDetailView ?? false)}></label>
-<label>Paging<select name="paging">
-<option value="$kPagingModeScrolled"${sel((feed?.pagingMode ?? kPagingModeScrolled) == kPagingModeScrolled)}>Scrolled</option>
-<option value="$kPagingModePaged"${sel(feed?.pagingMode == kPagingModePaged)}>Paged</option></select></label>
-<label>Custom headers (one "Name: value" a line)<textarea name="headers" rows="3">${v(feed == null ? '' : formatHeaderLines(customHeadersOf(feed)))}</textarea></label>
+<fieldset><legend>${t(l10n.setupPageOptions)}</legend>
+<label class="switch">${t(l10n.setupPageVerify)}<input type="checkbox" name="verify"${check(feed?.verifySsl ?? true)}></label>
+<label class="switch">${t(l10n.setupPageSkip)}<input type="checkbox" name="skip"${check(feed?.skipDetailView ?? false)}></label>
+<label>${t(l10n.setupPagePaging)}<select name="paging">
+<option value="$kPagingModeScrolled"${sel((feed?.pagingMode ?? kPagingModeScrolled) == kPagingModeScrolled)}>${t(l10n.setupPageScrolled)}</option>
+<option value="$kPagingModePaged"${sel(feed?.pagingMode == kPagingModePaged)}>${t(l10n.setupPagePaged)}</option></select></label>
+<label>${t(l10n.setupPageHeaders)}<textarea name="headers" rows="3">${v(feed == null ? '' : formatHeaderLines(customHeadersOf(feed)))}</textarea></label>
 </fieldset>
-<button class="wide">Send to ComicCatcher</button>
-</form><p class="note">${_esc.convert(_app)} asks before saving. <a href="/$code/">Back to the list</a></p>''');
+<button class="wide">${t(l10n.setupPageSend)}</button>
+</form><p class="note">${t(l10n.setupPageAsksSave(_app))} <a href="/$code/">${t(l10n.setupPageBack)}</a></p>''');
   }
 
   /// The answer to a change: [ok] (done) or not.
   String _result(String message, {required bool ok}) => _shell(
-      ok ? 'Done' : 'Not done',
+      ok ? l10n.setupPageDone : l10n.setupPageNotDone,
       '<div class="card result ${ok ? 'ok' : 'no'}"><div class="mark">${ok ? '&#10003;' : '&#10005;'}</div>'
-          '<p>${_esc.convert(message)}</p><a class="btn" href="/$code/">Back to the list</a></div>');
+          '<p>${_esc.convert(message)}</p><a class="btn" href="/$code/">${t(l10n.setupPageBack)}</a></div>');
 }
 
 /// The TV's address on its home network (IPv4, private ranges first), or

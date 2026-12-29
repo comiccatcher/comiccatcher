@@ -10,6 +10,7 @@ import 'package:comiccatcher_flutter/data/images/feed_icon_store.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:comiccatcher_flutter/data/setup/setup_server.dart';
+import 'package:comiccatcher_flutter/l10n/app_localizations_en.dart';
 import 'package:dio/dio.dart' show Dio;
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
@@ -81,6 +82,19 @@ void main() {
     expect(res.headers.contentType?.mimeType, 'image/png');
     expect(await res.fold<List<int>>([], (a, b) => a..addAll(b)), [1, 2, 3]);
     expect((await _get('/wrongcode/$kSetupLogoPath')).$1, HttpStatus.notFound);
+  });
+
+  test("the pages are in the app's language (set by the TV), whatever the phone's", () async {
+    server.l10n = _OtherLanguage();
+    final (_, list) = await _get('/${server.code}/');
+    expect(list, contains('<html lang="fr">'));
+    expect(list, contains('<h1>Catalogues</h1>'));
+    expect(list, contains('>Modifier</a>'));
+    expect(list, isNot(contains('Add a catalog')));
+    final (_, form) = await _get('/${server.code}/add');
+    expect(form, contains('<h1>Ajouter un catalogue</h1>'));
+    final (_, result) = await _post('/${server.code}/save', {'name': '', 'url': ''});
+    expect(result, contains('Il faut un nom et une adresse.'));
   });
 
   test('without the code (or with a wrong one) nothing is served', () async {
@@ -180,4 +194,17 @@ void main() {
     await expectLater(Socket.connect(InternetAddress.loopbackIPv4, port!), throwsA(isA<SocketException>()));
     server = SetupServer(db: db, icons: _NoIcons()); // for tearDown
   });
+}
+
+/// A stand-in language for the pages.
+class _OtherLanguage extends AppLocalizationsEn {
+  _OtherLanguage() : super('fr');
+  @override
+  String get setupPageCatalogs => 'Catalogues';
+  @override
+  String get commonEdit => 'Modifier';
+  @override
+  String get setupPageAdd => 'Ajouter un catalogue';
+  @override
+  String get setupPageNeedsNameUrl => 'Il faut un nom et une adresse.';
 }

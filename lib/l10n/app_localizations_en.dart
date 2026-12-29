@@ -1496,4 +1496,120 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String setupPageApp(String device) {
+    return 'ComicCatcher on $device';
+  }
+
+  @override
+  String get setupPageCatalogs => 'Catalogs';
+
+  @override
+  String get setupPageNone => 'None yet.';
+
+  @override
+  String get setupPageAdd => 'Add a catalog';
+
+  @override
+  String setupPageAsksChange(String app) {
+    return '$app asks before any change is made.';
+  }
+
+  @override
+  String setupPageEditTitle(String name) {
+    return 'Edit $name';
+  }
+
+  @override
+  String get setupPageCatalog => 'Catalog';
+
+  @override
+  String get setupPageName => 'Name';
+
+  @override
+  String get setupPageAddress => 'Address (URL)';
+
+  @override
+  String get setupPageSignIn => 'Sign-in';
+
+  @override
+  String get setupPageMethod => 'Method';
+
+  @override
+  String get setupPageAuthNone => 'None';
+
+  @override
+  String get setupPageAuthBasic => 'Username and password';
+
+  @override
+  String get setupPageAuthToken => 'Token';
+
+  @override
+  String get setupPageAuthApiKey => 'API key';
+
+  @override
+  String get setupPageUsername => 'Username';
+
+  @override
+  String get setupPagePassword => 'Password';
+
+  @override
+  String get setupPageUnchanged => '(unchanged)';
+
+  @override
+  String get setupPageOptions => 'Options';
+
+  @override
+  String get setupPageVerify => 'Check the server\'s certificate';
+
+  @override
+  String get setupPageSkip => 'Skip the book details screen';
+
+  @override
+  String get setupPagePaging => 'Paging';
+
+  @override
+  String get setupPageScrolled => 'Scrolled';
+
+  @override
+  String get setupPagePaged => 'Paged';
+
+  @override
+  String get setupPageHeaders => 'Custom headers (one \"Name: value\" a line)';
+
+  @override
+  String get setupPageSend => 'Send to ComicCatcher';
+
+  @override
+  String setupPageAsksSave(String app) {
+    return '$app asks before saving.';
+  }
+
+  @override
+  String get setupPageBack => 'Back to the list';
+
+  @override
+  String get setupPageDone => 'Done';
+
+  @override
+  String get setupPageNotDone => 'Not done';
+
+  @override
+  String get setupPageNeedsNameUrl => 'A catalog needs a name and an address.';
+
+  @override
+  String setupPageDeclined(String app) {
+    return 'Not saved: the change was declined in $app.';
+  }
+
+  @override
+  String setupPageSaved(String name) {
+    return 'Saved: \"$name\".';
+  }
+
+  @override
+  String setupPageDeleted(String name) {
+    return 'Deleted: \"$name\".';
+  }
 }

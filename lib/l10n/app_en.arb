@@ -2075,5 +2075,176 @@
         "type": "int"
       }
     }
+  },
+  "setupPageApp": "ComicCatcher on {device}",
+  "@setupPageApp": {
+    "description": "The setup page's name for the TV app; device is the TV's name.",
+    "placeholders": {
+      "device": {
+        "type": "String"
+      }
+    }
+  },
+  "setupPageCatalogs": "Catalogs",
+  "@setupPageCatalogs": {
+    "description": "Setup page (on a phone): the list of catalogs' heading."
+  },
+  "setupPageNone": "None yet.",
+  "@setupPageNone": {
+    "description": "Setup page: the catalog list is empty."
+  },
+  "setupPageAdd": "Add a catalog",
+  "@setupPageAdd": {
+    "description": "Setup page: a button, and the add form's heading."
+  },
+  "setupPageAsksChange": "{app} asks before any change is made.",
+  "@setupPageAsksChange": {
+    "description": "Setup page: under the list; app is setupPageApp or ComicCatcher.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "setupPageEditTitle": "Edit {name}",
+  "@setupPageEditTitle": {
+    "description": "Setup page: the edit form's heading.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "setupPageCatalog": "Catalog",
+  "@setupPageCatalog": {
+    "description": "Setup page: a group of fields (the name and address)."
+  },
+  "setupPageName": "Name",
+  "@setupPageName": {
+    "description": "Setup page: a field."
+  },
+  "setupPageAddress": "Address (URL)",
+  "@setupPageAddress": {
+    "description": "Setup page: a field, the catalog's web address."
+  },
+  "setupPageSignIn": "Sign-in",
+  "@setupPageSignIn": {
+    "description": "Setup page: a group of fields (how to sign in)."
+  },
+  "setupPageMethod": "Method",
+  "@setupPageMethod": {
+    "description": "Setup page: the sign-in method (a choice)."
+  },
+  "setupPageAuthNone": "None",
+  "@setupPageAuthNone": {
+    "description": "Setup page: sign-in choice."
+  },
+  "setupPageAuthBasic": "Username and password",
+  "@setupPageAuthBasic": {
+    "description": "Setup page: sign-in choice."
+  },
+  "setupPageAuthToken": "Token",
+  "@setupPageAuthToken": {
+    "description": "Setup page: sign-in choice, and its field: an access token."
+  },
+  "setupPageAuthApiKey": "API key",
+  "@setupPageAuthApiKey": {
+    "description": "Setup page: sign-in choice, and its field."
+  },
+  "setupPageUsername": "Username",
+  "@setupPageUsername": {
+    "description": "Setup page: a field."
+  },
+  "setupPagePassword": "Password",
+  "@setupPagePassword": {
+    "description": "Setup page: a field."
+  },
+  "setupPageUnchanged": "(unchanged)",
+  "@setupPageUnchanged": {
+    "description": "Setup page: shown in an empty secret field when editing; left empty, the saved one is kept."
+  },
+  "setupPageOptions": "Options",
+  "@setupPageOptions": {
+    "description": "Setup page: a group of fields."
+  },
+  "setupPageVerify": "Check the server's certificate",
+  "@setupPageVerify": {
+    "description": "Setup page: a switch."
+  },
+  "setupPageSkip": "Skip the book details screen",
+  "@setupPageSkip": {
+    "description": "Setup page: a switch."
+  },
+  "setupPagePaging": "Paging",
+  "@setupPagePaging": {
+    "description": "Setup page: how long lists are shown (a choice)."
+  },
+  "setupPageScrolled": "Scrolled",
+  "@setupPageScrolled": {
+    "description": "Setup page: paging choice."
+  },
+  "setupPagePaged": "Paged",
+  "@setupPagePaged": {
+    "description": "Setup page: paging choice."
+  },
+  "setupPageHeaders": "Custom headers (one \"Name: value\" a line)",
+  "@setupPageHeaders": {
+    "description": "Setup page: a field of extra HTTP headers."
+  },
+  "setupPageSend": "Send to ComicCatcher",
+  "@setupPageSend": {
+    "description": "Setup page: sends the form to the TV."
+  },
+  "setupPageAsksSave": "{app} asks before saving.",
+  "@setupPageAsksSave": {
+    "description": "Setup page: under the form; app is setupPageApp or ComicCatcher.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "setupPageBack": "Back to the list",
+  "@setupPageBack": {
+    "description": "Setup page: a link."
+  },
+  "setupPageDone": "Done",
+  "@setupPageDone": {
+    "description": "Setup page: the result's heading when the change was made."
+  },
+  "setupPageNotDone": "Not done",
+  "@setupPageNotDone": {
+    "description": "Setup page: the result's heading when it wasn't."
+  },
+  "setupPageNeedsNameUrl": "A catalog needs a name and an address.",
+  "@setupPageNeedsNameUrl": {
+    "description": "Setup page: the form was sent without them."
+  },
+  "setupPageDeclined": "Not saved: the change was declined in {app}.",
+  "@setupPageDeclined": {
+    "description": "Setup page: the TV rejected the change.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "setupPageSaved": "Saved: \"{name}\".",
+  "@setupPageSaved": {
+    "description": "Setup page: the catalog was saved.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "setupPageDeleted": "Deleted: \"{name}\".",
+  "@setupPageDeleted": {
+    "description": "Setup page: the catalog was deleted.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
   }
 }
