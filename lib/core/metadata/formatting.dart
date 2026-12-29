@@ -6,21 +6,9 @@
 // port: ui/components/mini_detail_popover.py (get_selective_series_text,
 //       format_library_metadata)
 
+import 'package:intl/intl.dart';
+
 import '../util/py_compat.dart';
-
-// English only for now: to move to localization (intl's DateFormat brings
-// each language's month names), with the rest of the interface text.
-const List<String> kMonthNames = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-
-/// Three-letter month names, for the mini details (English only for now;
-/// see kMonthNames).
-const List<String> kShortMonthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
-];
 
 const List<String> _fileSizeUnits = ['B', 'KB', 'MB', 'GB', 'TB'];
 const double _fileSizeStep = 1024.0;
@@ -68,16 +56,21 @@ int? _pyInt(Object? v) {
   return null;
 }
 
-/// "Month Year", or whichever part is present; [short]: "Jan 2024".
+/// "Month Year", or whichever part is present; [short]: "Jan 2024". In the
+/// current language (intl's Intl.defaultLocale, which the app sets from its
+/// own): its month names and their order with the year ("janvier 2024").
 String formatPublicationDate(Object? month, Object? year, {bool short = false}) {
-  final names = short ? kShortMonthNames : kMonthNames;
-  final parts = <String>[];
-  if (pyTruthy(month)) {
-    final m = _pyInt(month);
-    if (m != null && m >= 1 && m <= names.length) parts.add(names[m - 1]);
+  final m = pyTruthy(month) ? _pyInt(month) : null;
+  final monthNumber = m != null && m >= DateTime.january && m <= DateTime.december ? m : null;
+  final yearText = pyTruthy(year) ? pyStr(year) : null;
+  final yearNumber = yearText == null ? null : int.tryParse(yearText.trim());
+  if (monthNumber != null && yearNumber != null) {
+    return (short ? DateFormat.yMMM() : DateFormat.yMMMM()).format(DateTime(yearNumber, monthNumber));
   }
-  if (pyTruthy(year)) parts.add(pyStr(year));
-  return parts.join(' ');
+  final monthName = monthNumber == null
+      ? null
+      : (short ? DateFormat.LLL() : DateFormat.LLLL()).format(DateTime(2000, monthNumber));
+  return [?monthName, ?yearText].join(' ');
 }
 
 /// Human-readable size, e.g. "1.5 KB". Empty for non-positive sizes.

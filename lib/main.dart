@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'l10n/l10n.dart';
@@ -134,7 +135,11 @@ class ComicCatcherApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       navigatorKey: _navigatorKey,
-      builder: (context, navigator) => UiScaleKeys(scale: scale, child: HeaderTheme(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!))),
+      // intl's formatting (dates, below the UI too) in the app's language.
+      builder: (context, navigator) {
+        Intl.defaultLocale = Localizations.localeOf(context).toLanguageTag();
+        return UiScaleKeys(scale: scale, child: HeaderTheme(child: AppKeys(navigatorKey: _navigatorKey, child: navigator!)));
+      },
       home: splash ? const SplashGate(child: AppShell()) : const AppShell(),
     );
   }

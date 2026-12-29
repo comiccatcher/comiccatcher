@@ -4,6 +4,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:comiccatcher_flutter/core/metadata/formatting.dart';
 import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
 import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
 import 'package:comiccatcher_flutter/core/reader/page_background.dart';
@@ -18,6 +19,7 @@ import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show appModeLabe
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/intl.dart' show Intl;
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -41,6 +43,8 @@ void main() {
     await tester.pump();
     final context = tester.element(find.text(lookupAppLocalizations(const Locale('en')).navLibrary).first);
     expect(Localizations.of<AppLocalizations>(context, AppLocalizations), isNotNull);
+    expect(Intl.defaultLocale, Localizations.localeOf(context).toLanguageTag(), reason: "intl's formatting (dates) in the app's language");
+    expect(formatPublicationDate(3, 2024), 'March 2024', reason: "the language's date data is loaded");
     await tester.pumpWidget(const SizedBox());
   });
 
