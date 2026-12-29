@@ -176,96 +176,96 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (title != null && title.isNotEmpty)
-                            Text(
-                              title,
-                              style: TextStyle(
-                                color: colors['content_primary'],
-                                fontSize: 16 * t,
-                                fontWeight: FontWeight.bold,
-                              ),
-                              maxLines: kPopoverTitleLines,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (widget.subtitle != null && widget.subtitle!.isNotEmpty)
-                              Text(
-                                widget.subtitle!,
-                                // The detail page's subtitle colour.
-                                style: TextStyle(
-                                  color: colors['brand_primary'],
-                                  fontSize: 14 * t,
-                                ),
-                                maxLines: kPopoverSubtitleLines,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            if (widget.series != null && widget.series!.isNotEmpty)
-                              Text(
-                                widget.series!,
-                                style: TextStyle(
-                                  color: colors['content_primary'],
-                                  fontSize: 13 * t,
-                                  fontStyle: FontStyle.italic,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            if (pubParts.isNotEmpty)
-                              Text(
-                                pubParts.join(' • '),
-                                style: TextStyle(
-                                  color: colors['content_secondary'],
-                                  fontSize: 12 * t,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            if (sizeParts.isNotEmpty)
-                              Text(
-                                sizeParts.join(' • '),
-                                style: TextStyle(
-                                  color: colors['content_secondary'],
-                                  fontSize: 12 * t,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                          ],
-                        ),
-                      ),
-                      if (widget.webUrl != null && widget.webUrl!.isNotEmpty)
-                        Padding(
-                          padding: EdgeInsets.only(left: 8 * s),
-                          child: Tooltip(
-                            message: context.l10n.openInBrowser(widget.webUrl!),
-                            child: InkWell(
-                              onTap: () => openLink(widget.webUrl!),
-                              child: AppIcon(
-                                'globe',
-                                size: 24 * s,
-                                color: colors['brand_primary'],
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                  
-                  SizedBox(height: 8 * s),
-                  Divider(color: colors['layout_divider'], height: 1),
-                  SizedBox(height: 8 * s),
-                  
                   Expanded(
                     child: SingleChildScrollView(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // The heading (its link too) scrolls with the rest:
+                          // one text, only the actions fixed below.
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    if (title != null && title.isNotEmpty)
+                                    Text(
+                                      title,
+                                      style: TextStyle(
+                                        color: colors['content_primary'],
+                                        fontSize: 16 * t,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      maxLines: kPopoverTitleLines,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    if (widget.subtitle != null && widget.subtitle!.isNotEmpty)
+                                      Text(
+                                        widget.subtitle!,
+                                        // The detail page's subtitle colour.
+                                        style: TextStyle(
+                                          color: colors['brand_primary'],
+                                          fontSize: 14 * t,
+                                        ),
+                                        maxLines: kPopoverSubtitleLines,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    if (widget.series != null && widget.series!.isNotEmpty)
+                                      Text(
+                                        widget.series!,
+                                        style: TextStyle(
+                                          color: colors['content_primary'],
+                                          fontSize: 13 * t,
+                                          fontStyle: FontStyle.italic,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    if (pubParts.isNotEmpty)
+                                      Text(
+                                        pubParts.join(' • '),
+                                        style: TextStyle(
+                                          color: colors['content_secondary'],
+                                          fontSize: 12 * t,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    if (sizeParts.isNotEmpty)
+                                      Text(
+                                        sizeParts.join(' • '),
+                                        style: TextStyle(
+                                          color: colors['content_secondary'],
+                                          fontSize: 12 * t,
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                              if (widget.webUrl != null && widget.webUrl!.isNotEmpty)
+                                Padding(
+                                  padding: EdgeInsets.only(left: 8 * s),
+                                  child: Tooltip(
+                                    message: context.l10n.openInBrowser(widget.webUrl!),
+                                    child: InkWell(
+                                      onTap: () => openLink(widget.webUrl!),
+                                      child: AppIcon(
+                                        'globe',
+                                        size: 24 * s,
+                                        color: colors['brand_primary'],
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          SizedBox(height: 8 * s),
+                          Divider(color: colors['layout_divider'], height: 1),
+                          SizedBox(height: 8 * s),
                           // Python: a grid, the role column as wide as its
                           // widest role, names wrapping beside it.
                           if (widget.credits.isNotEmpty) ...[
