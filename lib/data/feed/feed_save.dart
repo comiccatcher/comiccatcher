@@ -54,11 +54,11 @@ class FeedDraft {
 /// A new catalog's id: the time it was made (as Python's).
 String newFeedId() => DateTime.now().toUtc().millisecondsSinceEpoch.toString();
 
-/// Saves [draft] as catalog [existing] (or a new one), then looks for its
-/// icon in the background (its old icon kept until another is found).
-/// Returns the catalog's id.
-Future<String> saveFeed(AppDatabase db, FeedIconStore icons, FeedDraft draft, {Feed? existing}) async {
-  final id = existing?.id ?? newFeedId();
+/// Saves [draft] as catalog [existing] (or a new one, [id] if given), then
+/// looks for its icon in the background (its old icon kept until another
+/// is found). Returns the catalog's id.
+Future<String> saveFeed(AppDatabase db, FeedIconStore icons, FeedDraft draft, {Feed? existing, String? id}) async {
+  id = existing?.id ?? id ?? newFeedId();
   await db.upsertFeed(FeedsCompanion(
     id: Value(id),
     name: Value(draft.name),

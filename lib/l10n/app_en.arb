@@ -2583,5 +2583,30 @@
   "settingsSectionStartup": "Startup",
   "@settingsSectionStartup": {
     "description": "Settings: the heading over what happens when the app starts (the startup screen, the animation)."
+  },
+  "catalogsImportOffer": "Import catalogs from ComicCatcher 0.7",
+  "@catalogsImportOffer": {
+    "description": "A button on the empty catalog list: bring over the catalogs of the earlier (Python) ComicCatcher app."
+  },
+  "catalogsImportTitle": "Import from ComicCatcher 0.7",
+  "@catalogsImportTitle": {
+    "description": "Title of the dialog importing the earlier ComicCatcher app's catalogs."
+  },
+  "catalogsImportCount": "{count, plural, =1{1 catalog} other{{count} catalogs}}, with their sign-ins and searches.",
+  "@catalogsImportCount": {
+    "description": "What the import brings: the number of catalogs.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "catalogsImportLibrary": "Use its library folder?",
+  "@catalogsImportLibrary": {
+    "description": "After importing the earlier ComicCatcher app's catalogs: also use its library folder (its path shown below)?"
+  },
+  "catalogsImportAction": "Import",
+  "@catalogsImportAction": {
+    "description": "The import dialog's button that imports."
   }
 }

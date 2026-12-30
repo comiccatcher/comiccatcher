@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../core/platform/app_mode.dart';
 import '../core/platform/card_scale.dart';
 import '../core/platform/ui_scale.dart';
+import 'feed/python_import.dart';
 import 'local/database.dart';
 import 'local/app_data.dart';
 import 'local/local_covers.dart';
@@ -596,6 +597,10 @@ final libraryScannerProvider = Provider<LibraryScanner>((ref) {
 final feedsStreamProvider = StreamProvider<List<Feed>>((ref) {
   return ref.watch(databaseProvider).watchAllFeeds();
 });
+
+/// The Python app's catalogs and library folder, to import (desktops;
+/// null when it left none).
+final pythonImportProvider = FutureProvider<PythonImport?>((ref) => findPythonImport());
 
 /// Catalog [id]'s Skip Book Details as changed while the app runs (View
 /// Options or its edit dialog, which also save it); null until then. A

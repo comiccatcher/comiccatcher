@@ -540,5 +540,10 @@
   "settingsStartScreen": "Tela inicial",
   "settingsStartLastVisited": "Última visitada",
   "settingsStartCatalogList": "Lista de catálogos",
-  "settingsSectionStartup": "Inicialização"
+  "settingsSectionStartup": "Inicialização",
+  "catalogsImportOffer": "Importar catálogos do ComicCatcher 0.7",
+  "catalogsImportTitle": "Importar do ComicCatcher 0.7",
+  "catalogsImportCount": "{count, plural, =1{1 catálogo} other{{count} catálogos}}, com seus logins e buscas.",
+  "catalogsImportLibrary": "Usar a pasta da biblioteca dele?",
+  "catalogsImportAction": "Importar"
 }

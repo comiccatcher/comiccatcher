@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
@@ -12,6 +13,8 @@ import '../../data/providers.dart';
 import '../../data/local/database.dart';
 import '../../data/feed/connection_test.dart';
 import '../../data/feed/feed_save.dart';
+import '../../data/feed/python_import.dart';
+import 'package:path/path.dart' as p;
 import '../../data/images/image_providers.dart';
 import '../../data/opds/opds_http.dart';
 import '../../core/util/header_lines.dart';
@@ -333,6 +336,15 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                       color: colors['content_secondary'],
                     ),
                   ),
+                  // The Python app's catalogs, when it left some here.
+                  if (ref.watch(pythonImportProvider).value case final import?) ...[
+                    SizedBox(height: s(24.0)),
+                    FilledButton(
+                      key: const Key('catalogs-import-python'),
+                      onPressed: () => _importPython(context, ref, import, colors),
+                      child: Text(context.l10n.catalogsImportOffer),
+                    ),
+                  ],
                 ],
               ),
             );
@@ -711,6 +723,33 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
         );
       },
     );
+  }
+
+  /// Imports the Python app's catalogs, once asked; then offers its
+  /// library folder, when it was another (and is still there).
+  Future<void> _importPython(BuildContext context, WidgetRef ref, PythonImport import, Map<String, Color> colors) async {
+    final l = context.l10n;
+    final go = await confirmDialog(
+      context,
+      colors: colors,
+      title: l.catalogsImportTitle,
+      message: l.catalogsImportCount(import.feeds.length),
+      confirmLabel: l.catalogsImportAction,
+    );
+    if (!go) return;
+    await importPythonFeeds(ref.read(databaseProvider), ref.read(feedIconStoreProvider), import, const []);
+    final folder = import.libraryDir;
+    if (folder == null || p.equals(folder, ref.read(settingsProvider).libraryDir) || !Directory(folder).existsSync()) return;
+    if (!context.mounted) return;
+    final use = await confirmDialog(
+      context,
+      colors: colors,
+      title: l.catalogsImportLibrary,
+      message: folder,
+      confirmLabel: l.commonYes,
+      cancelLabel: l.commonNo,
+    );
+    if (use) await ref.read(settingsProvider.notifier).setLibraryDir(folder);
   }
 
   Future<void> _confirmDeleteFeed(

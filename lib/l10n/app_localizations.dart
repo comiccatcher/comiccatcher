@@ -3351,6 +3351,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Startup'**
   String get settingsSectionStartup;
+
+  /// A button on the empty catalog list: bring over the catalogs of the earlier (Python) ComicCatcher app.
+  ///
+  /// In en, this message translates to:
+  /// **'Import catalogs from ComicCatcher 0.7'**
+  String get catalogsImportOffer;
+
+  /// Title of the dialog importing the earlier ComicCatcher app's catalogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Import from ComicCatcher 0.7'**
+  String get catalogsImportTitle;
+
+  /// What the import brings: the number of catalogs.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 catalog} other{{count} catalogs}}, with their sign-ins and searches.'**
+  String catalogsImportCount(int count);
+
+  /// After importing the earlier ComicCatcher app's catalogs: also use its library folder (its path shown below)?
+  ///
+  /// In en, this message translates to:
+  /// **'Use its library folder?'**
+  String get catalogsImportLibrary;
+
+  /// The import dialog's button that imports.
+  ///
+  /// In en, this message translates to:
+  /// **'Import'**
+  String get catalogsImportAction;
 }
 
 class _AppLocalizationsDelegate

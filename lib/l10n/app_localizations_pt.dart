@@ -1839,4 +1839,27 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsSectionStartup => 'Inicialização';
+
+  @override
+  String get catalogsImportOffer => 'Importar catálogos do ComicCatcher 0.7';
+
+  @override
+  String get catalogsImportTitle => 'Importar do ComicCatcher 0.7';
+
+  @override
+  String catalogsImportCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count catálogos',
+      one: '1 catálogo',
+    );
+    return '$_temp0, com seus logins e buscas.';
+  }
+
+  @override
+  String get catalogsImportLibrary => 'Usar a pasta da biblioteca dele?';
+
+  @override
+  String get catalogsImportAction => 'Importar';
 }
