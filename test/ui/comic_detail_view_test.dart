@@ -228,6 +228,17 @@ void main() {
       });
     }
 
+    testWidgets("the cover reads as Read does: a book whose pages are listed, with no manifest (OPDS 1.2's)", (tester) async {
+      final pub = _feedCopy(withReadingOrder: true);
+      (pub['links'] as List).removeWhere((l) => (l as Map)['type'] == _divina);
+      await _pump(tester, core.Publication.fromJson(pub)!);
+      await tester.tap(find.byKey(const Key('detail-cover')));
+      await _settle(tester);
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+      await _leave(tester);
+    });
+
     testWidgets('D downloads a catalog book, once', (tester) async {
       final dir = Directory.systemTemp.createTempSync('cc_detail_dl');
       addTearDown(() => dir.deleteSync(recursive: true));

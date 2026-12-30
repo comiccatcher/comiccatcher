@@ -745,6 +745,16 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       }
     }
 
+    // Read (its button, the cover and the keys): a library copy, else a
+    // stream.
+    final local = activeLocalComic;
+    final remote = _activeRemotePub;
+    final VoidCallback? readAction = local != null
+        ? () => _readLocal(local)
+        : (remote != null && isStreamable && widget.feed != null)
+            ? () => _readStream(remote, manifest ?? remote.identifier)
+            : null;
+
     // 2. Setup Cover Image
     Widget coverWidget;
     File? coverFile;
@@ -782,10 +792,9 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       );
     }
 
-    // Aspect ratio & clickable Read trigger mapping like Python
-    final bool isReadable =
-        activeLocalComic != null ||
-        (isStreamable && widget.feed != null && manifest != null);
+    // Aspect ratio & clickable Read trigger mapping like Python: the cover
+    // reads as Read does.
+    final bool isReadable = readAction != null;
     Widget coverBlock = Container(
       width: s(kDetailCoverWidth),
       height: s(kDetailCoverHeight),
@@ -796,17 +805,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
       ),
       clipBehavior: Clip.antiAlias,
       child: GestureDetector(
-        onTap: isReadable
-            ? () {
-                if (activeLocalComic != null) {
-                  _readLocal(activeLocalComic);
-                } else if (isStreamable &&
-                    widget.feed != null &&
-                    manifest != null) {
-                  _readStream(_activeRemotePub!, manifest);
-                }
-              }
-            : null,
+        onTap: readAction,
         child: MouseRegion(
           cursor: isReadable
               ? SystemMouseCursors.click
@@ -935,15 +934,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final DownloadTask? downloadTask = acq == null ? null : downloadTasks[_activeRemotePub!.identifier];
 
     // The keys' actions: Python keyPressEvent clicks Read and Download when
-    // they are on. Read: a library copy, else a stream; Download: a catalog
-    // book not in the library, not under way or done.
-    final local = activeLocalComic;
-    final remote = _activeRemotePub;
-    final VoidCallback? readAction = local != null
-        ? () => _readLocal(local)
-        : (remote != null && isStreamable && widget.feed != null)
-            ? () => _readStream(remote, manifest ?? remote.identifier)
-            : null;
+    // they are on. Download: a catalog book not in the library, not under
+    // way or done (Read: readAction, above).
     final downloadStatus = downloadTask?.status;
     final download = acq;
     final VoidCallback? downloadAction = local == null &&
