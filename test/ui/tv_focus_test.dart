@@ -591,6 +591,22 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets("Settings > Theme: a pick leaves the remote on the picked theme (not on the row before it)", (tester) async {
+    await _pump(tester, kSettingsSection);
+    await _key(tester, LogicalKeyboardKey.select); // Theme, the first line
+    await _settle(tester, 6);
+    await _key(tester, _down);
+    await _key(tester, _down);
+    final picked = FocusManager.instance.primaryFocus!.rect;
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 10);
+    expect(FocusManager.instance.primaryFocus!.rect, picked, reason: 'still on the picked row');
+    final chosen = tester.widgetList<ListTile>(find.byType(ListTile)).where((t) => t.trailing != null).toList();
+    expect(chosen, hasLength(1));
+    expect(tester.getRect(find.byWidget(chosen.single)).contains(picked.center), isTrue, reason: 'the picked row is the chosen one');
+    await _end(tester);
+  });
+
   testWidgets("Settings: back from About (the list's last line) the remote is on its line, shown on screen", (tester) async {
     await _pump(tester, kSettingsSection);
     final about = find.byKey(const ValueKey('setting-about'));

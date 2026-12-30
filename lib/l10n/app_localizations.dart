@@ -3250,13 +3250,13 @@ abstract class AppLocalizations {
   /// **'{free} free of {total}'**
   String storageFreeOf(String free, String total);
 
-  /// A theme in a project's dark look; server is its name (ComicCatcher, Komga, Stump).
+  /// A theme in a project's dark look; server is its name (CoCa, Komga, Stump).
   ///
   /// In en, this message translates to:
   /// **'{server} Dark'**
   String themeServerDark(String server);
 
-  /// A theme in a project's light look; server is its name (ComicCatcher, Komga, Stump).
+  /// A theme in a project's light look; server is its name (CoCa, Komga, Stump).
   ///
   /// In en, this message translates to:
   /// **'{server} Light'**

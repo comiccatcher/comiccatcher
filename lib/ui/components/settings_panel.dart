@@ -222,6 +222,12 @@ class _SettingsPanelState extends State<SettingsPanel> {
   /// The page last left: back on the list, the remote is on its line.
   String? _cameFrom;
 
+  /// Each choice's option the remote starts on (its place): the one chosen
+  /// as its page opened, kept while it is open. Moved to a new pick, its
+  /// focus node would leave the row the remote is on, the focus falling
+  /// back to the row before (left highlighted, the pick not).
+  final Map<String, int> _startOption = {};
+
   /// TV: where the remote goes on the list and on each page (its own node:
   /// while one slides out, it still holds the focus, so the next is moved
   /// there once built rather than autofocused).
@@ -239,7 +245,10 @@ class _SettingsPanelState extends State<SettingsPanel> {
   void didUpdateWidget(SettingsPanel old) {
     super.didUpdateWidget(old);
     if (old.page != null && widget.page == null) _cameFrom = old.page;
-    if (old.page != widget.page) _focusTarget();
+    if (old.page != widget.page) {
+      _startOption.clear();
+      _focusTarget();
+    }
   }
 
   void _focusTarget() {
@@ -598,7 +607,8 @@ class _SettingsPanelState extends State<SettingsPanel> {
   List<Widget> _options(ChoiceSetting choice, {FocusNode? focusNode, VoidCallback? then}) {
     final colors = widget.colors;
     final accent = colors['brand_primary'];
-    final start = choice.options.where((o) => o.selected).firstOrNull ?? choice.options.firstOrNull;
+    final at = _startOption[choice.id] ??= choice.options.indexWhere((o) => o.selected);
+    final start = at >= 0 && at < choice.options.length ? choice.options[at] : choice.options.firstOrNull;
     return [
       for (final o in choice.options)
         _dimmed(choice.enabled, ListTile(
