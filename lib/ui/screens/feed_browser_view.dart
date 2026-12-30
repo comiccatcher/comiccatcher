@@ -274,7 +274,12 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   void _showViewOptions(BuildContext anchor) {
-    showViewOptions(anchor, paged: _session.paged, onPagedChanged: _setPaged, pathBar: true);
+    showViewOptions(anchor,
+        paged: _session.paged,
+        onPagedChanged: _setPaged,
+        skipDetail: _skipDetail,
+        onSkipDetailChanged: _setSkipDetail,
+        pathBar: true);
   }
 
   bool _onScroll(ScrollNotification n) {
@@ -355,8 +360,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     }
     final pub = item.rawPub;
     if (pub == null) return;
-    if (widget.feed.skipDetailView) {
-      if (pub.isDivina) _readHere(item, bookShelf(shelf(), base), base);
+    if (_skipDetail) {
+      // As the detail page's Read: its pages listed, or a manifest linked
+      // (OPDS 2 servers).
+      if (streamsPages(pub)) _readHere(item, bookShelf(shelf(), base), base);
       return;
     }
     final trail = _trail;
@@ -391,11 +398,28 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
   /// Whether [item] has a page to open: always, unless the catalog skips
   /// the detail page and the book can't stream (Python disables Details).
-  bool _canOpen(FeedItem item) => !widget.feed.skipDetailView || (item.rawPub?.isDivina ?? true);
+  bool _canOpen(FeedItem item) {
+    final pub = item.rawPub;
+    return !_skipDetail || pub == null || streamsPages(pub);
+  }
+
+  /// Skip Book Details as now set (watched in [build]): as changed while
+  /// the app runs, else this page's copy of the catalog.
+  bool get _skipDetail => ref.read(feedSkipDetailProvider(widget.feed.id)) ?? widget.feed.skipDetailView;
+
+  void _setSkipDetail(bool skip) {
+    ref.read(feedSkipDetailProvider(widget.feed.id).notifier).state = skip;
+    ref.read(databaseProvider).setFeedSkipDetailView(widget.feed.id, skip);
+  }
 
   /// Python BaseBrowserView get_help_popover_*: its keys come later.
   @override
-  Widget build(BuildContext context) => ViewHelp(
+  Widget build(BuildContext context) {
+    ref.watch(feedSkipDetailProvider(widget.feed.id)); // the cards' state follows it
+    return _build(context);
+  }
+
+  Widget _build(BuildContext context) => ViewHelp(
         title: context.l10n.browserHelpTitle,
         // Python BaseBrowserView get_help_popover_sections: the keys
         // handled so far.

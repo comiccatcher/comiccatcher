@@ -685,6 +685,10 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                         ),
                         existing: existingFeed,
                       );
+                      // Its open pages follow (each holds a copy of it).
+                      if (existingFeed != null) {
+                        ref.read(feedSkipDetailProvider(existingFeed.id).notifier).state = skipDetailView;
+                      }
                       if (context.mounted) {
                         Navigator.pop(context);
                       }

@@ -597,6 +597,12 @@ final feedsStreamProvider = StreamProvider<List<Feed>>((ref) {
   return ref.watch(databaseProvider).watchAllFeeds();
 });
 
+/// Catalog [id]'s Skip Book Details as changed while the app runs (View
+/// Options or its edit dialog, which also save it); null until then. A
+/// catalog's pages each hold a copy of the catalog, which a change
+/// wouldn't reach.
+final feedSkipDetailProvider = StateProvider.family<bool?, String>((ref, id) => null);
+
 // Stream provider for all comics in database
 final comicsStreamProvider = StreamProvider<List<Comic>>((ref) {
   return ref.watch(databaseProvider).watchAllComics();

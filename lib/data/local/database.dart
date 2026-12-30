@@ -194,6 +194,11 @@ class AppDatabase extends _$AppDatabase {
     return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(pagingMode: Value(mode)));
   }
 
+  /// Saves only feed [id]'s Skip Book Details (View Options).
+  Future<void> setFeedSkipDetailView(String id, bool skip) {
+    return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(skipDetailView: Value(skip)));
+  }
+
   /// Saves only the icon URL of feed [id] (found in the background after
   /// the catalog is saved).
   Future<void> setFeedIconUrl(String id, String? url) {

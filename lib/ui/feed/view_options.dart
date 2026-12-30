@@ -42,12 +42,16 @@ void toggleCardLabels(WidgetRef ref) =>
 /// Shows the view options for the browser. [anchorContext] is the context
 /// of the button that opened them.
 /// [paged] and [onPagedChanged] add the scrolled / paged choice (Python
-/// P key and header buttons); it is saved per feed by the caller.
+/// P key and header buttons); [skipDetail] and [onSkipDetailChanged] the
+/// catalog's Skip Book Details (also in its edit dialog). Both are saved
+/// per feed by the caller.
 /// [pathBar]: the switch for the breadcrumb row (where the layout has one).
 Future<void> showViewOptions(
   BuildContext anchorContext, {
   bool? paged,
   ValueChanged<bool>? onPagedChanged,
+  bool? skipDetail,
+  ValueChanged<bool>? onSkipDetailChanged,
   bool pathBar = false,
 }) =>
     showAdaptivePanel<void>(
@@ -56,6 +60,8 @@ Future<void> showViewOptions(
         pathBar: pathBar,
         paged: paged,
         onPagedChanged: onPagedChanged,
+        skipDetail: skipDetail,
+        onSkipDetailChanged: onSkipDetailChanged,
       ),
     );
 
@@ -65,8 +71,10 @@ Future<void> showViewOptions(
 class _ViewOptions extends ConsumerStatefulWidget {
   final bool? paged;
   final ValueChanged<bool>? onPagedChanged;
+  final bool? skipDetail;
+  final ValueChanged<bool>? onSkipDetailChanged;
   final bool pathBar;
-  const _ViewOptions({this.paged, this.onPagedChanged, this.pathBar = false});
+  const _ViewOptions({this.paged, this.onPagedChanged, this.skipDetail, this.onSkipDetailChanged, this.pathBar = false});
 
   @override
   ConsumerState<_ViewOptions> createState() => _ViewOptionsState();
@@ -74,6 +82,7 @@ class _ViewOptions extends ConsumerStatefulWidget {
 
 class _ViewOptionsState extends ConsumerState<_ViewOptions> {
   late bool? _paged = widget.paged;
+  late bool? _skipDetail = widget.skipDetail;
 
   /// The open choice's page (null: the list).
   String? _page;
@@ -83,6 +92,11 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
   void _setPaged(bool paged) {
     setState(() => _paged = paged);
     widget.onPagedChanged!(paged);
+  }
+
+  void _setSkipDetail(bool skip) {
+    setState(() => _skipDetail = skip);
+    widget.onSkipDetailChanged!(skip);
   }
 
   @override
@@ -141,6 +155,8 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                   SettingOption(label: l.viewPaged, icon: 'paging', selected: paged, onSelected: () => _setPaged(true)),
                 ],
               ),
+              if (_skipDetail case final skip? when widget.onSkipDetailChanged != null)
+                SwitchSetting(icon: 'book', label: l.catalogSkipDetail, value: skip, onChanged: _setSkipDetail),
             ]),
         ],
       ),

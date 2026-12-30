@@ -66,11 +66,14 @@ Map<String, dynamic> _pub(int i) => {
         {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/$i', 'type': 'application/vnd.comicbook+zip'},
         // Book 11 has a manifest, with more to say.
         if (i == _withManifest) {'rel': 'alternate', 'href': '/pub/$i', 'type': 'application/opds-publication+json'},
+        // Book 7 streams by its Divina manifest, as OPDS 2 servers offer.
+        if (i == _divinaLinkBook) {'href': '/divina/$i', 'type': kDivinaMime},
       ],
     };
 
 const _withManifest = 11;
 const _divinaBook = 6;
+const _divinaLinkBook = 7;
 const _manifestSummary = 'Told by the manifest.';
 
 /// A dashboard (navigation + a ribbon group) and a 500-book paged catalog.
@@ -696,6 +699,21 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    testWidgets('skipping the detail page: a book linking its Divina manifest (OPDS 2) opens in the reader', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', skipDetail: true));
+      await tester.ensureVisible(find.text('Book $_divinaLinkBook')); // the ribbon's last
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book $_divinaLinkBook'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(ComicDetailView), findsNothing);
+      final reader = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
+      expect((reader.book as StreamReaderBook).manifestUrl, 'http://s/divina/$_divinaLinkBook', reason: 'by its manifest');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets("skipping the detail page: a book that can't stream opens nothing", (tester) async {
       await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', skipDetail: true));
       await tester.tap(find.text('Book 2'));
@@ -704,6 +722,30 @@ void main() {
       }
       expect(find.byType(ComicDetailView), findsNothing);
       expect(find.byType(ReaderScreen), findsNothing);
+    });
+
+    testWidgets("View Options' Skip Book Details: saved for the catalog, and the page follows it at once", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+      await tester.tap(find.byTooltip(en.browserViewOptions));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.catalogSkipDetail));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('settings-close')));
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      final saved = await tester.runAsync(() => _db.watchAllFeeds().first);
+      expect(saved!.single.skipDetailView, isTrue);
+
+      await tester.tap(find.text('Book $_divinaBook'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.byType(ComicDetailView), findsNothing, reason: "this page's copy of the catalog said not to skip");
+      expect(find.byType(ReaderScreen), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets("a book's shelf is its section: the ribbon's books, or the grid's loaded ones", (tester) async {
