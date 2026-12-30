@@ -3,7 +3,10 @@
 
 import 'package:comiccatcher_flutter/ui/reader/clip_preview.dart' show clipFileName;
 import 'package:comiccatcher_flutter/ui/reader/page_clip.dart';
+import 'dart:typed_data';
+
 import 'package:flutter/painting.dart';
+import 'package:image/image.dart' as img;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -35,8 +38,29 @@ void main() {
         isNull);
   });
 
+  test('a clip is a JPEG of its pixels, at their size', () async {
+    // 16 x 8: the left half red, the right half blue (made up).
+    const width = 16, height = 8;
+    final rgba = Uint8List(width * height * 4);
+    for (var y = 0; y < height; y++) {
+      for (var x = 0; x < width; x++) {
+        final i = (y * width + x) * 4;
+        rgba.setAll(i, x < width / 2 ? const [255, 0, 0, 255] : const [0, 0, 255, 255]);
+      }
+    }
+    final jpeg = await encodeClipJpeg(rgba, width, height);
+    expect(jpeg.take(3), [0xFF, 0xD8, 0xFF], reason: "a JPEG's start");
+    final back = img.decodeJpg(jpeg)!;
+    expect((back.width, back.height), (width, height));
+    final left = back.getPixel(2, 4), right = back.getPixel(13, 4);
+    expect(left.r, greaterThan(200));
+    expect(left.b, lessThan(60));
+    expect(right.b, greaterThan(200));
+    expect(right.r, lessThan(60));
+  });
+
   test("the clip's file name: the book's title and page, characters a system refuses replaced", () {
-    expect(clipFileName('Lantern Bay #1', 12), 'Lantern Bay #1 - p12.png');
-    expect(clipFileName('AC/DC: Live?', 3), 'AC_DC_ Live_ - p3.png');
+    expect(clipFileName('Lantern Bay #1', 12), 'Lantern Bay #1 - p12.jpg');
+    expect(clipFileName('AC/DC: Live?', 3), 'AC_DC_ Live_ - p3.jpg');
   });
 }

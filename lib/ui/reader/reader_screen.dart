@@ -532,9 +532,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     final pages = _viewport?.controller.pageRects;
     _endClip();
     if (source == null || pages == null) return;
-    final png = await cutClip(source, box, pages);
-    if (png == null || !mounted) return;
-    final size = await imageSize(png);
+    final jpeg = await cutClip(source, box, pages);
+    if (jpeg == null || !mounted) return;
+    final size = await imageSize(jpeg);
     if (!mounted) return;
     // Named for the first page under the box; the share popover (iPad)
     // points at where it was.
@@ -542,7 +542,7 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     final reader = _stackKey.currentContext?.findRenderObject() as RenderBox?;
     await shareClip(
       context,
-      png: png,
+      jpeg: jpeg,
       name: clipFileName(_book.title, page + 1),
       size: Size(size.$1.toDouble(), size.$2.toDouble()),
       origin: reader == null ? box : box.shift(reader.localToGlobal(Offset.zero)),

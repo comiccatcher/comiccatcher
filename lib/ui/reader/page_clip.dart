@@ -2,8 +2,11 @@
 // full-size images (the file's pixels: no display effects), side by side
 // as shown, the background beside them trimmed off.
 
+import 'dart:isolate';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
+
+import 'package:image/image.dart' as img;
 
 import 'package:flutter/painting.dart';
 
@@ -49,8 +52,18 @@ extension on Rect {
   Rect scaleBy(Size size) => Rect.fromLTRB(left * size.width, top * size.height, right * size.width, bottom * size.height);
 }
 
-/// The clip of [box] from [pages] (as [clipPlan]), as a PNG; null when it
-/// covers no page.
+/// A clip's JPEG quality (0-100): no visible loss on comic art, a fifth
+/// or so of a PNG's size.
+const int kClipJpegQuality = 90;
+
+/// [rgba] ([width] x [height], straight RGBA) as a JPEG, in the
+/// background.
+Future<Uint8List> encodeClipJpeg(Uint8List rgba, int width, int height) => Isolate.run(() => img.encodeJpg(
+    img.Image.fromBytes(width: width, height: height, bytes: rgba.buffer, numChannels: 4, order: img.ChannelOrder.rgba),
+    quality: kClipJpegQuality));
+
+/// The clip of [box] from [pages] (as [clipPlan]), as a JPEG; null when
+/// it covers no page.
 Future<Uint8List?> cutClip(PageSource source, Rect box, List<(int, Rect)> pages) async {
   final images = <int, PageImage>{
     for (final (page, _) in pages) page: await source.page(page),
@@ -70,7 +83,9 @@ Future<Uint8List?> cutClip(PageSource source, Rect box, List<(int, Rect)> pages)
     }
     final clip = await recorder.endRecording().toImage(plan.size.width.toInt(), plan.size.height.toInt());
     try {
-      return (await clip.toByteData(format: ui.ImageByteFormat.png))?.buffer.asUint8List();
+      final rgba = await clip.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
+      if (rgba == null) return null;
+      return encodeClipJpeg(rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes), clip.width, clip.height);
     } finally {
       clip.dispose();
     }

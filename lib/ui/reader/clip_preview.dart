@@ -18,15 +18,15 @@ import '../style/ui_constants.dart';
 /// The most of the screen's height the image takes.
 const double _kMaxHeightShare = 0.6;
 
-const String _kPngType = 'image/png';
-const String _kPngExtension = 'png';
+const String _kJpegType = 'image/jpeg';
+const String _kJpegExtension = 'jpg';
 
 /// Characters a file name can't hold on some system.
 final RegExp _kUnsafeNameChars = RegExp(r'[\\/:*?"<>|]');
 
 /// The clip's file name: the book's title and the page, e.g.
-/// "Lantern Bay #1 - p12.png".
-String clipFileName(String title, int page) => '${title.replaceAll(_kUnsafeNameChars, '_').trim()} - p$page.$_kPngExtension';
+/// "Lantern Bay #1 - p12.jpg".
+String clipFileName(String title, int page) => '${title.replaceAll(_kUnsafeNameChars, '_').trim()} - p$page.$_kJpegExtension';
 
 /// The share sheet's offer on this platform (iOS, Android, macOS).
 bool get _canShare => Platform.isIOS || Platform.isAndroid || Platform.isMacOS;
@@ -34,40 +34,40 @@ bool get _canShare => Platform.isIOS || Platform.isAndroid || Platform.isMacOS;
 /// A desktop's save dialog.
 bool get _canSave => Platform.isLinux || Platform.isMacOS || Platform.isWindows;
 
-/// Shares [png] (named [name], [size] pixels) from [origin] (where it was
+/// Shares [jpeg] (named [name], [size] pixels) from [origin] (where it was
 /// cut, on screen: the iPad's share popover points there).
 Future<void> shareClip(
   BuildContext context, {
-  required Uint8List png,
+  required Uint8List jpeg,
   required String name,
   required Size size,
   required Rect origin,
   required Map<String, Color> colors,
 }) async {
   if (Platform.isIOS || Platform.isAndroid) {
-    await _share(png, name, origin);
+    await _share(jpeg, name, origin);
     return;
   }
   await showDialog<void>(
     context: context,
-    builder: (context) => _ClipPreview(png: png, name: name, size: size, origin: origin, colors: colors),
+    builder: (context) => _ClipPreview(jpeg: jpeg, name: name, size: size, origin: origin, colors: colors),
   );
 }
 
-Future<void> _share(Uint8List png, String name, Rect origin) => SharePlus.instance.share(ShareParams(
-      files: [XFile.fromData(png, mimeType: _kPngType, name: name)],
+Future<void> _share(Uint8List jpeg, String name, Rect origin) => SharePlus.instance.share(ShareParams(
+      files: [XFile.fromData(jpeg, mimeType: _kJpegType, name: name)],
       fileNameOverrides: [name],
       sharePositionOrigin: origin,
     ));
 
 class _ClipPreview extends StatefulWidget {
-  final Uint8List png;
+  final Uint8List jpeg;
   final String name;
   final Size size;
   final Rect origin;
   final Map<String, Color> colors;
 
-  const _ClipPreview({required this.png, required this.name, required this.size, required this.origin, required this.colors});
+  const _ClipPreview({required this.jpeg, required this.name, required this.size, required this.origin, required this.colors});
 
   @override
   State<_ClipPreview> createState() => _ClipPreviewState();
@@ -79,7 +79,7 @@ class _ClipPreviewState extends State<_ClipPreview> {
 
   Future<void> _copy() async {
     // A failed call (no such call here, say) says so too.
-    final copied = await copyImage(widget.png).catchError((Object _) => false);
+    final copied = await copyImage(widget.jpeg).catchError((Object _) => false);
     if (mounted) setState(() => _done = copied ? context.l10n.readerClipCopied : context.l10n.readerClipCopyFailed);
   }
 
@@ -87,11 +87,11 @@ class _ClipPreviewState extends State<_ClipPreview> {
     final l = context.l10n;
     final where = await getSaveLocation(
       suggestedName: widget.name,
-      acceptedTypeGroups: [XTypeGroup(label: _kPngExtension.toUpperCase(), extensions: const [_kPngExtension], mimeTypes: const [_kPngType])],
+      acceptedTypeGroups: [XTypeGroup(label: _kJpegExtension.toUpperCase(), extensions: const [_kJpegExtension], mimeTypes: const [_kJpegType])],
     );
     if (where == null) return;
     try {
-      await File(where.path).writeAsBytes(widget.png);
+      await File(where.path).writeAsBytes(widget.jpeg);
       if (mounted) setState(() => _done = l.readerClipSaved(where.path));
     } on FileSystemException catch (e) {
       if (mounted) setState(() => _done = l.connectionError(e.message));
@@ -117,7 +117,7 @@ class _ClipPreviewState extends State<_ClipPreview> {
         Flexible(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxHeight: screen.height * _kMaxHeightShare),
-            child: Image.memory(widget.png, key: const ValueKey('clip-preview-image'), fit: BoxFit.contain),
+            child: Image.memory(widget.jpeg, key: const ValueKey('clip-preview-image'), fit: BoxFit.contain),
           ),
         ),
         SizedBox(height: UIConstants.s(8)),
@@ -127,7 +127,7 @@ class _ClipPreviewState extends State<_ClipPreview> {
         Text(_done ?? '', key: const ValueKey('clip-done'), style: secondary),
       ]),
       actions: [
-        if (_canShare) action('clip-share', l.readerClipShare, () => _share(widget.png, widget.name, widget.origin)),
+        if (_canShare) action('clip-share', l.readerClipShare, () => _share(widget.jpeg, widget.name, widget.origin)),
         if (canCopyImage) action('clip-copy', l.readerClipCopy, _copy),
         if (_canSave) action('clip-save', l.readerClipSave, _save),
         action('clip-close', MaterialLocalizations.of(context).closeButtonLabel, () => Navigator.pop(context)),

@@ -39,7 +39,7 @@ Future<void> _open(WidgetTester tester, double height, Future<Object?> Function(
     supportedLocales: AppLocalizations.supportedLocales,
     home: Builder(
       builder: (context) => TextButton(
-        onPressed: () => shareClip(context, png: png, name: 'a.png', size: const Size(400, 600), origin: Rect.zero, colors: colors),
+        onPressed: () => shareClip(context, jpeg: png, name: 'a.jpg', size: const Size(400, 600), origin: Rect.zero, colors: colors),
         child: const Text('clip'),
       ),
     ),

@@ -13,19 +13,23 @@ import 'television.dart' show kDeviceChannel;
 /// Whether [copyImage] works here.
 bool get canCopyImage => Platform.isLinux || Platform.isWindows;
 
-/// Puts [png] on the clipboard as an image; false when it couldn't.
-Future<bool> copyImage(Uint8List png) async {
-  if (Platform.isLinux) return await kDeviceChannel.invokeMethod<bool>('copyImage', png) ?? false;
+/// Puts [encoded] (a JPEG or PNG) on the clipboard as an image; false when
+/// it couldn't.
+Future<bool> copyImage(Uint8List encoded) async {
+  // GTK reads either.
+  if (Platform.isLinux) return await kDeviceChannel.invokeMethod<bool>('copyImage', encoded) ?? false;
   if (!Platform.isWindows) return false;
-  // Windows' bitmap formats want the pixels: decoded here.
-  final codec = await ui.instantiateImageCodec(png);
+  // Windows' bitmap formats want the pixels, its PNG format a PNG: both
+  // made here.
+  final codec = await ui.instantiateImageCodec(encoded);
   final image = (await codec.getNextFrame()).image;
   codec.dispose();
   try {
     final rgba = await image.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
-    if (rgba == null) return false;
+    final png = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (rgba == null || png == null) return false;
     return await kDeviceChannel.invokeMethod<bool>('copyImage', {
-          'png': png,
+          'png': png.buffer.asUint8List(png.offsetInBytes, png.lengthInBytes),
           'width': image.width,
           'height': image.height,
           'rgba': rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes),
