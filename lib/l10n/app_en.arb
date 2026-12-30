@@ -2608,5 +2608,64 @@
   "catalogsImportAction": "Import",
   "@catalogsImportAction": {
     "description": "The import dialog's button that imports."
+  },
+  "uploadPageTitle": "Add Comics",
+  "@uploadPageTitle": {
+    "description": "Title of the web page (served by the app to a phone or computer) for sending comic files to the app's library."
+  },
+  "uploadPageChoose": "Comic files (CBZ, CBR, CB7, CBT or PDF)",
+  "@uploadPageChoose": {
+    "description": "Upload page: the label of the file chooser."
+  },
+  "uploadPageSend": "Send",
+  "@uploadPageSend": {
+    "description": "Upload page: the button sending the chosen files."
+  },
+  "uploadPageWaiting": "Waiting…",
+  "@uploadPageWaiting": {
+    "description": "Upload page: a chosen file's state before it is sent."
+  },
+  "uploadPageAdded": "Added to the library as {name}",
+  "@uploadPageAdded": {
+    "description": "Upload page: a file was added; name is its file name in the library.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadPageNotComic": "{name} isn't a comic file (CBZ, CBR, CB7, CBT or PDF).",
+  "@uploadPageNotComic": {
+    "description": "Upload page: a file refused, as not a comic; name is its file name.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "uploadPageFailed": "Couldn't send it.",
+  "@uploadPageFailed": {
+    "description": "Upload page: a file could not be sent."
+  },
+  "uploadPageNote": "The files go straight into the library of {app}, while its screen for this is open.",
+  "@uploadPageNote": {
+    "description": "Upload page: under the form; app is setupPageApp or ComicCatcher.",
+    "placeholders": {
+      "app": {
+        "type": "String"
+      }
+    }
+  },
+  "tvUploadTitle": "Add Comics from Another Device",
+  "@tvUploadTitle": {
+    "description": "TV: the screen (and the library header's button) serving the upload page to another device."
+  },
+  "tvUploadAbout": "Comic files sent from that page are added to the library while this screen is open. They cross your home network unencrypted.",
+  "@tvUploadAbout": {
+    "description": "TV upload screen: under the address."
+  },
+  "tvUploadAdded": "Added",
+  "@tvUploadAdded": {
+    "description": "TV upload screen: heading of the list of files received."
   }
 }

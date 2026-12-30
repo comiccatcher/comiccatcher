@@ -1872,4 +1872,44 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get catalogsImportAction => 'Importar';
+
+  @override
+  String get uploadPageTitle => 'Añadir cómics';
+
+  @override
+  String get uploadPageChoose => 'Archivos de cómic (CBZ, CBR, CB7, CBT o PDF)';
+
+  @override
+  String get uploadPageSend => 'Enviar';
+
+  @override
+  String get uploadPageWaiting => 'En espera…';
+
+  @override
+  String uploadPageAdded(String name) {
+    return 'Añadido a la biblioteca como $name';
+  }
+
+  @override
+  String uploadPageNotComic(String name) {
+    return '$name no es un archivo de cómic (CBZ, CBR, CB7, CBT o PDF).';
+  }
+
+  @override
+  String get uploadPageFailed => 'No se pudo enviar.';
+
+  @override
+  String uploadPageNote(String app) {
+    return 'Los archivos van directamente a la biblioteca de $app, mientras su pantalla para esto esté abierta.';
+  }
+
+  @override
+  String get tvUploadTitle => 'Añadir cómics desde otro dispositivo';
+
+  @override
+  String get tvUploadAbout =>
+      'Los archivos de cómic enviados desde esa página se añaden a la biblioteca mientras esta pantalla esté abierta. Viajan por tu red doméstica sin cifrar.';
+
+  @override
+  String get tvUploadAdded => 'Añadidos';
 }

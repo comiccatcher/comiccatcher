@@ -234,6 +234,13 @@ class DirectoryStore implements LibraryStore {
   }
 }
 
+/// Characters a file name can't hold on some system.
+final RegExp kUnsafeFileNameChars = RegExp(r'[\\/:*?"<>|\x00-\x1f]');
+
+/// [name] safe as a file's name on any system (each unsafe character an
+/// underscore, trimmed).
+String safeFileName(String name) => name.replaceAll(kUnsafeFileNameChars, '_').trim();
+
 /// The first number given to a name already taken ('name (2).cbz').
 const int kFirstFreeNameNumber = 2;
 

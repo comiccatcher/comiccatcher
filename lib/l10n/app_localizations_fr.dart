@@ -1875,4 +1875,44 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get catalogsImportAction => 'Importer';
+
+  @override
+  String get uploadPageTitle => 'Ajouter des bandes dessinées';
+
+  @override
+  String get uploadPageChoose => 'Fichiers de BD (CBZ, CBR, CB7, CBT ou PDF)';
+
+  @override
+  String get uploadPageSend => 'Envoyer';
+
+  @override
+  String get uploadPageWaiting => 'En attente…';
+
+  @override
+  String uploadPageAdded(String name) {
+    return 'Ajouté à la bibliothèque sous le nom $name';
+  }
+
+  @override
+  String uploadPageNotComic(String name) {
+    return '$name n\'est pas un fichier de BD (CBZ, CBR, CB7, CBT ou PDF).';
+  }
+
+  @override
+  String get uploadPageFailed => 'Envoi impossible.';
+
+  @override
+  String uploadPageNote(String app) {
+    return 'Les fichiers vont directement dans la bibliothèque de $app, tant que son écran pour cela est ouvert.';
+  }
+
+  @override
+  String get tvUploadTitle => 'Ajouter des BD depuis un autre appareil';
+
+  @override
+  String get tvUploadAbout =>
+      'Les fichiers de BD envoyés depuis cette page sont ajoutés à la bibliothèque tant que cet écran est ouvert. Ils traversent votre réseau domestique sans chiffrement.';
+
+  @override
+  String get tvUploadAdded => 'Ajoutés';
 }

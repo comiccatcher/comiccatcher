@@ -545,5 +545,16 @@
   "catalogsImportTitle": "Importa da ComicCatcher 0.7",
   "catalogsImportCount": "{count, plural, =1{1 catalogo} other{{count} cataloghi}}, con accessi e ricerche.",
   "catalogsImportLibrary": "Usare la sua cartella della libreria?",
-  "catalogsImportAction": "Importa"
+  "catalogsImportAction": "Importa",
+  "uploadPageTitle": "Aggiungi fumetti",
+  "uploadPageChoose": "File di fumetti (CBZ, CBR, CB7, CBT o PDF)",
+  "uploadPageSend": "Invia",
+  "uploadPageWaiting": "In attesa…",
+  "uploadPageAdded": "Aggiunto alla libreria come {name}",
+  "uploadPageNotComic": "{name} non è un file di fumetti (CBZ, CBR, CB7, CBT o PDF).",
+  "uploadPageFailed": "Impossibile inviarlo.",
+  "uploadPageNote": "I file vanno direttamente nella libreria di {app}, finché la sua schermata per questo è aperta.",
+  "tvUploadTitle": "Aggiungi fumetti da un altro dispositivo",
+  "tvUploadAbout": "I file di fumetti inviati da quella pagina vengono aggiunti alla libreria finché questa schermata è aperta. Attraversano la tua rete domestica senza crittografia.",
+  "tvUploadAdded": "Aggiunti"
 }

@@ -8,7 +8,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../l10n/l10n.dart';
 import '../../data/images/image_providers.dart';
@@ -16,15 +15,12 @@ import '../../data/providers.dart';
 import '../../data/platform/television.dart';
 import '../../data/setup/setup_server.dart';
 import '../components/book_card.dart' show kAppIconAsset;
+import '../components/page_address.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 
-/// Sizes (before UI scaling).
-const double kTvSetupQrSize = 220;
-const double kTvSetupGap = 24;
-const double kTvSetupAddressSize = 22;
 
 /// How a change sent from the page reads on the TV.
 String setupChangeQuestion(AppLocalizations l, SetupChange change) => switch (change) {
@@ -142,26 +138,7 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
               : address == null
                   ? Text(context.l10n.tvSetupNoNetwork, style: text)
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        // Dark on light, as scanners expect.
-                        ColoredBox(
-                          color: Colors.white,
-                          child: QrImageView(data: address, size: s(kTvSetupQrSize), backgroundColor: Colors.white),
-                        ),
-                        SizedBox(width: s(kTvSetupGap)),
-                        Expanded(
-                          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(context.l10n.tvSetupHowTo, style: text),
-                            SizedBox(height: s(kTvSetupGap / 2)),
-                            SelectableText(address,
-                                key: const Key('setup-address'),
-                                style: text.copyWith(
-                                    fontSize: s(kTvSetupAddressSize), fontWeight: FontWeight.bold, color: colors['brand_primary'])),
-                            SizedBox(height: s(kTvSetupGap)),
-                            Text(context.l10n.tvSetupUnencrypted, style: text.copyWith(color: colors['content_secondary'])),
-                          ]),
-                        ),
-                      ]),
+                      PageAddress(address: address, note: context.l10n.tvSetupUnencrypted, colors: colors),
                       if (_waiting.isNotEmpty) ...[
                         SizedBox(height: s(kTvSetupGap)),
                         _question(_waiting.first, colors, text, s),

@@ -1862,4 +1862,45 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get catalogsImportAction => 'Importar';
+
+  @override
+  String get uploadPageTitle => 'Adicionar quadrinhos';
+
+  @override
+  String get uploadPageChoose =>
+      'Arquivos de quadrinhos (CBZ, CBR, CB7, CBT ou PDF)';
+
+  @override
+  String get uploadPageSend => 'Enviar';
+
+  @override
+  String get uploadPageWaiting => 'Aguardando…';
+
+  @override
+  String uploadPageAdded(String name) {
+    return 'Adicionado à biblioteca como $name';
+  }
+
+  @override
+  String uploadPageNotComic(String name) {
+    return '$name não é um arquivo de quadrinhos (CBZ, CBR, CB7, CBT ou PDF).';
+  }
+
+  @override
+  String get uploadPageFailed => 'Não foi possível enviar.';
+
+  @override
+  String uploadPageNote(String app) {
+    return 'Os arquivos vão direto para a biblioteca de $app, enquanto a tela para isso estiver aberta.';
+  }
+
+  @override
+  String get tvUploadTitle => 'Adicionar quadrinhos de outro dispositivo';
+
+  @override
+  String get tvUploadAbout =>
+      'Os arquivos de quadrinhos enviados por essa página são adicionados à biblioteca enquanto esta tela estiver aberta. Eles passam pela sua rede doméstica sem criptografia.';
+
+  @override
+  String get tvUploadAdded => 'Adicionados';
 }

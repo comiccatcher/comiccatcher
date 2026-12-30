@@ -3381,6 +3381,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Import'**
   String get catalogsImportAction;
+
+  /// Title of the web page (served by the app to a phone or computer) for sending comic files to the app's library.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Comics'**
+  String get uploadPageTitle;
+
+  /// Upload page: the label of the file chooser.
+  ///
+  /// In en, this message translates to:
+  /// **'Comic files (CBZ, CBR, CB7, CBT or PDF)'**
+  String get uploadPageChoose;
+
+  /// Upload page: the button sending the chosen files.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get uploadPageSend;
+
+  /// Upload page: a chosen file's state before it is sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting…'**
+  String get uploadPageWaiting;
+
+  /// Upload page: a file was added; name is its file name in the library.
+  ///
+  /// In en, this message translates to:
+  /// **'Added to the library as {name}'**
+  String uploadPageAdded(String name);
+
+  /// Upload page: a file refused, as not a comic; name is its file name.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} isn\'t a comic file (CBZ, CBR, CB7, CBT or PDF).'**
+  String uploadPageNotComic(String name);
+
+  /// Upload page: a file could not be sent.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send it.'**
+  String get uploadPageFailed;
+
+  /// Upload page: under the form; app is setupPageApp or ComicCatcher.
+  ///
+  /// In en, this message translates to:
+  /// **'The files go straight into the library of {app}, while its screen for this is open.'**
+  String uploadPageNote(String app);
+
+  /// TV: the screen (and the library header's button) serving the upload page to another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Add Comics from Another Device'**
+  String get tvUploadTitle;
+
+  /// TV upload screen: under the address.
+  ///
+  /// In en, this message translates to:
+  /// **'Comic files sent from that page are added to the library while this screen is open. They cross your home network unencrypted.'**
+  String get tvUploadAbout;
+
+  /// TV upload screen: heading of the list of files received.
+  ///
+  /// In en, this message translates to:
+  /// **'Added'**
+  String get tvUploadAdded;
 }
 
 class _AppLocalizationsDelegate

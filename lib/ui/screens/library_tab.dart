@@ -18,6 +18,7 @@ import '../components/book_card.dart';
 import '../components/card_grid.dart';
 import '../feed/cover_image.dart' show FileCoverImage;
 import '../components/grouped_section.dart';
+import 'tv_upload_screen.dart';
 import '../components/mini_detail_popover.dart';
 import '../components/confirm_dialog.dart';
 import 'comic_detail_view.dart';
@@ -237,6 +238,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           ),
         ),
         actions: [
+          // TV mode: comics sent from another device's browser.
+          if (_tv)
+            IconButton(
+              icon: Icon(Icons.qr_code, size: headerIconSize(context, 24.0), color: colors['brand_primary']),
+              onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TvUploadScreen())),
+              tooltip: context.l10n.tvUploadTitle,
+            ),
           const DownloadsButton(),
           if (foldHeaderActions(context)) ...[
             HeaderOverflowMenu(

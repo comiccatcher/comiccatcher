@@ -1868,4 +1868,44 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get catalogsImportAction => 'Importa';
+
+  @override
+  String get uploadPageTitle => 'Aggiungi fumetti';
+
+  @override
+  String get uploadPageChoose => 'File di fumetti (CBZ, CBR, CB7, CBT o PDF)';
+
+  @override
+  String get uploadPageSend => 'Invia';
+
+  @override
+  String get uploadPageWaiting => 'In attesa…';
+
+  @override
+  String uploadPageAdded(String name) {
+    return 'Aggiunto alla libreria come $name';
+  }
+
+  @override
+  String uploadPageNotComic(String name) {
+    return '$name non è un file di fumetti (CBZ, CBR, CB7, CBT o PDF).';
+  }
+
+  @override
+  String get uploadPageFailed => 'Impossibile inviarlo.';
+
+  @override
+  String uploadPageNote(String app) {
+    return 'I file vanno direttamente nella libreria di $app, finché la sua schermata per questo è aperta.';
+  }
+
+  @override
+  String get tvUploadTitle => 'Aggiungi fumetti da un altro dispositivo';
+
+  @override
+  String get tvUploadAbout =>
+      'I file di fumetti inviati da quella pagina vengono aggiunti alla libreria finché questa schermata è aperta. Attraversano la tua rete domestica senza crittografia.';
+
+  @override
+  String get tvUploadAdded => 'Aggiunti';
 }

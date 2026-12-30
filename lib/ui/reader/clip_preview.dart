@@ -11,6 +11,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../data/library/library_store.dart' show safeFileName;
 import '../../data/platform/clipboard_image.dart';
 import '../../l10n/l10n.dart';
 import '../style/ui_constants.dart';
@@ -21,12 +22,9 @@ const double _kMaxHeightShare = 0.6;
 const String _kJpegType = 'image/jpeg';
 const String _kJpegExtension = 'jpg';
 
-/// Characters a file name can't hold on some system.
-final RegExp _kUnsafeNameChars = RegExp(r'[\\/:*?"<>|]');
-
 /// The clip's file name: the book's title and the page, e.g.
 /// "Lantern Bay #1 - p12.jpg".
-String clipFileName(String title, int page) => '${title.replaceAll(_kUnsafeNameChars, '_').trim()} - p$page.$_kJpegExtension';
+String clipFileName(String title, int page) => '${safeFileName(title)} - p$page.$_kJpegExtension';
 
 /// The share sheet's offer on this platform (iOS, Android, macOS).
 bool get _canShare => Platform.isIOS || Platform.isAndroid || Platform.isMacOS;
