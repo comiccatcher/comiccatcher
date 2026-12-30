@@ -43,9 +43,10 @@ const double kSplashScreenShare = 0.8;
 const double kSplashMaxSize = 512;
 
 /// The animation on the icon's teal, full screen, played from its start;
-/// [onDone] when it ends (unless [untilDismissed]) or on a tap or key.
+/// [onDone] when it ends (unless [untilDismissed]), or on a tap or key
+/// (skipped: true; it goes at once, no fade).
 class SplashAnimation extends ConsumerStatefulWidget {
-  final VoidCallback onDone;
+  final void Function({required bool skipped}) onDone;
 
   /// Stay on the last frame until a tap or key.
   final bool untilDismissed;
@@ -98,12 +99,14 @@ class _SplashAnimationState extends ConsumerState<SplashAnimation> {
     super.dispose();
   }
 
-  void _finish() {
+  void _finish({bool skipped = false}) {
     _timer?.cancel();
     if (_finished) return;
     _finished = true;
-    widget.onDone();
+    widget.onDone(skipped: skipped);
   }
+
+  void _skip() => _finish(skipped: true);
 
   @override
   Widget build(BuildContext context) {
@@ -114,12 +117,12 @@ class _SplashAnimationState extends ConsumerState<SplashAnimation> {
       focusNode: _focus,
       autofocus: true,
       onKeyEvent: (_, __) {
-        _finish();
+        _skip();
         return KeyEventResult.handled;
       },
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: _finish,
+        onTap: _skip,
         child: ColoredBox(
           color: teal,
           child: Center(
@@ -132,13 +135,14 @@ class _SplashAnimationState extends ConsumerState<SplashAnimation> {
 }
 
 /// Plays the animation over the current screen (the About icon), fading
-/// in, and out when a tap or key clears it.
+/// in; a tap or key clears it at once.
 Future<void> showSplashAnimation(BuildContext context) {
   return Navigator.of(context).push(PageRouteBuilder<void>(
     opaque: false,
     transitionDuration: kSplashFade,
-    reverseTransitionDuration: kSplashFade,
-    pageBuilder: (context, _, __) => SplashAnimation(untilDismissed: true, onDone: () => Navigator.of(context).pop()),
+    reverseTransitionDuration: Duration.zero,
+    pageBuilder: (context, _, __) =>
+        SplashAnimation(untilDismissed: true, onDone: ({required skipped}) => Navigator.of(context).pop()),
     transitionsBuilder: (_, animation, __, child) => FadeTransition(opacity: animation, child: child),
   ));
 }
@@ -155,6 +159,9 @@ class SplashGate extends ConsumerStatefulWidget {
 class _SplashGateState extends ConsumerState<SplashGate> {
   late bool _done;
 
+  /// Skipped by a tap or key: the app at once, no fade.
+  bool _skipped = false;
+
   @override
   void initState() {
     super.initState();
@@ -164,14 +171,20 @@ class _SplashGateState extends ConsumerState<SplashGate> {
 
   @override
   Widget build(BuildContext context) {
+    if (_skipped) return widget.child;
     return AnimatedSwitcher(
       duration: kSplashFade,
       child: _done
           ? widget.child
           : SplashAnimation(
               key: const ValueKey('splash'),
-              onDone: () {
-                if (mounted) setState(() => _done = true);
+              onDone: ({required skipped}) {
+                if (mounted) {
+                  setState(() {
+                    _done = true;
+                    _skipped = skipped;
+                  });
+                }
               },
             ),
     );

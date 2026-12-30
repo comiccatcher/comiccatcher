@@ -67,12 +67,12 @@ void main() {
     expect(find.byKey(const ValueKey('splash')), findsNothing);
   });
 
-  testWidgets('a tap skips it', (tester) async {
+  testWidgets('a tap skips it: the app at once, no fade', (tester) async {
     await _pump(tester);
     await tester.tap(find.byKey(const ValueKey('splash')));
     await tester.pump();
-    await tester.pump(kSplashFade);
     expect(find.text('the app'), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash')), findsNothing);
   });
 
   testWidgets('TV mode plays it too; Enter (a remote\'s Select) skips it', (tester) async {
@@ -81,17 +81,17 @@ void main() {
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pump();
-    await tester.pump(kSplashFade);
     expect(find.text('the app'), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash')), findsNothing);
   });
 
-  testWidgets('a key skips it', (tester) async {
+  testWidgets('a key skips it, at once', (tester) async {
     await _pump(tester);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.space);
     await tester.pump();
-    await tester.pump(kSplashFade);
     expect(find.text('the app'), findsOneWidget);
+    expect(find.byKey(const ValueKey('splash')), findsNothing);
   });
 
   testWidgets('showSplashAnimation plays over the screen until a tap or key; again on request', (tester) async {
@@ -114,8 +114,8 @@ void main() {
       } else {
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
       }
-      await tester.pumpAndSettle();
-      expect(find.byType(SplashAnimation), findsNothing, reason: clear);
+      await tester.pump();
+      expect(find.byType(SplashAnimation), findsNothing, reason: '$clear: at once');
     }
   });
 }
