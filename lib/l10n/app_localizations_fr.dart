@@ -1185,6 +1185,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsProjectHome => 'Page du projet sur GitHub';
 
   @override
+  String get settingsLicenses => 'Licences open source';
+
+  @override
   String get themeLight => 'Classique clair';
 
   @override

@@ -1612,6 +1612,10 @@
   "@settingsProjectHome": {
     "description": "A link to the app's web page."
   },
+  "settingsLicenses": "Open-Source Licences",
+  "@settingsLicenses": {
+    "description": "Settings > About: opens the list of the open-source software in the app and its licences."
+  },
   "themeLight": "Classic Light",
   "@themeLight": {
     "description": "A colour theme."

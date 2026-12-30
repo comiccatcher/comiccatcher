@@ -628,6 +628,31 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('Settings > About: the remote reaches Open-Source Licences; Select opens the licence page, Back returns',
+      (tester) async {
+    await _pump(tester, kSettingsSection);
+    final about = find.byKey(const ValueKey('setting-about'));
+    bool on(Finder f) => tester.getRect(f).contains(FocusManager.instance.primaryFocus!.rect.center);
+    for (var i = 0; i < 60 && !on(about); i++) {
+      await _key(tester, _down);
+    }
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 10);
+    final licenses = find.byKey(const ValueKey('setting-licenses'));
+    for (var i = 0; i < 5 && !on(licenses); i++) {
+      await _key(tester, _down);
+    }
+    expect(on(licenses), isTrue, reason: 'the remote reached it');
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 10);
+    expect(find.byType(LicensePage), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _settle(tester, 10);
+    expect(find.byType(LicensePage), findsNothing);
+    expect(on(licenses), isTrue, reason: 'back on its row');
+    await _end(tester);
+  });
+
   testWidgets("the detail page: starts on its main button (not the publisher's link above it); Down to the carousel's "
       "card below, Right along it (ringed); Up to the button, the publisher, then the header; Down from the header to "
       "the button; Select on a card opens it",

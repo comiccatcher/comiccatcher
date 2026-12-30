@@ -35,6 +35,7 @@ import '../style/header_theme.dart';
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import 'app_shell.dart' show appModeLabel, buildLabel, uiSoundLabel;
+import '../licenses.dart';
 import 'input_diagnostics_screen.dart';
 
 /// The settings' column is no wider than this: on a wide screen, centred,
@@ -262,7 +263,16 @@ class SettingsView extends ConsumerWidget {
           icon: 'info',
           label: l.settingsAbout,
           detail: kBuildVersion.isEmpty ? null : kBuildVersion,
-          settings: [CustomSetting(label: l.settingsAbout, titled: false, child: _about(context, colors))],
+          settings: [
+            CustomSetting(label: l.settingsAbout, titled: false, child: _about(context, colors)),
+            ActionSetting(
+              id: 'licenses',
+              icon: 'file_text',
+              label: l.settingsLicenses,
+              opens: true,
+              onTap: () => showLicenses(context, version: buildLabel(l), iconSize: UIConstants.s(kLicensesIconSize)),
+            ),
+          ],
         ),
       ]),
     ];

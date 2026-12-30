@@ -9,6 +9,7 @@ import 'l10n/l10n.dart';
 import 'ui/style/theme_manager.dart';
 import 'ui/screens/app_shell.dart';
 import 'ui/splash_screen.dart';
+import 'ui/licenses.dart';
 import 'ui/platform/linux_launcher.dart';
 import 'ui/keys/app_keys.dart';
 import 'ui/keys/ui_scale_keys.dart';
@@ -85,6 +86,8 @@ void main(List<String> args) async {
   final prefs = await SharedPreferences.getInstance();
   final coverDir = Directory('${(await getApplicationCacheDirectory()).path}/$kCoverCacheFolder');
   final feedIconDir = Directory('${(await getApplicationSupportDirectory()).path}/$kFeedIconFolder');
+
+  registerBundledLicenses();
 
   print('MAIN: Calling runApp()...');
   runApp(

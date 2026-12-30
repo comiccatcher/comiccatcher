@@ -119,12 +119,26 @@ class _AppKeysState extends ConsumerState<AppKeys> {
           QuitIntent: CallbackAction<QuitIntent>(onInvoke: (_) => exit(0)),
           SwitchTabIntent: _ShellAction<SwitchTabIntent>(this, (i) => _switchTab(i.tabIndex)),
           RefreshIntent: _ShellAction<RefreshIntent>(this, (_) => ViewHelp.current()?.onRefresh?.call()),
-          BackIntent: _ShellAction<BackIntent>(this, (_) => ViewHelp.current()?.onBack?.call()),
+          BackIntent: _BackAction(),
           ShowHelpIntent: _ShellAction<ShowHelpIntent>(this, (_) => _showHelp(), notWhileTyping: true),
         },
         child: widget.child,
       ),
     );
+  }
+}
+
+/// Esc: the view on screen goes back, a page pushed over the shell too
+/// (its ViewHelp). Off where that view has no Back, or none is on screen
+/// (a dialog on top: Esc then closes it).
+class _BackAction extends Action<BackIntent> {
+  @override
+  bool isEnabled(BackIntent intent) => ViewHelp.current()?.onBack != null;
+
+  @override
+  Object? invoke(BackIntent intent) {
+    ViewHelp.current()?.onBack?.call();
+    return null;
   }
 }
 

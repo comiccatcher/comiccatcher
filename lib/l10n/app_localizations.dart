@@ -2245,6 +2245,12 @@ abstract class AppLocalizations {
   /// **'Project Home on GitHub'**
   String get settingsProjectHome;
 
+  /// Settings > About: opens the list of the open-source software in the app and its licences.
+  ///
+  /// In en, this message translates to:
+  /// **'Open-Source Licences'**
+  String get settingsLicenses;
+
   /// A colour theme.
   ///
   /// In en, this message translates to:

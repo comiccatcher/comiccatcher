@@ -311,7 +311,7 @@ void main() {
     expect(shown, 1);
   });
 
-  testWidgets('Esc and F5 go to the view on screen: the top page of its navigator; a dialog takes Esc', (tester) async {
+  testWidgets('Esc and F5 go to the view on screen: the top page of its navigator (Esc also over the whole app); a dialog takes Esc', (tester) async {
     final calls = <String>[];
     final appNavigator = GlobalKey<NavigatorState>();
     final tabNavigator = GlobalKey<NavigatorState>();
@@ -342,6 +342,15 @@ void main() {
     await _key(tester, LogicalKeyboardKey.escape);
     await _key(tester, LogicalKeyboardKey.f5);
     expect(calls, ['page back', 'page refresh']);
+
+    // A page over the whole app (as the TV setup screen): Esc is its Back;
+    // the shell's other keys rest.
+    appNavigator.currentState!.push(MaterialPageRoute(builder: (_) => view('over app')));
+    await tester.pumpAndSettle();
+    calls.clear();
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _key(tester, LogicalKeyboardKey.f5);
+    expect(calls, ['over app back']);
 
     showDialog<void>(context: appNavigator.currentContext!, builder: (_) => const AlertDialog(content: Text('dialog')));
     await tester.pumpAndSettle();
