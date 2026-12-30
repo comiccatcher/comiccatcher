@@ -4,7 +4,7 @@
 # workflow (it makes the GitHub release). Run from a clean, pushed commit.
 #   tool/release.sh
 #
-# Version rule (docs/port/DESKTOP_PARITY.md): MAJOR.MINOR.PATCH, numbers
+# Version rule (docs/RELEASE_CHECKLIST.md): MAJOR.MINOR.PATCH, numbers
 # only; an odd minor is a beta (a pre-release), an even one a release. The
 # build number (after + in pubspec.yaml) goes up every time.
 #
