@@ -1187,6 +1187,10 @@ class ReaderController extends ChangeNotifier {
 
   // ---- Commands: actions (keyboard, later buttons) -------------------------------
 
+  /// Whether there is anything to pan across ([horizontal]) or down: the
+  /// page (or strip) larger than the screen that way.
+  bool canPan({required bool horizontal}) => (horizontal ? _rangeX : _rangeY).hasRange;
+
   /// Performs [action]; [zoomAt] anchors zoom actions (the mouse position,
   /// as Python's AnchorUnderMouse), else the screen centre. With [canTurn]
   /// false (TV: a held arrow) a pan stops at the edge rather than turning.

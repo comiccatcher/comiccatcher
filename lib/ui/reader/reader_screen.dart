@@ -432,9 +432,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     // turns pages again once they hide.
     if (_mode == AppMode.tv) {
       if (visible) {
-        // Not while Select is held (the hold that showed them would press
-        // the menu button).
-        WidgetsBinding.instance.addPostFrameCallback((_) => afterTvSelectReleased(() {
+        // Not while Select or an arrow is held (the hold that showed them
+        // would press the menu button, or move between the buttons).
+        WidgetsBinding.instance.addPostFrameCallback((_) => afterTvHoldReleased(() {
               if (mounted && _overlays) _menuFocus.requestFocus();
             }));
       } else {

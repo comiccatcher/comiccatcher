@@ -22,16 +22,26 @@ final Set<LogicalKeyboardKey> kTvActivateKeys = {
   LogicalKeyboardKey.gameButtonA,
 };
 
-/// TV: runs [then] once no Select key is down (at once if none is). A held
-/// Select repeats, and Flutter presses a focused button on repeats too:
-/// focus moved to a button mid-hold (the reader's bars, shown by the hold)
-/// would have the rest of the hold press it.
-void afterTvSelectReleased(VoidCallback then) {
-  bool selectDown() => HardwareKeyboard.instance.logicalKeysPressed.any(kTvActivateKeys.contains);
-  if (!selectDown()) return then();
+/// TV: the keys whose hold shows the reader's bars: Select, and an arrow
+/// with nothing to pan along its way.
+final Set<LogicalKeyboardKey> kTvHoldKeys = {
+  ...kTvActivateKeys,
+  LogicalKeyboardKey.arrowUp,
+  LogicalKeyboardKey.arrowDown,
+  LogicalKeyboardKey.arrowLeft,
+  LogicalKeyboardKey.arrowRight,
+};
+
+/// TV: runs [then] once none of [kTvHoldKeys] is down (at once if none
+/// is). A held key repeats, and Flutter acts on repeats too: focus moved
+/// to a button mid-hold (the reader's bars, shown by the hold) would have
+/// the rest of a held Select press it, of a held arrow move between them.
+void afterTvHoldReleased(VoidCallback then) {
+  bool held() => HardwareKeyboard.instance.logicalKeysPressed.any(kTvHoldKeys.contains);
+  if (!held()) return then();
   late bool Function(KeyEvent) handler;
   handler = (e) {
-    if (e is KeyUpEvent && !selectDown()) {
+    if (e is KeyUpEvent && !held()) {
       HardwareKeyboard.instance.removeHandler(handler);
       // After the release has gone wherever it goes.
       WidgetsBinding.instance.addPostFrameCallback((_) => then());

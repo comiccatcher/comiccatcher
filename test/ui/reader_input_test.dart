@@ -2,6 +2,7 @@
 // profiles, through the real viewport and input adapters.
 
 import 'package:comiccatcher_flutter/core/reader/fit_zoom.dart';
+import 'package:comiccatcher_flutter/core/reader/spreads.dart' show PageLayout;
 import 'package:comiccatcher_flutter/core/reader/reader_behavior.dart';
 import 'package:comiccatcher_flutter/ui/reader/input/pointer_input.dart';
 import 'package:comiccatcher_flutter/ui/reader/input/wheel_notch.dart';
@@ -296,6 +297,55 @@ void main() {
       await tester.pumpAndSettle();
       expect(readerState(tester).controller.pageRect.left, lessThan(x0), reason: 'panned');
       expect(h.index, 0, reason: 'stopped at the edge');
+    });
+
+    /// [key] held: down, [repeats] repeats, up.
+    Future<void> hold(WidgetTester tester, LogicalKeyboardKey key, {int repeats = 5}) async {
+      await tester.sendKeyDownEvent(key);
+      for (var i = 0; i < repeats; i++) {
+        await tester.sendKeyRepeatEvent(key);
+      }
+      await tester.sendKeyUpEvent(key);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('at fit, a held Up or Down shows the overlays, once a hold (no turn); Left and Right do not',
+        (tester) async {
+      final h = await pumpReader(tester, start: 1, tv: true);
+      await hold(tester, LogicalKeyboardKey.arrowDown);
+      expect(h.chromeToggles, 1, reason: 'once, however long the hold');
+      expect(h.index, 1, reason: 'no turn');
+      await hold(tester, LogicalKeyboardKey.arrowUp);
+      expect(h.chromeToggles, 2);
+      await hold(tester, LogicalKeyboardKey.arrowRight);
+      await hold(tester, LogicalKeyboardKey.arrowLeft);
+      expect(h.chromeToggles, 2, reason: 'paged: a held Left or Right still turns nothing, shows nothing');
+      expect(h.index, 1);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(h.index, 2, reason: 'a press still turns (on release)');
+      expect(h.chromeToggles, 2);
+    });
+
+    testWidgets('zoomed, a held Down pans instead (no overlays)', (tester) async {
+      final h = await pumpReader(tester, start: 1, tv: true);
+      await zoomAt(tester, const Offset(200, 10)); // zoomed, at the top
+      final y0 = readerState(tester).controller.pageRect.top;
+      await hold(tester, LogicalKeyboardKey.arrowDown);
+      expect(h.chromeToggles, 0);
+      expect(readerState(tester).controller.pageRect.top, lessThan(y0), reason: 'panned down');
+    });
+
+    testWidgets('continuous: a held Left or Right (no strip wider than the screen) shows the overlays; '
+        'a held Down scrolls', (tester) async {
+      final h = await pumpReader(tester, start: 0, tv: true, layout: PageLayout.continuous);
+      final ctl = readerState(tester).controller;
+      expect(ctl.canPan(horizontal: true), isFalse);
+      await hold(tester, LogicalKeyboardKey.arrowRight);
+      expect(h.chromeToggles, 1);
+      await hold(tester, LogicalKeyboardKey.arrowLeft);
+      expect(h.chromeToggles, 2);
+      await hold(tester, LogicalKeyboardKey.arrowDown);
+      expect(h.chromeToggles, 2, reason: 'the strip scrolls down instead');
     });
 
     testWidgets('off TV, a held arrow repeats as on a keyboard and turns', (tester) async {

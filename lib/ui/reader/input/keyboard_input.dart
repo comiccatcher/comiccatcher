@@ -90,6 +90,11 @@ class _ReaderKeyboardInputState extends State<ReaderKeyboardInput> {
   /// TV: Select is down, and whether its hold has already zoomed.
   bool _selectDown = false, _selectHeld = false;
 
+  /// TV: an arrow down with nothing to pan along its way (it acts on
+  /// release, or its hold shows the bars), and whether its hold has.
+  LogicalKeyboardKey? _arrowDown;
+  bool _arrowHeld = false;
+
   void _perform(ReaderAction action, {bool canTurn = true}) =>
       widget.controller.perform(action, zoomAt: widget.zoomAnchor(), canTurn: canTurn);
 
@@ -132,7 +137,48 @@ class _ReaderKeyboardInputState extends State<ReaderKeyboardInput> {
       if (e is KeyDownEvent) _perform(ReaderAction.back);
       return KeyEventResult.handled;
     }
-    return null;
+    return _onTvArrowHold(e);
+  }
+
+  /// An arrow with nothing to pan along its way (Up or Down at fit, Left
+  /// or Right in continuous mode: no strip wider than the screen) acts as
+  /// Select does: a press does its usual on release (a turn), a hold shows
+  /// the bars instead. Null for any other arrow (it pans, or turns, on
+  /// the press as before).
+  KeyEventResult? _onTvArrowHold(KeyEvent e) {
+    final key = e.logicalKey;
+    final vertical = key == LogicalKeyboardKey.arrowUp || key == LogicalKeyboardKey.arrowDown;
+    if (!vertical && key != LogicalKeyboardKey.arrowLeft && key != LogicalKeyboardKey.arrowRight) return null;
+    if (key != _arrowDown) {
+      final controller = widget.controller;
+      final holdable = (vertical || controller.continuous) && !controller.canPan(horizontal: !vertical);
+      if (e is! KeyDownEvent || !holdable) return null;
+      _arrowDown = key;
+      _arrowHeld = false;
+      return KeyEventResult.handled;
+    }
+    switch (e) {
+      case KeyRepeatEvent():
+        if (!_arrowHeld) {
+          _arrowHeld = true;
+          _perform(ReaderAction.toggleChrome);
+        }
+      case KeyUpEvent():
+        final pressed = !_arrowHeld;
+        _arrowDown = null;
+        _arrowHeld = false;
+        if (pressed) {
+          for (final MapEntry(key: activator, value: action) in widget.bindings.entries) {
+            if (activator is SingleActivator && activator.trigger == key && !activator.control && !activator.shift && !activator.alt) {
+              _perform(action);
+              break;
+            }
+          }
+        }
+      default:
+        break;
+    }
+    return KeyEventResult.handled;
   }
 
   @override
