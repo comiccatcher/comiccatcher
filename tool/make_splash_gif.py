@@ -25,9 +25,13 @@ ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT = ROOT / "build" / "splash.gif"
 
 OUT_SIZE = 512
-FPS = 20
-FRAME_MS = 1000 // FPS
-HOLD_MS = 1200          # the last frame (the artwork at rest) stays this long
+# A frame's time: a GIF counts in hundredths of a second. 20 ms (was 50):
+# the same frames, played quicker. Flutter changes a GIF's frame only on
+# a redraw, once its time has passed: 20 ms shows each for two redraws on
+# a 60 Hz screen (33 ms); 30 ms often slipped to three (50 ms).
+FRAME_MS = 20
+HOLD_MS = 200           # the last frame (the artwork at rest) stays this long
+# (lib/ui/splash_screen.dart: kSplashFrames and kSplashHold match these)
 
 # Where things are in the 1024 px master.
 LINE_X = 748            # the line hangs straight down here

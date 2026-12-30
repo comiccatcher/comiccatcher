@@ -211,7 +211,7 @@ Future<void> _pump(WidgetTester tester, int tab,
   ));
   await _settle(tester, 30);
   if (splash) {
-    await tester.pump(kSplashLength + kSplashFade);
+    await tester.pump(kSplashGiveUp + kSplashFade); // the GIF doesn't play here
     await _settle(tester, 10);
   }
 }

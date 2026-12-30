@@ -19,16 +19,41 @@ Future<void> _pump(WidgetTester tester, {String mode = 'touch', bool? animation}
 }
 
 void main() {
-  testWidgets('plays for its length, then the app', (tester) async {
+  testWidgets('plays to its last frame, holds it, then the app, however late the GIF starts', (tester) async {
     await _pump(tester);
     expect(find.byKey(const ValueKey('splash')), findsOneWidget);
-    expect(find.text('the app'), findsNothing);
-    await tester.pump(kSplashLength - const Duration(milliseconds: 100));
-    expect(find.text('the app'), findsNothing);
-    await tester.pump(const Duration(milliseconds: 100));
+    // A slow launch: the GIF not yet decoded (no frames shown) well past
+    // its length.
+    await tester.pump(kSplashLength * 2);
+    expect(find.text('the app'), findsNothing, reason: 'not before the GIF has played');
+    // The GIF plays (decoded for real), frame by frame.
+    final stream = const AssetImage(kSplashAsset).resolve(createLocalImageConfiguration(tester.element(find.byType(Image))));
+    var shown = 0;
+    final listener = ImageStreamListener((image, _) {
+      image.dispose();
+      shown++;
+    });
+    stream.addListener(listener);
+    addTearDown(() => stream.removeListener(listener));
+    for (var i = 0; i < 400 && shown < kSplashFrames; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 5)));
+      await tester.pump(const Duration(milliseconds: 30));
+    }
+    expect(shown, kSplashFrames);
+    expect(find.text('the app'), findsNothing, reason: 'the last frame held first');
+    await tester.pump(kSplashHold);
     await tester.pumpAndSettle(); // the fade, and the splash leaving
     expect(find.text('the app'), findsOneWidget);
     expect(find.byKey(const ValueKey('splash')), findsNothing);
+  });
+
+  testWidgets('a GIF that never plays: the app anyway, after a while', (tester) async {
+    await _pump(tester);
+    await tester.pump(kSplashGiveUp - const Duration(milliseconds: 100));
+    expect(find.text('the app'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pumpAndSettle();
+    expect(find.text('the app'), findsOneWidget);
   });
 
   testWidgets('Desktop mode plays it too (on by default everywhere)', (tester) async {

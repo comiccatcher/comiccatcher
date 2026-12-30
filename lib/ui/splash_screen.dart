@@ -18,9 +18,20 @@ import 'style/theme_manager.dart';
 
 const String kSplashAsset = 'assets/splash.gif';
 
-/// The GIF's length (tool/make_splash_gif.py: 59 frames at 50 ms, then
-/// the last held 1.2 s).
-const Duration kSplashLength = Duration(milliseconds: 59 * 50 + 1200);
+/// The GIF's frames (tool/make_splash_gif.py), and how long its last is
+/// held. The splash ends when the GIF has shown its last frame and held
+/// it, however long loading it took (a timer from the start would cut
+/// it short on a busy launch).
+const int kSplashFrames = 60;
+const Duration kSplashHold = Duration(milliseconds: 200);
+
+/// The GIF's length (59 frames at 20 ms, then the last held).
+const int _kSplashLengthMs = (kSplashFrames - 1) * 20 + 200;
+const Duration kSplashLength = Duration(milliseconds: _kSplashLengthMs);
+
+/// The splash ends by now even if the GIF never plays (it failed to load):
+/// well past a slow device's load and playback.
+const Duration kSplashGiveUp = Duration(seconds: 10);
 
 /// The app fades in over this.
 const Duration kSplashFade = Duration(milliseconds: 400);
@@ -50,17 +61,38 @@ class _SplashAnimationState extends ConsumerState<SplashAnimation> {
   final FocusNode _focus = FocusNode(debugLabel: 'splash');
   bool _finished = false;
 
+  /// The GIF's frames as shown (the Image's own stream): counted to its
+  /// last.
+  ImageStream? _stream;
+  late final ImageStreamListener _listener = ImageStreamListener(_onFrame);
+  int _shown = 0;
+
   @override
   void initState() {
     super.initState();
     // The GIF plays once; the image cache would keep the last showing's
     // codec (at its last frame), so start a fresh one.
     const AssetImage(kSplashAsset).evict();
-    if (!widget.untilDismissed) _timer = Timer(kSplashLength, _finish);
+    if (!widget.untilDismissed) _timer = Timer(kSplashGiveUp, _finish);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (widget.untilDismissed || _stream != null) return;
+    _stream = const AssetImage(kSplashAsset).resolve(createLocalImageConfiguration(context))..addListener(_listener);
+  }
+
+  void _onFrame(ImageInfo image, bool _) {
+    image.dispose();
+    if (++_shown != kSplashFrames) return;
+    _timer?.cancel();
+    _timer = Timer(kSplashHold, _finish);
   }
 
   @override
   void dispose() {
+    _stream?.removeListener(_listener);
     _timer?.cancel();
     _focus.dispose();
     super.dispose();
