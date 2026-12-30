@@ -16,12 +16,14 @@ import 'package:comiccatcher_flutter/ui/keys/ui_scale_keys.dart';
 import 'package:comiccatcher_flutter/ui/keys/view_help.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
+import 'package:comiccatcher_flutter/ui/style/theme_manager.dart' show getIconData;
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/style/window_size.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:comiccatcher_flutter/ui/components/debug_bar.dart' show kDebugLogsTitle;
 import 'package:comiccatcher_flutter/data/local/app_data.dart' show kLogFile;
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -226,6 +228,24 @@ void main() {
     }
     expect(find.text(kDebugLogsTitle), findsOneWidget);
     expect(find.text('a logged line'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets("a Settings page: the platform's back icon (iOS: its chevron); Esc back to the list, wherever the focus is",
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await _app(tester, prefs: {kSettingLastNavIndex: kSettingsSection});
+    await _debugPage(tester);
+    final back = find.byKey(const ValueKey('settings-back'));
+    expect(getIconData('back'), Icons.arrow_back_ios_new_rounded);
+    expect(find.descendant(of: back, matching: find.byIcon(Icons.arrow_back_ios_new_rounded)), findsOneWidget);
+    FocusManager.instance.primaryFocus?.unfocus(); // out of the page, as after a click elsewhere
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(back, findsNothing, reason: 'back on the list');
+    expect(find.byKey(const ValueKey('setting-debug')), findsOneWidget);
+    debugDefaultTargetPlatformOverride = null;
     await _end(tester);
   });
 

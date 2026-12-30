@@ -172,10 +172,11 @@ class _AppShellState extends ConsumerState<AppShell> {
       const LibraryTab(),
       const FeedsTab(),
       // Python SettingsView: only the common keys.
-      // TV: Esc as the remote's Back (to the rail).
+      // Esc: from a page back to the list; TV: on the list, as the
+      // remote's Back (to the rail).
       ViewHelp(
         title: context.l10n.settingsTitle,
-        onBack: tv ? _toRail : null,
+        onBack: _settingsPage != null ? () => setState(() => _settingsPage = null) : (tv ? _toRail : null),
         child: SettingsView(page: _settingsPage, onPage: (page) => setState(() => _settingsPage = page)),
       ),
     ];

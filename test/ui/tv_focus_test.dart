@@ -591,6 +591,27 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets("Settings: back from About (the list's last line) the remote is on its line, shown on screen", (tester) async {
+    await _pump(tester, kSettingsSection);
+    final about = find.byKey(const ValueKey('setting-about'));
+    bool onAbout() => tester.getRect(about).contains(FocusManager.instance.primaryFocus!.rect.center);
+    for (var i = 0; i < 60 && !onAbout(); i++) {
+      await _key(tester, _down);
+    }
+    expect(onAbout(), isTrue, reason: 'the remote reached About');
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 10);
+    expect(find.byKey(const ValueKey('about-icon')), findsOneWidget, reason: 'its page');
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _settle(tester, 10);
+    final line = FocusManager.instance.primaryFocus!.rect;
+    final screen = tester.view.physicalSize / tester.view.devicePixelRatio;
+    expect(line.top, greaterThanOrEqualTo(0));
+    expect(line.bottom, lessThanOrEqualTo(screen.height), reason: 'not left below the screen');
+    expect(tester.getRect(about).contains(line.center), isTrue, reason: 'on About');
+    await _end(tester);
+  });
+
   testWidgets("the detail page: starts on its main button (not the publisher's link above it); Down to the carousel's "
       "card below, Right along it (ringed); Up to the button, the publisher, then the header; Down from the header to "
       "the button; Select on a card opens it",

@@ -10,6 +10,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'app_icon.dart';
+import '../style/theme_manager.dart' show getIconData;
 import '../style/ui_constants.dart';
 
 /// The panel's width at the right of a wide window.
@@ -244,7 +245,14 @@ class _SettingsPanelState extends State<SettingsPanel> {
   void _focusTarget() {
     if (!widget.tv) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _target(widget.page).requestFocus();
+      if (!mounted) return;
+      final target = _target(widget.page)..requestFocus();
+      // Back on the list, its line may be off the screen (the list
+      // scrolled as the page was): shown, whichever side it is on.
+      if (target.context case final line?) {
+        Scrollable.ensureVisible(line, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtEnd);
+        Scrollable.ensureVisible(line, alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart);
+      }
     });
   }
 
@@ -330,7 +338,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
                           child: IconButton(
                             key: const ValueKey('settings-back'),
                             tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                            icon: Icon(Icons.arrow_back, color: fg),
+                            icon: Icon(getIconData('back'), color: fg), // the platform's (iOS: the chevron)
                             onPressed: widget.onBack,
                           ),
                         ),

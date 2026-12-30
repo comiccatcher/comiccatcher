@@ -28,7 +28,7 @@ import '../components/library_folder_field.dart';
 import '../components/scale_stepper.dart';
 import '../components/settings_panel.dart';
 import '../components/storage_summary.dart';
-import '../../data/local/storage_usage.dart' show storageSummaryProvider;
+import '../../data/local/storage_usage.dart' show libraryFolderUsageProvider, storageSummaryProvider;
 import '../platform/open_link.dart';
 import '../splash_screen.dart';
 import '../style/header_theme.dart';
@@ -72,6 +72,11 @@ class SettingsView extends ConsumerWidget {
     final notifier = ref.read(settingsProvider.notifier);
     final tv = ref.watch(appModeProvider) == AppMode.tv;
     final s = UIConstants.s;
+    // The figures counted once while Settings is shown, not again each
+    // time the list comes back from a page (it grew as they came in,
+    // pushing the line returned to off the screen).
+    ref.listen(storageSummaryProvider, (_, _) {});
+    ref.listen(libraryFolderUsageProvider, (_, _) {});
     final mode = AppMode.parse(settings.appMode);
     final detected = detectAppMode(ref.watch(hostOperatingSystemProvider), television: ref.watch(televisionProvider));
     SettingOption option(String label, bool selected, VoidCallback onSelected, [String? icon]) =>
