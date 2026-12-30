@@ -78,7 +78,8 @@ class _ClipPreviewState extends State<_ClipPreview> {
   String? _done;
 
   Future<void> _copy() async {
-    final copied = await copyImage(widget.png);
+    // A failed call (no such call here, say) says so too.
+    final copied = await copyImage(widget.png).catchError((Object _) => false);
     if (mounted) setState(() => _done = copied ? context.l10n.readerClipCopied : context.l10n.readerClipCopyFailed);
   }
 
@@ -112,13 +113,18 @@ class _ClipPreviewState extends State<_ClipPreview> {
       backgroundColor: colors['card_bg'],
       title: Text(l.readerClipConfirm, style: TextStyle(color: colors['content_primary'])),
       content: Column(mainAxisSize: MainAxisSize.min, children: [
-        ConstrainedBox(
-          constraints: BoxConstraints(maxHeight: screen.height * _kMaxHeightShare),
-          child: Image.memory(widget.png, key: const ValueKey('clip-preview-image'), fit: BoxFit.contain),
+        // The preview gives way to the lines below it in a short window.
+        Flexible(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: screen.height * _kMaxHeightShare),
+            child: Image.memory(widget.png, key: const ValueKey('clip-preview-image'), fit: BoxFit.contain),
+          ),
         ),
         SizedBox(height: UIConstants.s(8)),
         Text(l.readerClipSize(widget.size.width.toInt(), widget.size.height.toInt()), style: secondary),
-        if (_done case final done?) Text(done, key: const ValueKey('clip-done'), style: secondary),
+        // What Copy or Save did: its line kept, so nothing moves when it
+        // says.
+        Text(_done ?? '', key: const ValueKey('clip-done'), style: secondary),
       ]),
       actions: [
         if (_canShare) action('clip-share', l.readerClipShare, () => _share(widget.png, widget.name, widget.origin)),
