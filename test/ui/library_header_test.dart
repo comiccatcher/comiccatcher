@@ -46,12 +46,15 @@ void main() {
   testWidgets("the title says the view: files, a grid, or grouped by what", (tester) async {
     final container = await _pump(tester, const Size(1200, 900));
     Finder title(String view) => find.text('${en.libraryTitle} · $view', findRichText: true);
-    expect(title(en.libraryViewGrid), findsOneWidget, reason: 'the default');
+    expect(title(en.libraryViewBySeries), findsOneWidget, reason: 'the default: grouped by series');
     final settings = container.read(settingsProvider.notifier);
     Future<void> step(Future<void> Function() change) async {
       await tester.runAsync(change);
       await tester.pump();
     }
+
+    await step(() => settings.setViewMode(kViewModeGrid));
+    expect(title(en.libraryViewGrid), findsOneWidget);
 
     await step(() => settings.setViewMode(kViewModeFile));
     expect(title(en.libraryViewFiles), findsOneWidget);

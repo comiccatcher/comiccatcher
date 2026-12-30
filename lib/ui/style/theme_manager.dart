@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
-import '../window_title.dart' show kAppName;
 import 'page_transitions.dart';
 import 'ui_constants.dart';
 
@@ -37,6 +36,9 @@ const Map<String, String> kReaderColorHexes = {
 // Theme color definitions matching theme_manager.py exactly
 /// The themes' names as Settings shows them (port: views/settings.py,
 /// theme_combo).
+/// The app's own themes' short name: CoCa Dark, CoCa Light.
+const String kAppThemeName = 'CoCa';
+
 /// A theme's name ([name]: a kThemeColorHexes key); an unknown one as it is.
 String themeLabel(AppLocalizations l, String name) => switch (name) {
       'light' => l.themeLight,
@@ -44,8 +46,8 @@ String themeLabel(AppLocalizations l, String name) => switch (name) {
       'oled' => l.themeOled,
       'blue' => l.themeBlue,
       'light_blue' => l.themeLightBlue,
-      'teal' => l.themeServerDark(kAppName),
-      'light_teal' => l.themeServerLight(kAppName),
+      'teal' => l.themeServerDark(kAppThemeName),
+      'light_teal' => l.themeServerLight(kAppThemeName),
       // A project's own name, not translated (Dark and Light are).
       'codex' => 'Codex',
       'komga_dark' => l.themeServerDark('Komga'),

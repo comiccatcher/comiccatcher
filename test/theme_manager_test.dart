@@ -71,10 +71,10 @@ void main() {
     }
   });
 
-  test("the app's own first (the default), named for it", () {
+  test("the app's own first (the default), named for it (CoCa)", () {
     expect(kThemeColorHexes.keys.take(2), ['teal', 'light_teal']);
     expect(kDefaultTheme, 'teal');
-    expect([themeLabel(en, 'teal'), themeLabel(en, 'light_teal')], ['ComicCatcher Dark', 'ComicCatcher Light']);
+    expect([themeLabel(en, 'teal'), themeLabel(en, 'light_teal')], ['CoCa Dark', 'CoCa Light']);
   });
 
   test('every theme has a label of its own; the servers by their names', () {

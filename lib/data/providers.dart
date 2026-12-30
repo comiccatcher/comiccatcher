@@ -139,7 +139,7 @@ const String kSettingReaderPageNumber = 'reader_page_number_on_turn';
 const String kDefaultTheme = 'teal';
 const String kDefaultGroupBy = 'series';
 const String kDefaultLabelFocus = 'series';
-const String kDefaultViewMode = 'grid';
+const String kDefaultViewMode = 'group'; // Grouped (Python: Folders): the grouping seen
 const bool kDefaultShowMiscGroup = true;
 const String kDefaultOpdsPagingMode = 'scrolled';
 

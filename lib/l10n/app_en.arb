@@ -2486,7 +2486,7 @@
   },
   "themeServerDark": "{server} Dark",
   "@themeServerDark": {
-    "description": "A theme in a project's dark look; server is its name (ComicCatcher, Komga, Stump).",
+    "description": "A theme in a project's dark look; server is its name (CoCa, Komga, Stump).",
     "placeholders": {
       "server": {
         "type": "String"
@@ -2495,7 +2495,7 @@
   },
   "themeServerLight": "{server} Light",
   "@themeServerLight": {
-    "description": "A theme in a project's light look; server is its name (ComicCatcher, Komga, Stump).",
+    "description": "A theme in a project's light look; server is its name (CoCa, Komga, Stump).",
     "placeholders": {
       "server": {
         "type": "String"

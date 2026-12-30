@@ -879,7 +879,11 @@ void main() {
   testWidgets("scrolled down and back up, a section's header shows with its top row (not left just off screen)",
       (tester) async {
     await _pump(tester, kCatalogsSection, reopen: true);
-    final headers = find.byType(SectionHeaderRow, skipOffstage: false);
+    // The catalog's headers (not the grouped library's, offstage).
+    final headers = find.descendant(
+        of: find.byType(FeedBrowserView, skipOffstage: false),
+        matching: find.byType(SectionHeaderRow, skipOffstage: false),
+        skipOffstage: false);
     double top(int i) => (headers.evaluate().elementAt(i).renderObject! as RenderBox).localToGlobal(Offset.zero).dy;
     final listTop = top(0); // at the start, the first header is at the list's top
     for (var i = 0; i < 4; i++) {
