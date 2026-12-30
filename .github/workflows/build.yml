@@ -1,6 +1,8 @@
 # Builds the app's packages: started by hand (Actions > Build > Run workflow,
 # choosing the branch and platforms), or by pushing a version tag (v*; not
-# iOS). The packages are this run's artifacts.
+# iOS or macOS; tool/release.sh makes it). The packages are this run's
+# artifacts; for a tag, also a GitHub release (a pre-release for a beta: an
+# odd minor version).
 #
 # port: comiccatcher .github/workflows/release.yml
 #
@@ -40,7 +42,19 @@ env:
   WIX_VERSION: '6.0.2'
 
 jobs:
+  # A tag must name pubspec.yaml's version (tool/release.sh makes it so; a
+  # tag made otherwise is caught here, before any build).
+  version:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - if: github.event_name == 'push'
+        run: |
+          version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
+          [ "$GITHUB_REF_NAME" = "v$version" ] || { echo "::error::tag $GITHUB_REF_NAME, pubspec.yaml version $version"; exit 1; }
+
   linux:
+    needs: version
     if: github.event_name == 'push' || inputs.linux
     # The oldest supported runner: the packages then run on older systems too.
     runs-on: ubuntu-22.04
@@ -86,6 +100,7 @@ jobs:
             build/*.flatpak
 
   windows:
+    needs: version
     if: github.event_name == 'push' || inputs.windows
     runs-on: windows-latest
     steps:
@@ -113,6 +128,7 @@ jobs:
             build/*.zip
 
   android:
+    needs: version
     if: github.event_name == 'push' || inputs.android
     runs-on: ubuntu-latest
     steps:
@@ -149,6 +165,7 @@ jobs:
           path: build/*.apk
 
   ios:
+    needs: version
     if: inputs.ios
     runs-on: macos-latest
     steps:
@@ -175,6 +192,7 @@ jobs:
           path: build/*.ipa
 
   macos:
+    needs: version
     if: inputs.macos
     runs-on: macos-latest
     steps:
@@ -201,3 +219,25 @@ jobs:
         with:
           name: macos
           path: build/*-macos.zip
+
+  # A tag's release: its packages, a pre-release for a beta (an odd minor
+  # version), notes from the commits since the last tag.
+  release:
+    needs: [linux, windows, android]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          minor=$(echo "$version" | cut -d. -f2)
+          if [ $((minor % 2)) -eq 1 ]; then beta=--prerelease; else beta=; fi
+          gh release create "$GITHUB_REF_NAME" dist/* --title "ComicCatcher $version" --generate-notes $beta
