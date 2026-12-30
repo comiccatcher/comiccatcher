@@ -133,10 +133,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      # Java 21: AGP 9.3's lint crashes on 17 (CommentDetector,
+      # NoSuchMethodError in its Java parser), though 17 is its stated
+      # minimum.
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
