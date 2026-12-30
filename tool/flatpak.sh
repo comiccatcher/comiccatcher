@@ -1,7 +1,7 @@
 #!/bin/sh
 # Wraps the Linux release build (tool/build.sh linux) into a Flatpak bundle,
 # a single file installed without any repository (flatpak install --user):
-#   build/ComicCatcher2-<version>-x86_64.flatpak
+#   build/ComicCatcher-<version>-x86_64.flatpak
 # Its runtime (the Freedesktop platform: GTK and the rest) comes from
 # Flathub on install. The sandbox reaches the network, the display and the
 # home folder (the library may be anywhere in it).

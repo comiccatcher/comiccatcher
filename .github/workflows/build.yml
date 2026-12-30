@@ -142,7 +142,7 @@ jobs:
         run: |
           tool/build.sh apk
           version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
-          mv build/app/outputs/flutter-apk/app-release.apk "build/ComicCatcher2-$version.apk"
+          mv build/app/outputs/flutter-apk/app-release.apk "build/ComicCatcher-$version.apk"
       - uses: actions/upload-artifact@v5
         with:
           name: android
@@ -168,7 +168,7 @@ jobs:
           version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
           mkdir -p build/ipa/Payload
           cp -R build/ios/iphoneos/Runner.app build/ipa/Payload/
-          (cd build/ipa && zip -qr "../ComicCatcher2-$version.ipa" Payload)
+          (cd build/ipa && zip -qr "../ComicCatcher-$version.ipa" Payload)
       - uses: actions/upload-artifact@v5
         with:
           name: ios
@@ -195,8 +195,8 @@ jobs:
       - name: Zip
         run: |
           version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
-          ditto -c -k --keepParent build/macos/Build/Products/Release/ComicCatcher2.app \
-            "build/ComicCatcher2-$version-macos.zip"
+          ditto -c -k --keepParent build/macos/Build/Products/Release/ComicCatcher.app \
+            "build/ComicCatcher-$version-macos.zip"
       - uses: actions/upload-artifact@v5
         with:
           name: macos

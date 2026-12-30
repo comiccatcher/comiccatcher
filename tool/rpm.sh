@@ -1,7 +1,7 @@
 #!/bin/sh
 # Packages the Linux release build (tool/build.sh linux) as an RPM (Fedora,
 # openSUSE and the like):
-#   build/comiccatcher2-<version>-1.x86_64.rpm
+#   build/comiccatcher-<version>-1.x86_64.rpm
 # Laid out as the .deb (tool/deb.sh): the app in /opt, a command in
 # /usr/bin, the launcher entry and icon. Its system library dependencies
 # are worked out by rpmbuild, by library name; the app's own libraries

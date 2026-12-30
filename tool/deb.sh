@@ -1,6 +1,6 @@
 #!/bin/sh
 # Packages the Linux release build (tool/build.sh linux) as a .deb:
-#   build/comiccatcher2_<version>_amd64.deb
+#   build/comiccatcher_<version>_amd64.deb
 # Laid out as the Python app's: the app in /opt, a command in /usr/bin, the
 # launcher entry and icon. Its library dependencies are worked out by
 # dpkg-shlibdeps (the app uses the system's GTK). Needs patchelf.

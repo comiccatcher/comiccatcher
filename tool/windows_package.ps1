@@ -1,13 +1,13 @@
 # Packages the Windows release build (flutter build windows --release) as
-#   build\ComicCatcher2-<version>-x64.msi           (installer, WiX 6)
-#   build\ComicCatcher2-<version>-windows-x64.zip   (portable: unzip and run)
+#   build\ComicCatcher-<version>-x64.msi            (installer, WiX 6)
+#   build\ComicCatcher-<version>-windows-x64.zip    (portable: unzip and run)
 # Needs WiX 6 with its UI extension: wix.exe on the PATH, or named by
 # $env:CC_WIX (not WIX: GitHub's Windows image sets that to its WiX 3).
 #   powershell -ExecutionPolicy Bypass -File tool\windows_package.ps1
 $ErrorActionPreference = 'Stop'
 Set-Location (Join-Path $PSScriptRoot '..')
 
-$name = 'ComicCatcher2'
+$name = 'ComicCatcher'
 $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([^+\s]+)').Matches[0].Groups[1].Value
 $release = 'build\windows\x64\runner\Release'
 if (-not (Test-Path "$release\comiccatcher_flutter.exe")) { throw "no release build: run flutter build windows --release first" }

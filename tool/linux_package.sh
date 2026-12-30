@@ -2,10 +2,10 @@
 # The launcher values match lib/ui/platform/linux_launcher.dart.
 
 app_id=com.comiccatcher.comiccatcher_flutter
-# Apart from the Python app ("ComicCatcher", package comiccatcher) while
-# both are installed.
-app_name=ComicCatcher2
-package=comiccatcher2
+# The Python app's names: the .deb (package comiccatcher, a higher
+# version) replaces it.
+app_name=ComicCatcher
+package=comiccatcher
 version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
 bundle=build/linux/x64/release/bundle
 bundle_icon=$bundle/data/flutter_assets/assets/app_icon.png

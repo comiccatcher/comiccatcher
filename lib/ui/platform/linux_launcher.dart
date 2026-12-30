@@ -29,9 +29,8 @@ const List<String> kSystemApplicationsDirs = ['/usr/share/applications', '/usr/l
 /// Set by an AppImage's runtime: the .AppImage file being run.
 const String kAppImageEnv = 'APPIMAGE';
 
-/// The launcher's name: apart from the Python app's "ComicCatcher" while
-/// both are installed.
-const String kLauncherName = 'ComicCatcher2';
+/// The launcher's name (the Python app's too: this replaces it).
+const String kLauncherName = 'ComicCatcher';
 
 /// The launcher entry for the app at [exePath] with the icon at [iconPath].
 String desktopEntryText({required String exePath, required String iconPath}) => [
