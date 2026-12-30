@@ -15,11 +15,6 @@
     <!-- Same version too: a new build of one version replaces the installed
          one (otherwise both are listed, sharing the folder). -->
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
-    <!-- The test builds named ComicCatcher2 (their own UpgradeCode, until
-         2026-12-29): removed too, as the Python app is. -->
-    <Upgrade Code="40a8e853-32e8-4290-99e6-686ad041789e">
-      <UpgradeVersion Minimum="0.0.0" IncludeMinimum="yes" Property="COMICCATCHER2_FOUND" />
-    </Upgrade>
     <MediaTemplate EmbedCab="yes" />
 
     <Icon Id="AppIcon.ico" SourceFile="!(bindpath.res)\app_icon.ico" />
