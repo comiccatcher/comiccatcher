@@ -5,7 +5,7 @@
 // port: ui/base_reader.py (_update_background, _apply_background_style,
 //       _bg_anim)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/reader/page_background.dart';
 import '../../data/reader/page_source.dart';

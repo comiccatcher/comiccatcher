@@ -15,7 +15,7 @@ import 'package:comiccatcher_flutter/data/setup/setup_server.dart';
 import 'package:comiccatcher_flutter/ui/screens/tv_setup_screen.dart';
 import 'package:dio/dio.dart' show Dio;
 import 'package:drift/native.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

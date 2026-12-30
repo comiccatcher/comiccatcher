@@ -4,7 +4,7 @@
 //
 // port: ui/components/feed_card_delegate.py
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/feed/feed_page.dart';
 import '../../data/images/cover_cache.dart';

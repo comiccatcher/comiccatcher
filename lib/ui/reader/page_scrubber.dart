@@ -6,7 +6,7 @@
 // port: ui/base_reader.py (ThumbnailSlider, _on_slider_pressed / _released
 //       / _value_changed)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/reader/scrubber.dart';
 import '../style/ui_constants.dart';

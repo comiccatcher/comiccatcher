@@ -3,7 +3,7 @@ import 'package:comiccatcher_flutter/ui/components/tab_navigator.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show navIndexProvider;
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

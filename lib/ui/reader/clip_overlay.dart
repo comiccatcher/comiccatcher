@@ -3,7 +3,7 @@
 // it; Clip or Cancel. Everything outside the box is dimmed. Over the page
 // it takes every touch, click and key, so nothing turns or zooms below.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/services.dart';
 

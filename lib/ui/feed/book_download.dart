@@ -4,7 +4,7 @@
 // port: views/feed_browser.py (_on_mini_detail_download ->
 //       download_requested), views/feed_detail.py (the Download button)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';

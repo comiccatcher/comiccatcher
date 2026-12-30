@@ -4,7 +4,7 @@
 // port: ui/views/scrolled_feed_view.py (fetches suppressed while the
 //       scrollbar slider is down, issued on sliderReleased)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../style/ui_constants.dart';
 

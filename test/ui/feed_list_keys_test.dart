@@ -15,7 +15,7 @@ import 'package:comiccatcher_flutter/ui/components/help_popover.dart' show HelpS
 import 'package:comiccatcher_flutter/ui/keys/view_help.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -5,7 +5,7 @@
 //       mini_detail_popover.py): Qt rich text with setOpenExternalLinks.
 
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/metadata/description_text.dart';
 import '../platform/open_link.dart';

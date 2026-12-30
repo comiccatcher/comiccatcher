@@ -7,7 +7,7 @@
 //       Page Up / Down and Home / End are what any scrolling page does.
 
 import 'package:flutter/services.dart';
-import 'package:flutter/material.dart' show AppBar;
+import 'package:material_ui/material_ui.dart' show AppBar;
 import 'package:flutter/widgets.dart';
 
 import 'tv_focus.dart';

@@ -10,7 +10,7 @@ import 'package:comiccatcher_flutter/data/providers.dart' show kDefaultTheme;
 import 'package:comiccatcher_flutter/l10n/l10n.dart';
 import 'package:comiccatcher_flutter/ui/reader/clip_preview.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

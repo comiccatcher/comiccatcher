@@ -5,7 +5,7 @@
 // port: ui/views/scrolled_feed_view.py, paged_feed_view.py and
 //       feed_detail.py (the "See All" / "See All (N)" action buttons)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../style/ui_constants.dart';

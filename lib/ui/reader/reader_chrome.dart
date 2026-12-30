@@ -6,7 +6,7 @@
 // port: ui/base_reader.py (header / footer overlays, reapply_theme overlay
 //       styles, ThumbnailSlider popup, HelpPopover)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';

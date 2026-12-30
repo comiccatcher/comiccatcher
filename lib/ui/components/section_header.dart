@@ -8,7 +8,7 @@
 //       title, action widget, on_context_menu). Python draws the chevron in another colour;
 //       v2 follows the Flutter library's style for now.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';

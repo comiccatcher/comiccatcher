@@ -20,7 +20,7 @@ import 'package:comiccatcher_flutter/ui/components/app_storage_comics.dart' show
 import 'package:comiccatcher_flutter/ui/reader/reader_labels.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show appModeLabel, buildLabel, uiSoundLabel;
 import 'package:comiccatcher_flutter/ui/screens/settings_view.dart' show kLanguageNames;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/intl.dart' show Intl;

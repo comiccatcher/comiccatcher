@@ -17,7 +17,7 @@ import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show navIndexProvider;
 import 'package:comiccatcher_flutter/ui/window_title.dart' show kLibrarySection;

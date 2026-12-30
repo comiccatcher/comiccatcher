@@ -3,7 +3,7 @@
 //
 // port: ui/views/feed_management.py (ConnectionTestResultDialog)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../data/feed/connection_test.dart';

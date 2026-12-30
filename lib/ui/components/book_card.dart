@@ -10,7 +10,7 @@
 //       draw_folder_stack, draw_progress_bar, _draw_skeleton),
 //       ui/theme_manager.py (card sizes, get_card_height)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../feed/elided_label.dart';

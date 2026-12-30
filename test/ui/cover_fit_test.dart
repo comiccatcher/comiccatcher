@@ -9,7 +9,7 @@ import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/ui/feed/cover_image.dart';
 import 'package:dio/dio.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

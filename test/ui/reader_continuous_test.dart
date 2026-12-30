@@ -13,7 +13,7 @@ import 'package:comiccatcher_flutter/data/reader/page_source.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_controller.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'reader_harness.dart';

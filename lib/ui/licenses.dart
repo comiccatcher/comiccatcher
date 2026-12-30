@@ -3,7 +3,7 @@
 // Feather and Lucide icons) are added here.
 
 import 'package:flutter/foundation.dart' show LicenseEntryWithLineBreaks, LicenseRegistry;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../l10n/l10n.dart';

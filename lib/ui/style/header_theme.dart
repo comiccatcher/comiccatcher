@@ -3,7 +3,7 @@
 // counts. Wider layouts keep Flutter's AppBar defaults (desktop parity),
 // at the UI scale (TV mode's is large: at 1, the defaults themselves).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../components/app_icon.dart' show kDefaultAppIconSize;
 import 'ui_constants.dart';

@@ -5,7 +5,7 @@ import 'package:comiccatcher_flutter/l10n/l10n.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/components/connection_test_dialog.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/l10n.dart';

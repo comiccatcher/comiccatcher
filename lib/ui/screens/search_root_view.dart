@@ -6,7 +6,7 @@
 //       ui/app_layout.py (_execute_search, _on_pin_search, _on_remove_search,
 //       _on_clear_search)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 

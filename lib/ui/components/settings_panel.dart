@@ -6,7 +6,7 @@
 // bottom on a phone, at the right on wider windows) or in a sheet or
 // popover that frames and scrolls it.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'app_icon.dart';

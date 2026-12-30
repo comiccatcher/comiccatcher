@@ -4,7 +4,7 @@
 // own cursor rather than focus, so the search can't tell what is left of
 // it.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../style/theme_manager.dart';

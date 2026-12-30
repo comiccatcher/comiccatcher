@@ -41,7 +41,7 @@ import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:comiccatcher_flutter/ui/components/library_folder_field.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

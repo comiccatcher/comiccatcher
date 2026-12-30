@@ -2,7 +2,7 @@ import 'package:comiccatcher_flutter/data/providers.dart' show kDefaultTheme;
 import 'package:comiccatcher_flutter/ui/components/section_header.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:flutter/gestures.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _entry = 'Do it';

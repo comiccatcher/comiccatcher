@@ -8,7 +8,7 @@ import 'package:comiccatcher_flutter/core/reader/page_background.dart';
 import 'package:comiccatcher_flutter/data/reader/page_source.dart';
 import 'package:comiccatcher_flutter/ui/reader/page_sample.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_background.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const Rgb _red = (r: 200, g: 40, b: 40);

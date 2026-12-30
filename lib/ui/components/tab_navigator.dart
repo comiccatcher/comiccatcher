@@ -3,7 +3,7 @@
 // one on screen: back goes to the tab's page before, and leaves the app only
 // from the tab's first page.
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../screens/app_shell.dart' show navIndexProvider;

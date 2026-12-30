@@ -2,7 +2,7 @@
 // Chromecast's keyboard).
 
 import 'package:comiccatcher_flutter/ui/keys/tv_text_input.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

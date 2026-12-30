@@ -6,7 +6,7 @@ import 'package:comiccatcher_flutter/ui/components/library_folder_field.dart';
 import 'package:comiccatcher_flutter/ui/platform/pick_folder.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart' show kMonoFontFamily;
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

@@ -1,7 +1,7 @@
 // A percentage setting's - / + buttons with its value between them: the
 // UI scale (Settings) and the card size (view options).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/platform/scale_range.dart';
 

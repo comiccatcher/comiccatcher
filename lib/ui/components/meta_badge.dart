@@ -7,7 +7,7 @@
 //
 // port: ui/components/badge.py (Badge)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../style/theme_manager.dart' show kTvFocusRingWidth;
 import '../style/ui_constants.dart';

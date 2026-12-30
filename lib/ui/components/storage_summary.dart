@@ -3,7 +3,7 @@
 // folder, and room left on its partition. Low room in the danger colour
 // (Maintenance's only when the app's own use is a good part of it).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/metadata/formatting.dart';

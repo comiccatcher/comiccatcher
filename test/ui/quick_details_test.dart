@@ -9,7 +9,7 @@ import 'package:comiccatcher_flutter/ui/feed/quick_details.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'dart:async';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 FeedItem _book({String? download, bool manifest = false}) => FeedItem(

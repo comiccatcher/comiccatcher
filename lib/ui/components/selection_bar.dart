@@ -5,7 +5,7 @@
 // port: ui/views/base_browser.py (selection_bar, create_bulk_selection_button),
 //       views/feed_browser.py and views/local_library.py (their buttons)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../keys/tv_focus.dart';

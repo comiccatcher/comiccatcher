@@ -2,7 +2,7 @@
 // button, leaving its title the width; wider layouts keep separate
 // buttons (Python's).
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../style/theme_manager.dart' show getIconData;

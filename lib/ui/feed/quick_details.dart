@@ -9,7 +9,7 @@
 //       ui/view_helpers.py (ViewportHelper.enrich_popover_for_item,
 //       trigger_manifest_enrichment, position_popover)
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../l10n/l10n.dart';
 import '../../core/feed/feed_page.dart';

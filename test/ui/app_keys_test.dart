@@ -24,7 +24,7 @@ import 'package:comiccatcher_flutter/ui/components/debug_bar.dart' show kDebugLo
 import 'package:comiccatcher_flutter/data/local/app_data.dart' show kLogFile;
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart' show debugDefaultTargetPlatformOverride;
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:comiccatcher_flutter/ui/screens/input_diagnostics_screen.dart';
