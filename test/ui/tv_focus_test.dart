@@ -32,7 +32,6 @@ import 'package:comiccatcher_flutter/ui/style/theme_manager.dart' show kTvFocusR
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_space.dart';
 import 'package:comiccatcher_flutter/ui/screens/feed_browser_view.dart';
-import 'package:comiccatcher_flutter/ui/screens/search_root_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
 import 'package:comiccatcher_flutter/ui/screens/tv_setup_screen.dart';

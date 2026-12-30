@@ -1255,18 +1255,6 @@ abstract class AppLocalizations {
   /// **'Book Details'**
   String get detailBookDetails;
 
-  /// A ribbon of the book's series (the series has no name).
-  ///
-  /// In en, this message translates to:
-  /// **'Series'**
-  String get detailSeries;
-
-  /// A ribbon of a collection the book is in (with no name).
-  ///
-  /// In en, this message translates to:
-  /// **'Collection'**
-  String get detailCollection;
-
   /// A ribbon of related books (with no title).
   ///
   /// In en, this message translates to:

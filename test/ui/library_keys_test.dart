@@ -10,7 +10,6 @@ import 'package:comiccatcher_flutter/ui/components/book_card.dart';
 import 'package:comiccatcher_flutter/ui/components/card_grid.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
-import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
 import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';

@@ -85,7 +85,7 @@ Future<Uint8List?> cutClip(PageSource source, Rect box, List<(int, Rect)> pages)
     try {
       final rgba = await clip.toByteData(format: ui.ImageByteFormat.rawStraightRgba);
       if (rgba == null) return null;
-      return encodeClipJpeg(rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes), clip.width, clip.height);
+      return await encodeClipJpeg(rgba.buffer.asUint8List(rgba.offsetInBytes, rgba.lengthInBytes), clip.width, clip.height);
     } finally {
       clip.dispose();
     }

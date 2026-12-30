@@ -646,12 +646,6 @@ class AppLocalizationsPt extends AppLocalizations {
   String get detailBookDetails => 'Detalhes do livro';
 
   @override
-  String get detailSeries => 'Série';
-
-  @override
-  String get detailCollection => 'Coleção';
-
-  @override
   String get detailRelated => 'Relacionados';
 
   @override

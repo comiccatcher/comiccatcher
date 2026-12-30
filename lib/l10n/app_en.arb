@@ -897,14 +897,6 @@
   "@detailBookDetails": {
     "description": "The details page's title outside a catalog."
   },
-  "detailSeries": "Series",
-  "@detailSeries": {
-    "description": "A ribbon of the book's series (the series has no name)."
-  },
-  "detailCollection": "Collection",
-  "@detailCollection": {
-    "description": "A ribbon of a collection the book is in (with no name)."
-  },
   "detailRelated": "Related",
   "@detailRelated": {
     "description": "A ribbon of related books (with no title)."

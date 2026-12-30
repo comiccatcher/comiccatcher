@@ -355,7 +355,6 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   double? _remoteProgressionPct;
   int? _remoteProgressionPage;
   int? _remoteTotalPages;
-  bool _isFetchingProgression = false;
   bool _isEnrichingMetadata = true;
 
   /// What the feed page's links are relative to (the shelf's too).
@@ -419,8 +418,6 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     if (pub == null || feed == null) return;
     final loading = ++_loading;
     final auth = FeedAuth.fromFeed(feed);
-    if (mounted) setState(() => _isFetchingProgression = true);
-
     final detail = await loadDetailPublication(ref.read(feedLoaderProvider(auth)), pub, _baseUrl);
     if (!mounted || loading != _loading) return;
     final full = detail.pub;
@@ -452,7 +449,6 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final progress = await loadDetailProgression(sync, detail.pub, detail.baseUrl);
     if (!mounted || !identical(detail, _detail)) return; // another book by now
     setState(() {
-      _isFetchingProgression = false;
       if (progress == null) return;
       final pct = progress.fraction ?? 0.0;
       _remoteProgressionPct = pct;
@@ -1415,7 +1411,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                 ribbons.add(
                                   _ComicDetailRibbon(
                                     onRead: _readCarouselBook,
-                                    title: s.name ?? context.l10n.detailSeries,
+                                    title: s.name,
                                     url: urljoin(_baseUrl, l.href),
                                     feed: widget.feed!,
                                     numberOfItems: s.numberOfItems,
@@ -1434,7 +1430,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                                 ribbons.add(
                                   _ComicDetailRibbon(
                                     onRead: _readCarouselBook,
-                                    title: c.name ?? context.l10n.detailCollection,
+                                    title: c.name,
                                     url: urljoin(_baseUrl, l.href),
                                     feed: widget.feed!,
                                     numberOfItems: c.numberOfItems,

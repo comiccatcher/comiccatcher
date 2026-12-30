@@ -12,7 +12,6 @@ import 'package:comiccatcher_flutter/ui/feed/browse_trail.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_space.dart';
 import 'package:comiccatcher_flutter/ui/keys/app_keys.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show navIndexProvider;
-import 'package:comiccatcher_flutter/ui/screens/search_root_view.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';

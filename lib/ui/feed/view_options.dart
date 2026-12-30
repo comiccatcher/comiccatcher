@@ -19,7 +19,6 @@ import '../components/adaptive_panel.dart';
 import '../components/settings_panel.dart';
 import '../components/scale_stepper.dart';
 import '../style/theme_manager.dart';
-import '../style/ui_constants.dart';
 import 'browse_trail.dart';
 
 /// The breadcrumb row's switch.

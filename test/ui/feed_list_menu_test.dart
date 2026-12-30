@@ -6,7 +6,6 @@ import 'package:comiccatcher_flutter/data/images/image_providers.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
-import 'package:comiccatcher_flutter/ui/components/confirm_dialog.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';

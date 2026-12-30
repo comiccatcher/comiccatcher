@@ -644,12 +644,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get detailBookDetails => 'Book Details';
 
   @override
-  String get detailSeries => 'Series';
-
-  @override
-  String get detailCollection => 'Collection';
-
-  @override
   String get detailRelated => 'Related';
 
   @override

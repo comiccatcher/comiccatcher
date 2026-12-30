@@ -45,7 +45,7 @@ Future<void> setupLogging(String debugSpec) async {
     final logMsg = '$timeStr - ${record.loggerName} - ${record.level.name} - ${record.message}';
 
     if (fileSink != null) {
-      fileSink!.writeln(logMsg);
+      fileSink.writeln(logMsg);
     }
 
     bool shouldLogToConsole = false;

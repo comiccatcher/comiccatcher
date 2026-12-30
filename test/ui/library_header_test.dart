@@ -3,7 +3,6 @@
 
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
-import 'package:comiccatcher_flutter/ui/components/header_overflow_menu.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';

@@ -47,7 +47,7 @@ List<String> _words(FeedPage page) {
 
 void main() {
   const base = 'http://catalog.example.test/opds/all';
-  final feed = OPDSFeed.fromJson(_untitled)!;
+  final feed = OPDSFeed.fromJson(_untitled);
 
   test('English by default', () {
     expect(_words(FeedReconciler.reconcile(feed, base)),

@@ -7,7 +7,7 @@ import 'package:comiccatcher_flutter/core/opds/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 List<FacetGroup> _groups(Map<String, dynamic> feedJson, String url) =>
-    facetGroupsOf(FeedReconciler.reconcile(OPDSFeed.fromJson(feedJson)!, url), url);
+    facetGroupsOf(FeedReconciler.reconcile(OPDSFeed.fromJson(feedJson), url), url);
 
 void main() {
   test('OPDS 1.2 facets: groups, active option and thr:count', () {

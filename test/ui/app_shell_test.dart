@@ -4,7 +4,6 @@
 
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'dart:math' as math;
-import 'package:comiccatcher_flutter/core/build_info.dart';
 import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/l10n/l10n.dart' show navSectionLabels;
@@ -12,7 +11,6 @@ import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:comiccatcher_flutter/ui/window_title.dart';
-import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
 import 'package:comiccatcher_flutter/l10n/app_localizations.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';

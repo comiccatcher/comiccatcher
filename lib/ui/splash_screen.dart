@@ -12,7 +12,6 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/platform/app_mode.dart';
 import '../data/providers.dart';
 import 'style/theme_manager.dart';
 
