@@ -76,6 +76,16 @@ class _Server implements HttpClientAdapter {
                   // The first book's details: credit and subject pills that
                   // lead to catalog pages (two on one row).
                   if (i == 1) ...{
+                    // A publisher link: above the buttons, yet the focus
+                    // starts on Read.
+                    'publisher': [
+                      {
+                        'name': 'Invented Press',
+                        'links': [
+                          {'href': '$_root/publisher', 'type': 'application/opds+json'},
+                        ],
+                      },
+                    ],
                     'author': [
                       {
                         'name': 'Invented Writer',
@@ -581,8 +591,9 @@ void main() {
     await _end(tester);
   });
 
-  testWidgets("the detail page: starts on its main button; Down to the carousel's card below, Right along it "
-      "(ringed); Up to the button, then the header; Down from the header to the button; Select on a card opens it",
+  testWidgets("the detail page: starts on its main button (not the publisher's link above it); Down to the carousel's "
+      "card below, Right along it (ringed); Up to the button, the publisher, then the header; Down from the header to "
+      "the button; Select on a card opens it",
       (tester) async {
     await _pump(tester, kCatalogsSection, reopen: true);
     await _key(tester, _down);
@@ -638,6 +649,9 @@ void main() {
       await press(_up); // up past the pills (and See All)
     }
     expect(onButton(), isTrue);
+    await press(_up);
+    expect(FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<MetaBadge>()?.label, 'Invented Press',
+        reason: "the publisher's link, above the buttons");
     await press(_up);
     expect(inHeader(), isTrue);
     await press(_down);

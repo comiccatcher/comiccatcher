@@ -1315,7 +1315,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         ],
         SizedBox(height: s(16.0)),
         // Wraps onto a second line on a narrow page rather than overflowing.
-        Wrap(spacing: s(12.0), runSpacing: s(8.0), children: actionButtons),
+        // TV: the focus starts on these (Read first), not on a link above.
+        TvStart(child: Wrap(spacing: s(12.0), runSpacing: s(8.0), children: actionButtons)),
         if (acquisitionNotes.isNotEmpty) ...[
           SizedBox(height: s(kAcquisitionNoteGap)),
           Text(

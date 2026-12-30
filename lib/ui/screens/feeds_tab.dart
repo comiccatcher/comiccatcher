@@ -434,16 +434,31 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
             ),
             trailing: ref.watch(appModeProvider) == AppMode.tv
                 ? null
-                : IconButton(
-                    tooltip: context.l10n.catalogMenuTooltip,
-                    icon: Icon(getIconData('menu'), size: s(20.0), color: colors['content_secondary']),
-                    onPressed: () => controller.isOpen ? controller.close() : controller.open(),
+                : Builder(
+                    builder: (button) => IconButton(
+                      tooltip: context.l10n.catalogMenuTooltip,
+                      icon: Icon(getIconData('menu'), size: s(20.0), color: colors['content_secondary']),
+                      // At the button, not the row's corner (the menu is
+                      // the whole row's, for the long press).
+                      onPressed: () => controller.isOpen
+                          ? controller.close()
+                          : controller.open(position: _belowButton(context, button)),
+                    ),
                   ),
             onTap: onOpen,
           ),
         ),
       ),
     );
+  }
+
+  /// Where the row's menu opens for its button: just below the button's
+  /// left edge, in the row's coordinates ([row]: the menu's anchor). The
+  /// menu keeps itself within the window.
+  Offset _belowButton(BuildContext row, BuildContext button) {
+    final box = button.findRenderObject()! as RenderBox;
+    final rowBox = row.findRenderObject()! as RenderBox;
+    return rowBox.globalToLocal(box.localToGlobal(box.size.bottomLeft(Offset.zero)));
   }
 
   void _showFeedDialog(BuildContext context, WidgetRef ref, Feed? existingFeed) {

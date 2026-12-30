@@ -82,13 +82,31 @@ class _PageKeysState extends State<PageKeys> {
   }
 }
 
+/// TV: where a page's focus starts: the first control within it (the
+/// detail page's actions, below links that read first, such as a
+/// publisher's). A page without one starts on its first control.
+class TvStart extends StatelessWidget {
+  final Widget child;
+
+  const TvStart({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => child;
+}
+
 /// TV: the first control (in reading order) under [page], leaving out its
-/// header's (an AppBar's): the page's main button.
+/// header's (an AppBar's): the page's main button. Within a [TvStart],
+/// when the page has one.
 FocusNode? tvFirstControl(FocusNode page) {
-  final controls = [
+  var controls = [
     for (final n in page.traversalDescendants)
       if (n.context?.findAncestorWidgetOfExactType<AppBar>() == null) n,
   ];
+  final marked = [
+    for (final n in controls)
+      if (n.context?.findAncestorWidgetOfExactType<TvStart>() != null) n,
+  ];
+  if (marked.isNotEmpty) controls = marked;
   if (controls.isEmpty) return null;
   int byReading(FocusNode a, FocusNode b) {
     final dy = a.rect.top.compareTo(b.rect.top);
