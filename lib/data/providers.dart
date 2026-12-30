@@ -11,6 +11,7 @@ import '../core/platform/ui_scale.dart';
 import 'feed/python_import.dart';
 import 'local/database.dart';
 import 'local/app_data.dart';
+import 'setup/page_certificate.dart';
 import 'local/local_covers.dart';
 import 'local/library_scanner.dart';
 import 'api/download_manager.dart';
@@ -32,6 +33,7 @@ const String kSettingShowPathBar = 'show_path_bar';
 
 /// Settings > Debug: the reader shows its zoom level (Python: DEBUG set).
 const String kSettingDebugZoomLevel = 'debug_show_zoom_level';
+const String kSettingPageHttps = 'tv_page_https';
 
 /// Settings > Debug: the debug bar on catalog pages (Python: shown with
 /// DEBUG=1 or --debug).
@@ -205,6 +207,9 @@ class SettingsState {
 
   /// Settings > Debug: the reader's zoom level badge.
   final bool debugZoomLevel;
+
+  /// TV mode: the pages served to another device over HTTPS.
+  final bool pageHttps;
   final bool debugBar;
   final bool allowNonComics;
   final bool startupAnimation;
@@ -235,6 +240,7 @@ class SettingsState {
     this.librarySortOrder = kSortAlpha,
     this.librarySortAscending = true,
     this.debugZoomLevel = false,
+    this.pageHttps = false,
     this.debugBar = false,
     this.allowNonComics = false,
     this.startupAnimation = true,
@@ -262,6 +268,7 @@ class SettingsState {
     String? librarySortOrder,
     bool? librarySortAscending,
     bool? debugZoomLevel,
+    bool? pageHttps,
     bool? debugBar,
     bool? allowNonComics,
     bool? startupAnimation,
@@ -288,6 +295,7 @@ class SettingsState {
       librarySortOrder: librarySortOrder ?? this.librarySortOrder,
       librarySortAscending: librarySortAscending ?? this.librarySortAscending,
       debugZoomLevel: debugZoomLevel ?? this.debugZoomLevel,
+      pageHttps: pageHttps ?? this.pageHttps,
       debugBar: debugBar ?? this.debugBar,
       allowNonComics: allowNonComics ?? this.allowNonComics,
       startupAnimation: startupAnimation ?? this.startupAnimation,
@@ -321,6 +329,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           librarySortOrder: _prefs.getString(kSettingLibrarySortOrder) ?? kSortAlpha,
           librarySortAscending: _prefs.getString(kSettingLibrarySortDirection) != kSortDescending,
           debugZoomLevel: _prefs.getBool(kSettingDebugZoomLevel) ?? false,
+          pageHttps: _prefs.getBool(kSettingPageHttps) ?? false,
           debugBar: _prefs.getBool(kSettingDebugBar) ?? false,
           allowNonComics: _prefs.getBool(kSettingAllowNonComics) ?? false,
           startupAnimation: _prefs.getBool(kSettingStartupAnimation) ?? true,
@@ -403,6 +412,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setDebugZoomLevel(bool show) async {
     state = state.copyWith(debugZoomLevel: show);
     await _prefs.setBool(kSettingDebugZoomLevel, show);
+  }
+
+  Future<void> setPageHttps(bool on) async {
+    state = state.copyWith(pageHttps: on);
+    await _prefs.setBool(kSettingPageHttps, on);
   }
 
   Future<void> setDebugBar(bool show) async {
@@ -562,6 +576,10 @@ final appStorageLibraryDirProvider = Provider<String?>((ref) {
   final docs = ref.watch(appDocumentsDirProvider).value;
   return docs == null ? null : appStorageLibraryDir(docs);
 });
+
+/// TV mode: this install's certificate for the pages served over HTTPS
+/// (made the first time it is asked for).
+final pageCertificateProvider = FutureProvider<PageCertificate>((ref) async => pageCertificate(await appDataDir()));
 
 /// Where the library's comics are (the library setting).
 final libraryStoreProvider = Provider<LibraryStore>((ref) => libraryStoreFor(

@@ -7,7 +7,6 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
 
@@ -16,7 +15,6 @@ import '../../data/providers.dart';
 import '../../data/setup/page_server.dart';
 import '../../data/setup/upload_server.dart';
 import '../../l10n/l10n.dart';
-import '../components/book_card.dart' show kAppIconAsset;
 import '../components/page_address.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
@@ -38,13 +36,10 @@ class TvUploadScreen extends ConsumerStatefulWidget {
   ConsumerState<TvUploadScreen> createState() => _TvUploadScreenState();
 }
 
-class _TvUploadScreenState extends ConsumerState<TvUploadScreen> {
-  late final UploadServer _server;
+class _TvUploadScreenState extends ConsumerState<TvUploadScreen> with PageServing {
+  @override
+  late final UploadServer server;
   StreamSubscription<Upload>? _uploads;
-
-  /// The page's address; null while starting or with no network.
-  String? _address;
-  bool _started = false;
 
   /// The files added, newest first.
   final List<Upload> _added = [];
@@ -52,41 +47,21 @@ class _TvUploadScreenState extends ConsumerState<TvUploadScreen> {
   @override
   void initState() {
     super.initState();
-    _server = UploadServer(
+    server = UploadServer(
       store: () => ref.read(libraryStoreProvider),
       staging: Directory(p.join(Directory.systemTemp.path, kUploadStagingFolder)),
     );
-    _uploads = _server.uploads.listen((upload) {
+    _uploads = server.uploads.listen((upload) {
       // Mid-scan, the scan runs again after.
       ref.read(scanStateProvider.notifier).scan();
       if (mounted) setState(() => _added.insert(0, upload));
     });
-    unawaited(_start());
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // The page in the app's language (not the phone's).
-    _server.l10n = context.l10n;
-  }
-
-  Future<void> _start() async {
-    final host = await widget.host();
-    _server.deviceName = await widget.name();
-    _server.logo = await rootBundle.load(kAppIconAsset).then((b) => b.buffer.asUint8List(), onError: (Object _) => null);
-    if (host != null) await _server.start();
-    if (!mounted) return;
-    setState(() {
-      _started = true;
-      _address = host == null ? null : _server.address(host);
-    });
+    unawaited(startServing(host: widget.host, name: widget.name));
   }
 
   @override
   void dispose() {
     unawaited(_uploads?.cancel());
-    unawaited(_server.stop());
     super.dispose();
   }
 
@@ -96,7 +71,7 @@ class _TvUploadScreenState extends ConsumerState<TvUploadScreen> {
     final colors = ref.watch(themeProvider).colors;
     double s(double v) => UIConstants.s(v);
     final text = TextStyle(color: colors['content_primary'], fontSize: s(16));
-    final address = _address;
+    final address = pageAddress;
     return ViewHelp(
       title: l.tvUploadTitle,
       // Esc: as the remote's Back.
@@ -106,12 +81,12 @@ class _TvUploadScreenState extends ConsumerState<TvUploadScreen> {
         appBar: AppBar(title: Text(l.tvUploadTitle, style: TextStyle(fontSize: headerTitleSize(context)))),
         body: Padding(
           padding: EdgeInsets.all(s(kTvSetupGap)),
-          child: !_started
+          child: !pageStarted
               ? Text(l.tvSetupStarting, style: text)
               : address == null
                   ? Text(l.tvSetupNoNetwork, style: text)
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      PageAddress(address: address, note: l.tvUploadAbout, colors: colors),
+                      PageAddress(address: address, secure: server.secure, note: l.tvUploadAbout, colors: colors),
                       if (_added.isNotEmpty) ...[
                         SizedBox(height: s(kTvSetupGap)),
                         Text(l.tvUploadAdded, style: text.copyWith(fontWeight: FontWeight.bold)),

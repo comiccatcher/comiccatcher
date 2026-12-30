@@ -393,7 +393,6 @@
   "downloadsRemove": "Quitar de la lista",
   "tvSetupTitle": "Configurar desde otro dispositivo",
   "tvSetupHowTo": "En un teléfono u ordenador de la misma red, escanea el código o abre:",
-  "tvSetupUnencrypted": "Mientras esta pantalla esté abierta, los datos de catálogo enviados desde esa página viajan por tu red doméstica sin cifrar.",
   "tvSetupNoNetwork": "Este dispositivo no está conectado a ninguna red.",
   "tvSetupStarting": "Iniciando…",
   "tvSetupAccept": "Aceptar",
@@ -555,6 +554,9 @@
   "uploadPageFailed": "No se pudo enviar.",
   "uploadPageNote": "Los archivos van directamente a la biblioteca de {app}, mientras su pantalla para esto esté abierta.",
   "tvUploadTitle": "Añadir cómics desde otro dispositivo",
-  "tvUploadAbout": "Los archivos de cómic enviados desde esa página se añaden a la biblioteca mientras esta pantalla esté abierta. Viajan por tu red doméstica sin cifrar.",
-  "tvUploadAdded": "Añadidos"
+  "tvUploadAbout": "Los archivos de cómic enviados desde esa página se añaden a la biblioteca mientras esta pantalla esté abierta.",
+  "tvUploadAdded": "Añadidos",
+  "tvPageHttps": "Usar HTTPS",
+  "tvPageUnencrypted": "Lo que se envía desde esa página viaja por tu red doméstica sin cifrar.",
+  "tvPageEncrypted": "Cifrado. La primera vez, el navegador avisa de que no puede comprobar este dispositivo: elige continuar (a menudo en Configuración avanzada)."
 }

@@ -1322,10 +1322,6 @@ class AppLocalizationsIt extends AppLocalizations {
       'Su un telefono o computer della stessa rete, inquadra il codice o apri:';
 
   @override
-  String get tvSetupUnencrypted =>
-      'Mentre questa schermata è aperta, i dati dei cataloghi inviati da quella pagina attraversano la rete di casa senza cifratura.';
-
-  @override
   String get tvSetupNoNetwork =>
       'Questo dispositivo non è connesso a una rete.';
 
@@ -1904,8 +1900,19 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get tvUploadAbout =>
-      'I file di fumetti inviati da quella pagina vengono aggiunti alla libreria finché questa schermata è aperta. Attraversano la tua rete domestica senza crittografia.';
+      'I file di fumetti inviati da quella pagina vengono aggiunti alla libreria finché questa schermata è aperta.';
 
   @override
   String get tvUploadAdded => 'Aggiunti';
+
+  @override
+  String get tvPageHttps => 'Usa HTTPS';
+
+  @override
+  String get tvPageUnencrypted =>
+      'Ciò che viene inviato da quella pagina attraversa la tua rete domestica senza crittografia.';
+
+  @override
+  String get tvPageEncrypted =>
+      'Crittografato. La prima volta il browser avvisa che non può verificare questo dispositivo: scegli di procedere (spesso in Avanzate).';
 }

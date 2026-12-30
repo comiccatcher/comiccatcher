@@ -98,7 +98,7 @@ Future<String> _reply(WidgetTester tester, Future<String> reply) async {
   return (await tester.runAsync(() => reply))!;
 }
 
-String _address(WidgetTester tester) => tester.widget<SelectableText>(find.byKey(const Key('setup-address'))).data!;
+String _address(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('setup-address'))).data!;
 
 /// Sends the add form as a browser would; the reply comes once the TV
 /// answers.
@@ -148,7 +148,7 @@ void main() {
     final address = _address(tester);
     expect(address, matches(RegExp('^http://127\\.0\\.0\\.1:\\d+/[$kSetupCodeLetters]{$kSetupCodeLength}/\$')));
     expect(tester.widget<QrImageView>(find.byType(QrImageView)), isNotNull);
-    expect(find.text(en.tvSetupUnencrypted), findsOneWidget);
+    expect(find.text(en.tvPageUnencrypted), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await _settle(tester);
   });

@@ -393,7 +393,6 @@
   "downloadsRemove": "Rimuovi dall'elenco",
   "tvSetupTitle": "Configura da un altro dispositivo",
   "tvSetupHowTo": "Su un telefono o computer della stessa rete, inquadra il codice o apri:",
-  "tvSetupUnencrypted": "Mentre questa schermata è aperta, i dati dei cataloghi inviati da quella pagina attraversano la rete di casa senza cifratura.",
   "tvSetupNoNetwork": "Questo dispositivo non è connesso a una rete.",
   "tvSetupStarting": "Avvio…",
   "tvSetupAccept": "Accetta",
@@ -555,6 +554,9 @@
   "uploadPageFailed": "Impossibile inviarlo.",
   "uploadPageNote": "I file vanno direttamente nella libreria di {app}, finché la sua schermata per questo è aperta.",
   "tvUploadTitle": "Aggiungi fumetti da un altro dispositivo",
-  "tvUploadAbout": "I file di fumetti inviati da quella pagina vengono aggiunti alla libreria finché questa schermata è aperta. Attraversano la tua rete domestica senza crittografia.",
-  "tvUploadAdded": "Aggiunti"
+  "tvUploadAbout": "I file di fumetti inviati da quella pagina vengono aggiunti alla libreria finché questa schermata è aperta.",
+  "tvUploadAdded": "Aggiunti",
+  "tvPageHttps": "Usa HTTPS",
+  "tvPageUnencrypted": "Ciò che viene inviato da quella pagina attraversa la tua rete domestica senza crittografia.",
+  "tvPageEncrypted": "Crittografato. La prima volta il browser avvisa che non può verificare questo dispositivo: scegli di procedere (spesso in Avanzate)."
 }

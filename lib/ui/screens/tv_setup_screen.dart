@@ -6,7 +6,6 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
@@ -14,7 +13,6 @@ import '../../data/images/image_providers.dart';
 import '../../data/providers.dart';
 import '../../data/platform/television.dart';
 import '../../data/setup/setup_server.dart';
-import '../components/book_card.dart' show kAppIconAsset;
 import '../components/page_address.dart';
 import '../keys/view_help.dart';
 import '../style/header_theme.dart';
@@ -46,13 +44,10 @@ class TvSetupScreen extends ConsumerStatefulWidget {
   ConsumerState<TvSetupScreen> createState() => _TvSetupScreenState();
 }
 
-class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
-  late final SetupServer _server;
+class _TvSetupScreenState extends ConsumerState<TvSetupScreen> with PageServing {
+  @override
+  late final SetupServer server;
   StreamSubscription<PendingChange>? _changes;
-
-  /// The page's address; null while starting or with no network.
-  String? _address;
-  bool _started = false;
 
   /// Changes waiting for an answer, oldest first: the first is asked.
   final List<PendingChange> _waiting = [];
@@ -61,28 +56,9 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
   @override
   void initState() {
     super.initState();
-    _server = SetupServer(db: ref.read(databaseProvider), icons: ref.read(feedIconStoreProvider));
-    _changes = _server.changes.listen(_onChange);
-    unawaited(_start());
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // The page in the app's language (not the phone's).
-    _server.l10n = context.l10n;
-  }
-
-  Future<void> _start() async {
-    final host = await widget.host();
-    _server.deviceName = await widget.name();
-    _server.logo = await rootBundle.load(kAppIconAsset).then((b) => b.buffer.asUint8List(), onError: (Object _) => null);
-    if (host != null) await _server.start();
-    if (!mounted) return;
-    setState(() {
-      _started = true;
-      _address = host == null ? null : _server.address(host);
-    });
+    server = SetupServer(db: ref.read(databaseProvider), icons: ref.read(feedIconStoreProvider));
+    _changes = server.changes.listen(_onChange);
+    unawaited(startServing(host: widget.host, name: widget.name));
   }
 
   void _onChange(PendingChange change) {
@@ -107,7 +83,6 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
   @override
   void dispose() {
     unawaited(_changes?.cancel());
-    unawaited(_server.stop());
     _accept.dispose();
     super.dispose();
   }
@@ -117,7 +92,7 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
     final colors = ref.watch(themeProvider).colors;
     double s(double v) => UIConstants.s(v);
     final text = TextStyle(color: colors['content_primary'], fontSize: s(16));
-    final address = _address;
+    final address = pageAddress;
     return ViewHelp(
       title: context.l10n.tvSetupTitle,
       // Esc: as the remote's Back (the PopScope below decides).
@@ -133,12 +108,12 @@ class _TvSetupScreenState extends ConsumerState<TvSetupScreen> {
         appBar: AppBar(title: Text(context.l10n.tvSetupTitle, style: TextStyle(fontSize: headerTitleSize(context)))),
         body: Padding(
           padding: EdgeInsets.all(s(kTvSetupGap)),
-          child: !_started
+          child: !pageStarted
               ? Text(context.l10n.tvSetupStarting, style: text)
               : address == null
                   ? Text(context.l10n.tvSetupNoNetwork, style: text)
                   : Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      PageAddress(address: address, note: context.l10n.tvSetupUnencrypted, colors: colors),
+                      PageAddress(address: address, secure: server.secure, colors: colors),
                       if (_waiting.isNotEmpty) ...[
                         SizedBox(height: s(kTvSetupGap)),
                         _question(_waiting.first, colors, text, s),

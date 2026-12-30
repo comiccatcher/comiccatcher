@@ -7,7 +7,9 @@ import 'package:comiccatcher_flutter/data/library/library_store.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/local/library_scanner.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/data/setup/page_certificate.dart';
 import 'package:comiccatcher_flutter/data/setup/upload_server.dart';
+import 'package:comiccatcher_flutter/l10n/app_localizations_en.dart';
 import 'package:comiccatcher_flutter/ui/screens/tv_upload_screen.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -28,6 +30,9 @@ class _CountedScan extends ScanNotifier {
 
 late Directory _library;
 late _CountedScan _scan;
+
+/// Made once for the file (making one takes a moment).
+final PageCertificate _certificate = makePageCertificate();
 
 Future<void> _pump(WidgetTester tester) async {
   // Widget tests answer every HttpClient request themselves (with an
@@ -51,6 +56,7 @@ Future<void> _pump(WidgetTester tester) async {
       databaseProvider.overrideWithValue(db),
       libraryStoreProvider.overrideWithValue(libraryStoreFor(_library.path)),
       scanStateProvider.overrideWith((ref) => _scan),
+      pageCertificateProvider.overrideWith((ref) => _certificate),
     ],
     child: MaterialApp(
       home: Builder(
@@ -90,7 +96,7 @@ Future<T> _reply<T>(WidgetTester tester, Future<T> reply) async {
   return (await tester.runAsync(() => reply))!;
 }
 
-String _address(WidgetTester tester) => tester.widget<SelectableText>(find.byKey(const Key('setup-address'))).data!;
+String _address(WidgetTester tester) => tester.widget<Text>(find.byKey(const Key('setup-address'))).data!;
 
 /// PUTs [bytes] as the file [name] to the page at [address]; its status.
 Future<int> _put(String address, String name, List<int> bytes) async {
@@ -98,6 +104,16 @@ Future<int> _put(String address, String name, List<int> bytes) async {
   final req = await client.putUrl(Uri.parse('$address$kUploadPath?name=${Uri.encodeQueryComponent(name)}'));
   req.add(bytes);
   final res = await req.close();
+  await res.drain<void>();
+  client.close();
+  return res.statusCode;
+}
+
+/// GETs the page at [address] over HTTPS, going on past the certificate
+/// as a browser told to; its status.
+Future<int> _getSecure(String address) async {
+  final client = HttpClient()..badCertificateCallback = (_, _, _) => true;
+  final res = await (await client.getUrl(Uri.parse(address))).close();
   await res.drain<void>();
   client.close();
   return res.statusCode;
@@ -121,6 +137,30 @@ void main() {
     expect(find.descendant(of: find.byKey(const Key('upload-added')), matching: find.text('Lantern Bay #1.cbz')), findsOneWidget);
     expect(File(p.join(_library.path, 'Lantern Bay #1.cbz')).existsSync(), isTrue);
     expect(_scan.scans, 1);
+  });
+
+  testWidgets('the HTTPS switch: the page served again over HTTPS, its address and note too; and back', (tester) async {
+    await _pump(tester);
+    final en = AppLocalizationsEn();
+    final plain = _address(tester);
+    expect(plain, startsWith('http://'));
+    expect(find.text(en.tvPageUnencrypted), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('page-https')));
+    await _settle(tester);
+    final secure = _address(tester);
+    expect(secure, plain.replaceFirst('http://', 'https://'), reason: 'the same port and code');
+    expect(find.text(en.tvPageEncrypted), findsOneWidget);
+    late Future<int> status;
+    await tester.runAsync(() async {
+      status = _getSecure(secure);
+    });
+    expect(await _reply(tester, status), HttpStatus.ok);
+
+    await tester.tap(find.byKey(const Key('page-https')));
+    await _settle(tester);
+    expect(_address(tester), plain);
+    expect(find.text(en.tvPageUnencrypted), findsOneWidget);
   });
 
   testWidgets('leaving the screen stops the server', (tester) async {

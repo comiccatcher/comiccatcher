@@ -393,7 +393,6 @@
   "downloadsRemove": "Retirer de la liste",
   "tvSetupTitle": "Configurer depuis un autre appareil",
   "tvSetupHowTo": "Sur un téléphone ou un ordinateur du même réseau, scannez le code ou ouvrez :",
-  "tvSetupUnencrypted": "Tant que cet écran est ouvert, les informations de catalogue envoyées depuis cette page traversent votre réseau domestique sans chiffrement.",
   "tvSetupNoNetwork": "Cet appareil n'est connecté à aucun réseau.",
   "tvSetupStarting": "Démarrage…",
   "tvSetupAccept": "Accepter",
@@ -555,6 +554,9 @@
   "uploadPageFailed": "Envoi impossible.",
   "uploadPageNote": "Les fichiers vont directement dans la bibliothèque de {app}, tant que son écran pour cela est ouvert.",
   "tvUploadTitle": "Ajouter des BD depuis un autre appareil",
-  "tvUploadAbout": "Les fichiers de BD envoyés depuis cette page sont ajoutés à la bibliothèque tant que cet écran est ouvert. Ils traversent votre réseau domestique sans chiffrement.",
-  "tvUploadAdded": "Ajoutés"
+  "tvUploadAbout": "Les fichiers de BD envoyés depuis cette page sont ajoutés à la bibliothèque tant que cet écran est ouvert.",
+  "tvUploadAdded": "Ajoutés",
+  "tvPageHttps": "Utiliser HTTPS",
+  "tvPageUnencrypted": "Ce qui est envoyé depuis cette page traverse votre réseau domestique sans chiffrement.",
+  "tvPageEncrypted": "Chiffré. La première fois, le navigateur avertit qu'il ne peut pas vérifier cet appareil : choisissez de continuer (souvent sous Paramètres avancés)."
 }

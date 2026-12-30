@@ -52,18 +52,38 @@ abstract class PageServer {
   /// The port listened on, once started.
   int? get port => _server?.port;
 
+  /// Whether the page is served over HTTPS.
+  bool get secure => _secure;
+  bool _secure = false;
+  InternetAddress? _bind;
+
   /// The page's address at [host] (the TV's network address).
-  String address(String host) => 'http://$host:$port/$code/';
+  String address(String host) => '${_secure ? 'https' : 'http'}://$host:$port/$code/';
 
   /// Listens on every network the TV is on ([bind]), on [port] if free,
-  /// else on a free one.
-  Future<void> start({InternetAddress? bind, int port = kPagePort}) async {
-    final address = bind ?? InternetAddress.anyIPv4;
+  /// else on a free one; over HTTPS with [secure]'s certificate.
+  Future<void> start({InternetAddress? bind, int port = kPagePort, SecurityContext? secure}) async {
+    _bind = bind ?? InternetAddress.anyIPv4;
+    await _listen(port, secure);
+  }
+
+  /// Listens again, over HTTPS with [secure]'s certificate or plain HTTP
+  /// without; on the same port if it is still free. The same code.
+  Future<void> restart({SecurityContext? secure}) async {
+    final was = port ?? kPagePort;
+    await _server?.close(force: true);
+    await _listen(was, secure);
+  }
+
+  Future<void> _listen(int port, SecurityContext? secure) async {
+    Future<HttpServer> bind(int port) =>
+        secure == null ? HttpServer.bind(_bind, port) : HttpServer.bindSecure(_bind, port, secure);
     try {
-      _server = await HttpServer.bind(address, port);
+      _server = await bind(port);
     } on SocketException {
-      _server = await HttpServer.bind(address, 0);
+      _server = await bind(0);
     }
+    _secure = secure != null;
     _server!.listen((request) => unawaited(_handle(request)));
   }
 

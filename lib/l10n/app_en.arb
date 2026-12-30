@@ -1820,10 +1820,6 @@
   "@tvSetupHowTo": {
     "description": "TV setup: above the QR code and address."
   },
-  "tvSetupUnencrypted": "While this screen is open, catalog details sent from that page cross your home network unencrypted.",
-  "@tvSetupUnencrypted": {
-    "description": "TV setup: a warning under the address."
-  },
   "tvSetupNoNetwork": "This device isn't on a network.",
   "@tvSetupNoNetwork": {
     "description": "TV setup: no network to serve the page on."
@@ -2660,12 +2656,24 @@
   "@tvUploadTitle": {
     "description": "TV: the screen (and the library header's button) serving the upload page to another device."
   },
-  "tvUploadAbout": "Comic files sent from that page are added to the library while this screen is open. They cross your home network unencrypted.",
+  "tvUploadAbout": "Comic files sent from that page are added to the library while this screen is open.",
   "@tvUploadAbout": {
     "description": "TV upload screen: under the address."
   },
   "tvUploadAdded": "Added",
   "@tvUploadAdded": {
     "description": "TV upload screen: heading of the list of files received."
+  },
+  "tvPageHttps": "Use HTTPS",
+  "@tvPageHttps": {
+    "description": "TV screens serving a page to another device (catalog setup, adding comics): the switch serving it over HTTPS (with the app's own certificate)."
+  },
+  "tvPageUnencrypted": "What is sent from that page crosses your home network unencrypted.",
+  "@tvPageUnencrypted": {
+    "description": "TV page screens: under the address, with HTTPS off."
+  },
+  "tvPageEncrypted": "Encrypted. The first time, the browser warns that it can't check this device: choose to go on (often under Advanced).",
+  "@tvPageEncrypted": {
+    "description": "TV page screens: under the address, with HTTPS on; the browser's warning about a self-signed certificate is expected."
   }
 }

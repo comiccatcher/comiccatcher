@@ -2464,12 +2464,6 @@ abstract class AppLocalizations {
   /// **'On a phone or computer on the same network, scan the code or open:'**
   String get tvSetupHowTo;
 
-  /// TV setup: a warning under the address.
-  ///
-  /// In en, this message translates to:
-  /// **'While this screen is open, catalog details sent from that page cross your home network unencrypted.'**
-  String get tvSetupUnencrypted;
-
   /// TV setup: no network to serve the page on.
   ///
   /// In en, this message translates to:
@@ -3439,7 +3433,7 @@ abstract class AppLocalizations {
   /// TV upload screen: under the address.
   ///
   /// In en, this message translates to:
-  /// **'Comic files sent from that page are added to the library while this screen is open. They cross your home network unencrypted.'**
+  /// **'Comic files sent from that page are added to the library while this screen is open.'**
   String get tvUploadAbout;
 
   /// TV upload screen: heading of the list of files received.
@@ -3447,6 +3441,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added'**
   String get tvUploadAdded;
+
+  /// TV screens serving a page to another device (catalog setup, adding comics): the switch serving it over HTTPS (with the app's own certificate).
+  ///
+  /// In en, this message translates to:
+  /// **'Use HTTPS'**
+  String get tvPageHttps;
+
+  /// TV page screens: under the address, with HTTPS off.
+  ///
+  /// In en, this message translates to:
+  /// **'What is sent from that page crosses your home network unencrypted.'**
+  String get tvPageUnencrypted;
+
+  /// TV page screens: under the address, with HTTPS on; the browser's warning about a self-signed certificate is expected.
+  ///
+  /// In en, this message translates to:
+  /// **'Encrypted. The first time, the browser warns that it can\'t check this device: choose to go on (often under Advanced).'**
+  String get tvPageEncrypted;
 }
 
 class _AppLocalizationsDelegate

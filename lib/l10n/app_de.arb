@@ -393,7 +393,6 @@
   "downloadsRemove": "Aus der Liste entfernen",
   "tvSetupTitle": "Von einem anderen Gerät einrichten",
   "tvSetupHowTo": "Auf einem Handy oder Computer im selben Netzwerk den Code scannen oder öffnen:",
-  "tvSetupUnencrypted": "Solange dieser Bildschirm offen ist, gehen von dieser Seite gesendete Katalogdaten unverschlüsselt durch das Heimnetz.",
   "tvSetupNoNetwork": "Dieses Gerät ist mit keinem Netzwerk verbunden.",
   "tvSetupStarting": "Wird gestartet…",
   "tvSetupAccept": "Annehmen",
@@ -555,6 +554,9 @@
   "uploadPageFailed": "Konnte nicht gesendet werden.",
   "uploadPageNote": "Die Dateien kommen direkt in die Bibliothek von {app}, solange der Bildschirm dafür geöffnet ist.",
   "tvUploadTitle": "Comics von einem anderen Gerät hinzufügen",
-  "tvUploadAbout": "Von dieser Seite gesendete Comic-Dateien werden zur Bibliothek hinzugefügt, solange dieser Bildschirm geöffnet ist. Sie gehen unverschlüsselt durch Ihr Heimnetz.",
-  "tvUploadAdded": "Hinzugefügt"
+  "tvUploadAbout": "Von dieser Seite gesendete Comic-Dateien werden zur Bibliothek hinzugefügt, solange dieser Bildschirm geöffnet ist.",
+  "tvUploadAdded": "Hinzugefügt",
+  "tvPageHttps": "HTTPS verwenden",
+  "tvPageUnencrypted": "Was von dieser Seite gesendet wird, geht unverschlüsselt durch Ihr Heimnetz.",
+  "tvPageEncrypted": "Verschlüsselt. Beim ersten Mal warnt der Browser, dass er dieses Gerät nicht prüfen kann: Wählen Sie Fortfahren (oft unter Erweitert)."
 }

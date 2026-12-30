@@ -1326,10 +1326,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Auf einem Handy oder Computer im selben Netzwerk den Code scannen oder öffnen:';
 
   @override
-  String get tvSetupUnencrypted =>
-      'Solange dieser Bildschirm offen ist, gehen von dieser Seite gesendete Katalogdaten unverschlüsselt durch das Heimnetz.';
-
-  @override
   String get tvSetupNoNetwork =>
       'Dieses Gerät ist mit keinem Netzwerk verbunden.';
 
@@ -1908,8 +1904,19 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get tvUploadAbout =>
-      'Von dieser Seite gesendete Comic-Dateien werden zur Bibliothek hinzugefügt, solange dieser Bildschirm geöffnet ist. Sie gehen unverschlüsselt durch Ihr Heimnetz.';
+      'Von dieser Seite gesendete Comic-Dateien werden zur Bibliothek hinzugefügt, solange dieser Bildschirm geöffnet ist.';
 
   @override
   String get tvUploadAdded => 'Hinzugefügt';
+
+  @override
+  String get tvPageHttps => 'HTTPS verwenden';
+
+  @override
+  String get tvPageUnencrypted =>
+      'Was von dieser Seite gesendet wird, geht unverschlüsselt durch Ihr Heimnetz.';
+
+  @override
+  String get tvPageEncrypted =>
+      'Verschlüsselt. Beim ersten Mal warnt der Browser, dass er dieses Gerät nicht prüfen kann: Wählen Sie Fortfahren (oft unter Erweitert).';
 }

@@ -1327,10 +1327,6 @@ class AppLocalizationsFr extends AppLocalizations {
       'Sur un téléphone ou un ordinateur du même réseau, scannez le code ou ouvrez :';
 
   @override
-  String get tvSetupUnencrypted =>
-      'Tant que cet écran est ouvert, les informations de catalogue envoyées depuis cette page traversent votre réseau domestique sans chiffrement.';
-
-  @override
   String get tvSetupNoNetwork => 'Cet appareil n\'est connecté à aucun réseau.';
 
   @override
@@ -1911,8 +1907,19 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tvUploadAbout =>
-      'Les fichiers de BD envoyés depuis cette page sont ajoutés à la bibliothèque tant que cet écran est ouvert. Ils traversent votre réseau domestique sans chiffrement.';
+      'Les fichiers de BD envoyés depuis cette page sont ajoutés à la bibliothèque tant que cet écran est ouvert.';
 
   @override
   String get tvUploadAdded => 'Ajoutés';
+
+  @override
+  String get tvPageHttps => 'Utiliser HTTPS';
+
+  @override
+  String get tvPageUnencrypted =>
+      'Ce qui est envoyé depuis cette page traverse votre réseau domestique sans chiffrement.';
+
+  @override
+  String get tvPageEncrypted =>
+      'Chiffré. La première fois, le navigateur avertit qu\'il ne peut pas vérifier cet appareil : choisissez de continuer (souvent sous Paramètres avancés).';
 }

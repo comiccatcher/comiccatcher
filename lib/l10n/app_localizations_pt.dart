@@ -1317,10 +1317,6 @@ class AppLocalizationsPt extends AppLocalizations {
       'Em um celular ou computador na mesma rede, escaneie o código ou abra:';
 
   @override
-  String get tvSetupUnencrypted =>
-      'Enquanto esta tela estiver aberta, os dados de catálogo enviados por aquela página passam pela sua rede doméstica sem criptografia.';
-
-  @override
   String get tvSetupNoNetwork => 'Este dispositivo não está em uma rede.';
 
   @override
@@ -1899,8 +1895,19 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get tvUploadAbout =>
-      'Os arquivos de quadrinhos enviados por essa página são adicionados à biblioteca enquanto esta tela estiver aberta. Eles passam pela sua rede doméstica sem criptografia.';
+      'Os arquivos de quadrinhos enviados por essa página são adicionados à biblioteca enquanto esta tela estiver aberta.';
 
   @override
   String get tvUploadAdded => 'Adicionados';
+
+  @override
+  String get tvPageHttps => 'Usar HTTPS';
+
+  @override
+  String get tvPageUnencrypted =>
+      'O que é enviado por essa página passa pela sua rede doméstica sem criptografia.';
+
+  @override
+  String get tvPageEncrypted =>
+      'Criptografado. Na primeira vez, o navegador avisa que não pode verificar este dispositivo: escolha continuar (muitas vezes em Avançado).';
 }
