@@ -146,7 +146,7 @@ void main() {
   testWidgets("the page's address and its QR code; the unencrypted warning", (tester) async {
     await _pump(tester);
     final address = _address(tester);
-    expect(address, matches(RegExp(r'^http://127\.0\.0\.1:\d+/[a-z2-9]{8}/$')));
+    expect(address, matches(RegExp('^http://127\\.0\\.0\\.1:\\d+/[$kSetupCodeLetters]{$kSetupCodeLength}/\$')));
     expect(tester.widget<QrImageView>(find.byType(QrImageView)), isNotNull);
     expect(find.text(en.tvSetupUnencrypted), findsOneWidget);
     await tester.pumpWidget(const SizedBox());

@@ -17,8 +17,12 @@ import '../../l10n/l10n.dart';
 
 /// The one-time code's length and letters (no look-alikes: it may be
 /// typed from the screen).
-const int kSetupCodeLength = 8;
+const int kSetupCodeLength = 4;
 const String kSetupCodeLetters = 'abcdefghjkmnpqrstuvwxyz23456789';
+
+/// The port tried first, so the address is the same each time (another
+/// program on it: a free one).
+const int kPagePort = 8642;
 
 /// The app logo's path, after the code.
 const String kSetupLogoPath = 'logo.png';
@@ -51,9 +55,15 @@ abstract class PageServer {
   /// The page's address at [host] (the TV's network address).
   String address(String host) => 'http://$host:$port/$code/';
 
-  /// Listens on every network the TV is on ([bind]), on a free port.
-  Future<void> start({InternetAddress? bind}) async {
-    _server = await HttpServer.bind(bind ?? InternetAddress.anyIPv4, 0);
+  /// Listens on every network the TV is on ([bind]), on [port] if free,
+  /// else on a free one.
+  Future<void> start({InternetAddress? bind, int port = kPagePort}) async {
+    final address = bind ?? InternetAddress.anyIPv4;
+    try {
+      _server = await HttpServer.bind(address, port);
+    } on SocketException {
+      _server = await HttpServer.bind(address, 0);
+    }
     _server!.listen((request) => unawaited(_handle(request)));
   }
 

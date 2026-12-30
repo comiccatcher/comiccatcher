@@ -39,7 +39,7 @@ void main() {
     staging = Directory(p.join(root.path, 'staging'));
     server = UploadServer(store: () => libraryStoreFor(library.path), staging: staging);
     server.l10n = en;
-    await server.start(bind: InternetAddress.loopbackIPv4);
+    await server.start(bind: InternetAddress.loopbackIPv4, port: 0);
   });
   tearDown(() async {
     await server.stop();
@@ -96,6 +96,20 @@ void main() {
     final (status, _) = await _put('Lantern Bay #1.cbz', [1], code: 'wrongcode');
     expect(status, HttpStatus.notFound);
     expect(_libraryFiles(), isEmpty);
+  });
+
+  test('the port asked for when free; another program on it: a free one', () async {
+    final probe = await ServerSocket.bind(InternetAddress.loopbackIPv4, 0);
+    final free = probe.port;
+    await probe.close();
+    final first = UploadServer(store: () => libraryStoreFor(library.path), staging: staging);
+    await first.start(bind: InternetAddress.loopbackIPv4, port: free);
+    expect(first.port, free);
+    final second = UploadServer(store: () => libraryStoreFor(library.path), staging: staging);
+    await second.start(bind: InternetAddress.loopbackIPv4, port: free);
+    expect(second.port, isNot(free));
+    await first.stop();
+    await second.stop();
   });
 
   test("a granted folder's comic: named by its document's name", () {

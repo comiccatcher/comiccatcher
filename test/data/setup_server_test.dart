@@ -4,6 +4,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:comiccatcher_flutter/data/images/feed_icon_store.dart';
@@ -54,7 +55,7 @@ void main() {
       password: Value(_secret),
     ));
     server = SetupServer(db: db, icons: _NoIcons());
-    await server.start(bind: InternetAddress.loopbackIPv4);
+    await server.start(bind: InternetAddress.loopbackIPv4, port: 0);
   });
   tearDown(() async {
     await server.stop();
@@ -64,7 +65,8 @@ void main() {
   test("a one-time code: letters that can't be mistaken, new each session", () {
     expect(server.code, hasLength(kSetupCodeLength));
     expect(server.code.split('').every(kSetupCodeLetters.contains), isTrue);
-    expect(SetupServer(db: db, icons: _NoIcons()).code, isNot(server.code));
+    expect(SetupServer(db: db, icons: _NoIcons(), random: Random(1)).code,
+        isNot(SetupServer(db: db, icons: _NoIcons(), random: Random(2)).code));
     expect(server.address('192.168.1.20'), 'http://192.168.1.20:${server.port}/${server.code}/');
   });
 
