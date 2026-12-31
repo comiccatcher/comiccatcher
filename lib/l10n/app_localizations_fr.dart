@@ -1919,4 +1919,13 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get tvPageEncrypted =>
       'Chiffré. La première fois, le navigateur avertit qu\'il ne peut pas vérifier cet appareil : choisissez de continuer (souvent sous Paramètres avancés).';
+
+  @override
+  String get viewOpds2Navigation => 'Navigation OPDS 2';
+
+  @override
+  String get viewNavCard => 'Carte';
+
+  @override
+  String get viewNavList => 'Liste';
 }

@@ -7,6 +7,7 @@
 // Python app exactly. Behaviour changes belong in a deliberate follow-up,
 // with the golden fixtures regenerated.
 
+import '../metadata/publication_summary.dart' show conformsToOpds12;
 import '../opds/models.dart';
 import '../util/py_compat.dart';
 import '../util/url.dart';
@@ -339,6 +340,7 @@ class FeedReconciler {
       firstPageUrl: firstPageUrl,
       searchTemplate: searchTemplate,
       isOffsetBased: isOffsetBased,
+      opds12: conformsToOpds12(m?.conformsTo),
     );
 
     final main = page.mainSection;

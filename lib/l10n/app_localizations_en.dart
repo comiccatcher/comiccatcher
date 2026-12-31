@@ -1901,4 +1901,13 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get tvPageEncrypted =>
       'Encrypted. The first time, the browser warns that it can\'t check this device: choose to go on (often under Advanced).';
+
+  @override
+  String get viewOpds2Navigation => 'OPDS 2 Navigation';
+
+  @override
+  String get viewNavCard => 'Card';
+
+  @override
+  String get viewNavList => 'List';
 }

@@ -2671,5 +2671,17 @@
   "tvPageEncrypted": "Encrypted. The first time, the browser warns that it can't check this device: choose to go on (often under Advanced).",
   "@tvPageEncrypted": {
     "description": "TV page screens: under the address, with HTTPS on; the browser's warning about a self-signed certificate is expected."
+  },
+  "viewOpds2Navigation": "OPDS 2 Navigation",
+  "@viewOpds2Navigation": {
+    "description": "Catalog view options: how an OPDS 2 catalog's navigation links (folders such as libraries, publishers, letters) are shown: as cards or as a list. OPDS 1.2 catalogs keep cards."
+  },
+  "viewNavCard": "Card",
+  "@viewNavCard": {
+    "description": "The OPDS 2 navigation choice: as cards, like books."
+  },
+  "viewNavList": "List",
+  "@viewNavList": {
+    "description": "The OPDS 2 navigation choice: as a list of rows."
   }
 }

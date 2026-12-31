@@ -37,6 +37,7 @@ import '../feed/browse_trail.dart';
 import '../feed/feed_space.dart';
 import '../feed/card_cursor_controller.dart';
 import '../feed/feed_card.dart';
+import '../feed/nav_list_row.dart';
 import '../components/confirm_dialog.dart';
 import '../feed/feed_icon.dart';
 import '../feed/feed_scrollbar.dart';
@@ -218,8 +219,9 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     if (!mounted || !_scroll.hasClients || _session.sections.length != 1) return;
     final settings = ref.read(settingsProvider);
     final m = metrics ?? CardMetrics.of(settings.cardScale, showLabels: settings.showLabels);
-    final columns = cardColumns(context.size?.width ?? 0, m);
-    final target = (index ~/ columns) * m.height;
+    final list = _kindOf(0) == _SectionKind.mainList;
+    final columns = list ? 1 : cardColumns(context.size?.width ?? 0, m);
+    final target = (index ~/ columns) * (list ? UIConstants.s(kNavRowHeight) : m.height);
     _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
   }
 
@@ -621,6 +623,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       switch (_kindOf(i)) {
         case _SectionKind.main:
           slivers.add(_MainGrid(session: _session, metrics: metrics, builder: card));
+        case _SectionKind.mainList:
+          slivers.add(_MainGrid(session: _session, metrics: metrics, builder: card, listRow: UIConstants.s(kNavRowHeight)));
+        case _SectionKind.list:
+          slivers.add(_NavList(count: s.items.length, builder: card));
         case _SectionKind.ribbon:
           slivers.add(
             SliverToBoxAdapter(
@@ -703,6 +709,23 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   /// ring on it when there.
   Widget _card(CardSpot spot, CardMetrics metrics, Map<String, Color> colors) {
     final item = _itemAt(spot);
+    final kind = _kindOf(spot.section);
+    if (kind == _SectionKind.mainList || kind == _SectionKind.list) {
+      return CardCursorTarget(
+        cursor: _cursor,
+        spot: spot,
+        builder: (context, atCursor) => NavListRow(
+          item: item,
+          first: spot.index == 0,
+          last: spot.index == _countOf(spot.section) - 1,
+          covers: _covers,
+          colors: colors,
+          brandingUrl: widget.feed.iconUrl,
+          onTap: item == null ? null : () => _open(item, () => _shelfOf(spot.section)),
+          atCursor: atCursor,
+        ),
+      );
+    }
     return CardCursorTarget(
       cursor: _cursor,
       spot: spot,
@@ -824,26 +847,37 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   /// How section [i] is laid out (Python: the main grid; a ribbon on a
-  /// page of several sections; otherwise a grid).
+  /// page of several sections; otherwise a grid). An OPDS 2 catalog's
+  /// navigation: a list, when that view option is on (OPDS 1.2 sections
+  /// may mix books in).
   _SectionKind _kindOf(int i) {
     final sections = _session.sections;
     final s = sections[i];
-    if (identical(s, _session.main)) return _SectionKind.main;
+    final list = s.isNavigation && ref.read(settingsProvider).navList && !(_session.page?.opds12 ?? true);
+    if (identical(s, _session.main)) return list ? _SectionKind.mainList : _SectionKind.main;
+    if (list) return _SectionKind.list;
     if (sections.length > 1 && s.layout == SectionLayout.ribbon) return _SectionKind.ribbon;
     return _SectionKind.grid;
   }
 
+  /// Section [i]'s card count (the main section's: the feed's total).
+  int _countOf(int i) => switch (_kindOf(i)) {
+        _SectionKind.main || _SectionKind.mainList => _session.grid?.total ?? 0,
+        _ => _session.sections[i].items.length,
+      };
+
   /// The item at [spot] (null while the main grid's page is loading).
   FeedItem? _itemAt(CardSpot spot) {
-    if (_kindOf(spot.section) == _SectionKind.main) return _session.mainItem(spot.index);
+    if (_kindOf(spot.section) case _SectionKind.main || _SectionKind.mainList) return _session.mainItem(spot.index);
     final items = _session.sections[spot.section].items;
     return spot.index < items.length ? items[spot.index] : null;
   }
 
   /// The books of section [i] (the detail page's shelf).
-  List<FeedItem> _shelfOf(int i) => _kindOf(i) == _SectionKind.main
-      ? _session.grid?.loadedItems ?? const []
-      : _session.sections[i].items;
+  List<FeedItem> _shelfOf(int i) => switch (_kindOf(i)) {
+        _SectionKind.main || _SectionKind.mainList => _session.grid?.loadedItems ?? const [],
+        _ => _session.sections[i].items,
+      };
 
   /// The sections as the keyboard cursor sees them (collapsed ones empty).
   List<CardSectionShape> _cursorShapes() {
@@ -857,15 +891,27 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           CardSectionShape.grid(0, columns)
         else
           switch (_kindOf(i)) {
-            _SectionKind.main => CardSectionShape.grid(_session.grid?.total ?? 0, columns),
-            _SectionKind.ribbon => CardSectionShape.ribbon(sections[i].items.length),
-            _SectionKind.grid => CardSectionShape.grid(sections[i].items.length, columns),
+            _SectionKind.main => CardSectionShape.grid(_countOf(i), columns),
+            _SectionKind.ribbon => CardSectionShape.ribbon(_countOf(i)),
+            _SectionKind.grid => CardSectionShape.grid(_countOf(i), columns),
+            // A list: a grid of one column.
+            _SectionKind.mainList || _SectionKind.list => CardSectionShape.grid(_countOf(i), 1),
           },
     ];
   }
 }
 
-enum _SectionKind { main, ribbon, grid }
+enum _SectionKind {
+  main,
+
+  /// The main section as a navigation list.
+  mainList,
+  ribbon,
+  grid,
+
+  /// A navigation list.
+  list,
+}
 
 /// The main grid: every slot of the feed is laid out up front (sparse mode)
 /// and reports which items are on screen so their pages can be fetched.
@@ -875,34 +921,68 @@ class _MainGrid extends StatelessWidget {
 
   /// The card at a place in the grid.
   final Widget Function(int index) builder;
-  const _MainGrid({required this.session, required this.metrics, required this.builder});
+
+  /// A navigation list's row height: one column of rows, not cards.
+  final double? listRow;
+  const _MainGrid({required this.session, required this.metrics, required this.builder, this.listRow});
 
   @override
   Widget build(BuildContext context) {
     final total = session.grid?.total ?? 0;
+    final listRow = this.listRow;
     return SliverLayoutBuilder(
       builder: (context, constraints) {
-        final columns = cardColumns(constraints.crossAxisExtent, metrics);
+        final columns = listRow == null ? cardColumns(constraints.crossAxisExtent, metrics) : 1;
         if (total > 0 && constraints.remainingPaintExtent > 0) {
-          final rowExtent = metrics.height;
+          final rowExtent = listRow ?? metrics.height;
           final firstRow = (constraints.scrollOffset / rowExtent).floor();
           final lastRow = ((constraints.scrollOffset + constraints.remainingPaintExtent) / rowExtent).ceil() - 1;
           session.reportVisibleRange(firstRow * columns, math.min(total - 1, (lastRow + 1) * columns - 1));
         }
         return SliverPadding(
-          padding: cardGridPadding,
-          sliver: SliverGrid(
-            gridDelegate: cardGridDelegate(columns, metrics),
-            delegate: SliverChildBuilderDelegate(
-              (context, i) => Center(child: builder(i)),
-              childCount: total,
-              addAutomaticKeepAlives: false,
-            ),
-          ),
+          padding: listRow == null ? cardGridPadding : navListPadding,
+          sliver: listRow != null
+              ? SliverFixedExtentList(
+                  itemExtent: listRow,
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => builder(i),
+                    childCount: total,
+                    addAutomaticKeepAlives: false,
+                  ),
+                )
+              : SliverGrid(
+                  gridDelegate: cardGridDelegate(columns, metrics),
+                  delegate: SliverChildBuilderDelegate(
+                    (context, i) => Center(child: builder(i)),
+                    childCount: total,
+                    addAutomaticKeepAlives: false,
+                  ),
+                ),
         );
       },
     );
   }
+}
+
+/// A navigation list's padding: a grid's, and a gap below it.
+EdgeInsets get navListPadding => cardGridPadding.copyWith(bottom: UIConstants.s(kNavListBottomGap));
+
+/// A navigation section as a list: rows of one joined card.
+class _NavList extends StatelessWidget {
+  final int count;
+
+  /// The row at a place in the list.
+  final Widget Function(int index) builder;
+  const _NavList({required this.count, required this.builder});
+
+  @override
+  Widget build(BuildContext context) => SliverPadding(
+        padding: navListPadding,
+        sliver: SliverFixedExtentList(
+          itemExtent: UIConstants.s(kNavRowHeight),
+          delegate: SliverChildBuilderDelegate((context, i) => builder(i), childCount: count, addAutomaticKeepAlives: false),
+        ),
+      );
 }
 
 class _StaticGrid extends StatelessWidget {

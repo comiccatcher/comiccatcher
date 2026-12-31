@@ -9,6 +9,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../feed/view_options.dart' show kViewOptionsWidth;
 import '../../core/platform/app_mode.dart';
 import '../../core/platform/card_scale.dart';
 import '../../data/providers.dart';
@@ -26,7 +27,7 @@ const String kLabelFocusTitle = 'title';
 /// Shows the library's view preferences for the button whose context is
 /// [anchorContext].
 Future<void> showLibraryViewOptions(BuildContext anchorContext) =>
-    showAdaptivePanel<void>(anchorContext, builder: (_) => const _LibraryViewOptions());
+    showAdaptivePanel<void>(anchorContext, width: kViewOptionsWidth, builder: (_) => const _LibraryViewOptions());
 
 class _LibraryViewOptions extends ConsumerStatefulWidget {
   const _LibraryViewOptions();

@@ -3450,6 +3450,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Encrypted. The first time, the browser warns that it can\'t check this device: choose to go on (often under Advanced).'**
   String get tvPageEncrypted;
+
+  /// Catalog view options: how an OPDS 2 catalog's navigation links (folders such as libraries, publishers, letters) are shown: as cards or as a list. OPDS 1.2 catalogs keep cards.
+  ///
+  /// In en, this message translates to:
+  /// **'OPDS 2 Navigation'**
+  String get viewOpds2Navigation;
+
+  /// The OPDS 2 navigation choice: as cards, like books.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get viewNavCard;
+
+  /// The OPDS 2 navigation choice: as a list of rows.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get viewNavList;
 }
 
 class _AppLocalizationsDelegate

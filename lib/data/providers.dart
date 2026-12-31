@@ -34,6 +34,7 @@ const String kSettingShowPathBar = 'show_path_bar';
 /// Settings > Debug: the reader shows its zoom level (Python: DEBUG set).
 const String kSettingDebugZoomLevel = 'debug_show_zoom_level';
 const String kSettingPageHttps = 'tv_page_https';
+const String kSettingNavList = 'opds2_navigation_list';
 
 /// Settings > Debug: the debug bar on catalog pages (Python: shown with
 /// DEBUG=1 or --debug).
@@ -210,6 +211,9 @@ class SettingsState {
 
   /// TV mode: the pages served to another device over HTTPS.
   final bool pageHttps;
+
+  /// An OPDS 2 catalog's navigation sections as lists, not cards.
+  final bool navList;
   final bool debugBar;
   final bool allowNonComics;
   final bool startupAnimation;
@@ -241,6 +245,7 @@ class SettingsState {
     this.librarySortAscending = true,
     this.debugZoomLevel = false,
     this.pageHttps = false,
+    this.navList = false,
     this.debugBar = false,
     this.allowNonComics = false,
     this.startupAnimation = true,
@@ -269,6 +274,7 @@ class SettingsState {
     bool? librarySortAscending,
     bool? debugZoomLevel,
     bool? pageHttps,
+    bool? navList,
     bool? debugBar,
     bool? allowNonComics,
     bool? startupAnimation,
@@ -296,6 +302,7 @@ class SettingsState {
       librarySortAscending: librarySortAscending ?? this.librarySortAscending,
       debugZoomLevel: debugZoomLevel ?? this.debugZoomLevel,
       pageHttps: pageHttps ?? this.pageHttps,
+      navList: navList ?? this.navList,
       debugBar: debugBar ?? this.debugBar,
       allowNonComics: allowNonComics ?? this.allowNonComics,
       startupAnimation: startupAnimation ?? this.startupAnimation,
@@ -330,6 +337,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           librarySortAscending: _prefs.getString(kSettingLibrarySortDirection) != kSortDescending,
           debugZoomLevel: _prefs.getBool(kSettingDebugZoomLevel) ?? false,
           pageHttps: _prefs.getBool(kSettingPageHttps) ?? false,
+          navList: _prefs.getBool(kSettingNavList) ?? false,
           debugBar: _prefs.getBool(kSettingDebugBar) ?? false,
           allowNonComics: _prefs.getBool(kSettingAllowNonComics) ?? false,
           startupAnimation: _prefs.getBool(kSettingStartupAnimation) ?? true,
@@ -417,6 +425,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setPageHttps(bool on) async {
     state = state.copyWith(pageHttps: on);
     await _prefs.setBool(kSettingPageHttps, on);
+  }
+
+  Future<void> setNavList(bool on) async {
+    state = state.copyWith(navList: on);
+    await _prefs.setBool(kSettingNavList, on);
   }
 
   Future<void> setDebugBar(bool show) async {

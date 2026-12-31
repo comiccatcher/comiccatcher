@@ -35,7 +35,8 @@ const Size _kDragHandleSize = Size(32, 4);
 /// Room around the groups, and their cards' corners.
 const double _kSide = 16;
 const double _kGap = 8;
-const double _kCardRadius = 10;
+/// A settings card's corners (navigation lists share them).
+const double kSettingsCardRadius = 10;
 const double _kIcon = 22;
 
 /// Type sizes, as Plezy's sheets: the title, and everything else (group
@@ -493,7 +494,7 @@ class _SettingsPanelState extends State<SettingsPanel> {
   /// Lines on a softly rounded card.
   Widget _card(List<Widget> lines) => Material(
         color: widget.colors['card_bg'],
-        borderRadius: BorderRadius.circular(UIConstants.s(_kCardRadius)),
+        borderRadius: BorderRadius.circular(UIConstants.s(kSettingsCardRadius)),
         clipBehavior: Clip.antiAlias,
         child: ListTileTheme.merge(
           dense: true,

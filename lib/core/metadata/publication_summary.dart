@@ -46,6 +46,11 @@ bool _conformsContains(Object? conformsTo, String marker) {
   return false;
 }
 
+/// [conformsTo] (a feed's or a publication's) marks OPDS 1.2: an Atom
+/// feed converted by the 1.2 parser.
+bool conformsToOpds12(Object? conformsTo) =>
+    pyTruthy(conformsTo) && (_conformsContains(conformsTo, kOpds12Marker) || conformsTo == kOpds12Marker);
+
 /// Mini-detail data for [pub]: credits, selective series line, publisher,
 /// published date, summary, web links, page and byte counts.
 Map<String, dynamic> formatOpdsPublication(Publication pub) {
@@ -54,7 +59,7 @@ Map<String, dynamic> formatOpdsPublication(Publication pub) {
 
   // OPDS 1.2 feeds use Author as the primary credit.
   final conforms = meta.conformsTo;
-  final isOpds12 = pyTruthy(conforms) && (_conformsContains(conforms, kOpds12Marker) || conforms == kOpds12Marker);
+  final isOpds12 = conformsToOpds12(conforms);
 
   final creds = <String>[];
   for (final (key, label) in _creditRoles) {

@@ -21,6 +21,10 @@ import '../components/scale_stepper.dart';
 import '../style/theme_manager.dart';
 import 'browse_trail.dart';
 
+/// The View Options popovers' width, the catalogs' and the library's
+/// (before UI scaling): wider than the default for their longer lines.
+const double kViewOptionsWidth = 400;
+
 /// The breadcrumb row's switch.
 
 /// The card size one step larger ([direction] 1) or smaller (-1); false
@@ -55,6 +59,7 @@ Future<void> showViewOptions(
 }) =>
     showAdaptivePanel<void>(
       anchorContext,
+      width: kViewOptionsWidth,
       builder: (_) => _ViewOptions(
         pathBar: pathBar,
         paged: paged,
@@ -141,6 +146,17 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                 downTooltip: l.librarySmallerCards,
                 upTooltip: l.libraryLargerCards,
               ),
+            ),
+            // OPDS 2 alone: a 1.2 feed's sections may mix books in.
+            ChoiceSetting(
+              id: 'nav-layout',
+              icon: settings.navList ? 'list' : 'view_grid',
+              label: l.viewOpds2Navigation,
+              options: [
+                SettingOption(
+                    label: l.viewNavCard, icon: 'view_grid', selected: !settings.navList, onSelected: () => notifier.setNavList(false)),
+                SettingOption(label: l.viewNavList, icon: 'list', selected: settings.navList, onSelected: () => notifier.setNavList(true)),
+              ],
             ),
           ]),
           if (paged != null && widget.onPagedChanged != null)

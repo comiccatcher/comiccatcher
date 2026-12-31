@@ -17,6 +17,7 @@ import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
+import 'package:comiccatcher_flutter/ui/feed/nav_list_row.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
@@ -74,8 +75,44 @@ const _divinaBook = 6;
 const _divinaLinkBook = 7;
 const _manifestSummary = 'Told by the manifest.';
 
+/// Navigation alone, OPDS 2: [_navCount] links in pages of [_ipp], the
+/// first with a count.
+const _nav = 'http://s/opds/nav';
+const _navCount = 200;
+const _navFirstCount = 12;
+
+/// Navigation alone, OPDS 1.2 (Atom).
+const _atomNav = 'http://s/opds/atom';
+const _atomBody = '<?xml version="1.0" encoding="UTF-8"?>'
+    '<feed xmlns="http://www.w3.org/2005/Atom"><id>atom</id><title>Atom</title>'
+    '<entry><id>a1</id><title>Atom One</title>'
+    '<link rel="subsection" href="/opds/a1" type="application/atom+xml;profile=opds-catalog;kind=navigation"/></entry>'
+    '<entry><id>a2</id><title>Atom Two</title>'
+    '<link rel="subsection" href="/opds/a2" type="application/atom+xml;profile=opds-catalog;kind=navigation"/></entry>'
+    '</feed>';
+
 /// A dashboard (navigation + a ribbon group) and a 500-book paged catalog.
 String _respond(Uri uri) {
+  if (uri.path == Uri.parse(_nav).path) {
+    final n = int.parse(uri.queryParameters['page'] ?? '1');
+    final start = (n - 1) * _ipp;
+    return jsonEncode({
+      'metadata': {'title': 'Nav', 'numberOfItems': _navCount, 'itemsPerPage': _ipp, 'currentPage': n},
+      'links': [
+        {'rel': 'self', 'href': '$_nav?page=$n', 'type': 'application/opds+json'},
+        if (start + _ipp < _navCount) {'rel': 'next', 'href': '$_nav?page=${n + 1}', 'type': 'application/opds+json'},
+      ],
+      'navigation': [
+        for (var i = start; i < start + _ipp && i < _navCount; i++)
+          {
+            'href': '$_root/n$i',
+            'title': 'Link $i',
+            'type': 'application/opds+json',
+            if (i == 0) 'properties': {'numberOfItems': _navFirstCount},
+          },
+      ],
+    });
+  }
   if (uri.toString() == _root) {
     return jsonEncode({
       'metadata': {'title': 'Home', 'subtitle': 'Everything'},
@@ -129,6 +166,11 @@ class FakeServer implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
     requested.add(o.uri.toString());
+    if (o.uri.toString() == _atomNav) {
+      return ResponseBody.fromString(_atomBody, 200, headers: {
+        Headers.contentTypeHeader: ['application/atom+xml;profile=opds-catalog'],
+      });
+    }
     if (o.uri.path.startsWith('/dl') || o.uri.path.startsWith('/cover')) return ResponseBody.fromString('', 404);
     if (o.uri.path.startsWith('/pub/')) {
       final manifest = _pub(_withManifest);
@@ -180,20 +222,20 @@ class _RecordingIcons extends FeedIconStore {
 late AppDatabase _db;
 
 /// [appKeys]: with the app-wide keys (Esc, F5), as the app has them.
-Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false, AppMode? mode, FeedIconStore? icons, bool debugBar = false, AppLocalizations? language}) async {
+Future<FakeServer> _pump(WidgetTester tester, Size size, Feed feed, {WindowTitle? windowTitle, DownloadManager? downloads, bool appKeys = false, AppMode? mode, FeedIconStore? icons, bool debugBar = false, AppLocalizations? language, Map<String, Object> prefs = const {}}) async {
   final navigator = GlobalKey<NavigatorState>();
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(prefs);
   _db = AppDatabase(NativeDatabase.memory());
   addTearDown(_db.close);
   await tester.runAsync(() => _db.upsertFeed(feed.toCompanion(true)));
-  final prefs = await SharedPreferences.getInstance();
+  final preferences = await SharedPreferences.getInstance();
   final server = FakeServer();
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1.0;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(ProviderScope(
     overrides: [
-      sharedPreferencesProvider.overrideWithValue(prefs),
+      sharedPreferencesProvider.overrideWithValue(preferences),
       launchedWithDebugProvider.overrideWithValue(debugBar),
       databaseProvider.overrideWithValue(_db),
       feedLoaderProvider.overrideWith((ref, auth) => FeedLoader(Dio()..httpClientAdapter = server)),
@@ -867,6 +909,76 @@ void main() {
     expect(panel.top, greaterThanOrEqualTo(button.bottom));
     expect(panel.right, lessThanOrEqualTo(sizes['desktop']!.width));
     expect(find.text('Collapse all'), findsNothing, reason: "the headers' menu has it, not the panel");
+  });
+
+  group('OPDS 2 navigation as a list', () {
+    const listOn = {kSettingNavList: true};
+
+    testWidgets('off (the default): navigation is cards', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_nav, 'Nav'));
+      expect(find.byType(NavListRow), findsNothing);
+      expect(find.byType(FeedCard), findsWidgets);
+    });
+
+    testWidgets('on: a navigation section is rows, a section of books stays cards', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'), prefs: listOn);
+      final rows = tester.widgetList<NavListRow>(find.byType(NavListRow)).toList();
+      expect([for (final r in rows) r.item?.title], ['All Books', 'Series']);
+      expect([for (final r in rows) (r.first, r.last)], [(true, false), (false, true)], reason: 'one joined card');
+      expect(find.widgetWithText(FeedCard, 'Book 0'), findsOneWidget, reason: 'the Latest group: books');
+      expect(find.widgetWithText(FeedCard, 'All Books'), findsNothing);
+    });
+
+    testWidgets('on: an OPDS 1.2 catalog keeps cards (its sections may mix books in)', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_atomNav, 'Atom'), prefs: listOn);
+      expect(find.widgetWithText(FeedCard, 'Atom One'), findsOneWidget);
+      expect(find.byType(NavListRow), findsNothing);
+    });
+
+    testWidgets('a main list: rows all one height, loaded or not; the count shown; a gap below; pages fetched on scrolling',
+        (tester) async {
+      final server = await _pump(tester, sizes['tablet']!, _feed(_nav, 'Nav'), prefs: listOn);
+      final first = find.widgetWithText(NavListRow, 'Link 0');
+      expect(tester.getSize(first).height, UIConstants.s(kNavRowHeight));
+      expect(find.descendant(of: first, matching: find.text('$_navFirstCount')), findsOneWidget);
+      final padding = tester.widget<SliverPadding>(find.ancestor(of: first, matching: find.byType(SliverPadding)).first);
+      expect((padding.padding as EdgeInsets).bottom, UIConstants.s(kNavListBottomGap));
+      // Far down the list: its page is fetched (the rows' height in the sums).
+      final page = 3;
+      await tester.drag(find.byType(CustomScrollView), Offset(0, -UIConstants.s(kNavRowHeight) * _ipp * (page - 1)));
+      await tester.pumpAndSettle();
+      expect(server.requested, contains('$_nav?page=$page'));
+      expect(find.widgetWithText(NavListRow, 'Link ${_ipp * (page - 1) + 1}'), findsOneWidget);
+      // A row still loading: the full height, so the card stays joined.
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(ProviderScope(
+        overrides: [feedIconStoreProvider.overrideWithValue(_RecordingIcons())],
+        child: MaterialApp(
+          home: Column(children: [
+            SizedBox(
+              height: UIConstants.s(kNavRowHeight),
+              child: NavListRow(
+                  item: null, first: true, last: false, covers: CoverCache(Dio()), colors: AppTheme.fromName(kDefaultTheme).colors),
+            ),
+          ]),
+        ),
+      ));
+      final card = find.descendant(of: find.byType(NavListRow), matching: find.byType(Material));
+      expect(tester.getSize(card.first).height, UIConstants.s(kNavRowHeight));
+    });
+
+    testWidgets('the cursor: one column, Down goes to the next row; Enter opens it', (tester) async {
+      final server = await _pump(tester, sizes['desktop']!, _feed(_nav, 'Nav'), prefs: listOn, mode: AppMode.tv);
+      await tester.pumpAndSettle();
+      String? at() => tester.widgetList<NavListRow>(find.byType(NavListRow)).where((r) => r.atCursor).singleOrNull?.item?.title;
+      expect(at(), 'Link 0');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(at(), 'Link 1');
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(server.requested, contains('$_root/n1'));
+    });
   });
 
   group('keyboard cursor', () {

@@ -557,5 +557,8 @@
   "tvUploadAdded": "Hinzugefügt",
   "tvPageHttps": "HTTPS verwenden",
   "tvPageUnencrypted": "Was von dieser Seite gesendet wird, geht unverschlüsselt durch Ihr Heimnetz.",
-  "tvPageEncrypted": "Verschlüsselt. Beim ersten Mal warnt der Browser, dass er dieses Gerät nicht prüfen kann: Wählen Sie Fortfahren (oft unter Erweitert)."
+  "tvPageEncrypted": "Verschlüsselt. Beim ersten Mal warnt der Browser, dass er dieses Gerät nicht prüfen kann: Wählen Sie Fortfahren (oft unter Erweitert).",
+  "viewOpds2Navigation": "OPDS-2-Navigation",
+  "viewNavCard": "Karte",
+  "viewNavList": "Liste"
 }

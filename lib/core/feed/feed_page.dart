@@ -129,6 +129,10 @@ class FeedSection {
 
   bool get isRootSource => sourceElement == kSourceRootPublications || sourceElement == kSourceRootNavigation;
 
+  /// Made of navigation links alone: the feed's navigation, or a group's
+  /// with no publications.
+  bool get isNavigation => sourceElement == kSourceRootNavigation || (sourceElement?.endsWith(':navigation') ?? false);
+
   Map<String, dynamic> toJson() => {
         'title': title,
         'layout': layout.value,
@@ -185,6 +189,10 @@ class FeedPage {
   String? mainSectionId;
   List<Breadcrumb> breadcrumbs;
 
+  /// An OPDS 1.2 (Atom) feed, converted: its sections may mix books and
+  /// navigation.
+  bool opds12;
+
   FeedPage({
     required this.title,
     this.subtitle,
@@ -198,6 +206,7 @@ class FeedPage {
     this.firstPageUrl,
     this.searchTemplate,
     this.isOffsetBased = false,
+    this.opds12 = false,
     this.isPaginated = false,
     this.feedItemsPerPage,
     this.mainSectionId,
