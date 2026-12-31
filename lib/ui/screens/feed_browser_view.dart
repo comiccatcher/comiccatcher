@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../l10n/l10n.dart';
 import '../../core/feed/card_cursor.dart';
@@ -65,8 +66,29 @@ import '../components/card_grid.dart';
 const double kLoadingFeedIconSize = 256;
 const double kLoadingFeedIconOpacity = 0.15;
 
-/// Preference key prefix for collapsed sections, per feed.
+/// Preference key prefix for collapsed sections, per page.
 const String kCollapsedSectionsPrefKey = 'v2.collapsed_sections.';
+
+/// The pages whose collapsed sections are kept, most recently changed
+/// first: the oldest beyond [kCollapsedPagesKept] are forgotten, so the
+/// saved pages don't build up without end.
+const String kCollapsedPagesPrefKey = 'v2.collapsed_pages';
+const int kCollapsedPagesKept = 200;
+
+/// Saves the sections collapsed on [page]. None collapsed: nothing kept.
+void saveCollapsedSections(SharedPreferences prefs, String page, Set<String> ids) {
+  final pages = (prefs.getStringList(kCollapsedPagesPrefKey) ?? const []).where((p) => p != page).toList();
+  if (ids.isEmpty) {
+    prefs.remove('$kCollapsedSectionsPrefKey$page');
+  } else {
+    prefs.setStringList('$kCollapsedSectionsPrefKey$page', ids.toList());
+    pages.insert(0, page);
+    for (final old in pages.skip(kCollapsedPagesKept)) {
+      prefs.remove('$kCollapsedSectionsPrefKey$old');
+    }
+  }
+  prefs.setStringList(kCollapsedPagesPrefKey, pages.take(kCollapsedPagesKept).toList());
+}
 
 /// How long the scroll position label stays after scrolling stops.
 const Duration kPositionLabelLinger = Duration(milliseconds: 900);
@@ -127,7 +149,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   /// Set on a catalog's first page: the window title names the catalog.
   WindowTitle? _windowTitle;
 
-  String get _prefKey => '$kCollapsedSectionsPrefKey${FeedReconciler.normalizeUrl(widget.feed.url)}';
+  /// This page, as its collapsed sections are saved.
+  String get _page => FeedReconciler.normalizeUrl(widget.feed.url);
 
   @override
   void initState() {
@@ -139,7 +162,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       allowNonComics: ref.read(settingsProvider).allowNonComics,
     )..addListener(_onSession);
     _covers = ref.read(coverCacheProvider(_auth));
-    _collapsed = (ref.read(sharedPreferencesProvider).getStringList(_prefKey) ?? const []).toSet();
+    _collapsed = (ref.read(sharedPreferencesProvider).getStringList('$kCollapsedSectionsPrefKey$_page') ?? const []).toSet();
     _session.load(refresh: widget.refresh);
     if (widget.from == null) {
       // Python load_url: a visit fetches the catalog's icon if it is not
@@ -253,7 +276,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
   void _setCollapsed(Set<String> ids) {
     setState(() => _collapsed = ids);
-    ref.read(sharedPreferencesProvider).setStringList(_prefKey, ids.toList());
+    saveCollapsedSections(ref.read(sharedPreferencesProvider), _page, ids);
   }
 
   Future<void> _showFacets(BuildContext anchor, List<FacetGroup> groups) async {

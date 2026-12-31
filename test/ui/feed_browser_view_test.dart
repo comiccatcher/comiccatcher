@@ -372,6 +372,27 @@ void main() {
     expect(find.text('Book 0'), findsNothing);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getKeys().where((k) => k.startsWith(kCollapsedSectionsPrefKey)), isNotEmpty);
+    await tester.tap(find.text('Latest'));
+    await tester.pumpAndSettle();
+    expect(prefs.getKeys().where((k) => k.startsWith(kCollapsedSectionsPrefKey)), isEmpty,
+        reason: 'none collapsed: nothing kept');
+    expect(prefs.getStringList(kCollapsedPagesPrefKey), isEmpty);
+  });
+
+  test('collapsed sections: the most recently changed pages kept, the oldest forgotten', () async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    for (var i = 0; i <= kCollapsedPagesKept; i++) {
+      saveCollapsedSections(prefs, 'p$i', {'s'});
+    }
+    saveCollapsedSections(prefs, 'p1', {'s', 't'}); // changed again: the newest
+    final pages = prefs.getStringList(kCollapsedPagesPrefKey)!;
+    expect(pages.length, kCollapsedPagesKept);
+    expect(pages.first, 'p1');
+    expect(pages, isNot(contains('p0')), reason: 'the oldest');
+    expect(prefs.getStringList('${kCollapsedSectionsPrefKey}p0'), isNull);
+    expect(prefs.getStringList('${kCollapsedSectionsPrefKey}p2'), ['s']);
+    expect(prefs.getStringList('${kCollapsedSectionsPrefKey}p1'), ['s', 't']);
   });
 
   testWidgets('the mouse wheel over a carousel scrolls the page (Python wheelEvent ignores it)', (tester) async {
