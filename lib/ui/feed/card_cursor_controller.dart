@@ -64,6 +64,10 @@ class CardCursorController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// TV: the card Select went down on, and whether it has been held (its
+  /// menu shown): a tap acts on release, a hold at once.
+  ({CardSpot spot, bool held})? selectPress;
+
   /// The section whose header's See All button has the cursor (Right from
   /// the header), the cursor keeping the header; null elsewhere.
   int? get more => _more;

@@ -165,8 +165,31 @@ class _CardKeyboardState extends State<CardKeyboard> {
 /// past the cards' edge, or Left from a row's first card, is [onEdge]'s.
 KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKeyActions a,
     {bool tv = false, ValueChanged<CardMove>? onEdge}) {
-  if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
   final key = event.logicalKey;
+  // TV: Select on a card, tapped (on release: open it, or mark it in
+  // select mode) or held (its menu: the quick details; a remote has no
+  // menu key).
+  if (tv && kTvActivateKeys.contains(key) && cursor.more == null) {
+    if (cursor.spot case final spot? when !isHeaderSpot(spot)) {
+      final press = cursor.selectPress;
+      switch (event) {
+        case KeyDownEvent():
+          cursor.selectPress = (spot: spot, held: false);
+        case KeyRepeatEvent():
+          if (press != null && press.spot == spot && !press.held) {
+            cursor.selectPress = (spot: spot, held: true);
+            a.menu(spot);
+          }
+        case KeyUpEvent():
+          cursor.selectPress = null;
+          if (press != null && press.spot == spot && !press.held) {
+            a.selecting ? a.toggleSelected(spot) : a.open(spot);
+          }
+      }
+      return KeyEventResult.handled;
+    }
+  }
+  if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
   final keys = HardwareKeyboard.instance;
   final move = _kCursorMoves[key];
   final moving = move != null && (keys.isControlPressed || tv) && !keys.isShiftPressed && !keys.isAltPressed;
@@ -236,14 +259,9 @@ KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKe
     a.toggleSelected(spot);
     return KeyEventResult.handled;
   }
-  // Enter, and a remote's Select (the same set: it holds Enter's keys).
-  // TV, in select mode: Select marks the card (a remote has no Space).
+  // Enter (TV's Select is above).
   if (kTvActivateKeys.contains(key)) {
-    if (tv && a.selecting) {
-      if (event is KeyDownEvent) a.toggleSelected(spot);
-    } else {
-      a.open(spot);
-    }
+    a.open(spot);
     return KeyEventResult.handled;
   }
   if (key == LogicalKeyboardKey.contextMenu || (key == LogicalKeyboardKey.f10 && keys.isShiftPressed)) {

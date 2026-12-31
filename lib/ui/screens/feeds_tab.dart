@@ -156,11 +156,25 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
   List<Feed> _feeds = const [];
   final Map<String, GlobalKey> _cardKeys = {};
 
+  /// Each catalog's Edit / Delete menu, so the keys can open it (TV: a
+  /// held Select).
+  final Map<String, MenuController> _menus = {};
+
+  /// TV: the open menu's Delete, which the remote starts on (Edit is
+  /// greyed: its dialog is the QR setup's job).
+  final FocusNode _menuDelete = FocusNode(debugLabel: 'catalog menu delete');
+
+  /// TV: Select is down on the current catalog, and whether it has been
+  /// held (its menu shown): a tap opens it on release.
+  bool _selectDown = false;
+  bool _selectHeld = false;
+
   @override
   void dispose() {
     _scroll.dispose();
     _focus.dispose();
     _headerFocus.dispose();
+    _menuDelete.dispose();
     super.dispose();
   }
 
@@ -177,6 +191,12 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
       );
 
   KeyEventResult _onKey(KeyEvent event) {
+    // A catalog's menu is open: its keys pass the list on their way up (a
+    // menu's focus hangs under the widget it opened from), and are the
+    // menu's.
+    if (_menus.values.any((m) => m.isOpen)) return KeyEventResult.ignored;
+    final tv = ref.read(appModeProvider) == AppMode.tv;
+    if (tv && kTvActivateKeys.contains(event.logicalKey) && _feeds.isNotEmpty) return _onTvSelect(event);
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
     final hw = HardwareKeyboard.instance;
     if (hw.isControlPressed || hw.isAltPressed || hw.isShiftPressed || hw.isMetaPressed) return KeyEventResult.ignored;
@@ -392,6 +412,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     required bool current,
     required VoidCallback onOpen,
   }) {
+    final tv = ref.watch(appModeProvider) == AppMode.tv;
     return Card(
       elevation: 0,
       margin: EdgeInsets.zero,
@@ -404,14 +425,17 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
       // its main list has none; Edit and Delete are in Settings). On a touch
       // screen a long press on the row opens it too, where pressed.
       child: MenuAnchor(
+        controller: _menus.putIfAbsent(feed.id, MenuController.new),
         style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
         menuChildren: [
+          // TV: greyed (its dialog wants typing; the QR setup edits).
           MenuItemButton(
-            leadingIcon: AppIcon('sliders', size: s(18.0), color: colors['content_primary']),
-            onPressed: () => _showFeedDialog(context, ref, feed),
-            child: Text(context.l10n.commonEdit, style: TextStyle(color: colors['content_primary'])),
+            leadingIcon: AppIcon('sliders', size: s(18.0), color: colors[tv ? 'content_secondary' : 'content_primary']),
+            onPressed: tv ? null : () => _showFeedDialog(context, ref, feed),
+            child: Text(context.l10n.commonEdit, style: TextStyle(color: colors[tv ? 'content_secondary' : 'content_primary'])),
           ),
           MenuItemButton(
+            focusNode: tv ? _menuDelete : null,
             leadingIcon: AppIcon('action_delete', size: s(18.0), color: colors['status_danger']),
             onPressed: () => _confirmDeleteFeed(context, ref, feed, colors),
             child: Text(context.l10n.commonDelete, style: TextStyle(color: colors['status_danger'])),
@@ -444,7 +468,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                 color: colors['content_secondary'],
               ),
             ),
-            trailing: ref.watch(appModeProvider) == AppMode.tv
+            trailing: tv
                 ? null
                 : Builder(
                     builder: (button) => IconButton(
@@ -462,6 +486,28 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
         ),
       ),
     );
+  }
+
+  /// TV: Select tapped opens the current catalog (on release); held, it
+  /// shows the catalog's menu (a remote has no menu key), the remote on
+  /// Delete once Select is let go.
+  KeyEventResult _onTvSelect(KeyEvent event) {
+    final feed = _feeds[_current.clamp(0, _feeds.length - 1)];
+    switch (event) {
+      case KeyDownEvent():
+        _selectDown = true;
+        _selectHeld = false;
+      case KeyRepeatEvent():
+        if (_selectDown && !_selectHeld) {
+          _selectHeld = true;
+          _menus[feed.id]?.open();
+          afterTvHoldReleased(() => _menuDelete.context == null ? null : _menuDelete.requestFocus());
+        }
+      case KeyUpEvent():
+        if (_selectDown && !_selectHeld) _openFeed(context, feed);
+        _selectDown = _selectHeld = false;
+    }
+    return KeyEventResult.handled;
   }
 
   /// Where the row's menu opens for its button: just below the button's

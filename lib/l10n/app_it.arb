@@ -560,5 +560,6 @@
   "tvPageEncrypted": "Crittografato. La prima volta il browser avvisa che non può verificare questo dispositivo: scegli di procedere (spesso in Avanzate).",
   "viewOpds2Navigation": "Navigazione OPDS 2",
   "viewNavCard": "Scheda",
-  "viewNavList": "Elenco"
+  "viewNavList": "Elenco",
+  "popoverAppliesToSelected": "Si applica ai {count} selezionati"
 }

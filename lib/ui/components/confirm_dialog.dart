@@ -26,7 +26,10 @@ Future<bool> confirmDialog(
       title: Text(title, style: TextStyle(color: colors['content_primary'])),
       content: Text(message, style: TextStyle(color: colors['content_secondary'])),
       actions: [
+        // No has the focus to start (Enter, a remote's Select): the safe
+        // answer, never a slip into the action.
         TextButton(
+          autofocus: true,
           onPressed: () => Navigator.pop(context, false),
           child: Text(cancelLabel ?? context.l10n.commonCancel, style: TextStyle(color: colors['content_secondary'])),
         ),

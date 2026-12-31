@@ -169,6 +169,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
       onDetails: () => _open(item, items),
       onRead: streamsPages(item.rawPub!) ? () => widget.onRead(item, widget.url) : null,
       allowNonComics: ref.read(settingsProvider).allowNonComics,
+      tv: ref.read(appModeProvider) == AppMode.tv,
       onDownload: (url) => startBookDownload(
         context,
         ref,
@@ -1359,6 +1360,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     return PageKeys(
           scroll: _scroll,
           tv: ref.watch(appModeProvider) == AppMode.tv,
+          // A catalog book's Read is live only once its full record says so.
+          ready: _activeRemotePub == null || widget.feed == null || !_isEnrichingMetadata,
           keys: {
             LogicalKeyboardKey.keyR: readAction,
             // Enter (not in TV mode: there a remote's Select is the

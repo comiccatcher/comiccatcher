@@ -2683,5 +2683,14 @@
   "viewNavList": "List",
   "@viewNavList": {
     "description": "The OPDS 2 navigation choice: as a list of rows."
+  },
+  "popoverAppliesToSelected": "Applies to the {count} selected",
+  "@popoverAppliesToSelected": {
+    "description": "A book's quick details, the book selected with others: its bulk actions (Download; Mark Read, Mark Unread, Delete) act on them all. Always 2 or more.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -560,5 +560,6 @@
   "tvPageEncrypted": "Verschlüsselt. Beim ersten Mal warnt der Browser, dass er dieses Gerät nicht prüfen kann: Wählen Sie Fortfahren (oft unter Erweitert).",
   "viewOpds2Navigation": "OPDS-2-Navigation",
   "viewNavCard": "Karte",
-  "viewNavList": "Liste"
+  "viewNavList": "Liste",
+  "popoverAppliesToSelected": "Gilt für die {count} ausgewählten"
 }

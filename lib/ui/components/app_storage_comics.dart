@@ -70,6 +70,8 @@ Future<AppStorageChoice?> handleAppStorageComics(
       ),
       actions: [
         TextButton(
+          // The safe choice has the focus to start, as a confirmation's No.
+          autofocus: true,
           onPressed: () => Navigator.pop(context, AppStorageChoice.leave),
           child: Text(l.storageLeave, style: TextStyle(color: colors['content_secondary'])),
         ),

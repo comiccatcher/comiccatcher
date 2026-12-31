@@ -560,5 +560,6 @@
   "tvPageEncrypted": "Chiffré. La première fois, le navigateur avertit qu'il ne peut pas vérifier cet appareil : choisissez de continuer (souvent sous Paramètres avancés).",
   "viewOpds2Navigation": "Navigation OPDS 2",
   "viewNavCard": "Carte",
-  "viewNavList": "Liste"
+  "viewNavList": "Liste",
+  "popoverAppliesToSelected": "S'applique aux {count} sélectionnés"
 }

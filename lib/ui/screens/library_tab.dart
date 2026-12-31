@@ -691,6 +691,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     if (!mounted) return;
     final colors = ref.read(themeProvider).colors;
     final (labelTitle, subtitle) = _labelsOf(comic, ref.read(settingsProvider));
+    // An action on a selected comic with others acts on them all (as the
+    // selection bar's).
+    final selected = _selection.contains(comic.filePath);
+    final bulk = selected && _selection.count > 1;
       // Python format_library_metadata, plus the file's size.
       final data = formatLibraryMetadata(libraryMetaOf(comic))..['bytes'] = bytes;
       showMiniDetailPopover(
@@ -701,6 +705,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         data: data,
         title: labelTitle,
         subtitle: subtitle.isEmpty ? null : subtitle,
+        actionsNote: bulk ? context.l10n.popoverAppliesToSelected(_selection.count) : null,
+        tv: _tv,
         actions: [
           PopoverAction(
             iconName: 'eye',
@@ -717,22 +723,23 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           PopoverAction(
             iconName: 'select',
             tooltip: context.l10n.commonSelect,
+            enabled: !selected,
             onPressed: () => setState(() => _selection.add(comic.filePath)),
           ),
           PopoverAction(
             iconName: 'action_read',
             tooltip: context.l10n.commonMarkRead,
-            onPressed: () => ref.read(databaseProvider).markRead(comic),
+            onPressed: bulk ? () => _bulkMarkRead(true) : () => ref.read(databaseProvider).markRead(comic),
           ),
           PopoverAction(
             iconName: 'action_unread',
             tooltip: context.l10n.commonMarkUnread,
-            onPressed: () => ref.read(databaseProvider).markUnread(comic),
+            onPressed: bulk ? () => _bulkMarkRead(false) : () => ref.read(databaseProvider).markUnread(comic),
           ),
           PopoverAction(
             iconName: 'action_delete',
             tooltip: context.l10n.commonDelete,
-            onPressed: () async {
+            onPressed: bulk ? _bulkDelete : () async {
               final yes = await confirmDialog(
                 context,
                 colors: colors,

@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 
 import '../../l10n/l10n.dart';
 import '../../core/metadata/formatting.dart';
@@ -9,6 +10,7 @@ import 'bubble_painter.dart';
 import '../platform/open_link.dart';
 import '../../core/metadata/description_text.dart';
 import 'description_view.dart';
+import '../keys/tv_focus.dart' show afterTvHoldReleased;
 
 /// Lines the title and the subtitle may wrap to before they are cut off.
 const int kPopoverTitleLines = 3;
@@ -71,6 +73,15 @@ class MiniDetailPopover extends StatefulWidget {
   /// More details are on their way: a spinner in the corner.
   final bool loading;
 
+  /// A line above the actions (e.g. that they apply to a selection).
+  final String? actionsNote;
+
+  /// TV mode: worked by a remote's D-pad. It starts on the first action
+  /// (once the Select that opened it is let go); Left and Right go along
+  /// the actions, Up onto the text, where Up and Down scroll it and Down
+  /// at its end goes back to the actions. What has focus is ringed.
+  final bool tv;
+
   const MiniDetailPopover({
     super.key,
     this.showCover = true,
@@ -93,6 +104,8 @@ class MiniDetailPopover extends StatefulWidget {
     this.stacked = false,
     this.textScale = 1.0,
     this.loading = false,
+    this.actionsNote,
+    this.tv = false,
   });
 
   @override
@@ -100,6 +113,55 @@ class MiniDetailPopover extends StatefulWidget {
 }
 
 class _MiniDetailPopoverState extends State<MiniDetailPopover> {
+  final ScrollController _scroll = ScrollController();
+
+  /// TV: the text's stop and the first enabled action's.
+  final FocusNode _text = FocusNode(debugLabel: 'popover text');
+  final FocusNode _firstAction = FocusNode(debugLabel: 'popover first action');
+
+  @override
+  void initState() {
+    super.initState();
+    _text.addListener(_ringChanged);
+    // Not while the Select that opened it is still down: its repeats would
+    // press the action.
+    if (widget.tv) afterTvHoldReleased(() => mounted ? _firstAction.requestFocus() : null);
+  }
+
+  void _ringChanged() => setState(() {});
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _text.dispose();
+    _firstAction.dispose();
+    super.dispose();
+  }
+
+  /// TV, on the text: Up and Down scroll it a step; Down at its end goes to
+  /// the actions (Up at its top stays).
+  KeyEventResult _onTextKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent) return KeyEventResult.ignored;
+    final down = e.logicalKey == LogicalKeyboardKey.arrowDown;
+    if (!down && e.logicalKey != LogicalKeyboardKey.arrowUp) return KeyEventResult.ignored;
+    final p = _scroll.hasClients ? _scroll.position : null;
+    if (down && (p == null || p.pixels >= p.maxScrollExtent)) {
+      _firstAction.requestFocus();
+    } else if (p != null) {
+      final step = p.viewportDimension * kPopoverScrollStep * (down ? 1 : -1);
+      _scroll.animateTo((p.pixels + step).clamp(p.minScrollExtent, p.maxScrollExtent),
+          duration: kPopoverScrollDuration, curve: Curves.easeOut);
+    }
+    return KeyEventResult.handled;
+  }
+
+  /// TV, on an action: Up goes to the text.
+  KeyEventResult _onActionsKey(FocusNode node, KeyEvent e) {
+    if (e is KeyUpEvent || e.logicalKey != LogicalKeyboardKey.arrowUp) return KeyEventResult.ignored;
+    _text.requestFocus();
+    return KeyEventResult.handled;
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = widget.colors;
@@ -177,7 +239,8 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Expanded(
-                    child: SingleChildScrollView(
+                    child: _textStop(colors, s, SingleChildScrollView(
+                      controller: _scroll,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -312,39 +375,41 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                             ),
                         ],
                       ),
-                    ),
+                    )),
                   ),
                   SizedBox(height: 12 * s),
+                  if (widget.actionsNote case final note?) ...[
+                    Text(
+                      note,
+                      key: const ValueKey('popover-actions-note'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: colors['content_secondary'], fontSize: 12 * t),
+                    ),
+                    SizedBox(height: 6 * s),
+                  ],
                   // Actions
                   if (widget.actions.isNotEmpty)
-                    SizedBox(
-                      width: double.infinity,
-                      child: Wrap(
-                        alignment: WrapAlignment.spaceEvenly,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        runSpacing: 8 * s,
-                      children: widget.actions.map((action) {
-                        return Tooltip(
-                          message: action.tooltip,
-                          child: InkWell(
-                            onTap: action.enabled ? action.onPressed : null,
-                            borderRadius: BorderRadius.circular(4 * s),
-                            child: Container(
-                              padding: EdgeInsets.all(4 * s),
-                              child: Opacity(
-                                opacity: action.enabled ? 1 : kPopoverActionDisabledOpacity,
-                                child: AppIcon(
-                                  action.iconName,
-                                  size: 24 * s,
-                                  color: colors['brand_primary'],
-                                ),
+                    Focus(
+                      canRequestFocus: false,
+                      skipTraversal: true,
+                      onKeyEvent: widget.tv ? _onActionsKey : null,
+                      child: SizedBox(
+                        width: double.infinity,
+                        child: Wrap(
+                          alignment: WrapAlignment.spaceEvenly,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          runSpacing: 8 * s,
+                          children: [
+                            for (final (i, action) in widget.actions.indexed)
+                              _ActionButton(
+                                action: action,
+                                colors: colors,
+                                focusNode: i == widget.actions.indexWhere((a) => a.enabled) ? _firstAction : null,
                               ),
-                            ),
-                          ),
-                        );
-                      }).toList(),
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -365,7 +430,75 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
       ),
     );
   }
+
+  /// TV: the text, a stop for the D-pad (ringed while it has it).
+  Widget _textStop(Map<String, Color> colors, double s, Widget text) {
+    if (!widget.tv) return text;
+    return Focus(
+      focusNode: _text,
+      onKeyEvent: _onTextKey,
+      child: DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(4 * s),
+          border: _text.hasFocus ? Border.all(color: colors['brand_primary']!, width: kPopoverFocusRing * s) : null,
+        ),
+        child: text,
+      ),
+    );
+  }
 }
+
+/// An action's icon button, ringed while it has focus (a keyboard's, a
+/// remote's).
+class _ActionButton extends StatefulWidget {
+  final PopoverAction action;
+  final Map<String, Color> colors;
+  final FocusNode? focusNode;
+  const _ActionButton({required this.action, required this.colors, this.focusNode});
+
+  @override
+  State<_ActionButton> createState() => _ActionButtonState();
+}
+
+class _ActionButtonState extends State<_ActionButton> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = UIConstants.scale(1.0);
+    final action = widget.action;
+    final radius = BorderRadius.circular(4 * s);
+    return Tooltip(
+      message: action.tooltip,
+      child: InkWell(
+        focusNode: widget.focusNode,
+        onTap: action.enabled ? action.onPressed : null,
+        onFocusChange: (focused) => setState(() => _focused = focused),
+        borderRadius: radius,
+        child: Container(
+          padding: EdgeInsets.all(4 * s),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: _focused ? Border.all(color: widget.colors['brand_primary']!, width: kPopoverFocusRing * s) : null,
+          ),
+          child: Opacity(
+            opacity: action.enabled ? 1 : kPopoverActionDisabledOpacity,
+            child: AppIcon(action.iconName, size: 24 * s, color: widget.colors['brand_primary']),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The focus ring's width (before UI scaling).
+const double kPopoverFocusRing = 2;
+
+/// TV: a step of the text's scrolling (a share of its height), and its
+/// animation.
+const double kPopoverScrollStep = 0.6;
+const Duration kPopoverScrollDuration = Duration(milliseconds: 150);
 
 /// The popover's size (Python MiniDetailPopover): wider with a cover.
 const double kPopoverWidth = 320;
@@ -480,7 +613,9 @@ void showMiniDetailPopover({
   String? title,
   String? subtitle,
   List<PopoverAction> actions = const [],
+  String? actionsNote,
   required Map<String, Color> colors,
+  bool tv = false,
 }) {
   final s = UIConstants.scale(1.0);
   showAnchoredPopover(
@@ -497,6 +632,8 @@ void showMiniDetailPopover({
       title: title,
       subtitle: subtitle,
       actions: closingActions(actions, close),
+      actionsNote: actionsNote,
+      tv: tv,
     ),
   );
 }
@@ -519,6 +656,8 @@ MiniDetailPopover miniDetailFromData(
   List<PopoverAction> actions = const [],
   String? descriptionBaseUrl,
   bool loading = false,
+  String? actionsNote,
+  bool tv = false,
 }) {
   String? text(String k) {
     final v = data[k];
@@ -556,5 +695,7 @@ MiniDetailPopover miniDetailFromData(
     textScale: textScale,
     actions: actions,
     loading: loading,
+    actionsNote: actionsNote,
+    tv: tv,
   );
 }

@@ -1910,4 +1910,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get viewNavList => 'List';
+
+  @override
+  String popoverAppliesToSelected(int count) {
+    return 'Applies to the $count selected';
+  }
 }

@@ -858,6 +858,10 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       onSelect: () => setState(() {
         _selection.add(spot);
       }),
+      // An action on a selected book with others acts on them all.
+      selected: _selection.contains(spot),
+      bulk: _selection.contains(spot) && _selection.count > 1 ? (count: _selection.count, download: _bulkDownload) : null,
+      tv: _tv,
       allowNonComics: ref.read(settingsProvider).allowNonComics,
       onDownload: (url) => startBookDownload(
         context,

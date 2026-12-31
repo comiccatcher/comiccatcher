@@ -31,7 +31,9 @@ bool hasQuickDetails(FeedItem? item) => item != null && item.type != ItemType.fo
 /// [baseUrl]: the page its links are relative to. [onDownload] gets the
 /// best download link, which the manifest may change. Without [onSelect]
 /// there is no Select; [onRead] adds Read. Without [onDetails] the
-/// Details button is disabled (Python: nothing to open).
+/// Details button is disabled (Python: nothing to open). [selected]: the
+/// book is selected (Select greyed); [bulk]: with others, so Download
+/// takes them all and a line says how many.
 Future<void> showQuickDetails({
   required BuildContext context,
   required Rect target,
@@ -44,6 +46,9 @@ Future<void> showQuickDetails({
   VoidCallback? onRead,
   required void Function(String url) onDownload,
   bool allowNonComics = false,
+  bool selected = false,
+  SelectionBulk? bulk,
+  bool tv = false,
 }) {
   final s = UIConstants.scale(1.0);
   return showAnchoredPopover(
@@ -64,9 +69,16 @@ Future<void> showQuickDetails({
       onRead: onRead,
       onDownload: onDownload,
       allowNonComics: allowNonComics,
+      selected: selected,
+      bulk: bulk,
+      tv: tv,
     ),
   );
 }
+
+/// A selection a popover's item is in, with others: how many, and its
+/// bulk action.
+typedef SelectionBulk = ({int count, VoidCallback download});
 
 class QuickDetails extends StatefulWidget {
   final FeedItem item;
@@ -91,6 +103,15 @@ class QuickDetails extends StatefulWidget {
   /// trigger_manifest_enrichment allow_non_comics).
   final bool allowNonComics;
 
+  /// Already selected: Select greyed.
+  final bool selected;
+
+  /// Selected with others: Download takes them all.
+  final SelectionBulk? bulk;
+
+  /// TV mode: worked by a remote's D-pad (see MiniDetailPopover.tv).
+  final bool tv;
+
   const QuickDetails({
     super.key,
     required this.item,
@@ -105,6 +126,9 @@ class QuickDetails extends StatefulWidget {
     this.onRead,
     required this.onDownload,
     this.allowNonComics = false,
+    this.selected = false,
+    this.bulk,
+    this.tv = false,
   });
 
   @override
@@ -172,15 +196,24 @@ class _QuickDetailsState extends State<QuickDetails> {
           enabled: widget.onDetails != null,
           onPressed: () => widget.onDetails?.call(),
         ),
-        if (widget.onSelect case final select?) PopoverAction(iconName: 'select', tooltip: context.l10n.commonSelect, onPressed: select),
+        if (widget.onSelect case final select?)
+          PopoverAction(iconName: 'select', tooltip: context.l10n.commonSelect, enabled: !widget.selected, onPressed: select),
         if (widget.onRead case final read?) PopoverAction(iconName: 'book', tooltip: context.l10n.commonRead, onPressed: read),
-        PopoverAction(
-          iconName: 'download',
-          tooltip: context.l10n.detailDownload,
-          enabled: download != null,
-          onPressed: () => widget.onDownload(download!),
-        ),
+        if (widget.bulk case final bulk?)
+          PopoverAction(iconName: 'download', tooltip: context.l10n.detailDownload, onPressed: bulk.download)
+        else
+          PopoverAction(
+            iconName: 'download',
+            tooltip: context.l10n.detailDownload,
+            enabled: download != null,
+            onPressed: () => widget.onDownload(download!),
+          ),
       ], widget.close),
+      tv: widget.tv,
+      actionsNote: switch (widget.bulk) {
+        final bulk? => context.l10n.popoverAppliesToSelected(bulk.count),
+        null => null,
+      },
     );
   }
 }

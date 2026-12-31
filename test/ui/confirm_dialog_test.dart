@@ -3,6 +3,7 @@
 import 'package:comiccatcher_flutter/ui/components/confirm_dialog.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/l10n.dart';
@@ -39,6 +40,13 @@ void main() {
 
     answer = await ask(tester);
     await tester.tapAt(const Offset(5, 5)); // the barrier
+    await tester.pumpAndSettle();
+    expect(await answer, isFalse);
+  });
+
+  testWidgets('No has the focus to start: Enter (a remote\'s Select) answers No', (tester) async {
+    final answer = await ask(tester, destructive: true);
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(await answer, isFalse);
   });

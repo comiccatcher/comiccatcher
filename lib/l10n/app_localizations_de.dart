@@ -1925,4 +1925,9 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get viewNavList => 'Liste';
+
+  @override
+  String popoverAppliesToSelected(int count) {
+    return 'Gilt für die $count ausgewählten';
+  }
 }

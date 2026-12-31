@@ -16,6 +16,12 @@ import 'app_icon.dart';
 /// The bar's button icons.
 const double kSelectionBarIconSize = 16;
 
+/// Select mode is a state of its own, not more header: the header's colour
+/// tinted with this much of the accent, an accent edge below it (before UI
+/// scaling), and the count bold in the text colour.
+const double kSelectionBarTint = 0.14;
+const double kSelectionBarEdge = 2;
+
 class SelectionBarAction {
   final String label;
   final String iconName;
@@ -62,13 +68,19 @@ class SelectionBar extends StatelessWidget {
     final node = tvNode;
     final bar = Container(
       key: const ValueKey('selection-bar'),
-      color: colors['bg_header'],
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(colors['brand_primary']!.withValues(alpha: kSelectionBarTint), colors['bg_header']!),
+        border: Border(bottom: BorderSide(color: colors['brand_primary']!, width: s(kSelectionBarEdge))),
+      ),
       padding: EdgeInsets.symmetric(horizontal: UIConstants.layoutMarginDefault),
       child: Row(
         children: [
           button(context.l10n.commonCancel, 'close', onCancel),
           SizedBox(width: UIConstants.layoutMarginDefault),
-          Expanded(child: Text(context.l10n.itemCount(count), style: TextStyle(color: colors['content_secondary']))),
+          Expanded(
+            child: Text(context.l10n.itemCount(count),
+                style: TextStyle(color: colors['content_primary'], fontWeight: FontWeight.bold)),
+          ),
           for (final a in actions) button(a.label, a.iconName, count > 0 ? a.onPressed : null),
         ],
       ),

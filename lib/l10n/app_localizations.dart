@@ -3468,6 +3468,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'List'**
   String get viewNavList;
+
+  /// A book's quick details, the book selected with others: its bulk actions (Download; Mark Read, Mark Unread, Delete) act on them all. Always 2 or more.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to the {count} selected'**
+  String popoverAppliesToSelected(int count);
 }
 
 class _AppLocalizationsDelegate

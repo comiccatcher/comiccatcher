@@ -20,6 +20,7 @@ import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/main.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/components/meta_badge.dart';
+import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
 import 'package:comiccatcher_flutter/ui/components/section_header.dart';
 import 'package:comiccatcher_flutter/ui/components/selection_bar.dart';
 import 'package:comiccatcher_flutter/ui/feed/card_keyboard.dart';
@@ -59,6 +60,26 @@ class _Server implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
     if (!o.uri.path.startsWith('/opds')) return ResponseBody.fromString('', 404);
+    // The second book's full record (as Komga's): only it says the book
+    // streams.
+    if (o.uri.path == '/opds/pub/2') {
+      return ResponseBody.fromString(
+          jsonEncode({
+            'metadata': {'title': 'Lantern Bay #2', 'identifier': 'lb2'},
+            'links': [
+              {'rel': 'self', 'href': '/opds/pub/2', 'type': 'application/opds-publication+json'},
+              {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/2', 'type': 'application/vnd.comicbook+zip'},
+              {'href': '/divina/2', 'type': 'application/divina+json'},
+            ],
+            'readingOrder': [
+              for (var p = 1; p <= 3; p++) {'href': '/page/2/$p', 'type': 'image/jpeg'},
+            ],
+          }),
+          200,
+          headers: {
+            Headers.contentTypeHeader: ['application/opds-publication+json'],
+          });
+    }
     return ResponseBody.fromString(
         jsonEncode({
           'metadata': {'title': 'Home'},
@@ -122,6 +143,8 @@ class _Server implements HttpClientAdapter {
                   {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/$i', 'type': 'application/vnd.comicbook+zip'},
                   // The first book streams: its details' Read Now is on.
                   if (i == 1) {'href': '/divina/$i', 'type': 'application/divina+json'},
+                  // The second's feed entry has only its full record's link.
+                  if (i == 2) {'rel': 'self', 'href': '/opds/pub/2', 'type': 'application/opds-publication+json'},
                 ],
               },
           ],
@@ -466,6 +489,42 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets("the catalog list: a held Select opens the catalog's menu, the remote on Delete (Edit greyed); Back "
+      'closes it, back on the list', (tester) async {
+    await _pump(tester, kCatalogsSection);
+    expect(_focusIn<FeedsListScreen>(), isTrue);
+    // A keyboard's held Enter: many repeats, a frame or so apart.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    for (var i = 0; i < 6; i++) {
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+      await tester.pump(const Duration(milliseconds: 33));
+    }
+    await _settle(tester);
+    expect(find.text(en.commonDelete), findsOneWidget, reason: 'the menu, while Select is still held');
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.byType(FeedBrowserView), findsNothing, reason: 'the hold opened nothing');
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'catalog menu delete');
+    final edit = tester.widget<MenuItemButton>(find.ancestor(of: find.text(en.commonEdit), matching: find.byType(MenuItemButton)));
+    expect(edit.onPressed, isNull, reason: 'Edit greyed');
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.text(en.commonDelete), findsNothing);
+    expect(_focusIn<FeedsListScreen>(), isTrue);
+
+    // Again, and Select on Delete: its confirmation (the list's own Select
+    // doesn't take the key on its way up from the menu).
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'catalog menu delete');
+    await _key(tester, LogicalKeyboardKey.enter);
+    await _settle(tester);
+    expect(find.byType(FeedBrowserView), findsNothing, reason: 'not the catalog');
+    expect(find.byType(AlertDialog), findsOneWidget, reason: "Delete's confirmation");
+    await _end(tester);
+  });
+
   testWidgets("the catalog list: a remote's Select opens the catalog", (tester) async {
     await _pump(tester, kCatalogsSection);
     expect(_focusIn<FeedsListScreen>(), isTrue);
@@ -695,6 +754,21 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets("the detail page: starts on Read when only the book's full record (loaded after) says it streams",
+      (tester) async {
+    await _pump(tester, kCatalogsSection, reopen: true);
+    await _downPastHeader(tester);
+    await _key(tester, _right);
+    expect(_catalogCursor(tester), 'Lantern Bay #2');
+    await _key(tester, LogicalKeyboardKey.select);
+    await _settle(tester, 20);
+    final button = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<ElevatedButton>();
+    expect(button?.onPressed, isNotNull, reason: 'a live button');
+    expect(find.descendant(of: find.byWidget(button!), matching: find.text(en.detailReadNow)), findsOneWidget,
+        reason: 'Read, not Download');
+    await _end(tester);
+  });
+
   testWidgets("the detail page: starts on its main button (not the publisher's link above it); Down to the carousel's "
       "card below, Right along it (ringed); Up to the button, the publisher, then the header; Down from the header to "
       "the button; Select on a card opens it",
@@ -869,6 +943,39 @@ void main() {
     });
   });
 
+  /// Holds Select (down, repeats, up), as a remote's long press.
+  Future<void> holdSelect(WidgetTester tester) async {
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    for (var i = 0; i < 3; i++) {
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+    }
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await _settle(tester, 6);
+  }
+
+  String? focusLabel() => FocusManager.instance.primaryFocus?.debugLabel;
+
+  testWidgets("a book's held Select: its quick details (not opened), the remote on its first action once let go; "
+      'Right along them, Up onto the text, Down back; Back closes it, the cursor where it was', (tester) async {
+    await _pump(tester, kCatalogsSection, reopen: true);
+    await _downPastHeader(tester);
+    expect(_catalogCursor(tester), 'Lantern Bay #1');
+    await holdSelect(tester);
+    expect(find.byType(MiniDetailPopover), findsOneWidget);
+    expect(find.byType(ComicDetailView), findsNothing, reason: 'the hold opened nothing');
+    expect(focusLabel(), 'popover first action');
+    await _key(tester, _right);
+    expect(focusLabel(), isNot('popover first action'), reason: 'along the actions');
+    await _key(tester, _up);
+    expect(focusLabel(), 'popover text');
+    await _key(tester, _down); // a short text: at its end at once
+    expect(focusLabel(), 'popover first action', reason: 'down at the end of the text: the actions');
+    await _key(tester, _esc);
+    expect(find.byType(MiniDetailPopover), findsNothing);
+    expect(_catalogCursor(tester), 'Lantern Bay #1');
+    await _end(tester);
+  });
+
   group('select mode', () {
     Future<void> press(WidgetTester tester, LogicalKeyboardKey key) async {
       await _key(tester, key);
@@ -893,6 +1000,63 @@ void main() {
     bool onCards() => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<SelectionBar>() == null &&
         !_focusIn<AppBar>();
 
+    /// From select mode's header button to the cards (past the bar).
+    Future<void> toCards(WidgetTester tester) async {
+      for (var i = 0; i < 4 && !onCards(); i++) {
+        await press(tester, _down);
+      }
+      expect(onCards(), isTrue);
+    }
+
+    testWidgets("the catalog: a held Select on a book marked with others: its actions are the selection's (a note "
+        'says so; Select greyed); Download asks about them all', (tester) async {
+      await _pump(tester, kCatalogsSection, reopen: true);
+      await selectMode(tester);
+      await toCards(tester);
+      while (_catalogCursor(tester) != 'Lantern Bay #1') {
+        await press(tester, _down);
+      }
+      await press(tester, LogicalKeyboardKey.select);
+      await press(tester, _right);
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.text(en.itemCount(2)), findsOneWidget);
+      await holdSelect(tester);
+      expect(find.text(en.popoverAppliesToSelected(2)), findsOneWidget);
+      final download = find.byWidgetPredicate((w) => w is Tooltip && w.message == en.detailDownload);
+      final select = find.byWidgetPredicate((w) => w is Tooltip && w.message == en.commonSelect);
+      expect(tester.widget<InkWell>(find.descendant(of: select, matching: find.byType(InkWell))).onTap, isNull,
+          reason: 'already selected: greyed');
+      await tester.tap(download);
+      await _settle(tester, 6);
+      expect(find.byType(AlertDialog), findsOneWidget, reason: 'the bulk download: asks first');
+      expect(find.descendant(of: find.byType(AlertDialog), matching: find.textContaining(en.itemCount(2))), findsOneWidget,
+          reason: 'about them all');
+      await _end(tester);
+    });
+
+    testWidgets('the library: a held Select on a comic marked with others: Delete asks about them all, from No',
+        (tester) async {
+      await _pump(tester, kLibrarySection);
+      await selectMode(tester);
+      await toCards(tester);
+      while (_headerCursor(tester) != null) {
+        await press(tester, _down);
+      }
+      await press(tester, LogicalKeyboardKey.select);
+      await press(tester, _right);
+      await press(tester, LogicalKeyboardKey.select);
+      expect(find.text(en.itemCount(2)), findsOneWidget);
+      await holdSelect(tester);
+      expect(find.text(en.popoverAppliesToSelected(2)), findsOneWidget);
+      await tester.tap(find.byWidgetPredicate((w) => w is Tooltip && w.message == en.commonDelete));
+      await _settle(tester, 6);
+      expect(find.text(en.libraryBulkDeleteMessage(2)), findsOneWidget, reason: 'the bulk delete: about them all');
+      await press(tester, LogicalKeyboardKey.enter);
+      expect(find.byType(AlertDialog), findsNothing);
+      expect(find.text(en.itemCount(2)), findsOneWidget, reason: 'No: nothing deleted, still selected');
+      await _end(tester);
+    });
+
     for (final (name, section, reopen) in [('the catalog browser', kCatalogsSection, true), ('the library', kLibrarySection, false)]) {
       testWidgets('$name: Down from the header to the selection bar, then the cards; Select marks a card (opens '
           "nothing); Up from the top row to the section's header, the bar, then the page header", (tester) async {
@@ -914,14 +1078,8 @@ void main() {
         expect(find.byType(ReaderScreen), findsNothing);
         await press(tester, LogicalKeyboardKey.select);
         expect(find.text(en.itemCount(0)), findsOneWidget, reason: 'and unmarked');
-        // Held: marked once (its repeats don't toggle it back and forth).
-        await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
-        for (var i = 0; i < 3; i++) {
-          await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
-        }
-        await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
-        await _settle(tester, 6);
-        expect(find.text(en.itemCount(1)), findsOneWidget, reason: 'held: marked once');
+        await press(tester, LogicalKeyboardKey.select);
+        expect(find.text(en.itemCount(1)), findsOneWidget, reason: 'marked again');
 
         await press(tester, _up);
         expect(_headerCursor(tester), isNotNull, reason: "up from the top row: the section's header");

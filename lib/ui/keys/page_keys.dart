@@ -30,9 +30,15 @@ class PageKeys extends StatefulWidget {
   /// there is one), and the arrows move between controls ([handleTvPageKey]).
   final bool tv;
 
+  /// TV: false while the page is still loading what decides its first
+  /// control (a book's Read, live only once its full record says it
+  /// streams): the focus waits on the page until then.
+  final bool ready;
+
   final Widget child;
 
-  const PageKeys({super.key, this.keys = const {}, required this.scroll, this.tv = false, required this.child});
+  const PageKeys(
+      {super.key, this.keys = const {}, required this.scroll, this.tv = false, this.ready = true, required this.child});
 
   @override
   State<PageKeys> createState() => _PageKeysState();
@@ -57,7 +63,7 @@ class _PageKeysState extends State<PageKeys> {
   /// the next build tries again.
   void _tvStart() {
     if (!mounted || _tvStarted || !(ModalRoute.of(context)?.isCurrent ?? true)) return;
-    final first = tvFirstControl(_node);
+    final first = widget.ready ? tvFirstControl(_node) : null;
     (first ?? _node).requestFocus();
     _tvStarted = first != null;
   }
