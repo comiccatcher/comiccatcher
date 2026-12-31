@@ -12,6 +12,7 @@
   "commonMarkUnread": "Segna come non letto",
   "commonExpandAll": "Espandi tutto",
   "commonCollapseAll": "Comprimi tutto",
+  "groupAlwaysCollapse": "Comprimi sempre in questo catalogo",
   "libraryTitle": "Libreria",
   "libraryHelpTitle": "Comandi della libreria",
   "libraryHelpLayout": "Cambia vista (Cartelle, Raggruppata, Griglia)",

@@ -90,6 +90,7 @@ final Feed _feed = Feed(
   searchHistory: kEmptyJsonList,
   pinnedSearches: kEmptyJsonList,
   customHeaders: kEmptyJsonObject,
+  collapsedGroups: kEmptyJsonList,
 );
 
 late AppDatabase _db;

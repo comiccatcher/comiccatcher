@@ -45,6 +45,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get commonCollapseAll => 'Contraer todo';
 
   @override
+  String get groupAlwaysCollapse => 'Contraer siempre en este catálogo';
+
+  @override
   String get libraryTitle => 'Biblioteca';
 
   @override

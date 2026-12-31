@@ -92,9 +92,9 @@ BEGIN
             VALUE "CompanyName", "com.comiccatcher" "\0"
             VALUE "FileDescription", "ComicCatcher" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "comiccatcher_flutter" "\0"
+            VALUE "InternalName", "comiccatcher" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.comiccatcher. All rights reserved." "\0"
-            VALUE "OriginalFilename", "comiccatcher_flutter.exe" "\0"
+            VALUE "OriginalFilename", "comiccatcher.exe" "\0"
             VALUE "ProductName", "comiccatcher_flutter" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END

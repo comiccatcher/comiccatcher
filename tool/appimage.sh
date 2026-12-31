@@ -15,9 +15,9 @@ cp -a "$bundle" "$appdir/app"
 tidy_bundle "$appdir/app"
 cp "$bundle_icon" "$appdir/$app_id.png"
 
-printf '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/app/comiccatcher_flutter" "$@"\n' > "$appdir/AppRun"
+printf '#!/bin/sh\nexec "$(dirname "$(readlink -f "$0")")/app/%s" "$@"\n' "$binary" > "$appdir/AppRun"
 chmod +x "$appdir/AppRun"
-write_desktop_entry comiccatcher_flutter "$app_id" "$appdir/$app_id.desktop"
+write_desktop_entry "$binary" "$app_id" "$appdir/$app_id.desktop"
 
 out=build/ComicCatcher-$version-x86_64.AppImage
 ARCH=x86_64 "$tool" "$appdir" "$out"

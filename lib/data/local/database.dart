@@ -74,6 +74,10 @@ class Feeds extends Table {
   /// request to the catalog (schema 3).
   TextColumn get customHeaders => text().withDefault(const Constant(kEmptyJsonObject))();
 
+  /// The names of groups shown collapsed on every page of the catalog
+  /// (a group it repeats on each): a JSON list (schema 4).
+  TextColumn get collapsedGroups => text().withDefault(const Constant(kEmptyJsonList))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -83,7 +87,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -95,6 +99,8 @@ class AppDatabase extends _$AppDatabase {
           }
           // 3: a feed's custom headers.
           if (from < 3) await m.addColumn(feeds, feeds.customHeaders);
+          // 4: the groups a feed shows collapsed.
+          if (from < 4) await m.addColumn(feeds, feeds.collapsedGroups);
         },
       );
 
@@ -110,6 +116,14 @@ class AppDatabase extends _$AppDatabase {
         searchHistory: history == null ? const Value.absent() : Value(jsonEncode(history)),
         pinnedSearches: pinned == null ? const Value.absent() : Value(jsonEncode(pinned)),
       ));
+
+  /// The names of the groups [feedId] shows collapsed on every page.
+  Future<Set<String>> collapsedGroupsOf(String feedId) async =>
+      _queries((await getFeedById(feedId))?.collapsedGroups).toSet();
+
+  /// Stores [feedId]'s always-collapsed groups.
+  Future<void> setCollapsedGroups(String feedId, Set<String> names) =>
+      (update(feeds)..where((f) => f.id.equals(feedId))).write(FeedsCompanion(collapsedGroups: Value(jsonEncode(names.toList()))));
 
   static List<String> _queries(String? json) {
     if (json == null || json.isEmpty) return [];

@@ -69,22 +69,29 @@ const double kLoadingFeedIconOpacity = 0.15;
 /// Preference key prefix for collapsed sections, per page.
 const String kCollapsedSectionsPrefKey = 'v2.collapsed_sections.';
 
+/// Preference key prefix for the sections expanded on a page that the
+/// catalog's always-collapsed groups would collapse (the page's choice
+/// wins).
+const String kExpandedSectionsPrefKey = 'v2.expanded_sections.';
+
 /// The pages whose collapsed sections are kept, most recently changed
 /// first: the oldest beyond [kCollapsedPagesKept] are forgotten, so the
 /// saved pages don't build up without end.
 const String kCollapsedPagesPrefKey = 'v2.collapsed_pages';
 const int kCollapsedPagesKept = 200;
 
-/// Saves the sections collapsed on [page]. None collapsed: nothing kept.
-void saveCollapsedSections(SharedPreferences prefs, String page, Set<String> ids) {
+/// Saves the sections collapsed on [page], and those [expanded] there
+/// against the catalog's always-collapsed groups. Neither: nothing kept.
+void saveCollapsedSections(SharedPreferences prefs, String page, Set<String> ids, {Set<String> expanded = const {}}) {
+  void store(String key, Set<String> v) => v.isEmpty ? prefs.remove(key) : prefs.setStringList(key, v.toList());
   final pages = (prefs.getStringList(kCollapsedPagesPrefKey) ?? const []).where((p) => p != page).toList();
-  if (ids.isEmpty) {
-    prefs.remove('$kCollapsedSectionsPrefKey$page');
-  } else {
-    prefs.setStringList('$kCollapsedSectionsPrefKey$page', ids.toList());
+  store('$kCollapsedSectionsPrefKey$page', ids);
+  store('$kExpandedSectionsPrefKey$page', expanded);
+  if (ids.isNotEmpty || expanded.isNotEmpty) {
     pages.insert(0, page);
     for (final old in pages.skip(kCollapsedPagesKept)) {
       prefs.remove('$kCollapsedSectionsPrefKey$old');
+      prefs.remove('$kExpandedSectionsPrefKey$old');
     }
   }
   prefs.setStringList(kCollapsedPagesPrefKey, pages.take(kCollapsedPagesKept).toList());
@@ -139,7 +146,12 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
   /// Select mode (Python _bulk_selection_mode) and the cards selected.
   final CardSelection<CardSpot> _selection = CardSelection();
+  /// The sections collapsed on this page, and those expanded here that
+  /// the catalog's always-collapsed groups ([_alwaysCollapsed], by name)
+  /// would collapse.
   Set<String> _collapsed = {};
+  Set<String> _expanded = {};
+  Set<String> _alwaysCollapsed = {};
   String? _positionLabel;
 
   /// URL of the page last shown, to notice paged-mode page changes.
@@ -162,7 +174,12 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       allowNonComics: ref.read(settingsProvider).allowNonComics,
     )..addListener(_onSession);
     _covers = ref.read(coverCacheProvider(_auth));
-    _collapsed = (ref.read(sharedPreferencesProvider).getStringList('$kCollapsedSectionsPrefKey$_page') ?? const []).toSet();
+    final prefs = ref.read(sharedPreferencesProvider);
+    _collapsed = (prefs.getStringList('$kCollapsedSectionsPrefKey$_page') ?? const []).toSet();
+    _expanded = (prefs.getStringList('$kExpandedSectionsPrefKey$_page') ?? const []).toSet();
+    ref.read(databaseProvider).collapsedGroupsOf(widget.feed.id).then((names) {
+      if (mounted) setState(() => _alwaysCollapsed = names);
+    });
     _session.load(refresh: widget.refresh);
     if (widget.from == null) {
       // Python load_url: a visit fetches the catalog's icon if it is not
@@ -270,13 +287,44 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     }
   }
 
-  void _toggleSection(String id) {
-    _setCollapsed(_collapsed.contains(id) ? (_collapsed..remove(id)) : (_collapsed..add(id)));
+  /// The page's own choice, else the catalog's always-collapsed groups.
+  bool _isCollapsed(FeedSection s) =>
+      _collapsed.contains(s.sectionId) || (_alwaysCollapsed.contains(s.title) && !_expanded.contains(s.sectionId));
+
+  void _toggleSection(FeedSection s) {
+    final id = s.sectionId;
+    if (_isCollapsed(s)) {
+      _setCollapsed(_collapsed..remove(id), expanded: _alwaysCollapsed.contains(s.title) ? (_expanded..add(id)) : _expanded);
+    } else {
+      _setCollapsed(_collapsed..add(id), expanded: _expanded..remove(id));
+    }
   }
 
-  void _setCollapsed(Set<String> ids) {
-    setState(() => _collapsed = ids);
-    saveCollapsedSections(ref.read(sharedPreferencesProvider), _page, ids);
+  /// [ids] collapsed on this page and [expanded] (none: all as the
+  /// catalog's groups say) expanded.
+  void _setCollapsed(Set<String> ids, {Set<String> expanded = const {}}) {
+    setState(() {
+      _collapsed = ids;
+      _expanded = expanded;
+    });
+    saveCollapsedSections(ref.read(sharedPreferencesProvider), _page, ids, expanded: expanded);
+  }
+
+  /// Every section expanded on this page (against the catalog's groups too).
+  void _expandAll() =>
+      _setCollapsed({}, expanded: {for (final s in _session.sections) if (_alwaysCollapsed.contains(s.title)) s.sectionId});
+
+  void _collapseAll() => _setCollapsed({for (final s in _session.sections) s.sectionId});
+
+  /// [s]'s name as one of the catalog's always-collapsed groups, or not:
+  /// on, it collapses here at once; off, the page's own choice is left.
+  void _toggleAlwaysCollapsed(FeedSection s) {
+    final names = {..._alwaysCollapsed};
+    if (!names.remove(s.title)) names.add(s.title);
+    final named = {for (final x in _session.sections) if (x.title == s.title) x.sectionId};
+    setState(() => _alwaysCollapsed = names);
+    _setCollapsed(_collapsed, expanded: _expanded.difference(named));
+    ref.read(databaseProvider).setCollapsedGroups(widget.feed.id, names);
   }
 
   Future<void> _showFacets(BuildContext anchor, List<FacetGroup> groups) async {
@@ -615,7 +663,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final slivers = <Widget>[];
     for (var i = 0; i < sections.length; i++) {
       final s = sections[i];
-      final collapsed = _collapsed.contains(s.sectionId);
+      final collapsed = _isCollapsed(s);
       if (multi) {
         slivers.add(
           SliverToBoxAdapter(
@@ -623,17 +671,21 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               title: s.title,
               collapsed: collapsed,
               colors: colors,
-              onToggle: () => _toggleSection(s.sectionId),
+              onToggle: () => _toggleSection(s),
               cursor: _cursor,
               section: i,
               seeAllLabel: s.selfUrl == null ? null : seeAllLabel(context.l10n, s.totalItems, shown: s.items.length),
               onSeeAll: s.selfUrl == null ? null : () => _openSection(s),
               // Python _show_header_context_menu.
               menuItems: [
-                MenuItemButton(onPressed: () => _setCollapsed({}), child: Text(context.l10n.commonExpandAll)),
-                MenuItemButton(
-                  onPressed: () => _setCollapsed({for (final s in _session.sections) s.sectionId}),
-                  child: Text(context.l10n.commonCollapseAll),
+                MenuItemButton(onPressed: _expandAll, child: Text(context.l10n.commonExpandAll)),
+                MenuItemButton(onPressed: _collapseAll, child: Text(context.l10n.commonCollapseAll)),
+                // Not in Python: a group the catalog repeats on every page
+                // (Codex's Top Collections), collapsed on each to start.
+                CheckboxMenuButton(
+                  value: _alwaysCollapsed.contains(s.title),
+                  onChanged: (_) => _toggleAlwaysCollapsed(s),
+                  child: Text(context.l10n.groupAlwaysCollapse),
                 ),
               ],
             ),
@@ -691,7 +743,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         toggleSelecting: () => _setSelecting(!_selection.on),
         bulkKeys: {LogicalKeyboardKey.keyD: _bulkDownload},
         viewKeys: _viewKeys,
-        toggleSection: (section) => _toggleSection(_session.sections[section].sectionId),
+        toggleSection: (section) => _toggleSection(_session.sections[section]),
         hasMore: _hasMore,
         openMore: (section) => _openSection(_session.sections[section]),
         shiftViewKeys: {LogicalKeyboardKey.keyZ: (_) => stepCardScale(ref, -1)},
@@ -778,7 +830,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     LogicalKeyboardKey.slash: (_) => FeedSpaceScope.read(context)?.select(FeedTab.search),
     LogicalKeyboardKey.backslash: (_) => _toggleAllSections(),
     LogicalKeyboardKey.bracketLeft: (section) {
-      if (section != null && _session.sections.length > 1) _toggleSection(_session.sections[section].sectionId);
+      if (section != null && _session.sections.length > 1) _toggleSection(_session.sections[section]);
     },
     LogicalKeyboardKey.bracketRight: (section) {
       if (section != null && _hasMore(section)) _openSection(_session.sections[section]);
@@ -795,7 +847,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   void _toggleAllSections() {
     final sections = _session.sections;
     if (sections.length < 2) return;
-    _setCollapsed(_collapsed.contains(sections.first.sectionId) ? {} : {for (final s in sections) s.sectionId});
+    _isCollapsed(sections.first) ? _expandAll() : _collapseAll();
   }
 
   /// Python toggle_bulk_selection: leaving select mode drops the selection.
@@ -917,7 +969,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final header = sections.length > 1;
     return [
       for (var i = 0; i < sections.length; i++)
-        if (_collapsed.contains(sections[i].sectionId))
+        if (_isCollapsed(sections[i]))
           CardSectionShape.grid(0, columns, header: header)
         else
           switch (_kindOf(i)) {

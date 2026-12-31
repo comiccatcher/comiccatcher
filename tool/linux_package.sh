@@ -8,8 +8,10 @@ app_name=ComicCatcher
 package=comiccatcher
 version=$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml)
 bundle=build/linux/x64/release/bundle
+# The bundle's program (linux/CMakeLists.txt BINARY_NAME).
+binary=comiccatcher
 bundle_icon=$bundle/data/flutter_assets/assets/app_icon.png
-test -x "$bundle/comiccatcher_flutter" || { echo "no release build: run tool/build.sh linux first" >&2; exit 1; }
+test -x "$bundle/$binary" || { echo "no release build: run tool/build.sh linux first" >&2; exit 1; }
 
 # The launcher entry, running $1 with the icon $2, into the file $3.
 write_desktop_entry() {
@@ -32,7 +34,7 @@ END
 # Dart code, which is read by symbol), and drops library search paths that
 # point into the build machine (the app finds its libraries beside itself).
 tidy_bundle() {
-  for f in "$1/comiccatcher_flutter" "$1"/lib/*.so; do
+  for f in "$1/$binary" "$1"/lib/*.so; do
     case "$f" in */libapp.so) continue ;; esac
     strip --strip-unneeded "$f"
     case "$(patchelf --print-rpath "$f")" in /*) patchelf --remove-rpath "$f" ;; esac

@@ -45,6 +45,9 @@ class AppLocalizationsIt extends AppLocalizations {
   String get commonCollapseAll => 'Comprimi tutto';
 
   @override
+  String get groupAlwaysCollapse => 'Comprimi sempre in questo catalogo';
+
+  @override
   String get libraryTitle => 'Libreria';
 
   @override

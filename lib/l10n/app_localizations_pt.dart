@@ -45,6 +45,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commonCollapseAll => 'Recolher tudo';
 
   @override
+  String get groupAlwaysCollapse => 'Recolher sempre neste catálogo';
+
+  @override
   String get libraryTitle => 'Biblioteca';
 
   @override

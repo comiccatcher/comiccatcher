@@ -20,7 +20,7 @@ mkdir -p "$stage"
 cp -a "$bundle" "$stage/app"
 tidy_bundle "$stage/app"
 cp "$bundle_icon" "$stage/icon.png"
-printf '#!/bin/sh\nexec /app/lib/%s/comiccatcher_flutter "$@"\n' "$package" > "$stage/launch.sh"
+printf '#!/bin/sh\nexec /app/lib/%s/%s "$@"\n' "$package" "$binary" > "$stage/launch.sh"
 write_desktop_entry "$package" "$app_id" "$stage/app.desktop"
 
 cat > "$work/$app_id.yml" <<END

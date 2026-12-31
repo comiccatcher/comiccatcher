@@ -45,6 +45,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get commonCollapseAll => 'Alle einklappen';
 
   @override
+  String get groupAlwaysCollapse => 'In diesem Katalog immer einklappen';
+
+  @override
   String get libraryTitle => 'Bibliothek';
 
   @override

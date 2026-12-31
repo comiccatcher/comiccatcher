@@ -31,7 +31,7 @@ void main(List<String> args) async {
   if (args.contains('--help') || args.contains('-h')) {
     print('ComicCatcher - A modern comic reader');
     print('');
-    print('Usage: comiccatcher_flutter [options]');
+    print('Usage: comiccatcher [options]');
     print('');
     print('Options:');
     print('  -h, --help       Show this help message');

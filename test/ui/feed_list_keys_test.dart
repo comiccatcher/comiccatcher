@@ -16,6 +16,7 @@ import 'package:comiccatcher_flutter/ui/keys/view_help.dart';
 import 'package:comiccatcher_flutter/ui/screens/feeds_tab.dart';
 import 'package:dio/dio.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -30,6 +31,7 @@ Feed _feed(int i) => Feed(
       searchHistory: kEmptyJsonList,
       pinnedSearches: kEmptyJsonList,
       customHeaders: kEmptyJsonObject,
+      collapsedGroups: kEmptyJsonList,
       name: 'Feed $i',
       url: 'http://s$i/opds',
       authType: 'none',
@@ -90,10 +92,12 @@ Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
 }
 
 void main() {
-  testWidgets('the first feed is current; Down / Up move it, Page Down by a screenful', (tester) async {
+  testWidgets('no feed marked until the keys move; Down / Up move the current one, Page Down by a screenful',
+      (tester) async {
     await _pump(tester);
-    expect(_current(tester), 'Feed 0');
+    expect(_current(tester), isNull, reason: 'unmarked, as the catalog cards');
     await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_current(tester), 'Feed 1', reason: 'from the first');
     await _key(tester, LogicalKeyboardKey.arrowDown);
     expect(_current(tester), 'Feed 2');
     await _key(tester, LogicalKeyboardKey.arrowUp);
@@ -110,6 +114,23 @@ void main() {
     }
     expect(_current(tester), 'Feed ${_feedCount - 1}', reason: 'it stops at the end');
     expect(find.text('Feed ${_feedCount - 1}').hitTestable(), findsOneWidget);
+  });
+
+  testWidgets("a pointer's press or scroll unmarks it (it stays current); the keys mark it again", (tester) async {
+    await _pump(tester);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_current(tester), 'Feed 1');
+    final gesture = await tester.startGesture(tester.getCenter(find.text('Feed 3')), kind: PointerDeviceKind.mouse);
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+    expect(_current(tester), isNull);
+    await _key(tester, LogicalKeyboardKey.arrowDown);
+    expect(_current(tester), 'Feed 2', reason: 'on from where it was');
+    final mouse = TestPointer(9, PointerDeviceKind.mouse);
+    await tester.sendEventToBinding(mouse.hover(tester.getCenter(find.text('Feed 0'))));
+    await tester.sendEventToBinding(mouse.scroll(const Offset(0, 20)));
+    await tester.pumpAndSettle();
+    expect(_current(tester), isNull, reason: 'a scroll');
   });
 
   testWidgets("Enter opens the current feed's catalog", (tester) async {

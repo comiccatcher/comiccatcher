@@ -12,6 +12,7 @@
   "commonMarkUnread": "Marcar como no leído",
   "commonExpandAll": "Expandir todo",
   "commonCollapseAll": "Contraer todo",
+  "groupAlwaysCollapse": "Contraer siempre en este catálogo",
   "libraryTitle": "Biblioteca",
   "libraryHelpTitle": "Controles de la biblioteca",
   "libraryHelpLayout": "Cambiar vista (carpetas, grupos, cuadrícula)",

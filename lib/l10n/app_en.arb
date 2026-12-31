@@ -48,6 +48,10 @@
   "@commonCollapseAll": {
     "description": "Collapses every section."
   },
+  "groupAlwaysCollapse": "Always Collapse in This Catalog",
+  "@groupAlwaysCollapse": {
+    "description": "A group header menu item, checked when on: the group (by its name) starts collapsed on every page of this catalog."
+  },
   "libraryTitle": "Library",
   "@libraryTitle": {
     "description": "The library screen's title in its top bar."

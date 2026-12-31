@@ -126,6 +126,7 @@ final _feed = Feed(
   searchHistory: kEmptyJsonList,
   pinnedSearches: kEmptyJsonList,
   customHeaders: kEmptyJsonObject,
+  collapsedGroups: kEmptyJsonList,
   name: 'My Server',
   url: _feedPage,
   authType: 'none',

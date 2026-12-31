@@ -175,6 +175,12 @@ abstract class AppLocalizations {
   /// **'Collapse All'**
   String get commonCollapseAll;
 
+  /// A group header menu item, checked when on: the group (by its name) starts collapsed on every page of this catalog.
+  ///
+  /// In en, this message translates to:
+  /// **'Always Collapse in This Catalog'**
+  String get groupAlwaysCollapse;
+
   /// The library screen's title in its top bar.
   ///
   /// In en, this message translates to:

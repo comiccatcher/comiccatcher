@@ -127,7 +127,8 @@ class FeedsListScreen extends ConsumerStatefulWidget {
 
 /// The feed list, and its keys (Python FeedListView eventFilter and
 /// keyPressEvent): Up / Down and Page Up / Down move the current feed
-/// (marked in desktop mode, as Python's list shows its current row), Enter
+/// (marked in desktop mode once they have, as the catalog's cards: a
+/// pointer's press or scroll hides it again), Enter
 /// opens it, A adds a feed. In TV mode Left goes to the side rail.
 class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
   final ScrollController _scroll = ScrollController();
@@ -138,6 +139,10 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
 
   /// TV mode: the header's buttons, Up from the first catalog.
   final FocusNode _headerFocus = FocusNode(debugLabel: 'feed list header');
+
+  /// Desktop mode: the keys have moved the current feed since the pointer
+  /// was last used, so it is marked.
+  bool _keyed = false;
 
   @override
   void initState() {
@@ -244,7 +249,10 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
   /// going down, at the top going up.
   void _moveTo(int index) {
     final down = index > _current;
-    setState(() => _current = index.clamp(0, _feeds.length - 1));
+    setState(() {
+      _current = index.clamp(0, _feeds.length - 1);
+      _keyed = true;
+    });
     _reveal(down);
   }
 
@@ -372,8 +380,12 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
 
           _feeds = feedsList;
           final mode = ref.watch(appModeProvider);
-          final marked = mode == AppMode.desktop || (mode == AppMode.tv && _focus.hasPrimaryFocus);
-          return ListView.separated(
+          final marked = (mode == AppMode.desktop && _keyed) || (mode == AppMode.tv && _focus.hasPrimaryFocus);
+          void unmark() => _keyed ? setState(() => _keyed = false) : null;
+          return Listener(
+            onPointerDown: (_) => unmark(),
+            onPointerSignal: (_) => unmark(),
+            child: ListView.separated(
             controller: _scroll,
             padding: EdgeInsets.symmetric(horizontal: s(16.0), vertical: s(12.0)),
             itemCount: feedsList.length,
@@ -390,6 +402,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                     }),
               );
             },
+          ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

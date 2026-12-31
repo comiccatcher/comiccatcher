@@ -20,7 +20,7 @@ mkdir -p "$stage$opt" "$stage/usr/bin" "$stage/usr/share/applications" "$stage$i
 cp -a "$bundle/." "$stage$opt/"
 tidy_bundle "$stage$opt"
 cp "$bundle_icon" "$stage$icon_dir/$app_id.png"
-printf '#!/bin/sh\nexec %s/comiccatcher_flutter "$@"\n' "$opt" > "$stage/usr/bin/$package"
+printf '#!/bin/sh\nexec %s/%s "$@"\n' "$opt" "$binary" > "$stage/usr/bin/$package"
 chmod 755 "$stage/usr/bin/$package"
 write_desktop_entry "$package" "$app_id" "$stage/usr/share/applications/$app_id.desktop"
 chmod -R u+rwX,go+rX,go-w "$stage"

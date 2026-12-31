@@ -45,6 +45,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get commonCollapseAll => 'Tout replier';
 
   @override
+  String get groupAlwaysCollapse => 'Toujours replier dans ce catalogue';
+
+  @override
   String get libraryTitle => 'Bibliothèque';
 
   @override

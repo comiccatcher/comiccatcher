@@ -188,11 +188,12 @@ class FakeServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Feed _feed(String url, String name, {String pagingMode = 'scrolled', bool skipDetail = false}) => Feed(
+Feed _feed(String url, String name, {String pagingMode = 'scrolled', bool skipDetail = false, String collapsedGroups = kEmptyJsonList}) => Feed(
       id: 'f1',
       searchHistory: kEmptyJsonList,
       pinnedSearches: kEmptyJsonList,
       customHeaders: kEmptyJsonObject,
+      collapsedGroups: collapsedGroups,
       name: name,
       url: url,
       authType: 'none',
@@ -393,6 +394,16 @@ void main() {
     expect(prefs.getStringList('${kCollapsedSectionsPrefKey}p0'), isNull);
     expect(prefs.getStringList('${kCollapsedSectionsPrefKey}p2'), ['s']);
     expect(prefs.getStringList('${kCollapsedSectionsPrefKey}p1'), ['s', 't']);
+    // A page kept only for a section expanded against the catalog's groups:
+    // kept, and forgotten with the rest.
+    saveCollapsedSections(prefs, 'p2', {}, expanded: {'e'});
+    expect(prefs.getStringList(kCollapsedPagesPrefKey)!.first, 'p2');
+    expect(prefs.getStringList('${kCollapsedSectionsPrefKey}p2'), isNull);
+    expect(prefs.getStringList('${kExpandedSectionsPrefKey}p2'), ['e']);
+    for (var i = 0; i < kCollapsedPagesKept; i++) {
+      saveCollapsedSections(prefs, 'q$i', {'s'});
+    }
+    expect(prefs.getStringList('${kExpandedSectionsPrefKey}p2'), isNull);
   });
 
   testWidgets('the mouse wheel over a carousel scrolls the page (Python wheelEvent ignores it)', (tester) async {
@@ -446,6 +457,74 @@ void main() {
     await tester.tap(find.text(en.commonExpandAll));
     await tester.pumpAndSettle();
     expect(find.text('Book 0'), findsOneWidget);
+  });
+
+  group('always collapse a group in this catalog (by name)', () {
+    Future<void> menu(WidgetTester tester) async {
+      await tester.tap(find.text('Latest'), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+    }
+
+    bool checked(WidgetTester tester) => tester
+        .widget<CheckboxMenuButton>(find.ancestor(of: find.text(en.groupAlwaysCollapse), matching: find.byType(CheckboxMenuButton)))
+        .value!;
+    Future<Set<String>> rule() => _db.collapsedGroupsOf('f1');
+
+    testWidgets("from the header's menu: on, the group collapses (the catalog's, not the page's memory); off, it "
+        'opens again', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+      await menu(tester);
+      expect(checked(tester), isFalse);
+      await tester.tap(find.text(en.groupAlwaysCollapse));
+      await tester.pumpAndSettle();
+      expect(find.text('Book 0'), findsNothing);
+      expect(find.text('All Books'), findsOneWidget, reason: 'only that group');
+      expect(await tester.runAsync(rule), {'Latest'});
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().where((k) => k.startsWith(kCollapsedSectionsPrefKey)), isEmpty, reason: "the catalog's rule");
+      await menu(tester);
+      expect(checked(tester), isTrue);
+      await tester.tap(find.text(en.groupAlwaysCollapse));
+      await tester.pumpAndSettle();
+      expect(find.text('Book 0'), findsOneWidget);
+      expect(await tester.runAsync(rule), isEmpty);
+    });
+
+    testWidgets('a page of the catalog starts with the group collapsed; expanded there, it stays so on that page',
+        (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', collapsedGroups: '["Latest"]'));
+      expect(find.text('Book 0'), findsNothing, reason: 'collapsed to start');
+      await tester.tap(find.text('Latest'));
+      await tester.pumpAndSettle();
+      expect(find.text('Book 0'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      final saved = {for (final k in prefs.getKeys()) k: prefs.get(k)!};
+
+      // The same page again: the page's choice wins.
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', collapsedGroups: '["Latest"]'), prefs: saved);
+      expect(find.text('Book 0'), findsOneWidget, reason: 'expanded on this page');
+      // Collapsed again by hand: no longer kept as expanded.
+      await tester.tap(find.text('Latest'));
+      await tester.pumpAndSettle();
+      expect(find.text('Book 0'), findsNothing);
+      final now = await SharedPreferences.getInstance(); // the second pump's
+      expect(now.getKeys().where((k) => k.startsWith(kExpandedSectionsPrefKey)), isEmpty);
+    });
+
+    testWidgets('Expand All opens it too (and is kept for the page); Collapse All closes it', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', collapsedGroups: '["Latest"]'));
+      await menu(tester);
+      await tester.tap(find.text(en.commonExpandAll));
+      await tester.pumpAndSettle();
+      expect(find.text('Book 0'), findsOneWidget);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getKeys().where((k) => k.startsWith(kExpandedSectionsPrefKey)), isNotEmpty);
+      await menu(tester);
+      await tester.tap(find.text(en.commonCollapseAll));
+      await tester.pumpAndSettle();
+      expect(find.text('Book 0'), findsNothing);
+    });
   });
 
   testWidgets('More sits after the section title and opens its feed', (tester) async {

@@ -12,6 +12,7 @@
   "commonMarkUnread": "Als ungelesen markieren",
   "commonExpandAll": "Alle ausklappen",
   "commonCollapseAll": "Alle einklappen",
+  "groupAlwaysCollapse": "In diesem Katalog immer einklappen",
   "libraryTitle": "Bibliothek",
   "libraryHelpTitle": "Bibliothek-Steuerung",
   "libraryHelpLayout": "Ansicht wechseln (Ordner, Gruppiert, Raster)",

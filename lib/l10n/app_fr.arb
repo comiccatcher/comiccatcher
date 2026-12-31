@@ -12,6 +12,7 @@
   "commonMarkUnread": "Marquer comme non lu",
   "commonExpandAll": "Tout déplier",
   "commonCollapseAll": "Tout replier",
+  "groupAlwaysCollapse": "Toujours replier dans ce catalogue",
   "libraryTitle": "Bibliothèque",
   "libraryHelpTitle": "Commandes de la bibliothèque",
   "libraryHelpLayout": "Changer de disposition (dossiers, groupes, grille)",

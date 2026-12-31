@@ -88,6 +88,7 @@ void main() {
       var db = AppDatabase(NativeDatabase(file));
       await db.upsertFeed(FeedsCompanion.insert(id: 'f1', name: 'Codex', url: 'http://h/opds'));
       await db.customStatement('ALTER TABLE feeds DROP COLUMN custom_headers');
+      await db.customStatement('ALTER TABLE feeds DROP COLUMN collapsed_groups');
       await db.customStatement('PRAGMA user_version = 2');
       await db.close();
 
