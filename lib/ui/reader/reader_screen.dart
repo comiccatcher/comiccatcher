@@ -306,6 +306,14 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     });
   }
 
+  /// TV: Select with the next (previous) book offered opens it.
+  bool _selectAdjacent() {
+    final a = _adjacent;
+    if (a == null) return false;
+    _switchTo(a.index);
+    return true;
+  }
+
   int? _neighbour(int direction) {
     final shelf = widget.shelf;
     final at = _shelfIndex;
@@ -799,22 +807,15 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
     _mode == AppMode.tv ? Navigator.of(context).pop() : Navigator.of(context).maybePop();
   }
 
-  /// TV: the remote's Back (on Android a system back, not a key) puts away
+  /// TV: the remote's Back (a system back, or a key: Esc, Back) puts away
   /// what is up before it leaves: a panel, then the overlays, then a zoom
   /// (back to fit).
   void _tvBack() {
-    final controller = _viewport?.controller;
-    if (_settingsPage != null) {
-      _settingsBack();
-    } else if (_panelUp) {
-      _closePanels();
-    } else if (_overlays) {
-      _setOverlays(false);
-    } else if (controller != null && controller.zoomed) {
-      controller.perform(ReaderAction.back);
-    } else {
-      Navigator.of(context).pop();
-    }
+    if (_settingsPage != null) return _settingsBack();
+    if (_panelUp) return _closePanels();
+    if (_overlays) return _setOverlays(false);
+    if (_viewport?.controller.unzoom() ?? false) return;
+    Navigator.of(context).pop();
   }
 
   // ---- Pages and progress -----------------------------------------------------------
@@ -898,6 +899,9 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
               onBoundary: _onBoundary,
               onReadingAction: _onReadingAction,
               onExit: _exit,
+              onSelect: _selectAdjacent,
+              // The remote's Back as a key takes the system back's steps.
+              onBack: _mode == AppMode.tv ? _tvBack : null,
               onScreenAction: _onScreenAction,
               colors: colors,
               backgroundFor: (pages) => ReaderBackground(

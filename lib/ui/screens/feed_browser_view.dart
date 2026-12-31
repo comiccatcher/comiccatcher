@@ -691,6 +691,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         toggleSelecting: () => _setSelecting(!_selection.on),
         bulkKeys: {LogicalKeyboardKey.keyD: _bulkDownload},
         viewKeys: _viewKeys,
+        toggleSection: (section) => _toggleSection(_session.sections[section].sectionId),
         hasMore: _hasMore,
         openMore: (section) => _openSection(_session.sections[section]),
         shiftViewKeys: {LogicalKeyboardKey.keyZ: (_) => stepCardScale(ref, -1)},
@@ -902,23 +903,25 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         _ => _session.sections[i].items,
       };
 
-  /// The sections as the keyboard cursor sees them (collapsed ones empty).
+  /// The sections as the keyboard cursor sees them (collapsed ones empty);
+  /// their headers, shown on a page of several, are stops.
   List<CardSectionShape> _cursorShapes() {
     final settings = ref.read(settingsProvider);
     final metrics = CardMetrics.of(settings.cardScale, showLabels: settings.showLabels);
     final columns = cardColumns(_cursor.viewportKey.currentContext?.size?.width ?? 0, metrics);
     final sections = _session.sections;
+    final header = sections.length > 1;
     return [
       for (var i = 0; i < sections.length; i++)
         if (_collapsed.contains(sections[i].sectionId))
-          CardSectionShape.grid(0, columns)
+          CardSectionShape.grid(0, columns, header: header)
         else
           switch (_kindOf(i)) {
-            _SectionKind.main => CardSectionShape.grid(_countOf(i), columns),
-            _SectionKind.ribbon => CardSectionShape.ribbon(_countOf(i)),
-            _SectionKind.grid => CardSectionShape.grid(_countOf(i), columns),
+            _SectionKind.main => CardSectionShape.grid(_countOf(i), columns, header: header),
+            _SectionKind.ribbon => CardSectionShape.ribbon(_countOf(i), header: header),
+            _SectionKind.grid => CardSectionShape.grid(_countOf(i), columns, header: header),
             // A list: a grid of one column.
-            _SectionKind.mainList || _SectionKind.list => CardSectionShape.grid(_countOf(i), 1),
+            _SectionKind.mainList || _SectionKind.list => CardSectionShape.grid(_countOf(i), 1, header: header),
           },
     ];
   }
@@ -1042,8 +1045,8 @@ class _SectionHeader extends StatelessWidget {
   final Map<String, Color> colors;
   final VoidCallback onToggle;
 
-  /// TV mode: the D-pad reaches the See All button from the cards (Up from
-  /// section [section]'s top row).
+  /// A stop for the keyboard cursor (a TV's D-pad); Right from it goes to
+  /// the See All button.
   final CardCursorController cursor;
   final int section;
 
@@ -1067,10 +1070,10 @@ class _SectionHeader extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) => CardSectionHeaderTarget(
+  Widget build(BuildContext context) => CardCursorTarget(
         cursor: cursor,
-        section: section,
-        child: Padding(
+        spot: (section: section, index: kHeaderIndex),
+        builder: (context, atCursor) => Padding(
         // Lined up with the cards below.
         padding: EdgeInsets.symmetric(horizontal: UIConstants.gridGutter),
         child: SectionHeaderRow(
@@ -1095,6 +1098,7 @@ class _SectionHeader extends StatelessWidget {
                   },
                 ),
           menuItems: menuItems,
+          atCursor: atCursor,
         ),
       ));
 }

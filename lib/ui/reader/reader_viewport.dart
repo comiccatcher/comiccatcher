@@ -77,6 +77,12 @@ class ReaderViewport extends StatefulWidget {
   /// Escape: leave the reader.
   final VoidCallback? onExit;
 
+  /// TV: Select tapped (see ReaderController.onSelect).
+  final bool Function()? onSelect;
+
+  /// TV: the remote's Back (see ReaderController.onBack).
+  final VoidCallback? onBack;
+
   /// Actions the screen owns (help, menu, full screen).
   final ValueChanged<ReaderAction>? onScreenAction;
   final bool rtl;
@@ -127,6 +133,8 @@ class ReaderViewport extends StatefulWidget {
     this.onBoundary,
     this.onReadingAction,
     this.onExit,
+    this.onSelect,
+    this.onBack,
     this.onScreenAction,
     this.rtl = false,
     this.layout = PageLayout.single,
@@ -190,6 +198,8 @@ class ReaderViewportState extends State<ReaderViewport> with TickerProviderState
       ..onBoundary = widget.onBoundary
       ..onReadingAction = widget.onReadingAction
       ..onExit = widget.onExit
+      ..onSelect = widget.onSelect
+      ..onBack = widget.onBack
       ..onScreenAction = widget.onScreenAction
       ..rtl = widget.rtl
       ..resetZoomOnTurn = widget.resetZoomOnTurn

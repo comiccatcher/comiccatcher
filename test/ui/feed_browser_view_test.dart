@@ -1084,8 +1084,9 @@ void main() {
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsOneWidget, reason: 'one Esc: back');
     });
 
-    testWidgets("TV: Up from a section's top row goes to its More button; Down and Esc back to the card, Up on "
-        'past it, Enter opens the section', (tester) async {
+    testWidgets("TV: a section's header is a stop between its cards and the section above; Right from it to See "
+        'All, Left and Back to the header; Select on the header collapses it, on See All opens the section',
+        (tester) async {
       await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'), mode: AppMode.tv);
       await tester.pumpAndSettle();
       Future<void> press(LogicalKeyboardKey k) async {
@@ -1094,36 +1095,45 @@ void main() {
       }
 
       bool moreRinged() => tester.widget<SeeAllButton>(find.byType(SeeAllButton)).atCursor;
+      String? header() =>
+          tester.widgetList<SectionHeaderRow>(find.byType(SectionHeaderRow)).where((h) => h.atCursor).singleOrNull?.title;
       expect(cursorTitle(tester), 'All Books');
       await press(LogicalKeyboardKey.arrowDown);
-      expect(cursorTitle(tester), 'Book 0');
-      expect(moreRinged(), isFalse);
-
-      await press(LogicalKeyboardKey.arrowUp);
-      expect(moreRinged(), isTrue);
+      expect(header(), 'Latest', reason: "the next section's header first");
       expect(cursorTitle(tester), isNull, reason: 'one mark at a time');
-      await press(LogicalKeyboardKey.arrowDown);
       expect(moreRinged(), isFalse);
+      await press(LogicalKeyboardKey.arrowDown);
       expect(cursorTitle(tester), 'Book 0');
+      expect(header(), isNull);
 
       await press(LogicalKeyboardKey.arrowRight);
       await press(LogicalKeyboardKey.arrowUp);
-      expect(moreRinged(), isTrue, reason: 'from any card of a ribbon');
+      expect(header(), 'Latest', reason: 'from any card of a ribbon');
+      await press(LogicalKeyboardKey.arrowRight);
+      expect(moreRinged(), isTrue);
+      expect(header(), isNull, reason: 'one mark at a time');
       await press(LogicalKeyboardKey.escape);
-      expect(cursorTitle(tester), 'Book 1', reason: 'Back: to the card, not a page back');
-      await press(LogicalKeyboardKey.arrowUp);
+      expect(header(), 'Latest', reason: 'Back: to the header, not a page back');
+      await press(LogicalKeyboardKey.arrowRight);
       await press(LogicalKeyboardKey.arrowLeft);
-      expect(moreRinged(), isFalse, reason: 'Left leaves it (for the rail, where there is one)');
-      expect(cursorTitle(tester), 'Book 1');
+      expect(moreRinged(), isFalse, reason: 'Left: back to the header');
+      expect(header(), 'Latest');
+      await press(LogicalKeyboardKey.arrowRight);
+      await press(LogicalKeyboardKey.arrowDown);
+      expect(cursorTitle(tester), 'Book 0', reason: 'down from See All: as from the header');
 
       await press(LogicalKeyboardKey.arrowUp);
       await press(LogicalKeyboardKey.arrowUp);
-      expect(moreRinged(), isFalse);
-      expect(cursorTitle(tester), anyOf('All Books', 'Series'), reason: 'on up to the section above (no More of its own)');
+      expect(cursorTitle(tester), anyOf('All Books', 'Series'), reason: 'on up to the section above');
 
       await press(LogicalKeyboardKey.arrowDown);
-      await press(LogicalKeyboardKey.arrowUp);
-      expect(moreRinged(), isTrue);
+      await press(LogicalKeyboardKey.select);
+      expect(find.text('Book 0'), findsNothing, reason: 'Select on the header: collapsed');
+      expect(header(), 'Latest');
+      await press(LogicalKeyboardKey.select);
+      expect(find.text('Book 0'), findsOneWidget, reason: 'and expanded');
+
+      await press(LogicalKeyboardKey.arrowRight);
       await press(LogicalKeyboardKey.enter);
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: "the section's own feed");
       await tester.pumpWidget(const SizedBox());
@@ -1143,6 +1153,7 @@ void main() {
       await _pump(tester, sizes['phone']!, _feed(_root, 'Home'));
       await ctrl(tester, LogicalKeyboardKey.arrowRight);
       expect(cursorTitle(tester), 'All Books');
+      await ctrl(tester, LogicalKeyboardKey.arrowDown); // its header
       await ctrl(tester, LogicalKeyboardKey.arrowDown);
       expect(cursorTitle(tester), 'Book 0', reason: 'the ribbon card nearest across');
       for (var i = 1; i <= 6; i++) {
@@ -1151,6 +1162,7 @@ void main() {
       }
       final rect = tester.getRect(find.text('Book 6'));
       expect(rect.right, lessThanOrEqualTo(sizes['phone']!.width), reason: 'scrolled into view');
+      await ctrl(tester, LogicalKeyboardKey.arrowUp); // its header
       await ctrl(tester, LogicalKeyboardKey.arrowUp);
       expect(cursorTitle(tester), anyOf('All Books', 'Series'));
     });

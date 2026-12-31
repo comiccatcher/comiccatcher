@@ -27,6 +27,8 @@ import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/ui/keys/tv_focus.dart';
 import 'package:comiccatcher_flutter/ui/keys/tv_text_input.dart';
 import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_chrome.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_viewport.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart' show kTvFocusRingWidth;
 import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
@@ -264,6 +266,18 @@ int _section(WidgetTester tester) =>
 String? _catalogCursor(WidgetTester tester) =>
     tester.widgetList<FeedCard>(find.byType(FeedCard)).where((c) => c.atCursor).singleOrNull?.item?.title;
 
+/// The section header the cursor is on (a stop between sections), if any.
+String? _headerCursor(WidgetTester tester) =>
+    tester.widgetList<SectionHeaderRow>(find.byType(SectionHeaderRow)).where((h) => h.atCursor).singleOrNull?.title;
+
+/// Down from a section's last row: its next section's header, then into
+/// its cards.
+Future<void> _downPastHeader(WidgetTester tester) async {
+  await _key(tester, _down);
+  expect(_headerCursor(tester), isNotNull, reason: "the next section's header first");
+  await _key(tester, _down);
+}
+
 void main() {
   testWidgets("the rail: Left from a row's first card; Up / Down along it; Enter opens a section and goes in; "
       'Right and Esc go back into the page', (tester) async {
@@ -297,7 +311,7 @@ void main() {
     await _pump(tester, kCatalogsSection);
     await _key(tester, _enter);
     expect(_catalogCursor(tester), 'New Arrivals');
-    await _key(tester, _down);
+    await _downPastHeader(tester);
     await _key(tester, _right);
     expect(_catalogCursor(tester), 'Lantern Bay #2');
     await _key(tester, _left);
@@ -323,12 +337,16 @@ void main() {
     await _key(tester, _enter);
     expect(_catalogCursor(tester), 'New Arrivals');
     await _key(tester, _up);
+    final section = _headerCursor(tester);
+    expect(section, isNotNull, reason: "the section's header first");
+    await _key(tester, _up);
     expect(_focusIn<TvHeader>(), isTrue);
     expect(_catalogCursor(tester), isNull, reason: 'one thing marked at a time');
+    expect(_headerCursor(tester), isNull);
     final first = FocusManager.instance.primaryFocus;
     await _key(tester, _down);
     expect(_focusIn<TvHeader>(), isFalse);
-    expect(_catalogCursor(tester), 'New Arrivals', reason: 'back where it was');
+    expect(_headerCursor(tester), section, reason: 'back where it was');
     await _key(tester, _up);
     await _key(tester, _esc);
     expect(_focusIn<TvHeader>(), isFalse);
@@ -366,6 +384,8 @@ void main() {
     expect(FocusManager.instance.primaryFocus, cards.focusNode, reason: 'not a card inside it');
 
     await _key(tester, _up);
+    expect(_headerCursor(tester), isNotNull, reason: "the group's header first");
+    await _key(tester, _up);
     expect(_focusIn<TvHeader>(), isTrue);
     for (var i = 0; i < 6; i++) {
       if (FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip == en.selectMode) break;
@@ -383,7 +403,7 @@ void main() {
     expect(find.byType(FeedBrowserView), findsOneWidget);
     expect(_focusIn<FeedBrowserView>(), isTrue);
     expect(_catalogCursor(tester), 'New Arrivals');
-    await _key(tester, _down);
+    await _downPastHeader(tester);
     expect(_catalogCursor(tester), 'Lantern Bay #1');
     await _end(tester);
   });
@@ -391,7 +411,7 @@ void main() {
   testWidgets('the window losing focus and getting it back: the D-pad is back where it was, not on the first control',
       (tester) async {
     await _pump(tester, kCatalogsSection, reopen: true);
-    await _key(tester, _down);
+    await _downPastHeader(tester);
     expect(_catalogCursor(tester), 'Lantern Bay #1');
     final view = tester.view.viewId;
     tester.binding.handleViewFocusChanged(
@@ -439,7 +459,7 @@ void main() {
 
   testWidgets("a game controller's A opens the cursor's card, as Select does", (tester) async {
     await _pump(tester, kCatalogsSection, reopen: true);
-    await _key(tester, _down);
+    await _downPastHeader(tester);
     await _key(tester, LogicalKeyboardKey.gameButtonA);
     await _settle(tester, 20);
     expect(find.byType(ComicDetailView), findsOneWidget);
@@ -499,9 +519,32 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('the reader: Esc with the bars up hides them, staying in the book; again leaves it', (tester) async {
+    await _pump(tester, kLibrarySection);
+    await _key(tester, LogicalKeyboardKey.select); // the card: its details
+    expect(find.byType(ComicDetailView), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.select); // Read
+    for (var i = 0; i < 20 && find.byType(ReaderViewport).evaluate().isEmpty; i++) {
+      await _settle(tester, 1);
+    }
+    expect(find.byType(ReaderViewport), findsOneWidget);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(find.byType(ReaderHeader), findsOneWidget, reason: 'held Select: the bars');
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.byType(ReaderHeader), findsNothing, reason: 'Esc: the bars put away');
+    expect(find.byType(ReaderViewport), findsOneWidget, reason: 'still reading');
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _settle(tester); // the page's way out
+    expect(find.byType(ReaderViewport), findsNothing, reason: 'Esc again: out of the book');
+    await _end(tester);
+  });
+
   testWidgets("a remote's Select opens the cursor's card: a book (its details)", (tester) async {
     await _pump(tester, kCatalogsSection, reopen: true);
-    await _key(tester, _down);
+    await _downPastHeader(tester);
     expect(_catalogCursor(tester), 'Lantern Bay #1');
     await _key(tester, LogicalKeyboardKey.select);
     await _settle(tester, 20);
@@ -657,7 +700,7 @@ void main() {
       "the button; Select on a card opens it",
       (tester) async {
     await _pump(tester, kCatalogsSection, reopen: true);
-    await _key(tester, _down);
+    await _downPastHeader(tester);
     await _key(tester, LogicalKeyboardKey.select);
     await _settle(tester, 20);
     bool onButton() => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<ElevatedButton>() != null;
@@ -852,7 +895,7 @@ void main() {
 
     for (final (name, section, reopen) in [('the catalog browser', kCatalogsSection, true), ('the library', kLibrarySection, false)]) {
       testWidgets('$name: Down from the header to the selection bar, then the cards; Select marks a card (opens '
-          'nothing); Up from the top row to the bar, then the header', (tester) async {
+          "nothing); Up from the top row to the section's header, the bar, then the page header", (tester) async {
         await _pump(tester, section, reopen: reopen);
         await selectMode(tester);
         // (The library puts the focus on its cards as select mode starts.)
@@ -863,6 +906,8 @@ void main() {
         expect(_focusIn<SelectionBar>(), isTrue, reason: 'the bar, between the header and the cards');
         await press(tester, _down);
         expect(onCards(), isTrue);
+        expect(_headerCursor(tester), isNotNull, reason: "back where it was: the section's header, passed going up");
+        await press(tester, _down);
         await press(tester, LogicalKeyboardKey.select);
         expect(find.text(en.itemCount(1)), findsOneWidget, reason: 'marked');
         expect(find.byType(ComicDetailView), findsNothing, reason: 'not opened');
@@ -879,7 +924,9 @@ void main() {
         expect(find.text(en.itemCount(1)), findsOneWidget, reason: 'held: marked once');
 
         await press(tester, _up);
-        expect(_focusIn<SelectionBar>(), isTrue, reason: 'up from the top row: the bar');
+        expect(_headerCursor(tester), isNotNull, reason: "up from the top row: the section's header");
+        await press(tester, _up);
+        expect(_focusIn<SelectionBar>(), isTrue, reason: 'then the bar');
         final first = FocusManager.instance.primaryFocus;
         await press(tester, _right);
         expect(FocusManager.instance.primaryFocus, isNot(first), reason: 'along the bar (an action, with one marked)');
@@ -893,7 +940,7 @@ void main() {
   testWidgets("the detail page's link pills: Down a row at a time (the buttons, a credit, the subjects, the "
       'carousel), Right and Left along a row (ringed), Up back; Select opens the pill\'s catalog page', (tester) async {
     await _pump(tester, kCatalogsSection, reopen: true);
-    await _key(tester, _down);
+    await _downPastHeader(tester);
     await _key(tester, LogicalKeyboardKey.select);
     await _settle(tester, 20);
     Future<void> press(LogicalKeyboardKey key) async {
@@ -1001,11 +1048,16 @@ void main() {
         });
     double topOf(String title) => tester.getTopLeft(find.widgetWithText(SectionHeaderRow, title)).dy;
     final listTop = tester.getTopLeft(find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.vertical)).dy;
-    for (var i = 0; i < 6; i++) {
-      await _key(tester, _down); // to the last group
+    // To the last group's cards: each group past the first is its header,
+    // then its cards.
+    for (var i = 0; i < 8; i++) {
+      await _key(tester, _down);
       await _settle(tester, 8);
     }
     expect(topOf('Dusk Meadow'), lessThan(listTop), reason: "the next-to-last group's header scrolled off");
+    await _key(tester, _up);
+    await _settle(tester, 8);
+    expect(_headerCursor(tester), 'Ember Reach', reason: 'up from its cards: its own header');
     await _key(tester, _up);
     await _settle(tester, 8);
     expect(topOf('Dusk Meadow'), greaterThanOrEqualTo(listTop - 0.5), reason: "Up onto its cards: its header shows");

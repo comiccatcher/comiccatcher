@@ -128,7 +128,9 @@ class _ReaderKeyboardInputState extends State<ReaderKeyboardInput> {
             _perform(ReaderAction.toggleChrome);
           }
         case KeyUpEvent():
-          if (_selectDown && !_selectHeld) _perform(ReaderAction.cycleZoom);
+          if (_selectDown && !_selectHeld && !(widget.controller.onSelect?.call() ?? false)) {
+            _perform(ReaderAction.cycleZoom);
+          }
           _selectDown = _selectHeld = false;
       }
       return KeyEventResult.handled;

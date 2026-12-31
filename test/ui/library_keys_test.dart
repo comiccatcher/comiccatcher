@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:comiccatcher_flutter/data/local/database.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/components/section_header.dart';
 import 'package:comiccatcher_flutter/ui/components/book_card.dart';
 import 'package:comiccatcher_flutter/ui/components/card_grid.dart';
 import 'package:comiccatcher_flutter/ui/style/ui_constants.dart';
@@ -118,6 +119,10 @@ BookCard _cardOf(WidgetTester tester, String title) => tester.widget<BookCard>(_
 List<String> _atCursor(WidgetTester tester) =>
     [for (final c in tester.widgetList<BookCard>(find.byType(BookCard))) if (c.atCursor) c.title!];
 
+/// The group header the cursor is on, if any.
+String? _headerAtCursor(WidgetTester tester) =>
+    tester.widgetList<SectionHeaderRow>(find.byType(SectionHeaderRow)).where((h) => h.atCursor).singleOrNull?.title;
+
 Future<void> _ctrl(WidgetTester tester, LogicalKeyboardKey key) async {
   await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
   await tester.sendKeyEvent(key);
@@ -171,6 +176,9 @@ void main() {
     await _pump(tester, viewMode: kViewModeGroup, dir: _dir());
     await _ctrl(tester, LogicalKeyboardKey.arrowRight);
     await _ctrl(tester, LogicalKeyboardKey.arrowDown);
+    expect(_headerAtCursor(tester), isNotNull, reason: "the next group's header first");
+    expect(_atCursor(tester), isEmpty);
+    await _ctrl(tester, LogicalKeyboardKey.arrowDown);
     expect(_atCursor(tester), ['Zeta #4']);
 
     await _key(tester, LogicalKeyboardKey.backslash);
@@ -182,6 +190,30 @@ void main() {
     await _key(tester, LogicalKeyboardKey.bracketLeft);
     expect(find.text('Alpha #1'), findsNothing, reason: 'the first group on screen');
     expect(find.text('Zeta #4'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets("Grouped: a group's header is a stop; Enter collapses and expands it; a collapsed group is passed "
+      'by its header', (tester) async {
+    await _pump(tester, viewMode: kViewModeGroup, dir: _dir());
+    await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    expect(_atCursor(tester), ['Alpha #1']);
+    await _ctrl(tester, LogicalKeyboardKey.arrowUp);
+    final first = _headerAtCursor(tester);
+    expect(first, isNotNull, reason: 'up from the top row: its header');
+    expect(_atCursor(tester), isEmpty, reason: 'one thing marked at a time');
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Alpha #1'), findsNothing, reason: 'collapsed');
+    expect(_headerAtCursor(tester), first, reason: 'the cursor stays on it');
+    await _ctrl(tester, LogicalKeyboardKey.arrowDown);
+    final next = _headerAtCursor(tester);
+    expect(next, allOf(isNotNull, isNot(first)), reason: "past the collapsed group: the next one's header");
+    await _ctrl(tester, LogicalKeyboardKey.arrowUp);
+    expect(_headerAtCursor(tester), first, reason: 'back up to the collapsed one');
+    await _key(tester, LogicalKeyboardKey.enter);
+    expect(find.text('Alpha #1'), findsOneWidget, reason: 'expanded');
+    await _ctrl(tester, LogicalKeyboardKey.arrowDown);
+    expect(_atCursor(tester), ['Alpha #1'], reason: 'down from the header: its cards');
     await _end(tester);
   });
 
@@ -200,6 +232,7 @@ void main() {
         reason: 'on screen, the next row starts there');
     expect(tester.getTopLeft(find.text('S0$columns #${2 + columns}')).dy, tester.getTopLeft(find.text('S01 #3')).dy);
     await _ctrl(tester, LogicalKeyboardKey.arrowRight);
+    await _ctrl(tester, LogicalKeyboardKey.arrowDown); // its header
     await _ctrl(tester, LogicalKeyboardKey.arrowDown);
     expect(_atCursor(tester), ['S01 #3']);
     await _ctrl(tester, LogicalKeyboardKey.arrowDown);

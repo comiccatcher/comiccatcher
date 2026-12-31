@@ -42,8 +42,11 @@ class CardKeyActions {
   /// The same with Shift held (Shift+Z).
   final Map<LogicalKeyboardKey, ViewKeyAction> shiftViewKeys;
 
-  /// TV mode: whether a section's header has a More button (its full
-  /// feed), which Up from its top row goes to, and opening it.
+  /// Select (Enter) on a section's header: collapse or expand it.
+  final void Function(int section)? toggleSection;
+
+  /// Whether a section's header has a See All button (its full feed),
+  /// which Right from the header goes to, and opening it.
   final bool Function(int section)? hasMore;
   final void Function(int section)? openMore;
 
@@ -57,6 +60,7 @@ class CardKeyActions {
     required this.bulkKeys,
     this.viewKeys = const {},
     this.shiftViewKeys = const {},
+    this.toggleSection,
     this.hasMore,
     this.openMore,
   });
@@ -165,28 +169,26 @@ KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKe
   final key = event.logicalKey;
   final keys = HardwareKeyboard.instance;
   final move = _kCursorMoves[key];
+  final moving = move != null && (keys.isControlPressed || tv) && !keys.isShiftPressed && !keys.isAltPressed;
   final more = cursor.more;
-  if (tv && more != null) {
-    // On a section's More button: Down and Back to the card, Select opens
-    // it; Up and Left go on as from the card.
+  final at = cursor.spot;
+  if (more != null) {
+    // On a header's See All: Select opens it; Left (and a TV's Back) go
+    // back to the header; Up and Down go on as from the header.
     if (kTvActivateKeys.contains(key)) {
       if (event is KeyDownEvent) a.openMore?.call(more);
       return KeyEventResult.handled;
     }
-    if (move == CardMove.down || move == CardMove.right || key == LogicalKeyboardKey.escape) {
+    if ((moving && move != CardMove.up && move != CardMove.down) || (tv && key == LogicalKeyboardKey.escape)) {
       if (move != CardMove.right) cursor.more = null;
       return KeyEventResult.handled;
     }
-    cursor.more = null;
-    if (move == CardMove.left) {
-      onEdge?.call(move!);
-      return KeyEventResult.handled;
-    }
-  } else if (tv && move == CardMove.up && cursor.atSectionTop(a.shapes()) && (a.hasMore?.call(cursor.spot!.section) ?? false)) {
-    cursor.more = cursor.spot!.section;
+    if (moving) cursor.more = null;
+  } else if (moving && move == CardMove.right && at != null && isHeaderSpot(at) && (a.hasMore?.call(at.section) ?? false)) {
+    cursor.more = at.section;
     return KeyEventResult.handled;
   }
-  if (move != null && (keys.isControlPressed || tv) && !keys.isShiftPressed && !keys.isAltPressed) {
+  if (moving) {
     final shapes = a.shapes();
     final leftOut = tv && move == CardMove.left && cursor.atRowStart(shapes);
     if (leftOut || (!cursor.move(move, shapes) && tv)) onEdge?.call(move);
@@ -220,6 +222,16 @@ KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKe
   }
   final spot = cursor.spot;
   if (spot == null || _kModifierKeys.contains(key)) return KeyEventResult.ignored;
+  // On a header: Select (Enter) collapses or expands its section; Space
+  // and the menu keys do nothing there.
+  if (isHeaderSpot(spot) &&
+      (kTvActivateKeys.contains(key) ||
+          key == LogicalKeyboardKey.space ||
+          key == LogicalKeyboardKey.contextMenu ||
+          (key == LogicalKeyboardKey.f10 && keys.isShiftPressed))) {
+    if (event is KeyDownEvent && kTvActivateKeys.contains(key)) a.toggleSection?.call(spot.section);
+    return KeyEventResult.handled;
+  }
   if (key == LogicalKeyboardKey.space) {
     a.toggleSelected(spot);
     return KeyEventResult.handled;

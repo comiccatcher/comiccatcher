@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'section_header.dart';
+import '../../core/feed/card_cursor.dart' show kHeaderIndex;
 import '../feed/card_cursor_controller.dart';
 import '../style/theme_manager.dart';
 import 'book_card.dart';
@@ -86,21 +87,24 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
     final colors = theme.colors;
 
     // Lined up with the cards below, as the catalog's headers.
-    final row = Padding(
-      padding: cardGridPadding,
-      child: SectionHeaderRow(
-        title: widget.title,
-        collapsed: _isCollapsed,
-        colors: colors,
-        onToggle: _toggleCollapsed,
-        trailingText: widget.displayCount,
-        menuItems: widget.contextMenuItems,
-      ),
-    );
+    Widget row(bool atCursor) => Padding(
+          padding: cardGridPadding,
+          child: SectionHeaderRow(
+            title: widget.title,
+            collapsed: _isCollapsed,
+            colors: colors,
+            onToggle: _toggleCollapsed,
+            trailingText: widget.displayCount,
+            menuItems: widget.contextMenuItems,
+            atCursor: atCursor,
+          ),
+        );
     final cursor = widget.cursor, section = widget.section;
+    // A stop for the keyboard cursor (a TV's D-pad).
     final header = cursor == null || section == null
-        ? row
-        : CardSectionHeaderTarget(cursor: cursor, section: section, child: row);
+        ? row(false)
+        : CardCursorTarget(
+            cursor: cursor, spot: (section: section, index: kHeaderIndex), builder: (context, atCursor) => row(atCursor));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

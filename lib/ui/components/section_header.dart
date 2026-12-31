@@ -12,6 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
+import 'book_card.dart' show cardOutline;
 
 // Sizes before UI scaling.
 const double _kChevronSize = 18;
@@ -35,6 +36,9 @@ class SectionHeaderRow extends StatefulWidget {
   /// The header's menu (right-click or long press); none when null or empty.
   final List<Widget>? menuItems;
 
+  /// The keyboard cursor (a TV's D-pad) is on it: a card's accent ring.
+  final bool atCursor;
+
   const SectionHeaderRow({
     super.key,
     required this.title,
@@ -44,6 +48,7 @@ class SectionHeaderRow extends StatefulWidget {
     this.afterTitle,
     this.trailingText,
     this.menuItems,
+    this.atCursor = false,
   });
 
   @override
@@ -82,53 +87,61 @@ class _SectionHeaderRowState extends State<SectionHeaderRow> {
     final colors = widget.colors;
     final afterTitle = widget.afterTitle;
     final trailingText = widget.trailingText;
-    return Semantics(
-      button: true,
-      expanded: !collapsed,
-      child: InkWell(
-        onTap: widget.onToggle,
-        child: Padding(
-          padding: EdgeInsets.symmetric(vertical: s(_kPadV)),
-          child: Row(
-            children: [
-              Icon(
-                getIconData(collapsed ? 'chevron_right' : 'chevron_down'),
-                color: colors['content_primary'],
-                size: s(_kChevronSize),
-              ),
-              SizedBox(width: s(_kChevronGap)),
-              // The title takes all the room the rest leaves (with a Spacer
-              // beside it, it got only half), and the button stays after it.
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: UIConstants.fontSizeSectionHeader,
-                          fontWeight: FontWeight.bold,
-                          color: colors['content_primary'],
+    // Drawn over the row: the row stays put as the cursor comes and goes.
+    return DecoratedBox(
+      position: DecorationPosition.foreground,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(UIConstants.cardRounding),
+        border: widget.atCursor ? Border.fromBorderSide(cardOutline(colors, atCursor: true)) : null,
+      ),
+      child: Semantics(
+        button: true,
+        expanded: !collapsed,
+        child: InkWell(
+          onTap: widget.onToggle,
+          child: Padding(
+            padding: EdgeInsets.symmetric(vertical: s(_kPadV)),
+            child: Row(
+              children: [
+                Icon(
+                  getIconData(collapsed ? 'chevron_right' : 'chevron_down'),
+                  color: colors['content_primary'],
+                  size: s(_kChevronSize),
+                ),
+                SizedBox(width: s(_kChevronGap)),
+                // The title takes all the room the rest leaves (with a Spacer
+                // beside it, it got only half), and the button stays after it.
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: UIConstants.fontSizeSectionHeader,
+                            fontWeight: FontWeight.bold,
+                            color: colors['content_primary'],
+                          ),
                         ),
                       ),
-                    ),
-                    if (afterTitle != null) ...[
-                      SizedBox(width: s(_kAfterTitleGap)),
-                      afterTitle,
+                      if (afterTitle != null) ...[
+                        SizedBox(width: s(_kAfterTitleGap)),
+                        afterTitle,
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-              if (trailingText != null) ...[
-                SizedBox(width: s(_kAfterTitleGap)),
-                Text(
-                  trailingText,
-                  style: TextStyle(fontSize: s(_kTrailingFont), color: colors['content_secondary']),
-                ),
+                if (trailingText != null) ...[
+                  SizedBox(width: s(_kAfterTitleGap)),
+                  Text(
+                    trailingText,
+                    style: TextStyle(fontSize: s(_kTrailingFont), color: colors['content_secondary']),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

@@ -207,6 +207,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             },
             viewKeys: _viewKeys,
             shiftViewKeys: {LogicalKeyboardKey.keyZ: (_) => stepCardScale(ref, -1)},
+            toggleSection: _toggleGroup,
           ),
           child: Scaffold(
             backgroundColor: colors['bg_main'],
@@ -919,20 +920,32 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
-  /// The shelves as the keyboard cursor sees them (collapsed ones empty).
+  /// The shelves as the keyboard cursor sees them (collapsed ones empty);
+  /// grouped, their headers are stops.
   List<CardSectionShape> _cursorShapes() {
     final settings = ref.read(settingsProvider);
     final width = _cursor.viewportKey.currentContext?.size?.width ?? 0;
     final columns = cardColumns(width, libraryCardMetrics(settings));
+    final header = settings.viewMode == kViewModeGroup;
     return [
       for (final shelf in _currentShelves())
         if (shelf.collapsed)
-          CardSectionShape.grid(0, columns)
+          CardSectionShape.grid(0, columns, header: header)
         else if (shelf.grid)
-          CardSectionShape.grid(shelf.items.length, columns)
+          CardSectionShape.grid(shelf.items.length, columns, header: header)
         else
-          CardSectionShape.ribbon(shelf.items.length),
+          CardSectionShape.ribbon(shelf.items.length, header: header),
     ];
+  }
+
+  /// Select (Enter) on group [section]'s header: collapse or expand it.
+  void _toggleGroup(int section) {
+    final settings = ref.read(settingsProvider);
+    if (settings.viewMode != kViewModeGroup) return;
+    final groups = _sortedGroups(_sortComics(ref.read(comicsStreamProvider).value ?? const []), settings);
+    if (section >= groups.length) return;
+    final name = groups[section].key;
+    setState(() => _collapsedSections[name] = !(_collapsedSections[name] ?? false));
   }
 
   void _openFolder(String path) {

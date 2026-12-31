@@ -95,6 +95,14 @@ class ReaderController extends ChangeNotifier {
   VoidCallback? onReadingAction;
   VoidCallback? onExit;
 
+  /// TV: a tap of the remote's Select; true when the screen took it (the
+  /// book offered opens), so the page doesn't zoom.
+  bool Function()? onSelect;
+
+  /// TV: the remote's Back ([ReaderAction.back]) is the screen's, which
+  /// puts away what is up first; null: back to fit, else [onExit].
+  VoidCallback? onBack;
+
   /// Actions the screen owns (help, menu, full screen).
   ValueChanged<ReaderAction>? onScreenAction;
 
@@ -213,6 +221,14 @@ class ReaderController extends ChangeNotifier {
   PageSource get source => _source;
   FitMode get fit => _fit;
   bool get zoomed => _scale > _minScale * kSnapToFitFactor;
+
+  /// Back to fit (at [at], else the centre) if zoomed; false if not.
+  bool unzoom({Offset? at}) {
+    if (!zoomed) return false;
+    _noteZoomCentre();
+    _animateZoom(_minScale, at ?? _vp.center(Offset.zero), fit: FitMode.fitPage);
+    return true;
+  }
 
 
   set source(PageSource s) {
@@ -1236,10 +1252,9 @@ class ReaderController extends ChangeNotifier {
       case ReaderAction.cycleZoom:
         _cycleZoomAt(zoomAt ?? _vp.center(Offset.zero));
       case ReaderAction.back:
-        if (zoomed) {
-          _noteZoomCentre();
-          _animateZoom(_minScale, zoomAt ?? _vp.center(Offset.zero), fit: FitMode.fitPage);
-        } else {
+        if (onBack case final back?) {
+          back();
+        } else if (!unzoom(at: zoomAt)) {
           onExit?.call();
         }
       case ReaderAction.firstPage:

@@ -173,11 +173,12 @@ Future<void> _openShelf(
   List<int>? moves,
   WindowTitle? windowTitle,
   bool overlays = true,
+  Map<String, Object> prefs = const {},
 }) async {
   tester.view.physicalSize = const Size(1000, 800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
-  SharedPreferences.setMockInitialValues({});
+  SharedPreferences.setMockInitialValues(prefs);
   final sp = (await tester.runAsync(SharedPreferences.getInstance))!;
   final db = AppDatabase(NativeDatabase.memory());
   addTearDown(db.close);
@@ -1344,6 +1345,68 @@ void main() {
       expect(find.text(en.readerTapTurn), findsNothing);
       await _close(tester);
     });
+  });
+
+  // Android's Back arrives as a system back too (the route's PopScope),
+  // which a test can't send: Esc here.
+  group("TV: the remote's Back (Esc)", () {
+    for (final key in [LogicalKeyboardKey.escape]) {
+      testWidgets('${key.debugName}: with the bars up, hides them and stays in the book', (tester) async {
+        await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+        await _slid(tester);
+        await _holdSelect(tester);
+        await tester.sendKeyEvent(key, physicalKey: PhysicalKeyboardKey.escape);
+        await _slid(tester);
+        expect(find.byType(ReaderViewport), findsOneWidget, reason: 'still reading');
+        expect(find.byType(ReaderHeader), findsNothing);
+        await _close(tester);
+      });
+
+      testWidgets('${key.debugName}: with the next book offered, puts it away and stays in the book', (tester) async {
+        await _openShelf(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+        await _key(tester, LogicalKeyboardKey.end);
+        await _realTime(tester, rounds: 5);
+        await _key(tester, LogicalKeyboardKey.arrowRight);
+        expect(find.byType(AdjacentBookCard), findsOneWidget);
+        await tester.sendKeyEvent(key, physicalKey: PhysicalKeyboardKey.escape);
+        await _slid(tester);
+        expect(find.byType(ReaderViewport), findsOneWidget, reason: 'still reading');
+        expect(find.byType(AdjacentBookCard), findsNothing);
+        await _close(tester);
+      });
+    }
+  });
+
+  testWidgets('TV: the bars up, settings opened from them and closed with Back: Back then hides the bars, '
+      'staying in the book', (tester) async {
+    await _open(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+    await _slid(tester);
+    await _holdSelect(tester); // the bars, the D-pad on the settings button
+    await _key(tester, LogicalKeyboardKey.select);
+    expect(find.byKey(const ValueKey('reader-settings')), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.escape);
+    expect(find.byKey(const ValueKey('reader-settings')), findsNothing);
+    expect(find.byType(ReaderHeader), findsOneWidget, reason: 'the bars still up');
+    await _key(tester, LogicalKeyboardKey.escape);
+    await _slid(tester);
+    expect(find.byType(ReaderViewport), findsOneWidget, reason: 'still reading');
+    expect(find.byType(ReaderHeader), findsNothing, reason: 'Back put the bars away');
+    await _close(tester);
+  });
+
+  testWidgets("TV: with the next book offered, the remote's Select opens it (not a zoom)", (tester) async {
+    await _openShelf(tester, prefs: {kSettingAppMode: 'tv'}, overlays: false);
+    await _key(tester, LogicalKeyboardKey.end);
+    await _realTime(tester, rounds: 5);
+    await _key(tester, LogicalKeyboardKey.arrowRight);
+    expect(find.byType(AdjacentBookCard), findsOneWidget);
+    await _key(tester, LogicalKeyboardKey.select);
+    await _realTime(tester, rounds: 5);
+    expect(find.byType(AdjacentBookCard), findsNothing);
+    await _slid(tester);
+    await _holdSelect(tester); // the bars, with the title
+    expect(tester.widget<Text>(find.byKey(const ValueKey('reader-title'))).data, 'Book C');
+    await _close(tester);
   });
 
   group('Show Page Number on Turn', () {
