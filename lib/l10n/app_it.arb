@@ -339,6 +339,8 @@
   "settingsLibraryFolder": "Cartella della libreria",
   "settingsAllowNonComics": "Consenti download di formati non fumetto (es. EPUB/MOBI)",
   "settingsDebug": "Debug",
+  "settingsAdvanced": "Avanzate",
+  "settingsAlwaysCollapseMenu": "Mostra «Comprimi sempre» nei menu dei gruppi",
   "settingsDebugZoom": "Mostra livello di zoom nel lettore",
   "settingsDebugBar": "Mostra barra di debug nei cataloghi",
   "settingsDebugLog": "Vedi log recente",

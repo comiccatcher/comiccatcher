@@ -1118,6 +1118,13 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsDebug => 'Depuração';
 
   @override
+  String get settingsAdvanced => 'Avançado';
+
+  @override
+  String get settingsAlwaysCollapseMenu =>
+      'Mostrar «Recolher sempre» nos menus de grupo';
+
+  @override
   String get settingsDebugZoom => 'Mostrar nível de zoom no leitor';
 
   @override

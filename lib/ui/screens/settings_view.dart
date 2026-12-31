@@ -246,6 +246,14 @@ class SettingsView extends ConsumerWidget {
       ]),
       // The rarely needed, each on its own page.
       SettingsGroup(l.settingsSectionOther, [
+        PageSetting(id: 'advanced', icon: 'sliders', label: l.settingsAdvanced, settings: [
+          SwitchSetting(
+              id: 'always-collapse-menu',
+              icon: 'chevron_down',
+              label: l.settingsAlwaysCollapseMenu,
+              value: settings.alwaysCollapseMenu,
+              onChanged: notifier.setAlwaysCollapseMenu),
+        ]),
         PageSetting(id: 'debug', icon: 'tool', label: l.settingsDebug, settings: [
           SwitchSetting(id: 'debug-zoom', icon: 'hash', label: l.settingsDebugZoom, value: settings.debugZoomLevel, onChanged: notifier.setDebugZoomLevel),
           SwitchSetting(id: 'debug-bar', icon: 'activity', label: l.settingsDebugBar, value: settings.debugBar, onChanged: notifier.setDebugBar),

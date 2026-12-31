@@ -339,6 +339,8 @@
   "settingsLibraryFolder": "Pasta da biblioteca",
   "settingsAllowNonComics": "Permitir baixar formatos que não são quadrinhos (ex.: EPUB/MOBI)",
   "settingsDebug": "Depuração",
+  "settingsAdvanced": "Avançado",
+  "settingsAlwaysCollapseMenu": "Mostrar «Recolher sempre» nos menus de grupo",
   "settingsDebugZoom": "Mostrar nível de zoom no leitor",
   "settingsDebugBar": "Mostrar barra de depuração nos catálogos",
   "settingsDebugLog": "Ver log recente",

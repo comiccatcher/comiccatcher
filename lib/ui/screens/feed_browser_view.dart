@@ -682,6 +682,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
                 MenuItemButton(onPressed: _collapseAll, child: Text(context.l10n.commonCollapseAll)),
                 // Not in Python: a group the catalog repeats on every page
                 // (Codex's Top Collections), collapsed on each to start.
+                // Offered only when Settings > Advanced says so.
+                if (settings.alwaysCollapseMenu)
                 CheckboxMenuButton(
                   value: _alwaysCollapsed.contains(s.title),
                   onChanged: (_) => _toggleAlwaysCollapsed(s),

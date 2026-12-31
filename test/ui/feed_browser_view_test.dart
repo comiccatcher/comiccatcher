@@ -465,6 +465,9 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    // Settings > Advanced offers the menu item.
+    const offered = <String, Object>{kSettingAlwaysCollapseMenu: true};
+
     bool checked(WidgetTester tester) => tester
         .widget<CheckboxMenuButton>(find.ancestor(of: find.text(en.groupAlwaysCollapse), matching: find.byType(CheckboxMenuButton)))
         .value!;
@@ -472,7 +475,7 @@ void main() {
 
     testWidgets("from the header's menu: on, the group collapses (the catalog's, not the page's memory); off, it "
         'opens again', (tester) async {
-      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'), prefs: offered);
       await menu(tester);
       expect(checked(tester), isFalse);
       await tester.tap(find.text(en.groupAlwaysCollapse));
@@ -502,7 +505,7 @@ void main() {
 
       // The same page again: the page's choice wins.
       await tester.pumpWidget(const SizedBox());
-      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', collapsedGroups: '["Latest"]'), prefs: saved);
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', collapsedGroups: '["Latest"]'), prefs: {...saved, ...offered});
       expect(find.text('Book 0'), findsOneWidget, reason: 'expanded on this page');
       // Collapsed again by hand: no longer kept as expanded.
       await tester.tap(find.text('Latest'));
@@ -510,6 +513,15 @@ void main() {
       expect(find.text('Book 0'), findsNothing);
       final now = await SharedPreferences.getInstance(); // the second pump's
       expect(now.getKeys().where((k) => k.startsWith(kExpandedSectionsPrefKey)), isEmpty);
+    });
+
+    testWidgets('not offered (Settings > Advanced off, the default): no menu item, yet a named group still collapses',
+        (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', collapsedGroups: '["Latest"]'));
+      expect(find.text('Book 0'), findsNothing, reason: 'the rule still applies');
+      await menu(tester);
+      expect(find.text(en.commonExpandAll), findsOneWidget, reason: 'the menu is open');
+      expect(find.text(en.groupAlwaysCollapse), findsNothing);
     });
 
     testWidgets('Expand All opens it too (and is kept for the page); Collapse All closes it', (tester) async {

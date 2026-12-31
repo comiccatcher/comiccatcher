@@ -1540,6 +1540,14 @@
   "@settingsDebug": {
     "description": "Settings heading (capitals): developer settings."
   },
+  "settingsAdvanced": "Advanced",
+  "@settingsAdvanced": {
+    "description": "Settings (other): a page of advanced settings."
+  },
+  "settingsAlwaysCollapseMenu": "Show \"Always Collapse\" in group menus",
+  "@settingsAlwaysCollapseMenu": {
+    "description": "Settings (advanced): a switch. On: catalog group headers' menus offer Always Collapse in This Catalog (groupAlwaysCollapse)."
+  },
   "settingsDebugZoom": "Show zoom level in reader",
   "@settingsDebugZoom": {
     "description": "Settings (debug): a switch."

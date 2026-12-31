@@ -2137,6 +2137,18 @@ abstract class AppLocalizations {
   /// **'Debug'**
   String get settingsDebug;
 
+  /// Settings (other): a page of advanced settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced'**
+  String get settingsAdvanced;
+
+  /// Settings (advanced): a switch. On: catalog group headers' menus offer Always Collapse in This Catalog (groupAlwaysCollapse).
+  ///
+  /// In en, this message translates to:
+  /// **'Show \"Always Collapse\" in group menus'**
+  String get settingsAlwaysCollapseMenu;
+
   /// Settings (debug): a switch.
   ///
   /// In en, this message translates to:

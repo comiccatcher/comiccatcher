@@ -1124,6 +1124,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsDebug => 'Depuración';
 
   @override
+  String get settingsAdvanced => 'Avanzado';
+
+  @override
+  String get settingsAlwaysCollapseMenu =>
+      'Mostrar «Contraer siempre» en los menús de grupo';
+
+  @override
   String get settingsDebugZoom => 'Mostrar el nivel de zoom en el lector';
 
   @override

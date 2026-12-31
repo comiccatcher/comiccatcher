@@ -339,6 +339,8 @@
   "settingsLibraryFolder": "Bibliotheksordner",
   "settingsAllowNonComics": "Downloads anderer Formate erlauben (z. B. EPUB/MOBI)",
   "settingsDebug": "Debug",
+  "settingsAdvanced": "Erweitert",
+  "settingsAlwaysCollapseMenu": "„Immer einklappen“ in Gruppenmenüs anzeigen",
   "settingsDebugZoom": "Zoomstufe im Leser anzeigen",
   "settingsDebugBar": "Debug-Leiste auf Katalogseiten anzeigen",
   "settingsDebugLog": "Aktuelles Protokoll anzeigen",

@@ -339,6 +339,8 @@
   "settingsLibraryFolder": "Dossier de la bibliothèque",
   "settingsAllowNonComics": "Autoriser le téléchargement de formats autres que BD (p. ex. EPUB/MOBI)",
   "settingsDebug": "Débogage",
+  "settingsAdvanced": "Avancé",
+  "settingsAlwaysCollapseMenu": "Afficher « Toujours replier » dans les menus des groupes",
   "settingsDebugZoom": "Afficher le niveau de zoom dans le lecteur",
   "settingsDebugBar": "Afficher la barre de débogage dans les catalogues",
   "settingsDebugLog": "Voir le journal récent",

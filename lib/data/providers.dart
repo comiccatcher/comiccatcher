@@ -40,6 +40,10 @@ const String kSettingNavList = 'opds2_navigation_list';
 /// DEBUG=1 or --debug).
 const String kSettingDebugBar = 'debug_show_bar';
 
+/// Settings > Advanced: a catalog group header's "Always Collapse in This
+/// Catalog" menu item offered (groups already named keep collapsing).
+const String kSettingAlwaysCollapseMenu = 'advanced_always_collapse_menu';
+
 /// Settings > Misc.: catalogs' EPUB and MOBI downloads allowed (Python
 /// allow_non_comic_downloads; off by default).
 const String kSettingAllowNonComics = 'allow_non_comic_downloads';
@@ -215,6 +219,7 @@ class SettingsState {
   /// An OPDS 2 catalog's navigation sections as lists, not cards.
   final bool navList;
   final bool debugBar;
+  final bool alwaysCollapseMenu;
   final bool allowNonComics;
   final bool startupAnimation;
   final String language;
@@ -247,6 +252,7 @@ class SettingsState {
     this.pageHttps = false,
     this.navList = false,
     this.debugBar = false,
+    this.alwaysCollapseMenu = false,
     this.allowNonComics = false,
     this.startupAnimation = true,
     this.language = kLanguageAuto,
@@ -276,6 +282,7 @@ class SettingsState {
     bool? pageHttps,
     bool? navList,
     bool? debugBar,
+    bool? alwaysCollapseMenu,
     bool? allowNonComics,
     bool? startupAnimation,
     String? language,
@@ -304,6 +311,7 @@ class SettingsState {
       pageHttps: pageHttps ?? this.pageHttps,
       navList: navList ?? this.navList,
       debugBar: debugBar ?? this.debugBar,
+      alwaysCollapseMenu: alwaysCollapseMenu ?? this.alwaysCollapseMenu,
       allowNonComics: allowNonComics ?? this.allowNonComics,
       startupAnimation: startupAnimation ?? this.startupAnimation,
       language: language ?? this.language,
@@ -339,6 +347,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           pageHttps: _prefs.getBool(kSettingPageHttps) ?? false,
           navList: _prefs.getBool(kSettingNavList) ?? false,
           debugBar: _prefs.getBool(kSettingDebugBar) ?? false,
+          alwaysCollapseMenu: _prefs.getBool(kSettingAlwaysCollapseMenu) ?? false,
           allowNonComics: _prefs.getBool(kSettingAllowNonComics) ?? false,
           startupAnimation: _prefs.getBool(kSettingStartupAnimation) ?? true,
           language: _prefs.getString(kSettingLanguage) ?? kLanguageAuto,
@@ -435,6 +444,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setDebugBar(bool show) async {
     state = state.copyWith(debugBar: show);
     await _prefs.setBool(kSettingDebugBar, show);
+  }
+
+  Future<void> setAlwaysCollapseMenu(bool show) async {
+    state = state.copyWith(alwaysCollapseMenu: show);
+    await _prefs.setBool(kSettingAlwaysCollapseMenu, show);
   }
 
   Future<void> setAllowNonComics(bool allow) async {

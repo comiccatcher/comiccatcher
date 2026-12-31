@@ -1125,6 +1125,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsDebug => 'Debug';
 
   @override
+  String get settingsAdvanced => 'Erweitert';
+
+  @override
+  String get settingsAlwaysCollapseMenu =>
+      '„Immer einklappen“ in Gruppenmenüs anzeigen';
+
+  @override
   String get settingsDebugZoom => 'Zoomstufe im Leser anzeigen';
 
   @override

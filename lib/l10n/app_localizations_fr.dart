@@ -1126,6 +1126,13 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsDebug => 'Débogage';
 
   @override
+  String get settingsAdvanced => 'Avancé';
+
+  @override
+  String get settingsAlwaysCollapseMenu =>
+      'Afficher « Toujours replier » dans les menus des groupes';
+
+  @override
   String get settingsDebugZoom => 'Afficher le niveau de zoom dans le lecteur';
 
   @override

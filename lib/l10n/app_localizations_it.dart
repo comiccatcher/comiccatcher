@@ -1123,6 +1123,13 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsDebug => 'Debug';
 
   @override
+  String get settingsAdvanced => 'Avanzate';
+
+  @override
+  String get settingsAlwaysCollapseMenu =>
+      'Mostra «Comprimi sempre» nei menu dei gruppi';
+
+  @override
   String get settingsDebugZoom => 'Mostra livello di zoom nel lettore';
 
   @override
