@@ -95,6 +95,13 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     case WM_FONTCHANGE:
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
+    // A pinch's gesture message, bubbled up from the Flutter view untaken:
+    // left to DefWindowProc, Windows turns it into mouse-wheel steps (the
+    // reader's page turns, while Flutter zooms from the touches themselves).
+    // Taken here, nothing more comes of it.
+    case WM_GESTURE:
+      CloseGestureInfoHandle(reinterpret_cast<HGESTUREINFO>(lparam));
+      return 0;
   }
 
   return Win32Window::MessageHandler(hwnd, message, wparam, lparam);
