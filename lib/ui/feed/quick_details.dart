@@ -18,9 +18,11 @@ import '../../core/feed/publication_detail.dart';
 import '../../core/metadata/publication_summary.dart';
 import '../../core/opds/models.dart';
 import '../../data/opds/feed_loader.dart';
+import '../../data/images/cover_cache.dart';
 import '../../utils/logger.dart';
 import '../components/mini_detail_popover.dart';
 import '../style/ui_constants.dart';
+import 'cover_image.dart';
 
 final _log = getLogger('net');
 
@@ -33,7 +35,8 @@ bool hasQuickDetails(FeedItem? item) => item != null && item.type != ItemType.fo
 /// there is no Select; [onRead] adds Read. Without [onDetails] the
 /// Details button is disabled (Python: nothing to open). [selected]: the
 /// book is selected (Select greyed); [bulk]: with others, so Download
-/// takes them all and a line says how many.
+/// takes them all and a line says how many. Given [covers], the book's
+/// cover too, on a window with room for it ([coverPopoverFits]).
 Future<void> showQuickDetails({
   required BuildContext context,
   required Rect target,
@@ -41,6 +44,7 @@ Future<void> showQuickDetails({
   required String baseUrl,
   required FeedLoader loader,
   required Map<String, Color> colors,
+  CoverCache? covers,
   required VoidCallback? onDetails,
   VoidCallback? onSelect,
   VoidCallback? onRead,
@@ -52,10 +56,15 @@ Future<void> showQuickDetails({
   bool seriesFirst = false,
 }) {
   final s = UIConstants.scale(1.0);
+  final coverUrl = item.coverUrl;
+  final withCover = covers != null &&
+      coverUrl != null &&
+      coverUrl.isNotEmpty &&
+      coverPopoverFits(MediaQuery.sizeOf(context).width);
   return showAnchoredPopover(
     context: context,
     target: target,
-    width: (kPopoverWidth + kPopoverArrowWidth) * s,
+    width: ((withCover ? kPopoverWidthWithCover : kPopoverWidth) + kPopoverArrowWidth) * s,
     height: kPopoverHeight * s,
     builder: (context, arrowSide, arrowPos, close) => QuickDetails(
       item: item,
@@ -74,6 +83,14 @@ Future<void> showQuickDetails({
       bulk: bulk,
       tv: tv,
       seriesFirst: seriesFirst,
+      cover: withCover
+          ? CoverImage(
+              url: coverUrl,
+              cache: covers,
+              displayWidth: kPopoverCoverWidth * s,
+              placeholder: const SizedBox.shrink(),
+            )
+          : null,
     ),
   );
 }
@@ -117,6 +134,9 @@ class QuickDetails extends StatefulWidget {
   /// The catalog's Label Focus is Series ([seriesFirstHeading]).
   final bool seriesFirst;
 
+  /// The book's cover beside the details; none without.
+  final Widget? cover;
+
   const QuickDetails({
     super.key,
     required this.item,
@@ -135,6 +155,7 @@ class QuickDetails extends StatefulWidget {
     this.bulk,
     this.tv = false,
     this.seriesFirst = false,
+    this.cover,
   });
 
   @override
@@ -192,8 +213,9 @@ class _QuickDetailsState extends State<QuickDetails> {
     return miniDetailFromData(
       data,
       colors: widget.colors,
-      // Python: no cover in the browser's popover.
-      showCover: false,
+      // Python: no cover in the browser's popover; here where there's room.
+      showCover: widget.cover != null,
+      cover: widget.cover,
       descriptionBaseUrl: _base,
       loading: _loading,
       title: lead?.title ?? data['title'] as String?,

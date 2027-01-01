@@ -92,6 +92,7 @@ final Feed _feed = Feed(
   customHeaders: kEmptyJsonObject,
   collapsedGroups: kEmptyJsonList,
   labelFocus: kLabelFocusSent,
+  layout: kCatalogLayoutCards,
 );
 
 late AppDatabase _db;

@@ -13,7 +13,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../core/platform/card_scale.dart';
-import '../../data/local/database.dart' show kLabelFocusSent, kLabelFocusSeries;
+import '../../data/local/database.dart'
+    show kCatalogLayoutCards, kCatalogLayoutLists, kCatalogLayoutMixed, kLabelFocusSent, kLabelFocusSeries;
 import '../../data/providers.dart';
 import '../../core/platform/app_mode.dart';
 import '../components/adaptive_panel.dart';
@@ -58,6 +59,8 @@ Future<void> showViewOptions(
   ValueChanged<bool>? onSkipDetailChanged,
   String? labelFocus,
   ValueChanged<String>? onLabelFocusChanged,
+  String? layout,
+  ValueChanged<String>? onLayoutChanged,
   bool pathBar = false,
   bool opds12 = false,
 }) =>
@@ -72,6 +75,8 @@ Future<void> showViewOptions(
         onSkipDetailChanged: onSkipDetailChanged,
         labelFocus: labelFocus,
         onLabelFocusChanged: onLabelFocusChanged,
+        layout: layout,
+        onLayoutChanged: onLayoutChanged,
         opds12: opds12,
       ),
     );
@@ -86,6 +91,8 @@ class _ViewOptions extends ConsumerStatefulWidget {
   final ValueChanged<bool>? onSkipDetailChanged;
   final String? labelFocus;
   final ValueChanged<String>? onLabelFocusChanged;
+  final String? layout;
+  final ValueChanged<String>? onLayoutChanged;
   final bool pathBar;
 
   /// The page is OPDS 1.2: what needs OPDS 2 is greyed out.
@@ -97,6 +104,8 @@ class _ViewOptions extends ConsumerStatefulWidget {
     this.onSkipDetailChanged,
     this.labelFocus,
     this.onLabelFocusChanged,
+    this.layout,
+    this.onLayoutChanged,
     this.pathBar = false,
     this.opds12 = false,
   });
@@ -109,6 +118,7 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
   late bool? _paged = widget.paged;
   late bool? _skipDetail = widget.skipDetail;
   late String? _labelFocus = widget.labelFocus;
+  late String? _layout = widget.layout;
 
   /// The open choice's page (null: the list).
   String? _page;
@@ -125,9 +135,36 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
     widget.onLabelFocusChanged!(focus);
   }
 
+  void _setLayout(String layout) {
+    setState(() => _layout = layout);
+    widget.onLayoutChanged!(layout);
+  }
+
   void _setSkipDetail(bool skip) {
     setState(() => _skipDetail = skip);
     widget.onSkipDetailChanged!(skip);
+  }
+
+  /// The catalog's layout.
+  ChoiceSetting _layoutChoice(AppLocalizations l, String layout) {
+    const icons = {kCatalogLayoutCards: 'view_grid', kCatalogLayoutMixed: 'view_mixed', kCatalogLayoutLists: 'list'};
+    SettingOption option(String choice, String label, {String? note}) => SettingOption(
+          label: label,
+          icon: icons[choice],
+          note: note,
+          selected: layout == choice,
+          onSelected: () => _setLayout(choice),
+        );
+    return ChoiceSetting(
+      id: 'layout',
+      icon: icons[layout],
+      label: l.viewLayout,
+      options: [
+        option(kCatalogLayoutCards, l.viewLayoutCards),
+        option(kCatalogLayoutMixed, l.viewLayoutMixed, note: l.viewLayoutMixedDetail),
+        option(kCatalogLayoutLists, l.viewLayoutLists),
+      ],
+    );
   }
 
   @override
@@ -174,18 +211,6 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                 upTooltip: l.libraryLargerCards,
               ),
             ),
-            // OPDS 2 alone: a 1.2 feed's sections may mix books in.
-            ChoiceSetting(
-              id: 'nav-layout',
-              icon: settings.navList ? 'list' : 'view_grid',
-              label: l.viewOpds2Navigation,
-              enabled: !widget.opds12,
-              options: [
-                SettingOption(
-                    label: l.viewNavCard, icon: 'view_grid', selected: !settings.navList, onSelected: () => notifier.setNavList(false)),
-                SettingOption(label: l.viewNavList, icon: 'list', selected: settings.navList, onSelected: () => notifier.setNavList(true)),
-              ],
-            ),
           ]),
           if (paged != null && widget.onPagedChanged != null)
             SettingsGroup(l.viewSectionCatalog, [
@@ -198,6 +223,8 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                   SettingOption(label: l.viewPaged, icon: 'paging', selected: paged, onSelected: () => _setPaged(true)),
                 ],
               ),
+              if (_layout case final layout? when widget.onLayoutChanged != null)
+                _layoutChoice(l, layout),
               if (_labelFocus case final focus? when widget.onLabelFocusChanged != null)
                 ChoiceSetting(
                   id: 'label-focus',

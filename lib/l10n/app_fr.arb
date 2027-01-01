@@ -565,11 +565,13 @@
   "tvPageHttps": "Utiliser une connexion chiffrée",
   "tvPageUnencrypted": "Aucun chiffrement. Les données envoyées depuis cette page traversent votre réseau domestique sans chiffrement.",
   "tvPageEncrypted": "Chiffrement activé. La première fois qu'un navigateur ouvre cette page, il affiche un avertissement au sujet de cet appareil. Choisissez de continuer (souvent sous Paramètres avancés).",
-  "viewOpds2Navigation": "Navigation OPDS 2",
-  "viewNavCard": "Carte",
-  "viewNavList": "Liste",
   "popoverAppliesToSelected": "S'applique aux {count} sélectionnés",
   "catalogKindOpds2": "Catalogue OPDS 2.0",
   "catalogKindOpds12": "Catalogue OPDS 1.2",
-  "catalogNeedsOpds2": "Nécessite un catalogue OPDS 2.0"
+  "catalogNeedsOpds2": "Nécessite un catalogue OPDS 2.0",
+  "viewLayout": "Disposition",
+  "viewLayoutCards": "Cartes",
+  "viewLayoutMixed": "Mixte",
+  "viewLayoutLists": "Listes",
+  "viewLayoutMixedDetail": "Listes pour la navigation, cartes pour les livres"
 }

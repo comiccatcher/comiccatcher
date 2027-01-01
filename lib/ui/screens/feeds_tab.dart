@@ -568,6 +568,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     String pagingMode = existingFeed?.pagingMode ?? 'scrolled';
     bool skipDetailView = existingFeed?.skipDetailView ?? false;
     String labelFocus = existingFeed?.labelFocus ?? kLabelFocusSent;
+    String layout = existingFeed?.layout ?? kCatalogLayoutMixed;
 
     final theme = ref.read(themeProvider);
     final colors = theme.colors;
@@ -738,6 +739,17 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                         ),
                         SizedBox(height: s(12.0)),
                         dropdown(
+                          context.l10n.viewLayout,
+                          layout,
+                          {
+                            kCatalogLayoutCards: context.l10n.viewLayoutCards,
+                            kCatalogLayoutMixed: context.l10n.viewLayoutMixed,
+                            kCatalogLayoutLists: context.l10n.viewLayoutLists,
+                          },
+                          (value) => layout = value,
+                        ),
+                        SizedBox(height: s(12.0)),
+                        dropdown(
                           context.l10n.libraryLabelFocus,
                           labelFocus,
                           {kLabelFocusSent: context.l10n.catalogLabelAsSent, kLabelFocusSeries: context.l10n.librarySeries},
@@ -795,6 +807,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                           pagingMode: pagingMode,
                           skipDetailView: skipDetailView,
                           labelFocus: labelFocus,
+                          layout: layout,
                           feedKind: testedKind,
                         ),
                         existing: existingFeed,
@@ -803,6 +816,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                       if (existingFeed != null) {
                         ref.read(feedSkipDetailProvider(existingFeed.id).notifier).state = skipDetailView;
                         ref.read(feedLabelFocusProvider(existingFeed.id).notifier).state = labelFocus;
+                        ref.read(feedLayoutProvider(existingFeed.id).notifier).state = layout;
                       }
                       if (context.mounted) {
                         Navigator.pop(context);

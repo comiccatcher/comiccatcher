@@ -565,11 +565,13 @@
   "tvPageHttps": "Verschlüsselte Verbindung verwenden",
   "tvPageUnencrypted": "Keine Verschlüsselung. Über diese Seite gesendete Daten gehen unverschlüsselt durch Ihr Heimnetz.",
   "tvPageEncrypted": "Verschlüsselung aktiviert. Wenn ein Browser diese Seite zum ersten Mal öffnet, warnt er vor diesem Gerät. Wählen Sie Fortfahren (oft unter Erweitert).",
-  "viewOpds2Navigation": "OPDS-2-Navigation",
-  "viewNavCard": "Karte",
-  "viewNavList": "Liste",
   "popoverAppliesToSelected": "Gilt für die {count} ausgewählten",
   "catalogKindOpds2": "OPDS-2.0-Katalog",
   "catalogKindOpds12": "OPDS-1.2-Katalog",
-  "catalogNeedsOpds2": "Erfordert einen OPDS-2.0-Katalog"
+  "catalogNeedsOpds2": "Erfordert einen OPDS-2.0-Katalog",
+  "viewLayout": "Layout",
+  "viewLayoutCards": "Karten",
+  "viewLayoutMixed": "Gemischt",
+  "viewLayoutLists": "Listen",
+  "viewLayoutMixedDetail": "Listen für die Navigation, Karten für Bücher"
 }

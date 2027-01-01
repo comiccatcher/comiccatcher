@@ -32,6 +32,9 @@ class FeedDraft {
   /// kLabelFocusSent or kLabelFocusSeries.
   final String labelFocus;
 
+  /// kCatalogLayoutCards, kCatalogLayoutMixed or kCatalogLayoutLists.
+  final String layout;
+
   /// The kind of feed a connection test found (kFeedKindOpds2,
   /// kFeedKindOpds12); null when untested.
   final String? feedKind;
@@ -49,6 +52,7 @@ class FeedDraft {
     required this.pagingMode,
     this.skipDetailView = false,
     this.labelFocus = kLabelFocusSent,
+    this.layout = kCatalogLayoutMixed,
     this.feedKind,
   })  : name = name.trim(),
         url = url.trim(),
@@ -84,6 +88,7 @@ Future<String> saveFeed(AppDatabase db, FeedIconStore icons, FeedDraft draft, {F
     pagingMode: Value(draft.pagingMode),
     skipDetailView: Value(draft.skipDetailView),
     labelFocus: Value(draft.labelFocus),
+    layout: Value(draft.layout),
     feedKind: Value(draft.feedKind ?? (existing?.url == draft.url ? existing?.feedKind : null)),
   ));
   final saved = await db.getFeedById(id);

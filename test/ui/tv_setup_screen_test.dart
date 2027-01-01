@@ -217,6 +217,7 @@ void main() {
       customHeaders: kEmptyJsonObject,
       collapsedGroups: kEmptyJsonList,
       labelFocus: kLabelFocusSent,
+      layout: kCatalogLayoutCards,
     );
     expect(setupChangeQuestion(en, SetupDelete(existing)), 'Delete the catalog "Old Shelf"?');
     expect(

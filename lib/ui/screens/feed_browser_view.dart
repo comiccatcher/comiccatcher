@@ -38,6 +38,7 @@ import '../feed/browse_trail.dart';
 import '../feed/feed_space.dart';
 import '../feed/card_cursor_controller.dart';
 import '../feed/feed_card.dart';
+import '../feed/book_list_row.dart';
 import '../feed/nav_list_row.dart';
 import '../components/confirm_dialog.dart';
 import '../feed/feed_icon.dart';
@@ -275,7 +276,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final m = metrics ?? CardMetrics.of(settings.cardScale, showLabels: settings.showLabels);
     final list = _kindOf(0) == _SectionKind.mainList;
     final columns = list ? 1 : cardColumns(context.size?.width ?? 0, m);
-    final target = (index ~/ columns) * (list ? UIConstants.s(kNavRowHeight) : m.height);
+    final target = (index ~/ columns) * (list ? _rowExtent(0) : m.height);
     _scroll.jumpTo(target.clamp(0, _scroll.position.maxScrollExtent));
   }
 
@@ -368,6 +369,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         onSkipDetailChanged: _setSkipDetail,
         labelFocus: labelFocusOf(ref, widget.feed),
         onLabelFocusChanged: _setLabelFocus,
+        layout: layoutOf(ref, widget.feed),
+        onLayoutChanged: _setLayout,
         pathBar: true,
         opds12: _session.page?.opds12 ?? false);
   }
@@ -506,6 +509,13 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     ref.read(databaseProvider).setFeedLabelFocus(widget.feed.id, focus);
   }
 
+  String get _layout => layoutOf(ref, widget.feed);
+
+  void _setLayout(String layout) {
+    ref.read(feedLayoutProvider(widget.feed.id).notifier).state = layout;
+    ref.read(databaseProvider).setFeedLayout(widget.feed.id, layout);
+  }
+
   void _setSkipDetail(bool skip) {
     ref.read(feedSkipDetailProvider(widget.feed.id).notifier).state = skip;
     ref.read(databaseProvider).setFeedSkipDetailView(widget.feed.id, skip);
@@ -516,6 +526,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   Widget build(BuildContext context) {
     ref.watch(feedSkipDetailProvider(widget.feed.id)); // the cards' state follows it
     ref.watch(feedLabelFocusProvider(widget.feed.id)); // and their titles
+    ref.watch(feedLayoutProvider(widget.feed.id)); // and their layout
     return _build(context);
   }
 
@@ -728,9 +739,9 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         case _SectionKind.main:
           slivers.add(_MainGrid(session: _session, metrics: metrics, builder: card));
         case _SectionKind.mainList:
-          slivers.add(_MainGrid(session: _session, metrics: metrics, builder: card, listRow: UIConstants.s(kNavRowHeight)));
+          slivers.add(_MainGrid(session: _session, metrics: metrics, builder: card, listRow: _rowExtent(i)));
         case _SectionKind.list:
-          slivers.add(_NavList(count: s.items.length, builder: card));
+          slivers.add(_RowList(count: s.items.length, extent: _rowExtent(i), builder: card));
         case _SectionKind.ribbon:
           slivers.add(
             SliverToBoxAdapter(
@@ -815,6 +826,28 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   Widget _card(CardSpot spot, CardMetrics metrics, Map<String, Color> colors) {
     final item = _itemAt(spot);
     final kind = _kindOf(spot.section);
+    // A row for a book, or for a place still loading in a list that may
+    // hold books (as a card, an empty item is loading).
+    final loading = item == null || item.type == ItemType.empty;
+    final book = loading ? !_session.sections[spot.section].isNavigation : item.type == ItemType.book;
+    if ((kind == _SectionKind.mainList || kind == _SectionKind.list) && book) {
+      return CardCursorTarget(
+        cursor: _cursor,
+        spot: spot,
+        builder: (context, atCursor) => BookListRow(
+          item: loading ? null : item,
+          first: spot.index == 0,
+          last: spot.index == _countOf(spot.section) - 1,
+          covers: _covers,
+          colors: colors,
+          onTap: item == null ? null : () => _selection.on ? _toggleSelected(spot) : _open(item, () => _shelfOf(spot.section)),
+          onMenu: hasQuickDetails(item) ? (at) => _quickDetails(spot, at: at) : null,
+          atCursor: atCursor,
+          selected: _selection.contains(spot),
+          seriesFirst: _seriesFirst,
+        ),
+      );
+    }
     if (kind == _SectionKind.mainList || kind == _SectionKind.list) {
       return CardCursorTarget(
         cursor: _cursor,
@@ -925,17 +958,22 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   }
 
   /// Python _show_mini_detail: a book's quick details beside its card.
-  void _quickDetails(CardSpot spot) {
+  void _quickDetails(CardSpot spot, {Offset? at}) {
     final item = _itemAt(spot);
-    final target = _cursor.rectOf(spot);
-    if (!hasQuickDetails(item) || target == null) return;
+    final card = _cursor.rectOf(spot);
+    if (!hasQuickDetails(item) || card == null) return;
+    final kind = _kindOf(spot.section);
+    final row = kind == _SectionKind.mainList || kind == _SectionKind.list;
     showQuickDetails(
       context: context,
-      target: target,
+      target: row ? _rowTarget(spot, card, at) : card,
       item: item!,
       baseUrl: _session.url,
       loader: ref.read(feedLoaderProvider(_auth)),
       colors: ref.read(themeProvider).colors,
+      // A row's cover is a thumbnail: the popover shows it (a card's is
+      // beside it already).
+      covers: row ? _covers : null,
       onDetails: _canOpen(item) ? () => _open(item, () => _shelfOf(spot.section)) : null,
       onSelect: () => setState(() {
         _selection.add(spot);
@@ -957,19 +995,33 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     );
   }
 
+  /// What a book row's quick details go beside: the point it was
+  /// right-clicked or long-pressed at ([at]), else (the keyboard, a TV
+  /// remote) its text, up to where its title or line ends.
+  Rect _rowTarget(CardSpot spot, Rect row, Offset? at) {
+    if (at != null) return Rect.fromLTRB(at.dx, row.top, at.dx, row.bottom);
+    final built = _cursor.contextOf(spot);
+    final end = built == null ? null : bookRowTextEnd(built);
+    return end == null ? row : Rect.fromLTRB(row.left, row.top, end, row.bottom);
+  }
+
   /// How section [i] is laid out (Python: the main grid; a ribbon on a
-  /// page of several sections; otherwise a grid). An OPDS 2 catalog's
-  /// navigation: a list, when that view option is on (OPDS 1.2 sections
-  /// may mix books in).
+  /// page of several sections; otherwise a grid). As a list: every
+  /// section in the Lists layout, navigation in the Mixed one ([_layout]).
   _SectionKind _kindOf(int i) {
     final sections = _session.sections;
     final s = sections[i];
-    final list = s.isNavigation && ref.read(settingsProvider).navList && !(_session.page?.opds12 ?? true);
+    final layout = _layout;
+    final list = layout == kCatalogLayoutLists || (layout == kCatalogLayoutMixed && s.isNavigation);
     if (identical(s, _session.main)) return list ? _SectionKind.mainList : _SectionKind.main;
     if (list) return _SectionKind.list;
     if (sections.length > 1 && s.layout == SectionLayout.ribbon) return _SectionKind.ribbon;
     return _SectionKind.grid;
   }
+
+  /// Section [i]'s row height as a list: a navigation row's, a book row's
+  /// if it may hold books (a list's rows are all one height).
+  double _rowExtent(int i) => UIConstants.s(_session.sections[i].isNavigation ? kNavRowHeight : kBookRowHeight);
 
   /// Section [i]'s card count (the main section's: the feed's total).
   int _countOf(int i) => switch (_kindOf(i)) {
@@ -1017,12 +1069,12 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 enum _SectionKind {
   main,
 
-  /// The main section as a navigation list.
+  /// The main section as a list.
   mainList,
   ribbon,
   grid,
 
-  /// A navigation list.
+  /// A list: rows, not cards.
   list,
 }
 
@@ -1035,7 +1087,7 @@ class _MainGrid extends StatelessWidget {
   /// The card at a place in the grid.
   final Widget Function(int index) builder;
 
-  /// A navigation list's row height: one column of rows, not cards.
+  /// A list's row height: one column of rows, not cards.
   final double? listRow;
   const _MainGrid({required this.session, required this.metrics, required this.builder, this.listRow});
 
@@ -1077,22 +1129,23 @@ class _MainGrid extends StatelessWidget {
   }
 }
 
-/// A navigation list's padding: a grid's, and a gap below it.
+/// A list's padding: a grid's, and a gap below it.
 EdgeInsets get navListPadding => cardGridPadding.copyWith(bottom: UIConstants.s(kNavListBottomGap));
 
-/// A navigation section as a list: rows of one joined card.
-class _NavList extends StatelessWidget {
+/// A section as a list: rows of one joined card, all [extent] high.
+class _RowList extends StatelessWidget {
   final int count;
+  final double extent;
 
   /// The row at a place in the list.
   final Widget Function(int index) builder;
-  const _NavList({required this.count, required this.builder});
+  const _RowList({required this.count, required this.extent, required this.builder});
 
   @override
   Widget build(BuildContext context) => SliverPadding(
         padding: navListPadding,
         sliver: SliverFixedExtentList(
-          itemExtent: UIConstants.s(kNavRowHeight),
+          itemExtent: extent,
           delegate: SliverChildBuilderDelegate((context, i) => builder(i), childCount: count, addAutomaticKeepAlives: false),
         ),
       );

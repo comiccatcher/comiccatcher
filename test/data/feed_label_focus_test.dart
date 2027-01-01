@@ -34,6 +34,7 @@ void main() {
     await _addFeed(db);
     await db.customStatement('ALTER TABLE feeds DROP COLUMN label_focus');
     await db.customStatement('ALTER TABLE feeds DROP COLUMN feed_kind');
+    await db.customStatement('ALTER TABLE feeds DROP COLUMN layout');
     await db.customStatement('PRAGMA user_version = 4');
     await db.close();
 

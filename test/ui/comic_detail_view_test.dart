@@ -102,6 +102,10 @@ String _respond(Uri uri) => switch (uri.toString()) {
                     ],
                   },
                 },
+                // Saga 0 has a cover (its quick details don't show it).
+                if (i == 0) 'images': [
+                  {'href': '/cover/s0.jpg', 'type': 'image/jpeg'},
+                ],
                 'links': [
                   {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/s$i.cbz', 'type': 'application/vnd.comicbook+zip'},
                   // One book of the series streams.
@@ -138,6 +142,7 @@ final _feed = Feed(
   customHeaders: kEmptyJsonObject,
   collapsedGroups: kEmptyJsonList,
   labelFocus: kLabelFocusSent,
+  layout: kCatalogLayoutCards,
   name: 'My Server',
   url: _feedPage,
   authType: 'none',
@@ -583,6 +588,8 @@ void main() {
     testWidgets('right-click: Details and Download, no Select; Read only for a book that streams', (tester) async {
       await _pump(tester, core.Publication.fromJson(_feedCopy())!);
       await openFor(tester, 'Saga 0');
+      expect(tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover)).showCover, isFalse,
+          reason: 'the card beside it shows the cover');
       expect(find.byTooltip('Details'), findsOneWidget);
       expect(find.byTooltip('Download'), findsOneWidget);
       expect(find.byTooltip('Select'), findsNothing);

@@ -1946,15 +1946,6 @@ class AppLocalizationsEs extends AppLocalizations {
       'Cifrado activado. La primera vez que un navegador abra esa página, mostrará un aviso sobre este dispositivo. Elige continuar (a menudo en Configuración avanzada).';
 
   @override
-  String get viewOpds2Navigation => 'Navegación OPDS 2';
-
-  @override
-  String get viewNavCard => 'Tarjeta';
-
-  @override
-  String get viewNavList => 'Lista';
-
-  @override
   String popoverAppliesToSelected(int count) {
     return 'Se aplica a los $count seleccionados';
   }
@@ -1967,4 +1958,20 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get catalogNeedsOpds2 => 'Requiere un catálogo OPDS 2.0';
+
+  @override
+  String get viewLayout => 'Diseño';
+
+  @override
+  String get viewLayoutCards => 'Tarjetas';
+
+  @override
+  String get viewLayoutMixed => 'Mixto';
+
+  @override
+  String get viewLayoutLists => 'Listas';
+
+  @override
+  String get viewLayoutMixedDetail =>
+      'Listas para la navegación, tarjetas para los libros';
 }

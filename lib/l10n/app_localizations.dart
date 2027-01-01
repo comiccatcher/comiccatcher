@@ -3493,24 +3493,6 @@ abstract class AppLocalizations {
   /// **'Encryption enabled. The first time a browser goes to that page, it will warn about this device. Choose to continue (often under Advanced).'**
   String get tvPageEncrypted;
 
-  /// Catalog view options: how an OPDS 2 catalog's navigation links (folders such as libraries, publishers, letters) are shown: as cards or as a list. OPDS 1.2 catalogs keep cards.
-  ///
-  /// In en, this message translates to:
-  /// **'OPDS 2 Navigation'**
-  String get viewOpds2Navigation;
-
-  /// The OPDS 2 navigation choice: as cards, like books.
-  ///
-  /// In en, this message translates to:
-  /// **'Card'**
-  String get viewNavCard;
-
-  /// The OPDS 2 navigation choice: as a list of rows.
-  ///
-  /// In en, this message translates to:
-  /// **'List'**
-  String get viewNavList;
-
   /// A book's quick details, the book selected with others: its bulk actions (Download; Mark Read, Mark Unread, Delete) act on them all. Always 2 or more.
   ///
   /// In en, this message translates to:
@@ -3534,6 +3516,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Needs an OPDS 2.0 catalog'**
   String get catalogNeedsOpds2;
+
+  /// View Options > This catalog: how the catalog's sections are laid out (cards, mixed, lists).
+  ///
+  /// In en, this message translates to:
+  /// **'Layout'**
+  String get viewLayout;
+
+  /// Layout choice: every section as cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards'**
+  String get viewLayoutCards;
+
+  /// Layout choice: navigation as lists, books as cards (the default).
+  ///
+  /// In en, this message translates to:
+  /// **'Mixed'**
+  String get viewLayoutMixed;
+
+  /// Layout choice: every section as lists, books as rows too.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists'**
+  String get viewLayoutLists;
+
+  /// Under the Mixed layout choice: what it does.
+  ///
+  /// In en, this message translates to:
+  /// **'Lists for navigation, cards for books'**
+  String get viewLayoutMixedDetail;
 }
 
 class _AppLocalizationsDelegate

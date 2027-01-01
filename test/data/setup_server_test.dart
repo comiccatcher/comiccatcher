@@ -126,19 +126,21 @@ void main() {
   });
 
   test('the edit form in two groups, as the app\'s dialog: Connection (with Verify SSL and Custom Headers), then '
-      'Browsing (with Label Focus, showing the saved choice)', () async {
+      'Browsing (with Layout and Label Focus, showing the saved choices)', () async {
     await db.setFeedLabelFocus('f1', kLabelFocusSeries);
+    await db.setFeedLayout('f1', kCatalogLayoutLists);
     final (_, form) = await _get('/${server.code}/edit/f1');
     final groups = form.split('<fieldset>').skip(1).toList();
     expect(groups, hasLength(2));
     expect(groups[0], allOf(contains('<legend>Connection</legend>'), contains('name="url"'), contains('name="auth"'),
         contains('name="verify"'), contains('name="headers"')));
     expect(groups[1], allOf(contains('<legend>Browsing</legend>'), contains('name="paging"'), contains('name="skip"'),
-        contains('name="focus"')));
+        contains('name="focus"'), contains('name="layout"')));
     expect(groups[1], contains('<option value="$kLabelFocusSeries" selected>'));
+    expect(groups[1], contains('<option value="$kCatalogLayoutLists" selected>'));
   });
 
-  test('a save carries the Label Focus chosen', () async {
+  test('a save carries the Label Focus and Layout chosen; no layout sent is Mixed', () async {
     final change = server.changes.first;
     final reply = _post('/${server.code}/save', {
       'id': 'f1',
@@ -146,10 +148,18 @@ void main() {
       'url': 'http://catalog.example.test/opds',
       'auth': kAuthNone,
       'focus': kLabelFocusSeries,
+      'layout': kCatalogLayoutCards,
     });
     (await change).accept();
     await reply;
     expect((await db.getFeedById('f1'))!.labelFocus, kLabelFocusSeries);
+    expect((await db.getFeedById('f1'))!.layout, kCatalogLayoutCards);
+    final again = server.changes.first;
+    final reply2 = _post('/${server.code}/save',
+        {'id': 'f1', 'name': 'Invented Comics', 'url': 'http://catalog.example.test/opds', 'auth': kAuthNone});
+    (await again).accept();
+    await reply2;
+    expect((await db.getFeedById('f1'))!.layout, kCatalogLayoutMixed);
   });
 
   test("a save waits for the TV: accepted, it's saved; a blank password keeps the stored one", () async {

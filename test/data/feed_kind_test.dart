@@ -73,6 +73,7 @@ void main() {
     var db = AppDatabase(NativeDatabase(file));
     await db.upsertFeed(FeedsCompanion.insert(id: 'f1', name: 'Komga', url: _url));
     await db.customStatement('ALTER TABLE feeds DROP COLUMN feed_kind');
+    await db.customStatement('ALTER TABLE feeds DROP COLUMN layout');
     await db.customStatement('PRAGMA user_version = 5');
     await db.close();
 

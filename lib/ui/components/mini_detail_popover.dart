@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
@@ -200,7 +202,7 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
         Container(
           width: totalWidth,
           // Stacked, the cover and its gap come on top of the details.
-          height: kPopoverHeight * s + (widget.stacked && widget.showCover ? (210 + 20) * s : 0) + (endArrow ? arrowW : 0),
+          height: kPopoverHeight * s + (widget.stacked && widget.showCover ? (kPopoverCoverHeight + 20) * s : 0) + (endArrow ? arrowW : 0),
           padding: EdgeInsets.only(
             left: 12 * s + (widget.arrowSide == 'left' ? arrowW : 0),
             right: 12 * s + (widget.arrowSide == 'right' ? arrowW : 0),
@@ -218,8 +220,8 @@ class _MiniDetailPopoverState extends State<MiniDetailPopover> {
                 widthFactor: 1,
                 heightFactor: 1,
                 child: SizedBox(
-                  width: 140 * s,
-                  height: 210 * s,
+                  width: kPopoverCoverWidth * s,
+                  height: kPopoverCoverHeight * s,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(8 * s),
                     child: widget.coverWidget ?? Container(
@@ -506,12 +508,24 @@ const double kPopoverWidthWithCover = 460;
 const double kPopoverHeight = 340;
 const double kPopoverArrowWidth = 15;
 
+/// The cover's size beside the details.
+const double kPopoverCoverWidth = 140;
+const double kPopoverCoverHeight = 210;
+
+/// Whether a popover has room for a cover ([kPopoverWidthWithCover]) on a
+/// window [width] wide: an expanded one (a landscape tablet, a desktop),
+/// whatever it's beside, so its size doesn't change from place to place.
+bool coverPopoverFits(double width) => WindowSizeClass.forWidth(width) == WindowSizeClass.expanded;
+
 /// The arrow side of a popover without a tail.
 const String kPopoverNoArrow = 'none';
 
 /// Python ViewportHelper.position_popover: a popover beside [target] (a
 /// global rect), on its right, or its left where the right has no room;
-/// kept on screen, its arrow pointing at the target's middle. It is a
+/// kept on screen, its arrow pointing at the target's middle. Not in
+/// Python: a target with room on neither side (a list row) has it at the
+/// screen's right, level with it and without a tail, over the row's end
+/// rather than its start (its cover and title). It is a
 /// route over the app, so Esc or a click outside closes it. [builder]
 /// gets the arrow's side and place, and a function that closes it.
 ///
@@ -560,7 +574,10 @@ Future<void> showAnchoredPopover({
         arrowSide = 'right';
         left = target.left - width;
       }
-      if (left < 0) left = 0;
+      if (left < 0) {
+        arrowSide = kPopoverNoArrow;
+        left = math.max(0, screen.width - width);
+      }
       var arrowPos = 0.5;
       if (top + height > screen.height) {
         final overflow = top + height - screen.height;

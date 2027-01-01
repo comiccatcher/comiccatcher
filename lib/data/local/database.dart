@@ -87,6 +87,11 @@ class Feeds extends Table {
   /// (schema 6).
   TextColumn get feedKind => text().nullable()();
 
+  /// How the catalog's sections are laid out: cards, navigation as lists
+  /// (OPDS 2), or all lists (kCatalogLayoutCards, kCatalogLayoutMixed,
+  /// kCatalogLayoutLists; schema 7).
+  TextColumn get layout => text().withDefault(const Constant(kCatalogLayoutMixed))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -95,6 +100,14 @@ class Feeds extends Table {
 /// its series and number first (the server's title under it).
 const String kLabelFocusSent = 'sent';
 const String kLabelFocusSeries = 'series';
+
+/// A catalog's layout: every section as cards; an OPDS 2 catalog's
+/// navigation as lists, its books as cards (the default, as most OPDS 2
+/// readers); every section as lists (books as rows too; carousels too).
+const String kCatalogLayoutCards = 'cards';
+const String kCatalogLayoutMixed = 'mixed';
+const String kCatalogLayoutLists = 'lists';
+const Set<String> kCatalogLayouts = {kCatalogLayoutCards, kCatalogLayoutMixed, kCatalogLayoutLists};
 
 /// A catalog's kind of feed: OPDS 2 (JSON) or OPDS 1.2 (Atom).
 const String kFeedKindOpds2 = 'opds2';
@@ -105,7 +118,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -123,6 +136,8 @@ class AppDatabase extends _$AppDatabase {
           if (from < 5) await m.addColumn(feeds, feeds.labelFocus);
           // 6: the kind of feed a catalog answers with.
           if (from < 6) await m.addColumn(feeds, feeds.feedKind);
+          // 7: a feed's layout.
+          if (from < 7) await m.addColumn(feeds, feeds.layout);
         },
       );
 
@@ -238,6 +253,11 @@ class AppDatabase extends _$AppDatabase {
   /// Saves only feed [id]'s label focus (View Options).
   Future<void> setFeedLabelFocus(String id, String focus) {
     return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(labelFocus: Value(focus)));
+  }
+
+  /// Saves only feed [id]'s layout (View Options).
+  Future<void> setFeedLayout(String id, String layout) {
+    return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(layout: Value(layout)));
   }
 
   /// Saves only the kind of feed [id] answered with (kFeedKindOpds2,

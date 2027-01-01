@@ -120,6 +120,34 @@ void main() {
     });
   });
 
+  group("a list row's two lines (catalogBookLines)", () {
+    final pub = core.Publication.fromJson({
+      'metadata': {
+        'title': 'The Long Night',
+        'belongsTo': {
+          'series': [
+            {'name': 'Night Owl', 'position': 7},
+          ],
+        },
+      },
+    })!;
+    FeedItem item({String? subtitle}) =>
+        FeedItem(type: ItemType.book, title: 'The Long Night', subtitle: subtitle, identifier: 'owl-7', rawPub: pub);
+    test("Series: the series and number, the server's title (and subtitle) under them", () {
+      expect(catalogBookLines(item(), seriesFirst: true), (title: 'Night Owl #7', line: 'The Long Night'));
+      expect(catalogBookLines(item(subtitle: 'Part One'), seriesFirst: true),
+          (title: 'Night Owl #7', line: 'The Long Night · Part One'));
+    });
+    test("Server's Title: the title, then its subtitle and series under it", () {
+      expect(catalogBookLines(item(subtitle: 'Part One'), seriesFirst: false),
+          (title: 'The Long Night', line: 'Part One · Night Owl #7'));
+    });
+    test('no subtitle or series: no line', () {
+      expect(catalogBookLines(FeedItem(type: ItemType.book, title: 'Dusk', identifier: 'd'), seriesFirst: true),
+          (title: 'Dusk', line: null));
+    });
+  });
+
   group("Server's Title: a streamed book's subtitle", () {
     StreamReaderBook sent(Map<String, Object> metadata) => catalogStreamBook(
         FeedItem(

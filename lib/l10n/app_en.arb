@@ -2715,18 +2715,6 @@
   "@tvPageEncrypted": {
     "description": "TV page screens: under the address, with HTTPS on; the browser's warning about a self-signed certificate is expected."
   },
-  "viewOpds2Navigation": "OPDS 2 Navigation",
-  "@viewOpds2Navigation": {
-    "description": "Catalog view options: how an OPDS 2 catalog's navigation links (folders such as libraries, publishers, letters) are shown: as cards or as a list. OPDS 1.2 catalogs keep cards."
-  },
-  "viewNavCard": "Card",
-  "@viewNavCard": {
-    "description": "The OPDS 2 navigation choice: as cards, like books."
-  },
-  "viewNavList": "List",
-  "@viewNavList": {
-    "description": "The OPDS 2 navigation choice: as a list of rows."
-  },
   "popoverAppliesToSelected": "Applies to the {count} selected",
   "@popoverAppliesToSelected": {
     "description": "A book's quick details, the book selected with others: its bulk actions (Download; Mark Read, Mark Unread, Delete) act on them all. Always 2 or more.",
@@ -2747,5 +2735,25 @@
   },
   "@catalogNeedsOpds2": {
     "description": "Under a greyed-out setting (Label Focus) on an OPDS 1.2 catalog: it only works with OPDS 2."
+  },
+  "viewLayout": "Layout",
+  "@viewLayout": {
+    "description": "View Options > This catalog: how the catalog's sections are laid out (cards, mixed, lists)."
+  },
+  "viewLayoutCards": "Cards",
+  "@viewLayoutCards": {
+    "description": "Layout choice: every section as cards."
+  },
+  "viewLayoutMixed": "Mixed",
+  "@viewLayoutMixed": {
+    "description": "Layout choice: navigation as lists, books as cards (the default)."
+  },
+  "viewLayoutLists": "Lists",
+  "@viewLayoutLists": {
+    "description": "Layout choice: every section as lists, books as rows too."
+  },
+  "viewLayoutMixedDetail": "Lists for navigation, cards for books",
+  "@viewLayoutMixedDetail": {
+    "description": "Under the Mixed layout choice: what it does."
   }
 }

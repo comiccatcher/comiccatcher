@@ -44,6 +44,9 @@ const double _kIcon = 22;
 const double _kTitleFont = 18;
 const double _kFont = 14;
 
+/// A choice's note, under its name.
+const double _kNoteFont = 12;
+
 /// A greyed-out line's opacity: all of it (the theme's colours on its text
 /// would otherwise keep it bright).
 const double _kDisabledAlpha = 0.4;
@@ -57,9 +60,13 @@ class SettingOption {
 
   /// Shown in grey at its right (a facet's count), if any.
   final String? detail;
+
+  /// Shown in grey under its name (what it does), if any.
+  final String? note;
   final bool selected;
   final VoidCallback onSelected;
-  const SettingOption({required this.label, required this.selected, required this.onSelected, this.icon, this.detail});
+  const SettingOption(
+      {required this.label, required this.selected, required this.onSelected, this.icon, this.detail, this.note});
 }
 
 sealed class Setting {
@@ -619,6 +626,9 @@ class _SettingsPanelState extends State<SettingsPanel> {
           leading: _icon(o.icon, accent: o.selected),
           title: Text(o.label,
               style: TextStyle(color: o.selected ? accent : colors['content_primary'], fontSize: UIConstants.s(_kFont))),
+          subtitle: o.note == null
+              ? null
+              : Text(o.note!, style: TextStyle(color: colors['content_secondary'], fontSize: UIConstants.s(_kNoteFont))),
           trailing: o.detail == null && !o.selected
               ? null
               : Row(mainAxisSize: MainAxisSize.min, children: [

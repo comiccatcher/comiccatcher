@@ -1931,15 +1931,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Encryption enabled. The first time a browser goes to that page, it will warn about this device. Choose to continue (often under Advanced).';
 
   @override
-  String get viewOpds2Navigation => 'OPDS 2 Navigation';
-
-  @override
-  String get viewNavCard => 'Card';
-
-  @override
-  String get viewNavList => 'List';
-
-  @override
   String popoverAppliesToSelected(int count) {
     return 'Applies to the $count selected';
   }
@@ -1952,4 +1943,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get catalogNeedsOpds2 => 'Needs an OPDS 2.0 catalog';
+
+  @override
+  String get viewLayout => 'Layout';
+
+  @override
+  String get viewLayoutCards => 'Cards';
+
+  @override
+  String get viewLayoutMixed => 'Mixed';
+
+  @override
+  String get viewLayoutLists => 'Lists';
+
+  @override
+  String get viewLayoutMixedDetail => 'Lists for navigation, cards for books';
 }

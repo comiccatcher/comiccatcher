@@ -33,6 +33,7 @@ Feed _feed(int i) => Feed(
       customHeaders: kEmptyJsonObject,
       collapsedGroups: kEmptyJsonList,
       labelFocus: kLabelFocusSent,
+      layout: kCatalogLayoutCards,
       name: 'Feed $i',
       url: 'http://s$i/opds',
       authType: 'none',

@@ -90,6 +90,7 @@ void main() {
       await db.customStatement('ALTER TABLE feeds DROP COLUMN custom_headers');
       await db.customStatement('ALTER TABLE feeds DROP COLUMN label_focus');
       await db.customStatement('ALTER TABLE feeds DROP COLUMN feed_kind');
+      await db.customStatement('ALTER TABLE feeds DROP COLUMN layout');
       await db.customStatement('ALTER TABLE feeds DROP COLUMN collapsed_groups');
       await db.customStatement('PRAGMA user_version = 2');
       await db.close();

@@ -17,6 +17,8 @@ import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
+import 'package:comiccatcher_flutter/ui/feed/book_list_row.dart';
+import 'package:comiccatcher_flutter/ui/feed/cover_image.dart';
 import 'package:comiccatcher_flutter/ui/feed/nav_list_row.dart';
 import 'package:comiccatcher_flutter/ui/feed/feed_scrollbar.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
@@ -60,6 +62,9 @@ const _seriesTitle = 'Owl #08';
 const _total = 500;
 const _ipp = 50;
 
+/// On page 2: other tests' last requests aren't its cover.
+const _coveredBook = 52;
+
 Map<String, dynamic> _pub(int i) => {
       'metadata': {
         'title': 'Book $i',
@@ -67,6 +72,10 @@ Map<String, dynamic> _pub(int i) => {
         // Book 6 can be streamed.
         if (i == _divinaBook) 'conformsTo': 'https://readium.org/webpub-manifest/profiles/divina',
       },
+      // Book 52 has a cover.
+      if (i == _coveredBook) 'images': [
+        {'href': '/cover/$i', 'type': 'image/jpeg'},
+      ],
       'links': [
         {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/$i', 'type': 'application/vnd.comicbook+zip'},
         // Book 11 has a manifest, with more to say.
@@ -95,6 +104,16 @@ const _atomBody = '<?xml version="1.0" encoding="UTF-8"?>'
     '<link rel="subsection" href="/opds/a1" type="application/atom+xml;profile=opds-catalog;kind=navigation"/></entry>'
     '<entry><id>a2</id><title>Atom Two</title>'
     '<link rel="subsection" href="/opds/a2" type="application/atom+xml;profile=opds-catalog;kind=navigation"/></entry>'
+    '</feed>';
+
+/// A link and a book, OPDS 1.2 (Atom): two sections.
+const _atomMixed = 'http://s/opds/atom-mixed';
+const _atomMixedBody = '<?xml version="1.0" encoding="UTF-8"?>'
+    '<feed xmlns="http://www.w3.org/2005/Atom"><id>mixed</id><title>Mixed</title>'
+    '<entry><id>m1</id><title>More Shelves</title>'
+    '<link rel="subsection" href="/opds/m1" type="application/atom+xml;profile=opds-catalog;kind=navigation"/></entry>'
+    '<entry><id>m2</id><title>Atom Book</title>'
+    '<link rel="http://opds-spec.org/acquisition" href="/dl/m2.cbz" type="application/vnd.comicbook+zip"/></entry>'
     '</feed>';
 
 /// A dashboard (navigation + a ribbon group) and a 500-book paged catalog.
@@ -200,8 +219,8 @@ class FakeServer implements HttpClientAdapter {
   @override
   Future<ResponseBody> fetch(RequestOptions o, Stream<Uint8List>? body, Future<void>? cancelFuture) async {
     requested.add(o.uri.toString());
-    if (o.uri.toString() == _atomNav) {
-      return ResponseBody.fromString(_atomBody, 200, headers: {
+    if (const {_atomNav: _atomBody, _atomMixed: _atomMixedBody}[o.uri.toString()] case final atom?) {
+      return ResponseBody.fromString(atom, 200, headers: {
         Headers.contentTypeHeader: ['application/atom+xml;profile=opds-catalog'],
       });
     }
@@ -226,7 +245,8 @@ Feed _feed(String url, String name,
         {String pagingMode = 'scrolled',
         bool skipDetail = false,
         String collapsedGroups = kEmptyJsonList,
-        String labelFocus = kLabelFocusSent}) =>
+        String labelFocus = kLabelFocusSent,
+        String layout = kCatalogLayoutCards}) =>
     Feed(
       id: 'f1',
       searchHistory: kEmptyJsonList,
@@ -234,6 +254,7 @@ Feed _feed(String url, String name,
       customHeaders: kEmptyJsonObject,
       collapsedGroups: collapsedGroups,
       labelFocus: labelFocus,
+      layout: layout,
       name: name,
       url: url,
       authType: 'none',
@@ -965,10 +986,8 @@ void main() {
         expect(saved!.single.feedKind, kind);
         await tester.tap(find.byTooltip(en.browserViewOptions));
         await tester.pumpAndSettle();
-        for (final label in [en.viewOpds2Navigation, en.libraryLabelFocus]) {
-          final line = tester.widget<ListTile>(find.ancestor(of: find.text(label), matching: find.byType(ListTile)));
-          expect(line.enabled, kind == kFeedKindOpds2, reason: '$label on $kind');
-        }
+        final line = tester.widget<ListTile>(find.ancestor(of: find.text(en.libraryLabelFocus), matching: find.byType(ListTile)));
+        expect(line.enabled, kind == kFeedKindOpds2, reason: 'Label Focus on $kind');
         await tester.binding.handlePopRoute();
         await tester.pumpAndSettle();
         await tester.pumpWidget(const SizedBox());
@@ -1068,7 +1087,8 @@ void main() {
     await _headerAction(tester, 'View Options');
     await tester.pumpAndSettle();
     final headings = [en.viewSectionGeneral, en.viewSectionCards, en.viewSectionCatalog]
-        .map((t) => tester.getTopLeft(find.text(t)).dy)
+        // The heading (Cards is also the Layout's choice, below it).
+        .map((t) => tester.getTopLeft(find.text(t).first).dy)
         .toList();
     expect(headings, orderedEquals([...headings]..sort()));
     final sizeLine = find.ancestor(of: find.text(en.viewCardSize), matching: find.byType(Row)).first;
@@ -1077,13 +1097,13 @@ void main() {
     await tester.tap(find.text(en.viewDisplay));
     await tester.pumpAndSettle();
     expect(find.byKey(ValueKey('setting-option-${en.viewPaged}')), findsOneWidget);
-    expect(find.text(en.viewSectionCards), findsNothing, reason: 'its page instead of the list');
+    expect(find.text(en.viewCardSize), findsNothing, reason: 'its page instead of the list');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text(en.viewSectionCards), findsOneWidget, reason: 'Back: the list, still open');
+    expect(find.text(en.viewCardSize), findsOneWidget, reason: 'Back: the list, still open');
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.text(en.viewSectionCards), findsNothing, reason: 'Back again: closed');
+    expect(find.text(en.viewCardSize), findsNothing, reason: 'Back again: closed');
   });
 
   testWidgets('paged to scrolled keeps the place', (tester) async {
@@ -1100,6 +1120,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Page 4 of 10'), findsNothing);
     expect(find.text('Book 150'), findsOneWidget); // first item of page 4
+  });
+
+  testWidgets('paged to scrolled keeps the place in a list of book rows (by their height)', (tester) async {
+    await _pump(tester, sizes['phone']!,
+        _feed('$_books?page=4', 'All Books', pagingMode: 'paged', layout: kCatalogLayoutLists));
+    expect(find.text('Page 4 of 10'), findsOneWidget);
+    await _headerAction(tester, 'View Options');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Display'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('setting-option-Scrolled')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('settings-close')));
+    await tester.pumpAndSettle();
+    expect(find.text('Page 4 of 10'), findsNothing);
+    expect(find.widgetWithText(BookListRow, 'Book 150'), findsOneWidget, reason: 'first item of page 4, at the top');
+    expect(find.widgetWithText(BookListRow, 'Book 149'), findsNothing);
   });
 
   testWidgets('view options: bottom sheet on a phone', (tester) async {
@@ -1122,33 +1159,76 @@ void main() {
     expect(find.text('Collapse all'), findsNothing, reason: "the headers' menu has it, not the panel");
   });
 
-  group('OPDS 2 navigation as a list', () {
-    const listOn = {kSettingNavList: true};
+  group('layout (View Options > This catalog)', () {
+    Feed laid(String url, String name, String layout, {bool paged = false}) =>
+        _feed(url, name, layout: layout, pagingMode: paged ? 'paged' : 'scrolled');
 
-    testWidgets('off (the default): navigation is cards', (tester) async {
-      await _pump(tester, sizes['tablet']!, _feed(_nav, 'Nav'));
+    testWidgets('Cards: navigation is cards', (tester) async {
+      await _pump(tester, sizes['tablet']!, laid(_nav, 'Nav', kCatalogLayoutCards));
       expect(find.byType(NavListRow), findsNothing);
       expect(find.byType(FeedCard), findsWidgets);
     });
 
-    testWidgets('on: a navigation section is rows, a section of books stays cards', (tester) async {
-      await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'), prefs: listOn);
+    testWidgets('Mixed: a navigation section is rows, a section of books stays cards', (tester) async {
+      await _pump(tester, sizes['tablet']!, laid(_root, 'Home', kCatalogLayoutMixed));
       final rows = tester.widgetList<NavListRow>(find.byType(NavListRow)).toList();
       expect([for (final r in rows) r.item?.title], ['All Books', 'Series']);
       expect([for (final r in rows) (r.first, r.last)], [(true, false), (false, true)], reason: 'one joined card');
       expect(find.widgetWithText(FeedCard, 'Book 0'), findsOneWidget, reason: 'the Latest group: books');
-      expect(find.widgetWithText(FeedCard, 'All Books'), findsNothing);
+      expect(find.byType(BookListRow), findsNothing);
     });
 
-    testWidgets('on: an OPDS 1.2 catalog keeps cards (its sections may mix books in)', (tester) async {
-      await _pump(tester, sizes['tablet']!, _feed(_atomNav, 'Atom'), prefs: listOn);
-      expect(find.widgetWithText(FeedCard, 'Atom One'), findsOneWidget);
-      expect(find.byType(NavListRow), findsNothing);
+    testWidgets("Mixed on OPDS 1.2: as on OPDS 2 (its links and books are always separate sections)", (tester) async {
+      await _pump(tester, sizes['tablet']!, laid(_atomMixed, 'Mixed', kCatalogLayoutMixed));
+      expect(find.widgetWithText(NavListRow, 'More Shelves'), findsOneWidget);
+      expect(find.widgetWithText(FeedCard, 'Atom Book'), findsOneWidget);
+    });
+
+    testWidgets("Lists: books are rows too, the carousel's as well; a list's rows one height: navigation's, or books'",
+        (tester) async {
+      await _pump(tester, sizes['tablet']!, laid(_root, 'Home', kCatalogLayoutLists));
+      expect(find.byType(FeedCard), findsNothing);
+      expect(find.byType(CardRibbon), findsNothing);
+      expect(tester.getSize(find.widgetWithText(NavListRow, 'All Books')).height, UIConstants.s(kNavRowHeight));
+      final book = find.widgetWithText(BookListRow, 'Book 0');
+      expect(tester.getSize(book).height, UIConstants.s(kBookRowHeight));
+      final rows = tester.widgetList<BookListRow>(find.byType(BookListRow)).toList();
+      expect((rows.first.first, rows.first.last), (true, false), reason: 'one joined card');
+    });
+
+    testWidgets("Lists on OPDS 1.2: its links a list of link rows, its books one of book rows", (tester) async {
+      await _pump(tester, sizes['tablet']!, laid(_atomMixed, 'Mixed', kCatalogLayoutLists));
+      final link = find.widgetWithText(NavListRow, 'More Shelves');
+      final book = find.widgetWithText(BookListRow, 'Atom Book');
+      expect(tester.getSize(link).height, UIConstants.s(kNavRowHeight));
+      expect(tester.getSize(book).height, UIConstants.s(kBookRowHeight));
+      expect(find.byType(FeedCard), findsNothing);
+    });
+
+    testWidgets("Lists: a right-click shows a book row's quick details, whose Select checks the row; a tap (out of "
+        "select mode) opens the book's page", (tester) async {
+      await _pump(tester, sizes['tablet']!, laid('$_books?page=1', 'All Books', kCatalogLayoutLists));
+      await tester.tap(find.text('Book 2'), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(find.byType(MiniDetailPopover), findsOneWidget);
+      await tester.tap(find.byTooltip('Select'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<BookListRow>(find.widgetWithText(BookListRow, 'Book 2')).selected, isTrue);
+      expect(find.descendant(of: find.widgetWithText(BookListRow, 'Book 2'), matching: find.byType(SelectionBadge)),
+          findsOneWidget);
+      expect(tester.widget<BookListRow>(find.widgetWithText(BookListRow, 'Book 1')).selected, isFalse);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Book 1'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<ComicDetailView>(find.byType(ComicDetailView)).catalogPublication?.metadata?.title, 'Book 1');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
     });
 
     testWidgets('a main list: rows all one height, loaded or not; the count shown; a gap below; pages fetched on scrolling',
         (tester) async {
-      final server = await _pump(tester, sizes['tablet']!, _feed(_nav, 'Nav'), prefs: listOn);
+      final server = await _pump(tester, sizes['tablet']!, laid(_nav, 'Nav', kCatalogLayoutMixed));
       final first = find.widgetWithText(NavListRow, 'Link 0');
       expect(tester.getSize(first).height, UIConstants.s(kNavRowHeight));
       expect(find.descendant(of: first, matching: find.text('$_navFirstCount')), findsOneWidget);
@@ -1178,8 +1258,19 @@ void main() {
       expect(tester.getSize(card.first).height, UIConstants.s(kNavRowHeight));
     });
 
+    testWidgets("a main list of books: pages fetched on scrolling, by the book rows' height", (tester) async {
+      final server = await _pump(tester, sizes['tablet']!, laid('$_books?page=1', 'All Books', kCatalogLayoutLists));
+      final page = 3;
+      await tester.drag(find.byType(CustomScrollView), Offset(0, -UIConstants.s(kBookRowHeight) * _ipp * (page - 1)));
+      await tester.pumpAndSettle();
+      expect(server.requested, contains('$_books?page=$page'));
+      expect(find.widgetWithText(BookListRow, 'Book ${_ipp * (page - 1) + 1}'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('the cursor: one column, Down goes to the next row; Enter opens it', (tester) async {
-      final server = await _pump(tester, sizes['desktop']!, _feed(_nav, 'Nav'), prefs: listOn, mode: AppMode.tv);
+      final server = await _pump(tester, sizes['desktop']!, laid(_nav, 'Nav', kCatalogLayoutMixed), mode: AppMode.tv);
       await tester.pumpAndSettle();
       String? at() => tester.widgetList<NavListRow>(find.byType(NavListRow)).where((r) => r.atCursor).singleOrNull?.item?.title;
       expect(at(), 'Link 0');
@@ -1189,6 +1280,98 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
       expect(server.requested, contains('$_root/n1'));
+    });
+
+    testWidgets("a card's quick details: no cover (the card beside it shows it)", (tester) async {
+      await _pump(tester, sizes['desktop']!, laid('$_books?page=2', 'All Books', kCatalogLayoutCards, paged: true));
+      await tester.tap(find.text('Book $_coveredBook'), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover)).showCover, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets("a row right-clicked: its quick details beside the click, with the cover; the list fills a tablet",
+        (tester) async {
+      await _pump(tester, sizes['tablet']!, laid('$_books?page=2', 'All Books', kCatalogLayoutLists, paged: true));
+      final card = find.descendant(of: find.widgetWithText(BookListRow, 'Book 51'), matching: find.byType(Material)).first;
+      expect(tester.getSize(card).width, greaterThan(UIConstants.s(760)), reason: 'wider than the old cap: a tablet filled');
+      final click = tester.getCenter(find.text('Book $_coveredBook'));
+      await tester.tapAt(click, buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      final popover = tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover));
+      expect(popover.showCover, isTrue);
+      expect(popover.coverWidget, isA<CoverImage>());
+      expect(popover.arrowSide, 'left', reason: 'pointing back at the click');
+      expect(tester.getRect(find.byType(MiniDetailPopover)).left, moreOrLessEquals(click.dx));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets("a row's quick details on a portrait tablet: no cover (by the window's width, not where it goes)",
+        (tester) async {
+      await _pump(tester, const Size(820, 1180), laid('$_books?page=2', 'All Books', kCatalogLayoutLists, paged: true));
+      await tester.tap(find.text('Book $_coveredBook'), buttons: kSecondaryButton);
+      await tester.pumpAndSettle();
+      expect(tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover)).showCover, isFalse);
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets("a row's quick details from the keyboard (or a TV remote): just right of its text", (tester) async {
+      await _pump(tester, sizes['desktop']!, laid('$_books?page=2', 'All Books', kCatalogLayoutLists, paged: true),
+          mode: AppMode.tv);
+      await tester.pumpAndSettle();
+      for (var i = 0; i < _coveredBook - _ipp; i++) {
+        await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+        await tester.pumpAndSettle();
+      }
+      expect(tester.widget<BookListRow>(find.widgetWithText(BookListRow, 'Book $_coveredBook')).atCursor, isTrue);
+      await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+      await tester.pumpAndSettle();
+      final popover = tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover));
+      expect((popover.arrowSide, popover.showCover), ('left', true));
+      expect(tester.getRect(find.byType(MiniDetailPopover)).left,
+          moreOrLessEquals(tester
+              .getRect(find.descendant(of: find.byType(BookListRow), matching: find.text('Book $_coveredBook')))
+              .right));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets('book rows: the cursor moves down them', (tester) async {
+      await _pump(tester, sizes['desktop']!, laid('$_books?page=1', 'All Books', kCatalogLayoutLists), mode: AppMode.tv);
+      await tester.pumpAndSettle();
+      String? at() => tester.widgetList<BookListRow>(find.byType(BookListRow)).where((r) => r.atCursor).singleOrNull?.item?.title;
+      expect(at(), 'Book 0');
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pumpAndSettle();
+      expect(at(), 'Book 1');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
+    testWidgets("View Options' Layout: saved for the catalog, the page follows it at once",
+        (tester) async {
+      await _pump(tester, sizes['tablet']!, laid(_root, 'Home', kCatalogLayoutMixed));
+      await tester.tap(find.byTooltip(en.browserViewOptions));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.viewLayout));
+      await tester.pumpAndSettle();
+      expect(find.text(en.viewLayoutMixedDetail), findsOneWidget, reason: 'what Mixed does, under it');
+      await tester.tap(find.byKey(ValueKey('setting-option-${en.viewLayoutLists}')));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.widgetWithText(BookListRow, 'Book 0'), findsOneWidget);
+      final saved = await tester.runAsync(() => _db.watchAllFeeds().first);
+      expect(saved!.single.layout, kCatalogLayoutLists);
+      await tester.pumpWidget(const SizedBox());
     });
   });
 

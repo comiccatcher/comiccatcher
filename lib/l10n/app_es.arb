@@ -565,11 +565,13 @@
   "tvPageHttps": "Usar conexión cifrada",
   "tvPageUnencrypted": "Sin cifrado. Los datos enviados desde esa página viajan por tu red doméstica sin cifrar.",
   "tvPageEncrypted": "Cifrado activado. La primera vez que un navegador abra esa página, mostrará un aviso sobre este dispositivo. Elige continuar (a menudo en Configuración avanzada).",
-  "viewOpds2Navigation": "Navegación OPDS 2",
-  "viewNavCard": "Tarjeta",
-  "viewNavList": "Lista",
   "popoverAppliesToSelected": "Se aplica a los {count} seleccionados",
   "catalogKindOpds2": "Catálogo OPDS 2.0",
   "catalogKindOpds12": "Catálogo OPDS 1.2",
-  "catalogNeedsOpds2": "Requiere un catálogo OPDS 2.0"
+  "catalogNeedsOpds2": "Requiere un catálogo OPDS 2.0",
+  "viewLayout": "Diseño",
+  "viewLayoutCards": "Tarjetas",
+  "viewLayoutMixed": "Mixto",
+  "viewLayoutLists": "Listas",
+  "viewLayoutMixedDetail": "Listas para la navegación, tarjetas para los libros"
 }

@@ -565,11 +565,13 @@
   "tvPageHttps": "Usar conexão criptografada",
   "tvPageUnencrypted": "Sem criptografia. Os dados enviados por essa página passam pela sua rede doméstica sem criptografia.",
   "tvPageEncrypted": "Criptografia ativada. Na primeira vez que um navegador abrir essa página, ele mostrará um aviso sobre este dispositivo. Escolha continuar (muitas vezes em Avançado).",
-  "viewOpds2Navigation": "Navegação OPDS 2",
-  "viewNavCard": "Cartão",
-  "viewNavList": "Lista",
   "popoverAppliesToSelected": "Aplica-se aos {count} selecionados",
   "catalogKindOpds2": "Catálogo OPDS 2.0",
   "catalogKindOpds12": "Catálogo OPDS 1.2",
-  "catalogNeedsOpds2": "Requer um catálogo OPDS 2.0"
+  "catalogNeedsOpds2": "Requer um catálogo OPDS 2.0",
+  "viewLayout": "Layout",
+  "viewLayoutCards": "Cartões",
+  "viewLayoutMixed": "Misto",
+  "viewLayoutLists": "Listas",
+  "viewLayoutMixedDetail": "Listas para a navegação, cartões para os livros"
 }

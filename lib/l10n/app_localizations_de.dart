@@ -1946,15 +1946,6 @@ class AppLocalizationsDe extends AppLocalizations {
       'Verschlüsselung aktiviert. Wenn ein Browser diese Seite zum ersten Mal öffnet, warnt er vor diesem Gerät. Wählen Sie Fortfahren (oft unter Erweitert).';
 
   @override
-  String get viewOpds2Navigation => 'OPDS-2-Navigation';
-
-  @override
-  String get viewNavCard => 'Karte';
-
-  @override
-  String get viewNavList => 'Liste';
-
-  @override
   String popoverAppliesToSelected(int count) {
     return 'Gilt für die $count ausgewählten';
   }
@@ -1967,4 +1958,20 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get catalogNeedsOpds2 => 'Erfordert einen OPDS-2.0-Katalog';
+
+  @override
+  String get viewLayout => 'Layout';
+
+  @override
+  String get viewLayoutCards => 'Karten';
+
+  @override
+  String get viewLayoutMixed => 'Gemischt';
+
+  @override
+  String get viewLayoutLists => 'Listen';
+
+  @override
+  String get viewLayoutMixedDetail =>
+      'Listen für die Navigation, Karten für Bücher';
 }

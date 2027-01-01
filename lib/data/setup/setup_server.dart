@@ -147,6 +147,7 @@ class SetupServer extends PageServer {
         pagingMode: form['paging'] == kPagingModePaged ? kPagingModePaged : kPagingModeScrolled,
         skipDetailView: form['skip'] == 'on',
         labelFocus: form['focus'] == kLabelFocusSeries ? kLabelFocusSeries : kLabelFocusSent,
+        layout: kCatalogLayouts.contains(form['layout']) ? form['layout']! : kCatalogLayoutMixed,
       ),
       existing: existing,
     );
@@ -239,6 +240,10 @@ form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}
 <label>${t(l10n.setupPagePaging)}<select name="paging">
 <option value="$kPagingModeScrolled"${sel((feed?.pagingMode ?? kPagingModeScrolled) == kPagingModeScrolled)}>${t(l10n.setupPageScrolled)}</option>
 <option value="$kPagingModePaged"${sel(feed?.pagingMode == kPagingModePaged)}>${t(l10n.setupPagePaged)}</option></select></label>
+<label>${t(l10n.viewLayout)}<select name="layout">
+<option value="$kCatalogLayoutCards"${sel(feed?.layout == kCatalogLayoutCards)}>${t(l10n.viewLayoutCards)}</option>
+<option value="$kCatalogLayoutMixed"${sel((feed?.layout ?? kCatalogLayoutMixed) == kCatalogLayoutMixed)}>${t(l10n.viewLayoutMixed)}</option>
+<option value="$kCatalogLayoutLists"${sel(feed?.layout == kCatalogLayoutLists)}>${t(l10n.viewLayoutLists)}</option></select></label>
 <label>${t(l10n.libraryLabelFocus)}<select name="focus">
 <option value="$kLabelFocusSent"${sel((feed?.labelFocus ?? kLabelFocusSent) != kLabelFocusSeries)}>${t(l10n.catalogLabelAsSent)}</option>
 <option value="$kLabelFocusSeries"${sel(feed?.labelFocus == kLabelFocusSeries)}>${t(l10n.librarySeries)}</option></select></label>

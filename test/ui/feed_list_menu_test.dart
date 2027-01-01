@@ -216,6 +216,25 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets('Layout in Browsing: shows the saved choice (Mixed at first); Save stores the new one', (tester) async {
+    final db = await _pump(tester);
+    await _menu(tester, 'Feed 2');
+    await tester.tap(find.text(en.commonEdit));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text(en.viewLayout)).top, greaterThan(tester.getRect(find.text(en.catalogBrowsing)).top),
+        reason: 'in Browsing');
+    await tester.ensureVisible(find.text(en.viewLayoutMixed));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.viewLayoutMixed));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.viewLayoutLists).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Catalog'));
+    await _settle(tester);
+    expect((await tester.runAsync(() => db.getFeedById('f2')))!.layout, kCatalogLayoutLists);
+    await _end(tester);
+  });
+
   testWidgets("Edit shows the catalog's custom headers; Save stores the edited lines", (tester) async {
     final db = await _pump(tester);
     await tester.runAsync(() => (db.update(db.feeds)..where((f) => f.id.equals('f2')))

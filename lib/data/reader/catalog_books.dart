@@ -20,6 +20,18 @@ String catalogBookTitle(FeedItem item, {required bool seriesFirst}) =>
     (seriesFirst ? seriesFirstHeading(item.title, null, seriesOfBook(item.rawPub?.metadata))?.title : null) ??
     item.title;
 
+/// [item]'s lines on a list row: its title as on its card
+/// ([catalogBookTitle]), and a line under it: the server's title (and
+/// subtitle) when the series leads; else its subtitle and its series and
+/// number unless the title names them ([sentSubtitleLine]); null for
+/// none. The parts of the line are joined as the reader's subtitle.
+({String title, String? line}) catalogBookLines(FeedItem item, {required bool seriesFirst}) {
+  final series = seriesOfBook(item.rawPub?.metadata);
+  final lead = seriesFirst ? seriesFirstHeading(item.title, item.subtitle, series, joiner: kReaderSubtitleJoiner) : null;
+  if (lead != null) return (title: lead.title, line: lead.subtitle);
+  return (title: item.title, line: sentSubtitleLine(item.title, item.subtitle, series, joiner: kReaderSubtitleJoiner));
+}
+
 /// [item]'s book to stream, its hrefs resolved against [base]: its
 /// manifest, else its own URL; its info and cover the feed's.
 /// [seriesFirst]: see [catalogBookTitle].
