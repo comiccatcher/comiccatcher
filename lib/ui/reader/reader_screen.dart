@@ -33,6 +33,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'reader_labels.dart';
 import '../../l10n/l10n.dart';
+import '../keys/menu_back.dart';
 import '../keys/tv_focus.dart';
 import '../window_title.dart';
 import '../../core/platform/app_mode.dart';
@@ -1075,7 +1076,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen> with SingleTickerPr
         child: MenuAnchor(
           controller: _menu,
           consumeOutsideTap: true,
-          onClose: () => _viewport?.requestFocus(),
+          // The system Back closes it (keys/menu_back.dart), not the book.
+          onOpen: () => MenuBack.instance.opened(_menu),
+          onClose: () {
+            MenuBack.instance.closed(_menu);
+            _viewport?.requestFocus();
+          },
           style: _menuStyle(colors),
           menuChildren: _menuEntries(colors),
           child: const SizedBox.shrink(),

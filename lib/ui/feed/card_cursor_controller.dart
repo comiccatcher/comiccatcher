@@ -68,6 +68,24 @@ class CardCursorController extends ChangeNotifier {
   /// menu shown): a tap acts on release, a hold at once.
   ({CardSpot spot, bool held})? selectPress;
 
+  /// The section headers' menus, by section, as their rows registered
+  /// them (TV: a held Select on a header opens its menu).
+  final Map<int, VoidCallback> _headerMenus = {};
+
+  void registerHeaderMenu(int section, VoidCallback open) => _headerMenus[section] = open;
+
+  void unregisterHeaderMenu(int section, VoidCallback open) {
+    if (_headerMenus[section] == open) _headerMenus.remove(section);
+  }
+
+  /// Opens section [section]'s header menu, if it has one.
+  void openHeaderMenu(int section) => _headerMenus[section]?.call();
+
+  /// A header's menu is open: its keys pass the cards' on their way up (a
+  /// menu's focus hangs under the widget it opened from) and are the
+  /// menu's.
+  bool headerMenuOpen = false;
+
   /// The section whose header's See All button has the cursor (Right from
   /// the header), the cursor keeping the header; null elsewhere.
   int? get more => _more;

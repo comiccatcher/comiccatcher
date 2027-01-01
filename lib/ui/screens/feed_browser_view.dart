@@ -1157,6 +1157,8 @@ class _SectionHeader extends StatelessWidget {
                 ),
           menuItems: menuItems,
           atCursor: atCursor,
+          cursor: cursor,
+          section: section,
         ),
       ));
 }

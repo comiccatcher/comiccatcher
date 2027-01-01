@@ -2182,7 +2182,7 @@ abstract class AppLocalizations {
   /// Settings (advanced): a switch. On: catalog group headers' menus offer Always Collapse in This Catalog (groupAlwaysCollapse).
   ///
   /// In en, this message translates to:
-  /// **'Show \"Always Collapse\" in group menus'**
+  /// **'Show \"Always Collapse\" in catalog group menus'**
   String get settingsAlwaysCollapseMenu;
 
   /// Settings (debug): a switch.

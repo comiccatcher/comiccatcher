@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/l10n.dart';
 import '../style/theme_manager.dart' show getIconData;
 import '../style/window_size.dart';
+import '../keys/menu_back.dart';
 
 
 /// Whether a top bar folds its actions into [HeaderOverflowMenu].
@@ -24,9 +25,14 @@ class HeaderOverflowMenu extends StatefulWidget {
 
 class _HeaderOverflowMenuState extends State<HeaderOverflowMenu> {
   final GlobalKey _button = GlobalKey(debugLabel: 'header more');
+  final MenuController _menu = MenuController();
 
   @override
   Widget build(BuildContext context) => MenuAnchor(
+        controller: _menu,
+        // The system Back closes it (keys/menu_back.dart).
+        onOpen: () => MenuBack.instance.opened(_menu),
+        onClose: () => MenuBack.instance.closed(_menu),
         menuChildren: widget.items(() => _button.currentContext ?? context),
         builder: (context, controller, _) => IconButton(
           key: _button,

@@ -22,6 +22,7 @@ import 'package:flutter/services.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show navIndexProvider;
 import 'package:comiccatcher_flutter/ui/window_title.dart' show kLibrarySection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:comiccatcher_flutter/ui/keys/menu_back.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -136,6 +137,10 @@ Future<void> _key(WidgetTester tester, LogicalKeyboardKey key) async {
 }
 
 void main() {
+  // As main.dart: before the test app's own Back handler.
+  setUpAll(() => WidgetsBinding.instance.addObserver(MenuBack.instance));
+  tearDownAll(() => WidgetsBinding.instance.removeObserver(MenuBack.instance));
+
   testWidgets('Grid: Ctrl + arrows move the cursor; Enter opens its comic', (tester) async {
     await _pump(tester, viewMode: kViewModeGrid, dir: _dir());
     await _ctrl(tester, LogicalKeyboardKey.arrowRight);
@@ -214,6 +219,46 @@ void main() {
     expect(find.text('Alpha #1'), findsOneWidget, reason: 'expanded');
     await _ctrl(tester, LogicalKeyboardKey.arrowDown);
     expect(_atCursor(tester), ['Alpha #1'], reason: 'down from the header: its cards');
+    await _end(tester);
+  });
+
+  testWidgets("TV, grouped: Select held on a group's header opens its menu, the first item focused once let go; "
+      "Back closes it; Select tapped collapses the group (on release)", (tester) async {
+    await _pump(tester, viewMode: kViewModeGroup, dir: _dir(), tv: true);
+    expect(_atCursor(tester), ['Alpha #1'], reason: 'where the cursor starts');
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    expect(_headerAtCursor(tester), startsWith('Alpha'));
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+    await tester.pump();
+    expect(find.text(en.libraryMarkGroupRead), findsOneWidget, reason: 'its menu');
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+    expect(find.text('Alpha #1'), findsOneWidget, reason: 'the hold did not collapse it');
+    final focused = FocusManager.instance.primaryFocus?.context;
+    expect(focused?.findAncestorWidgetOfExactType<MenuItemButton>(), isNotNull, reason: 'on a menu item');
+    // Android's Back key (the simulator needs a physical key for it).
+    await tester.sendKeyEvent(LogicalKeyboardKey.goBack, physicalKey: PhysicalKeyboardKey.escape);
+    await _settle(tester);
+    expect(find.text(en.libraryMarkGroupRead), findsNothing, reason: "a remote's Back closes it");
+    await _key(tester, LogicalKeyboardKey.select);
+    expect(find.text('Alpha #1'), findsNothing, reason: 'a tap collapses it');
+    await _end(tester);
+  });
+
+  testWidgets("TV, grouped: the system Back (a remote's Back on Android) closes a header's open menu, nothing else",
+      (tester) async {
+    await _pump(tester, viewMode: kViewModeGroup, dir: _dir(), tv: true);
+    await _key(tester, LogicalKeyboardKey.arrowUp);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(find.text(en.libraryMarkGroupRead), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue, reason: 'taken');
+    await _settle(tester);
+    expect(find.text(en.libraryMarkGroupRead), findsNothing, reason: 'the menu closed');
+    expect(await tester.binding.handlePopRoute(), isFalse, reason: 'none open: not taken');
     await _end(tester);
   });
 

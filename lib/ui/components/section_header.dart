@@ -8,8 +8,12 @@
 //       title, action widget, on_context_menu). Python draws the chevron in another colour;
 //       v2 follows the Flutter library's style for now.
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../feed/card_cursor_controller.dart';
+import '../keys/menu_back.dart';
+import '../keys/tv_focus.dart' show afterTvHoldReleased;
 import '../style/theme_manager.dart';
 import '../style/ui_constants.dart';
 import 'book_card.dart' show cardOutline;
@@ -39,6 +43,11 @@ class SectionHeaderRow extends StatefulWidget {
   /// The keyboard cursor (a TV's D-pad) is on it: a card's accent ring.
   final bool atCursor;
 
+  /// The card cursor and this header's section: the menu registers with it,
+  /// for the keys to open (TV: a held Select).
+  final CardCursorController? cursor;
+  final int? section;
+
   const SectionHeaderRow({
     super.key,
     required this.title,
@@ -49,6 +58,8 @@ class SectionHeaderRow extends StatefulWidget {
     this.trailingText,
     this.menuItems,
     this.atCursor = false,
+    this.cursor,
+    this.section,
   });
 
   @override
@@ -62,13 +73,80 @@ class _SectionHeaderRowState extends State<SectionHeaderRow> {
 
   void _openMenu(Offset at) => _menu.open(position: at);
 
+  /// The menu's items' focus, the first that takes it to start when the
+  /// keys opened it.
+  final List<FocusNode> _items = [];
+
+  /// From the keys: under the header, its first item focused once Select
+  /// is let go.
+  void _openFromKeys() {
+    _menu.open();
+    afterTvHoldReleased(() {
+      for (final n in _items) {
+        final first = n.traversalDescendants.firstOrNull;
+        if (first != null) return first.requestFocus();
+      }
+    });
+  }
+
+  void _register() {
+    final cursor = widget.cursor, section = widget.section;
+    if (cursor != null && section != null && _hasMenu) cursor.registerHeaderMenu(section, _openFromKeys);
+  }
+
+  void _unregister(SectionHeaderRow w) {
+    final cursor = w.cursor, section = w.section;
+    if (cursor != null && section != null) cursor.unregisterHeaderMenu(section, _openFromKeys);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _register();
+  }
+
+  @override
+  void didUpdateWidget(SectionHeaderRow old) {
+    super.didUpdateWidget(old);
+    _unregister(old);
+    _register();
+  }
+
+  @override
+  void dispose() {
+    _unregister(widget);
+    for (final n in _items) {
+      n.dispose();
+    }
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final row = _row(context);
     if (!_hasMenu) return row;
+    final items = widget.menuItems!;
+    while (_items.length < items.length) {
+      _items.add(FocusNode(skipTraversal: true, canRequestFocus: false));
+    }
     return MenuAnchor(
       controller: _menu,
-      menuChildren: widget.menuItems!,
+      onOpen: () {
+        widget.cursor?.headerMenuOpen = true;
+        MenuBack.instance.opened(_menu);
+      },
+      onClose: () {
+        widget.cursor?.headerMenuOpen = false;
+        MenuBack.instance.closed(_menu);
+      },
+      menuChildren: [
+        // A remote's Back closes the menu, as Esc does.
+        for (var i = 0; i < items.length; i++)
+          Shortcuts(
+            shortcuts: const {SingleActivator(LogicalKeyboardKey.goBack): DismissIntent()},
+            child: Focus(focusNode: _items[i], child: items[i]),
+          ),
+      ],
       child: GestureDetector(
         onSecondaryTapDown: (d) => _openMenu(d.localPosition),
         onLongPressStart: (d) {

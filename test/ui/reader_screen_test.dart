@@ -27,6 +27,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:comiccatcher_flutter/data/library/library_store.dart';
+import 'package:comiccatcher_flutter/ui/keys/menu_back.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -309,6 +310,10 @@ Future<void> _setting(WidgetTester tester, String label, {String? under, bool cl
 }
 
 void main() {
+  // As main.dart: before the test app's own Back handler.
+  setUpAll(() => WidgetsBinding.instance.addObserver(MenuBack.instance));
+  tearDownAll(() => WidgetsBinding.instance.removeObserver(MenuBack.instance));
+
   testWidgets("the window title is the book's while it is open", (tester) async {
     final shown = <String>[];
     final title = WindowTitle(shown.add)..setSection(kLibrarySection, 'Library');
@@ -529,6 +534,18 @@ void main() {
     expect(find.text('Auto-Hide Controls'), findsNothing, reason: 'the overlays always hide');
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pump();
+    await _close(tester);
+  });
+
+  testWidgets('the system Back (Android) closes the reader menu, the book staying open', (tester) async {
+    await _open(tester);
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyM);
+    await tester.pump();
+    expect(_settingsEntry(), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pump();
+    expect(_settingsEntry(), findsNothing);
+    expect(find.byType(ReaderScreen), findsOneWidget);
     await _close(tester);
   });
 

@@ -165,12 +165,14 @@ class _CardKeyboardState extends State<CardKeyboard> {
 /// past the cards' edge, or Left from a row's first card, is [onEdge]'s.
 KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKeyActions a,
     {bool tv = false, ValueChanged<CardMove>? onEdge}) {
+  if (cursor.headerMenuOpen) return KeyEventResult.ignored;
   final key = event.logicalKey;
   // TV: Select on a card, tapped (on release: open it, or mark it in
   // select mode) or held (its menu: the quick details; a remote has no
-  // menu key).
+  // menu key). On a header: tapped, it collapses or expands its section;
+  // held, its menu.
   if (tv && kTvActivateKeys.contains(key) && cursor.more == null) {
-    if (cursor.spot case final spot? when !isHeaderSpot(spot)) {
+    if (cursor.spot case final spot?) {
       final press = cursor.selectPress;
       switch (event) {
         case KeyDownEvent():
@@ -178,12 +180,16 @@ KeyEventResult handleCardKey(KeyEvent event, CardCursorController cursor, CardKe
         case KeyRepeatEvent():
           if (press != null && press.spot == spot && !press.held) {
             cursor.selectPress = (spot: spot, held: true);
-            a.menu(spot);
+            isHeaderSpot(spot) ? cursor.openHeaderMenu(spot.section) : a.menu(spot);
           }
         case KeyUpEvent():
           cursor.selectPress = null;
           if (press != null && press.spot == spot && !press.held) {
-            a.selecting ? a.toggleSelected(spot) : a.open(spot);
+            if (isHeaderSpot(spot)) {
+              a.toggleSection?.call(spot.section);
+            } else {
+              a.selecting ? a.toggleSelected(spot) : a.open(spot);
+            }
           }
       }
       return KeyEventResult.handled;

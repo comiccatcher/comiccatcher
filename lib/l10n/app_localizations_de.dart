@@ -1153,7 +1153,7 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get settingsAlwaysCollapseMenu =>
-      '„Immer einklappen“ in Gruppenmenüs anzeigen';
+      '„Immer einklappen“ in Gruppenmenüs von Katalogen anzeigen';
 
   @override
   String get settingsDebugZoom => 'Zoomstufe im Leser anzeigen';

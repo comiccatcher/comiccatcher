@@ -1152,7 +1152,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsAlwaysCollapseMenu =>
-      'Mostrar «Contraer siempre» en los menús de grupo';
+      'Mostrar «Contraer siempre» en los menús de grupo de los catálogos';
 
   @override
   String get settingsDebugZoom => 'Mostrar el nivel de zoom en el lector';

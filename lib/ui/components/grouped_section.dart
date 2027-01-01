@@ -96,6 +96,8 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
             onToggle: _toggleCollapsed,
             trailingText: widget.displayCount,
             menuItems: widget.contextMenuItems,
+            cursor: widget.cursor,
+            section: widget.section,
             atCursor: atCursor,
           ),
         );

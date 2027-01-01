@@ -46,6 +46,7 @@ import 'package:comiccatcher_flutter/ui/components/library_folder_field.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:comiccatcher_flutter/ui/keys/menu_back.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -303,6 +304,10 @@ Future<void> _downPastHeader(WidgetTester tester) async {
 }
 
 void main() {
+  // As main.dart: before the test app's own Back handler.
+  setUpAll(() => WidgetsBinding.instance.addObserver(MenuBack.instance));
+  tearDownAll(() => WidgetsBinding.instance.removeObserver(MenuBack.instance));
+
   testWidgets("the rail: Left from a row's first card; Up / Down along it; Enter opens a section and goes in; "
       'Right and Esc go back into the page', (tester) async {
     await _pump(tester, kLibrarySection);
@@ -352,6 +357,30 @@ void main() {
     expect(_focusIn<FeedBrowserView>(), isTrue);
     expect(_catalogCursor(tester), second, reason: 'the cursor stayed');
     expect(_railRing(), findsNothing);
+    await _end(tester);
+  });
+
+  testWidgets("a section header: Select held opens its menu (Expand All, Collapse All), the first item focused once "
+      'let go; Select on Collapse All collapses; a tap expands (on release)', (tester) async {
+    await _pump(tester, kCatalogsSection);
+    await _key(tester, _enter);
+    await _key(tester, _up);
+    expect(_headerCursor(tester), isNotNull);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(find.text(en.commonCollapseAll), findsOneWidget, reason: 'its menu, while Select is held');
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(find.text('New Arrivals'), findsOneWidget, reason: 'the hold did not collapse it');
+    final item = FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<MenuItemButton>();
+    expect((item?.child as Text?)?.data, en.commonExpandAll, reason: 'the first item');
+    await _key(tester, _down);
+    await _key(tester, LogicalKeyboardKey.select);
+    expect(find.text(en.commonCollapseAll), findsNothing, reason: 'the menu closed');
+    expect(find.text('New Arrivals'), findsNothing, reason: 'collapsed');
+    await _key(tester, LogicalKeyboardKey.select);
+    expect(find.text('New Arrivals'), findsOneWidget, reason: 'a tap expands it');
     await _end(tester);
   });
 
@@ -523,6 +552,21 @@ void main() {
     await _settle(tester);
     expect(find.byType(FeedBrowserView), findsNothing, reason: 'not the catalog');
     expect(find.byType(AlertDialog), findsOneWidget, reason: "Delete's confirmation");
+    await _end(tester);
+  });
+
+  testWidgets("the catalog list: the system Back (a remote's Back on Android) closes a catalog's menu, the list "
+      'keeping the focus (not the rail)', (tester) async {
+    await _pump(tester, kCatalogsSection);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await _settle(tester);
+    expect(find.text(en.commonDelete), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await _settle(tester);
+    expect(find.text(en.commonDelete), findsNothing);
+    expect(_railRing(), findsNothing, reason: 'not to the rail');
     await _end(tester);
   });
 

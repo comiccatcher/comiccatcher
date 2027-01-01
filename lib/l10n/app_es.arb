@@ -346,7 +346,7 @@
   "settingsAllowNonComics": "Permitir descargar formatos que no son cómics (p. ej. EPUB/MOBI)",
   "settingsDebug": "Depuración",
   "settingsAdvanced": "Avanzado",
-  "settingsAlwaysCollapseMenu": "Mostrar «Contraer siempre» en los menús de grupo",
+  "settingsAlwaysCollapseMenu": "Mostrar «Contraer siempre» en los menús de grupo de los catálogos",
   "settingsDebugZoom": "Mostrar el nivel de zoom en el lector",
   "settingsDebugBar": "Mostrar la barra de depuración en los catálogos",
   "settingsDebugLog": "Ver el registro reciente",

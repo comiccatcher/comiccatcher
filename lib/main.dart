@@ -25,6 +25,7 @@ import 'utils/logger.dart';
 import 'package:window_manager/window_manager.dart';
 import 'ui/platform/pick_folder.dart';
 import 'ui/style/header_theme.dart';
+import 'ui/keys/menu_back.dart';
 
 void main(List<String> args) async {
   print('MAIN: Starting...');
@@ -43,6 +44,8 @@ void main(List<String> args) async {
 
   print('MAIN: Calling WidgetsFlutterBinding.ensureInitialized...');
   WidgetsFlutterBinding.ensureInitialized();
+  // Before the app's own Back handler (runApp's): an open menu closes first.
+  WidgetsBinding.instance.addObserver(MenuBack.instance);
   
   if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
     print('MAIN: Initializing windowManager...');

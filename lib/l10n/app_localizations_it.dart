@@ -1151,7 +1151,7 @@ class AppLocalizationsIt extends AppLocalizations {
 
   @override
   String get settingsAlwaysCollapseMenu =>
-      'Mostra «Comprimi sempre» nei menu dei gruppi';
+      'Mostra «Comprimi sempre» nei menu dei gruppi dei cataloghi';
 
   @override
   String get settingsDebugZoom => 'Mostra livello di zoom nel lettore';

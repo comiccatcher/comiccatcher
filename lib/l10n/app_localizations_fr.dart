@@ -1154,7 +1154,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get settingsAlwaysCollapseMenu =>
-      'Afficher « Toujours replier » dans les menus des groupes';
+      'Afficher « Toujours replier » dans les menus des groupes des catalogues';
 
   @override
   String get settingsDebugZoom => 'Afficher le niveau de zoom dans le lecteur';

@@ -1144,7 +1144,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsAlwaysCollapseMenu =>
-      'Show \"Always Collapse\" in group menus';
+      'Show \"Always Collapse\" in catalog group menus';
 
   @override
   String get settingsDebugZoom => 'Show zoom level in reader';

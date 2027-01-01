@@ -1146,7 +1146,7 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsAlwaysCollapseMenu =>
-      'Mostrar «Recolher sempre» nos menus de grupo';
+      'Mostrar «Recolher sempre» nos menus de grupo dos catálogos';
 
   @override
   String get settingsDebugZoom => 'Mostrar nível de zoom no leitor';

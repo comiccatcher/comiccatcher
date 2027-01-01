@@ -7,6 +7,7 @@ import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:comiccatcher_flutter/ui/keys/menu_back.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/l10n.dart';
@@ -42,6 +43,10 @@ Future<void> _end(WidgetTester tester) async {
 }
 
 void main() {
+  // As main.dart: before the test app's own Back handler.
+  setUpAll(() => WidgetsBinding.instance.addObserver(MenuBack.instance));
+  tearDownAll(() => WidgetsBinding.instance.removeObserver(MenuBack.instance));
+
   testWidgets("the title says the view: files, a grid, or grouped by what", (tester) async {
     final container = await _pump(tester, const Size(1200, 900));
     Finder title(String view) => find.text('${en.libraryTitle} · $view', findRichText: true);
@@ -100,6 +105,17 @@ void main() {
     await tester.tap(find.text(en.libraryShowLabels));
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).showLabels, !before);
+    await _end(tester);
+  });
+
+  testWidgets("phone: the system Back (Android's back gesture) closes the More menu, nothing else", (tester) async {
+    await _pump(tester, const Size(390, 844));
+    await tester.tap(find.byTooltip(en.headerMore));
+    await tester.pumpAndSettle();
+    expect(find.text(en.libraryScan), findsOneWidget);
+    expect(await tester.binding.handlePopRoute(), isTrue);
+    await tester.pumpAndSettle();
+    expect(find.text(en.libraryScan), findsNothing);
     await _end(tester);
   });
 

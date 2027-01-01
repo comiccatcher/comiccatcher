@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
+import '../keys/menu_back.dart';
 import '../keys/tv_focus.dart';
 import '../components/page_address.dart' show IconInText, kIconMark, kTvPageIcon;
 import 'tv_setup_screen.dart';
@@ -448,6 +449,8 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
       // screen a long press on the row opens it too, where pressed.
       child: MenuAnchor(
         controller: _menus.putIfAbsent(feed.id, MenuController.new),
+        onOpen: () => MenuBack.instance.opened(_menus[feed.id]!),
+        onClose: () => MenuBack.instance.closed(_menus[feed.id]!),
         style: MenuStyle(backgroundColor: WidgetStatePropertyAll(colors['bg_header'])),
         menuChildren: [
           // TV: greyed (its dialog wants typing; the QR setup edits).
