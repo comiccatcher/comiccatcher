@@ -78,16 +78,25 @@ class Feeds extends Table {
   /// (a group it repeats on each): a JSON list (schema 4).
   TextColumn get collapsedGroups => text().withDefault(const Constant(kEmptyJsonList))();
 
+  /// What a book's title leads with: the server's title as sent, or its
+  /// series and number (kLabelFocusSent, kLabelFocusSeries; schema 5).
+  TextColumn get labelFocus => text().withDefault(const Constant(kLabelFocusSent))();
+
   @override
   Set<Column> get primaryKey => {id};
 }
+
+/// A catalog's label focus: a book's title as the server sends it, or
+/// its series and number first (the server's title under it).
+const String kLabelFocusSent = 'sent';
+const String kLabelFocusSeries = 'series';
 
 @DriftDatabase(tables: [Comics, Feeds])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -101,6 +110,8 @@ class AppDatabase extends _$AppDatabase {
           if (from < 3) await m.addColumn(feeds, feeds.customHeaders);
           // 4: the groups a feed shows collapsed.
           if (from < 4) await m.addColumn(feeds, feeds.collapsedGroups);
+          // 5: a feed's label focus.
+          if (from < 5) await m.addColumn(feeds, feeds.labelFocus);
         },
       );
 
@@ -211,6 +222,11 @@ class AppDatabase extends _$AppDatabase {
   /// Saves only feed [id]'s Skip Book Details (View Options).
   Future<void> setFeedSkipDetailView(String id, bool skip) {
     return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(skipDetailView: Value(skip)));
+  }
+
+  /// Saves only feed [id]'s label focus (View Options).
+  Future<void> setFeedLabelFocus(String id, String focus) {
+    return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(labelFocus: Value(focus)));
   }
 
   /// Saves only the icon URL of feed [id] (found in the background after

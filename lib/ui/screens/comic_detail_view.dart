@@ -24,7 +24,7 @@ import '../../core/feed/feed_navigation.dart';
 import '../../core/feed/feed_page.dart';
 import '../../core/util/url.dart';
 import '../../core/metadata/publication_summary.dart';
-import '../../core/metadata/formatting.dart' show formatFileSize, seriesInTitle;
+import '../../core/metadata/formatting.dart' show formatFileSize, seriesInTitle, seriesNumberText, seriesText;
 import '../../core/feed/publication_detail.dart';
 import '../../core/feed/feed_reconciler.dart';
 import '../../core/opds/coerce.dart' show asList;
@@ -547,7 +547,14 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final feed = widget.feed;
     if (items == null || feed == null) return null;
     return catalogReaderShelf(items, _pageUrl,
-        auth: FeedAuth.fromFeed(feed), deviceId: ref.read(settingsProvider).deviceId);
+        auth: FeedAuth.fromFeed(feed), deviceId: ref.read(settingsProvider).deviceId, seriesFirst: _seriesFirst);
+  }
+
+  /// The catalog's Label Focus is Series: its books' titles led by their
+  /// series and number.
+  bool get _seriesFirst {
+    final feed = widget.feed;
+    return feed != null && labelFocusOf(ref, feed) == kLabelFocusSeries;
   }
 
   /// The same reader as local comics, streaming this publication's pages.
@@ -558,6 +565,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
         auth: FeedAuth.fromFeed(widget.feed!),
         deviceId: ref.read(settingsProvider).deviceId,
         info: _currentInfo,
+        seriesFirst: _seriesFirst,
       );
 
   /// The book info for the book on this page: the loaded publication when
@@ -577,7 +585,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   void _readCarouselBook(FeedItem item, String base) {
     final feed = widget.feed;
     if (feed == null || item.rawPub == null) return;
-    _read(catalogStreamBook(item, base, auth: FeedAuth.fromFeed(feed), deviceId: ref.read(settingsProvider).deviceId));
+    _read(catalogStreamBook(item, base,
+        auth: FeedAuth.fromFeed(feed), deviceId: ref.read(settingsProvider).deviceId, seriesFirst: _seriesFirst));
   }
 
   /// Python FeedDetailView / LocalDetailView get_help_popover_*: a
@@ -676,36 +685,26 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     String? opdsSeriesPos;
     
     if (_activeRemotePub != null) {
-      activeTitle = _activeRemotePub!.metadata?.title ?? 'Unknown Book';
-      subtitle = _activeRemotePub!.metadata?.subtitle ?? '';
-      
-      final belongsTo = _activeRemotePub!.metadata?.belongsTo;
-      if (belongsTo != null) {
-        dynamic coll;
-        if (belongsTo.series != null && belongsTo.series!.isNotEmpty) {
-          coll = belongsTo.series![0];
-        } else if (belongsTo.collection != null && belongsTo.collection!.isNotEmpty) {
-          coll = belongsTo.collection![0];
-        }
-        if (coll != null && coll.name != null && coll.name!.isNotEmpty) {
-          String pos = '';
-          if (coll.position != null) {
-            String pStr = coll.position.toString();
-            if (pStr.endsWith('.0')) pStr = pStr.substring(0, pStr.length - 2);
-            pos = ' #$pStr';
-            opdsSeriesPos = pos;
-          }
-          opdsSeriesName = coll.name!;
-          opdsSeriesLine = '${coll.name}$pos';
-          
-          // Not when the title already says it (as the quick details).
-          if (seriesInTitle(activeTitle, coll.name!, coll.position)) {
-            opdsSeriesLine = null;
-            opdsSeriesName = null;
-          }
+      final meta = _activeRemotePub!.metadata;
+      activeTitle = meta?.title ?? 'Unknown Book';
+      subtitle = meta?.subtitle ?? '';
+      // The catalog's Label Focus is Series: the series leads, the title
+      // under it.
+      final lead = _seriesFirst ? seriesFirstHeading(activeTitle, subtitle, seriesOfBook(meta)) : null;
+      if (lead != null) {
+        activeTitle = lead.title;
+        subtitle = lead.subtitle;
+      } else {
+        // The series line (a collection without a series) under the
+        // title, unless the title already says it (as the quick details).
+        final coll = seriesOfBook(meta) ?? meta?.belongsTo?.collection?.firstOrNull;
+        final name = coll?.name;
+        if (name != null && name.isNotEmpty && !seriesInTitle(activeTitle, name, coll!.position)) {
+          opdsSeriesName = name;
+          if (coll.position case final position?) opdsSeriesPos = ' #${seriesNumberText(position)}';
+          opdsSeriesLine = seriesText(name, coll.position);
         }
       }
-      
     } else if (activeLocalComic != null) {
       final meta = {
         'title': activeLocalComic.title ?? '',

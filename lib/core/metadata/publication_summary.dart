@@ -119,3 +119,28 @@ Map<String, dynamic> formatOpdsPublication(Publication pub) {
     'bytes': bytes,
   };
 }
+
+/// A book's series (the first of belongsTo's), or null.
+Collection? seriesOfBook(Metadata? metadata) => metadata?.belongsTo?.series?.firstOrNull;
+
+/// A catalog book's title and subtitle when its catalog leads with the
+/// series (Label Focus: Series): "Series #N" as the title, the server's
+/// title (and subtitle) under it. Null when the title stays: the book has
+/// no series, or the title already names it ([selectiveSeriesText]).
+/// [joiner] joins what goes under (one line each, or one line).
+({String title, String subtitle})? seriesFirstHeading(String title, String? subtitle, Collection? series,
+    {String joiner = '\n'}) {
+  final lead = selectiveSeriesText(title, series?.name, series?.position);
+  if (lead == null) return null;
+  return (title: lead, subtitle: [title, ?subtitle].where((s) => s.isNotEmpty).join(joiner));
+}
+
+/// A catalog book's subtitle when its catalog shows the server's title
+/// (Label Focus: Server's Title) and there is one line for it: the
+/// server's subtitle, then the series and number unless the title already
+/// names them ([selectiveSeriesText]), joined by [joiner]; null for
+/// neither.
+String? sentSubtitleLine(String? title, String? subtitle, Collection? series, {required String joiner}) {
+  final line = [?subtitle, ?selectiveSeriesText(title, series?.name, series?.position)].where((s) => s.isNotEmpty);
+  return line.isEmpty ? null : line.join(joiner);
+}

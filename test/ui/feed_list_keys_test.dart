@@ -32,6 +32,7 @@ Feed _feed(int i) => Feed(
       pinnedSearches: kEmptyJsonList,
       customHeaders: kEmptyJsonObject,
       collapsedGroups: kEmptyJsonList,
+      labelFocus: kLabelFocusSent,
       name: 'Feed $i',
       url: 'http://s$i/opds',
       authType: 'none',

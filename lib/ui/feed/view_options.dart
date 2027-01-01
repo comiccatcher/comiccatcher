@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
 import '../../core/platform/card_scale.dart';
+import '../../data/local/database.dart' show kLabelFocusSent, kLabelFocusSeries;
 import '../../data/providers.dart';
 import '../../core/platform/app_mode.dart';
 import '../components/adaptive_panel.dart';
@@ -55,6 +56,8 @@ Future<void> showViewOptions(
   ValueChanged<bool>? onPagedChanged,
   bool? skipDetail,
   ValueChanged<bool>? onSkipDetailChanged,
+  String? labelFocus,
+  ValueChanged<String>? onLabelFocusChanged,
   bool pathBar = false,
 }) =>
     showAdaptivePanel<void>(
@@ -66,6 +69,8 @@ Future<void> showViewOptions(
         onPagedChanged: onPagedChanged,
         skipDetail: skipDetail,
         onSkipDetailChanged: onSkipDetailChanged,
+        labelFocus: labelFocus,
+        onLabelFocusChanged: onLabelFocusChanged,
       ),
     );
 
@@ -77,8 +82,18 @@ class _ViewOptions extends ConsumerStatefulWidget {
   final ValueChanged<bool>? onPagedChanged;
   final bool? skipDetail;
   final ValueChanged<bool>? onSkipDetailChanged;
+  final String? labelFocus;
+  final ValueChanged<String>? onLabelFocusChanged;
   final bool pathBar;
-  const _ViewOptions({this.paged, this.onPagedChanged, this.skipDetail, this.onSkipDetailChanged, this.pathBar = false});
+  const _ViewOptions({
+    this.paged,
+    this.onPagedChanged,
+    this.skipDetail,
+    this.onSkipDetailChanged,
+    this.labelFocus,
+    this.onLabelFocusChanged,
+    this.pathBar = false,
+  });
 
   @override
   ConsumerState<_ViewOptions> createState() => _ViewOptionsState();
@@ -87,6 +102,7 @@ class _ViewOptions extends ConsumerStatefulWidget {
 class _ViewOptionsState extends ConsumerState<_ViewOptions> {
   late bool? _paged = widget.paged;
   late bool? _skipDetail = widget.skipDetail;
+  late String? _labelFocus = widget.labelFocus;
 
   /// The open choice's page (null: the list).
   String? _page;
@@ -96,6 +112,11 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
   void _setPaged(bool paged) {
     setState(() => _paged = paged);
     widget.onPagedChanged!(paged);
+  }
+
+  void _setLabelFocus(String focus) {
+    setState(() => _labelFocus = focus);
+    widget.onLabelFocusChanged!(focus);
   }
 
   void _setSkipDetail(bool skip) {
@@ -170,6 +191,24 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
                   SettingOption(label: l.viewPaged, icon: 'paging', selected: paged, onSelected: () => _setPaged(true)),
                 ],
               ),
+              if (_labelFocus case final focus? when widget.onLabelFocusChanged != null)
+                ChoiceSetting(
+                  id: 'label-focus',
+                  icon: focus == kLabelFocusSeries ? 'focus_series' : 'focus_title',
+                  label: l.libraryLabelFocus,
+                  options: [
+                    SettingOption(
+                        label: l.catalogLabelAsSent,
+                        icon: 'focus_title',
+                        selected: focus != kLabelFocusSeries,
+                        onSelected: () => _setLabelFocus(kLabelFocusSent)),
+                    SettingOption(
+                        label: l.librarySeries,
+                        icon: 'focus_series',
+                        selected: focus == kLabelFocusSeries,
+                        onSelected: () => _setLabelFocus(kLabelFocusSeries)),
+                  ],
+                ),
               if (_skipDetail case final skip? when widget.onSkipDetailChanged != null)
                 SwitchSetting(icon: 'book', label: l.catalogSkipDetail, value: skip, onChanged: _setSkipDetail),
             ]),

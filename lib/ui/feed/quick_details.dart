@@ -49,6 +49,7 @@ Future<void> showQuickDetails({
   bool selected = false,
   SelectionBulk? bulk,
   bool tv = false,
+  bool seriesFirst = false,
 }) {
   final s = UIConstants.scale(1.0);
   return showAnchoredPopover(
@@ -72,6 +73,7 @@ Future<void> showQuickDetails({
       selected: selected,
       bulk: bulk,
       tv: tv,
+      seriesFirst: seriesFirst,
     ),
   );
 }
@@ -112,6 +114,9 @@ class QuickDetails extends StatefulWidget {
   /// TV mode: worked by a remote's D-pad (see MiniDetailPopover.tv).
   final bool tv;
 
+  /// The catalog's Label Focus is Series ([seriesFirstHeading]).
+  final bool seriesFirst;
+
   const QuickDetails({
     super.key,
     required this.item,
@@ -129,6 +134,7 @@ class QuickDetails extends StatefulWidget {
     this.selected = false,
     this.bulk,
     this.tv = false,
+    this.seriesFirst = false,
   });
 
   @override
@@ -177,6 +183,11 @@ class _QuickDetailsState extends State<QuickDetails> {
   @override
   Widget build(BuildContext context) {
     final data = formatOpdsPublication(_pub);
+    // Series first: the series line becomes the title.
+    final lead = widget.seriesFirst
+        ? seriesFirstHeading('${data['title'] ?? ''}', data['subtitle'] as String?, seriesOfBook(_pub.metadata))
+        : null;
+    if (lead != null) data['series'] = null;
     final download = _download;
     return miniDetailFromData(
       data,
@@ -185,8 +196,8 @@ class _QuickDetailsState extends State<QuickDetails> {
       showCover: false,
       descriptionBaseUrl: _base,
       loading: _loading,
-      title: data['title'] as String?,
-      subtitle: data['subtitle'] as String?,
+      title: lead?.title ?? data['title'] as String?,
+      subtitle: lead?.subtitle ?? data['subtitle'] as String?,
       arrowSide: widget.arrowSide,
       arrowPos: widget.arrowPos,
       actions: closingActions([

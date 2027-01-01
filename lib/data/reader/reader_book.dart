@@ -215,6 +215,10 @@ const Set<String> kProgressionRels = {
   'http://www.cantook.com/api/progression',
 };
 
+/// Joins the parts of a streamed book's subtitle: the reader shows it on
+/// one line.
+const String kReaderSubtitleJoiner = ' · ';
+
 /// A book streamed page by page from an OPDS server.
 class StreamReaderBook implements ReaderBook {
   final core.Publication publication;
@@ -232,6 +236,10 @@ class StreamReaderBook implements ReaderBook {
   /// reader keeps the feed copy's info.
   final core.Publication? feedCopy;
 
+  /// The catalog's Label Focus is Series: the title led by the book's
+  /// series and number ([seriesFirstHeading]).
+  final bool seriesFirst;
+
   BookInfo _info;
   @override
   BookInfo get info => _info;
@@ -244,6 +252,7 @@ class StreamReaderBook implements ReaderBook {
     required this.deviceId,
     BookInfo info = const BookInfo({}),
     this.feedCopy,
+    this.seriesFirst = false,
   }) : _info = info;
 
   late final Dio _dio = createOpdsDio(auth);
@@ -254,11 +263,28 @@ class StreamReaderBook implements ReaderBook {
 
   String get _base => feedUrl.replaceFirst(RegExp(r'/+$'), '');
 
-  @override
-  String get title => publication.metadata?.title ?? 'Unknown Book';
+  /// The title and subtitle led by the series (Label Focus: Series), or
+  /// null for the server's.
+  ({String title, String subtitle})? get _seriesFirst {
+    final m = publication.metadata;
+    final title = m?.title;
+    return seriesFirst && title != null
+        ? seriesFirstHeading(title, m?.subtitle, seriesOfBook(m), joiner: kReaderSubtitleJoiner)
+        : null;
+  }
 
   @override
-  String? get subtitle => publication.metadata?.subtitle;
+  String get title => _seriesFirst?.title ?? publication.metadata?.title ?? 'Unknown Book';
+
+  /// Series first: the server's title (and subtitle). Else the server's
+  /// subtitle, then the series and number where the title doesn't name
+  /// them.
+  @override
+  String? get subtitle {
+    if (_seriesFirst case final lead?) return lead.subtitle;
+    final m = publication.metadata;
+    return sentSubtitleLine(m?.title, m?.subtitle, seriesOfBook(m), joiner: kReaderSubtitleJoiner);
+  }
 
   // port: feed_reader.py _discover_progression_url
   (String, String)? _findProgression(List<core.Link>? links) {

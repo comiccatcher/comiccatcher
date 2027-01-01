@@ -3,6 +3,8 @@
 // them (series and number in the title; a story title; a file name).
 
 import 'package:comiccatcher_flutter/core/metadata/formatting.dart';
+import 'package:comiccatcher_flutter/core/metadata/publication_summary.dart';
+import 'package:comiccatcher_flutter/core/opds/models.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -51,5 +53,18 @@ void main() {
   test('the series line: the name, then the number (no trailing .0)', () {
     expect(selectiveSeriesText('The Long Night', 'Night Owl', 3.0), 'Night Owl #3');
     expect(selectiveSeriesText('The Long Night', 'Night Owl', null), 'Night Owl');
+  });
+
+  group('seriesFirstHeading (Label Focus: Series)', () {
+    const owl = Collection(name: 'Night Owl', position: 7);
+    test("the series and number lead; the server's title, then its subtitle, under them", () {
+      expect(seriesFirstHeading('The Long Night', null, owl), (title: 'Night Owl #7', subtitle: 'The Long Night'));
+      expect(seriesFirstHeading('The Long Night', 'Part One', owl),
+          (title: 'Night Owl #7', subtitle: 'The Long Night\nPart One'));
+    });
+    test('the title stays when it already names them, or there is no series', () {
+      expect(seriesFirstHeading('Night Owl #007 (2031)', null, owl), isNull);
+      expect(seriesFirstHeading('The Long Night', null, null), isNull);
+    });
   });
 }

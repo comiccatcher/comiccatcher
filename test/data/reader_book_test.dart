@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:comiccatcher_flutter/core/opds/models.dart' as core;
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
+import 'package:comiccatcher_flutter/core/feed/feed_page.dart';
+import 'package:comiccatcher_flutter/data/reader/catalog_books.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:comiccatcher_flutter/data/reader/stream_page_source.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -86,6 +88,64 @@ void main() {
         info: info,
         feedCopy: feedCopy,
       );
+
+  group("the catalog's Label Focus is Series", () {
+    final pub = core.Publication.fromJson({
+      'metadata': {
+        'title': 'The Long Night',
+        'subtitle': 'Part One',
+        'belongsTo': {
+          'series': [
+            {'name': 'Night Owl', 'position': 7},
+          ],
+        },
+      },
+    })!;
+    final item = FeedItem(type: ItemType.book, title: 'The Long Night', identifier: 'owl-7', rawPub: pub);
+    const base = 'http://s/opds/';
+    test("a streamed book: the series and number as its title, the server's title and subtitle under them", () {
+      final b = catalogStreamBook(item, base, auth: const FeedAuth(), deviceId: 'd', seriesFirst: true);
+      expect(b.title, 'Night Owl #7');
+      expect(b.subtitle, 'The Long Night · Part One', reason: 'one line');
+    });
+    test("Server's Title: the server's title; under it its subtitle, then the series and number", () {
+      final sent = catalogStreamBook(item, base, auth: const FeedAuth(), deviceId: 'd');
+      expect(sent.title, 'The Long Night');
+      expect(sent.subtitle, 'Part One · Night Owl #7');
+    });
+    test("a shelf book's name, and the book it opens", () {
+      final shelf = catalogReaderShelf([item], base, auth: const FeedAuth(), deviceId: 'd', seriesFirst: true);
+      expect(shelf.bookAt(0).title, 'Night Owl #7');
+      expect(shelf.bookAt(0).book().title, 'Night Owl #7');
+    });
+  });
+
+  group("Server's Title: a streamed book's subtitle", () {
+    StreamReaderBook sent(Map<String, Object> metadata) => catalogStreamBook(
+        FeedItem(
+            type: ItemType.book,
+            title: '${metadata['title']}',
+            identifier: 'x',
+            rawPub: core.Publication.fromJson({'metadata': metadata})!),
+        'http://s/opds/',
+        auth: const FeedAuth(),
+        deviceId: 'd');
+    const owl = {
+      'series': [
+        {'name': 'Night Owl', 'position': 7},
+      ],
+    };
+    test('the series and number alone, without a subtitle', () {
+      expect(sent({'title': 'The Long Night', 'belongsTo': owl}).subtitle, 'Night Owl #7');
+    });
+    test('the subtitle alone when the title names the series', () {
+      expect(sent({'title': 'Night Owl (2031) #007', 'subtitle': 'The Long Night', 'belongsTo': owl}).subtitle,
+          'The Long Night');
+    });
+    test('none without a series or a subtitle', () {
+      expect(sent({'title': 'The Long Night'}).subtitle, isNull);
+    });
+  });
 
   test("opening upgrades the feed copy's info from the manifest; the cover stays", () async {
     final copy = core.Publication.fromJson({

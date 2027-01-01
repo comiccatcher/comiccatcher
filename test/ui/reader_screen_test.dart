@@ -192,7 +192,7 @@ Future<void> _openShelf(
     return (db.select(db.comics)..where((c) => c.id.equals(id))).getSingle();
   }))!;
   ReaderBook book(int i) =>
-      _Named(LocalReaderBook(comic, db, _store(comic)), _shelfTitles[i], {'summary': 'About ${_shelfTitles[i]}', 'publisher': 'Pub Co'});
+      _Named(LocalReaderBook(comic, db, _store(comic)), _shelfTitles[i], {'summary': 'About ${_shelfTitles[i]}', 'publisher': 'Pub Co', 'series': 'Night Owl #$i'});
   final shelf = ReaderShelf(
     length: _shelfTitles.length,
     bookAt: (i) => ShelfBook(title: _shelfTitles[i], cover: null, book: () => book(i)),
@@ -554,6 +554,8 @@ void main() {
     await _key(tester, LogicalKeyboardKey.keyI);
     expect(find.text('About Book B'), findsOneWidget);
     expect(find.text('Pub Co'), findsOneWidget);
+    expect(tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover)).series, isNull,
+        reason: "no series line: the header's labels carry it");
     // Hangs from the header.
     final header = tester.getRect(find.byType(ReaderHeader));
     expect(tester.getRect(find.byType(ReaderBookInfo)).top, closeTo(header.bottom, 1));
@@ -578,6 +580,8 @@ void main() {
     expect(find.descendant(of: info, matching: find.byType(BookCoverView)), findsNothing);
     expect(w.title, isNotEmpty);
     expect(find.descendant(of: info, matching: find.text(w.title!)), findsOneWidget, reason: 'the whole title');
+    expect(tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover)).series, isNull,
+        reason: "not shown: the title and subtitle carry it");
     if (w.subtitle?.isNotEmpty ?? false) {
       expect(find.descendant(of: info, matching: find.text(w.subtitle!)), findsOneWidget);
     }

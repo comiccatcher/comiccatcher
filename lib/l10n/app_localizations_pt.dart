@@ -191,6 +191,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get libraryLabelFocus => 'Rótulo principal';
 
   @override
+  String get catalogLabelAsSent => 'Título do servidor';
+
+  @override
   String get librarySortAlpha => 'A-Z';
 
   @override

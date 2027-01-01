@@ -32,6 +32,7 @@ void main() {
     // A schema 3 database: today's, less the new column.
     var db = AppDatabase(NativeDatabase(file));
     await _addFeed(db);
+    await db.customStatement('ALTER TABLE feeds DROP COLUMN label_focus');
     await db.customStatement('ALTER TABLE feeds DROP COLUMN collapsed_groups');
     await db.customStatement('PRAGMA user_version = 3');
     await db.close();

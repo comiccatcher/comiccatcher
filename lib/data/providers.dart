@@ -667,6 +667,15 @@ final pythonImportProvider = FutureProvider<PythonImport?>((ref) => findPythonIm
 /// wouldn't reach.
 final feedSkipDetailProvider = StateProvider.family<bool?, String>((ref, id) => null);
 
+/// Catalog [id]'s label focus as changed while the app runs (View
+/// Options, which also saves it); null until then (as
+/// [feedSkipDetailProvider]).
+final feedLabelFocusProvider = StateProvider.family<String?, String>((ref, id) => null);
+
+/// Catalog [feed]'s label focus now: as changed while the app runs, else
+/// its saved one ([feed] may be a page's copy of the catalog).
+String labelFocusOf(WidgetRef ref, Feed feed) => ref.read(feedLabelFocusProvider(feed.id)) ?? feed.labelFocus;
+
 // Stream provider for all comics in database
 final comicsStreamProvider = StreamProvider<List<Comic>>((ref) {
   return ref.watch(databaseProvider).watchAllComics();

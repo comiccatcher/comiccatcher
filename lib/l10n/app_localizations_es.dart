@@ -192,6 +192,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get libraryLabelFocus => 'Etiqueta principal';
 
   @override
+  String get catalogLabelAsSent => 'Título del servidor';
+
+  @override
   String get librarySortAlpha => 'A-Z';
 
   @override

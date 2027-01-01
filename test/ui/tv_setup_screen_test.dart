@@ -216,6 +216,7 @@ void main() {
       pinnedSearches: kEmptyJsonList,
       customHeaders: kEmptyJsonObject,
       collapsedGroups: kEmptyJsonList,
+      labelFocus: kLabelFocusSent,
     );
     expect(setupChangeQuestion(en, SetupDelete(existing)), 'Delete the catalog "Old Shelf"?');
     expect(

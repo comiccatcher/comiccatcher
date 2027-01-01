@@ -91,6 +91,7 @@ final Feed _feed = Feed(
   pinnedSearches: kEmptyJsonList,
   customHeaders: kEmptyJsonObject,
   collapsedGroups: kEmptyJsonList,
+  labelFocus: kLabelFocusSent,
 );
 
 late AppDatabase _db;

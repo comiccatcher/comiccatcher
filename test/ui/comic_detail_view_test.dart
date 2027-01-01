@@ -127,6 +127,7 @@ final _feed = Feed(
   pinnedSearches: kEmptyJsonList,
   customHeaders: kEmptyJsonObject,
   collapsedGroups: kEmptyJsonList,
+  labelFocus: kLabelFocusSent,
   name: 'My Server',
   url: _feedPage,
   authType: 'none',
@@ -228,6 +229,16 @@ void main() {
         await _leave(tester);
       });
     }
+
+    testWidgets("Label Focus Series: the reader's book (its top bar) is led by the series", (tester) async {
+      await _pump(tester, core.Publication.fromJson(_feedCopy())!, feed: _feed.copyWith(labelFocus: kLabelFocusSeries));
+      await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+      await _settle(tester);
+      final reader = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
+      expect((reader.book as StreamReaderBook).seriesFirst, isTrue);
+      Navigator.of(tester.element(find.byType(ReaderScreen))).pop();
+      await _leave(tester);
+    });
 
     testWidgets("the cover reads as Read does: a book whose pages are listed, with no manifest (OPDS 1.2's)", (tester) async {
       final pub = _feedCopy(withReadingOrder: true);
@@ -600,6 +611,31 @@ void main() {
 
     await _pump(tester, book('The Long Night'));
     expect(find.text('Night Owl #7', findRichText: true), findsOneWidget);
+    await _leave(tester);
+  });
+
+  testWidgets("Label Focus Series: the series and number lead, the server's title under them; no series line",
+      (tester) async {
+    await _pump(
+        tester,
+        core.Publication.fromJson({
+          'metadata': {
+            'title': 'The Long Night',
+            'identifier': 'owl-7',
+            'belongsTo': {
+              'series': [
+                {'name': 'Night Owl', 'position': 7},
+              ],
+            },
+          },
+          'links': [
+            {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/owl.cbz', 'type': 'application/vnd.comicbook+zip'},
+          ],
+        })!,
+        feed: _feed.copyWith(labelFocus: kLabelFocusSeries));
+    expect(find.text('Night Owl #7'), findsOneWidget, reason: 'the title');
+    expect(find.text('The Long Night'), findsOneWidget, reason: 'under it');
+    expect(find.text('Night Owl #7', findRichText: true), findsOneWidget, reason: 'no series line as well');
     await _leave(tester);
   });
 

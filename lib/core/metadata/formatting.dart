@@ -180,16 +180,16 @@ bool seriesInTitle(String title, String seriesName, Object? position) {
 /// already says ([seriesInTitle]).
 String? selectiveSeriesText(String? title, String? seriesName, Object? position) {
   if (!pyTruthy(title) || !pyTruthy(seriesName)) return null;
-
-  var posStr = '';
-  if (position != null) {
-    var p = pyStr(position);
-    if (p.endsWith('.0')) p = p.substring(0, p.length - 2);
-    posStr = ' #$p';
-  }
   if (seriesInTitle(title!, seriesName!, position)) return null;
-  return '$seriesName$posStr';
+  return seriesText(seriesName, position);
 }
+
+/// A series' number as shown: "7" for 7, 7.0 and "007"; "1.5"; other
+/// text as it is.
+String seriesNumberText(Object position) => _plainNumber(position) ?? pyStr(position);
+
+/// "Series #N"; the name alone without a number.
+String seriesText(String name, Object? position) => position == null ? name : '$name #${seriesNumberText(position)}';
 
 /// Library DB role columns shown in the mini-detail credits, in order.
 const List<String> kLibraryCreditRoles = ['writer', 'penciller', 'inker', 'colorist', 'letterer', 'editor'];

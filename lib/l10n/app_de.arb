@@ -56,6 +56,7 @@
   "libraryGroupBy": "Gruppieren nach",
   "libraryTitleLabel": "Titel",
   "libraryLabelFocus": "Beschriftung zeigt",
+  "catalogLabelAsSent": "Titel des Servers",
   "librarySortAlpha": "A-Z",
   "libraryDateAdded": "Hinzugefügt am",
   "libraryPublicationDate": "Erscheinungsdatum",

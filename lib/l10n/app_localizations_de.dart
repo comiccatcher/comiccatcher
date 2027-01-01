@@ -193,6 +193,9 @@ class AppLocalizationsDe extends AppLocalizations {
   String get libraryLabelFocus => 'Beschriftung zeigt';
 
   @override
+  String get catalogLabelAsSent => 'Titel des Servers';
+
+  @override
   String get librarySortAlpha => 'A-Z';
 
   @override

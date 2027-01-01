@@ -13,9 +13,18 @@ import '../../core/util/url.dart';
 import '../opds/opds_http.dart';
 import 'reader_book.dart';
 
+/// [item]'s title on a card or a shelf: led by its series and number when
+/// [seriesFirst] (the catalog's Label Focus is Series) and its title
+/// doesn't name them ([seriesFirstHeading]).
+String catalogBookTitle(FeedItem item, {required bool seriesFirst}) =>
+    (seriesFirst ? seriesFirstHeading(item.title, null, seriesOfBook(item.rawPub?.metadata))?.title : null) ??
+    item.title;
+
 /// [item]'s book to stream, its hrefs resolved against [base]: its
 /// manifest, else its own URL; its info and cover the feed's.
-StreamReaderBook catalogStreamBook(FeedItem item, String base, {required FeedAuth auth, required String deviceId}) {
+/// [seriesFirst]: see [catalogBookTitle].
+StreamReaderBook catalogStreamBook(FeedItem item, String base,
+    {required FeedAuth auth, required String deviceId, bool seriesFirst = false}) {
   final pub = item.rawPub!;
   final cover = item.coverUrl;
   return StreamReaderBook(
@@ -26,21 +35,23 @@ StreamReaderBook catalogStreamBook(FeedItem item, String base, {required FeedAut
     deviceId: deviceId,
     info: BookInfo(formatOpdsPublication(pub), cover == null ? null : RemoteBookCover(cover, auth)),
     feedCopy: pub,
+    seriesFirst: seriesFirst,
   );
 }
 
 /// The books of a catalog section ([items], all publications; see
 /// bookShelf) as the reader's shelf.
-ReaderShelf catalogReaderShelf(List<FeedItem> items, String base, {required FeedAuth auth, required String deviceId}) =>
+ReaderShelf catalogReaderShelf(List<FeedItem> items, String base,
+        {required FeedAuth auth, required String deviceId, bool seriesFirst = false}) =>
     ReaderShelf(
       length: items.length,
       bookAt: (i) {
         final item = items[i];
         final cover = item.coverUrl;
         return ShelfBook(
-          title: item.title,
+          title: catalogBookTitle(item, seriesFirst: seriesFirst),
           cover: cover == null ? null : RemoteBookCover(cover, auth),
-          book: () => catalogStreamBook(item, base, auth: auth, deviceId: deviceId),
+          book: () => catalogStreamBook(item, base, auth: auth, deviceId: deviceId, seriesFirst: seriesFirst),
         );
       },
     );

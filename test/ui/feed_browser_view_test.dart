@@ -51,6 +51,12 @@ import '../support/l10n.dart';
 
 const _root = 'http://s/opds';
 const _books = 'http://s/opds/books';
+
+/// A page of two books in a series: one with a story's title, one whose
+/// title already names its series and number.
+const _owls = 'http://s/opds/owls';
+const _storyTitle = 'Dusk';
+const _seriesTitle = 'Owl #08';
 const _total = 500;
 const _ipp = 50;
 
@@ -93,6 +99,34 @@ const _atomBody = '<?xml version="1.0" encoding="UTF-8"?>'
 
 /// A dashboard (navigation + a ribbon group) and a 500-book paged catalog.
 String _respond(Uri uri) {
+  Map<String, Object> owl(String title, int number) => {
+          'metadata': {
+            'title': title,
+            'identifier': 'owl-$number',
+            'belongsTo': {
+              'series': [
+                {'name': 'Owl', 'position': number},
+              ],
+            },
+          },
+          'links': [
+            {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/owl$number.cbz', 'type': 'application/vnd.comicbook+zip'},
+            // Streams (its pages in a Divina manifest).
+            {'href': '/opds/owl$number', 'type': 'application/divina+json'},
+          ],
+        };
+  // Their manifests: the same books.
+  if (uri.toString() == '$_root/owl7') return jsonEncode(owl(_storyTitle, 7));
+  if (uri.toString() == '$_root/owl8') return jsonEncode(owl(_seriesTitle, 8));
+  if (uri.toString() == _owls) {
+    return jsonEncode({
+      'metadata': {'title': 'Owls'},
+      'links': [
+        {'rel': 'self', 'href': _owls, 'type': 'application/opds+json'},
+      ],
+      'publications': [owl(_storyTitle, 7), owl(_seriesTitle, 8)],
+    });
+  }
   if (uri.path == Uri.parse(_nav).path) {
     final n = int.parse(uri.queryParameters['page'] ?? '1');
     final start = (n - 1) * _ipp;
@@ -188,12 +222,18 @@ class FakeServer implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Feed _feed(String url, String name, {String pagingMode = 'scrolled', bool skipDetail = false, String collapsedGroups = kEmptyJsonList}) => Feed(
+Feed _feed(String url, String name,
+        {String pagingMode = 'scrolled',
+        bool skipDetail = false,
+        String collapsedGroups = kEmptyJsonList,
+        String labelFocus = kLabelFocusSent}) =>
+    Feed(
       id: 'f1',
       searchHistory: kEmptyJsonList,
       pinnedSearches: kEmptyJsonList,
       customHeaders: kEmptyJsonObject,
       collapsedGroups: collapsedGroups,
+      labelFocus: labelFocus,
       name: name,
       url: url,
       authType: 'none',
@@ -851,6 +891,20 @@ void main() {
       await tester.pump(const Duration(seconds: 1));
     });
 
+    testWidgets("skipping the detail page, Label Focus Series: the reader's book and its shelf are led by the series",
+        (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_owls, 'Owls', skipDetail: true, labelFocus: kLabelFocusSeries));
+      await tester.tap(find.text('Owl #7'));
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      final reader = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
+      expect((reader.book as StreamReaderBook).seriesFirst, isTrue);
+      expect(reader.shelf!.bookAt(0).title, 'Owl #7');
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump(const Duration(seconds: 1));
+    });
+
     testWidgets('skipping the detail page: a book linking its Divina manifest (OPDS 2) opens in the reader', (tester) async {
       await _pump(tester, sizes['tablet']!, _feed(_root, 'Home', skipDetail: true));
       await tester.ensureVisible(find.text('Book $_divinaLinkBook')); // the ribbon's last
@@ -874,6 +928,33 @@ void main() {
       }
       expect(find.byType(ComicDetailView), findsNothing);
       expect(find.byType(ReaderScreen), findsNothing);
+    });
+
+    testWidgets("Label Focus Series: a card leads with its series and number, unless its title names them; View "
+        "Options' Server's Title: the titles as sent, saved for the catalog", (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_owls, 'Owls', labelFocus: kLabelFocusSeries));
+      expect(find.text('Owl #7'), findsOneWidget);
+      expect(find.text(_storyTitle), findsNothing);
+      expect(find.text(_seriesTitle), findsOneWidget, reason: 'its title names them');
+
+      await tester.tap(find.byTooltip(en.browserViewOptions));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.libraryLabelFocus));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(ValueKey('setting-option-${en.catalogLabelAsSent}')));
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      await tester.binding.handlePopRoute();
+      for (var i = 0; i < 10; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      expect(find.text(_storyTitle), findsOneWidget);
+      expect(find.text('Owl #7'), findsNothing);
+      final saved = await tester.runAsync(() => _db.watchAllFeeds().first);
+      expect(saved!.single.labelFocus, kLabelFocusSent);
+      await tester.pumpWidget(const SizedBox());
     });
 
     testWidgets("View Options' Skip Book Details: saved for the catalog, and the page follows it at once", (tester) async {
@@ -1351,6 +1432,16 @@ void main() {
       await tester.pumpAndSettle();
       expect(popover(tester), isNull);
       expect(find.byType(FeedBrowserView, skipOffstage: false), findsNWidgets(2), reason: 'Esc only closed it');
+    });
+
+    testWidgets("Label Focus Series: the series and number as the title, the server's title under them, no series "
+        'line', (tester) async {
+      await _pump(tester, sizes['tablet']!, _feed(_owls, 'Owls', labelFocus: kLabelFocusSeries));
+      await rightClick(tester, find.text('Owl #7'));
+      final p = popover(tester)!;
+      expect(p.title, 'Owl #7');
+      expect(p.subtitle, _storyTitle);
+      expect(p.series, isNull);
     });
 
     testWidgets("skipping the detail page: Details is disabled for a book that can't stream", (tester) async {

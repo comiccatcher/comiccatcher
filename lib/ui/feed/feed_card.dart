@@ -11,6 +11,7 @@ import '../../data/images/cover_cache.dart';
 import '../components/book_card.dart';
 import 'cover_image.dart';
 import 'feed_icon.dart';
+import '../../data/reader/catalog_books.dart' show catalogBookTitle;
 
 export '../components/book_card.dart';
 
@@ -35,6 +36,10 @@ class FeedCard extends StatelessWidget {
   /// Selected (select mode): a check badge.
   final bool selected;
 
+  /// The catalog's Label Focus is Series: the title led by the book's
+  /// series and number where the title doesn't name them.
+  final bool seriesFirst;
+
   const FeedCard({
     super.key,
     required this.item,
@@ -46,6 +51,7 @@ class FeedCard extends StatelessWidget {
     this.brandingUrl,
     this.atCursor = false,
     this.selected = false,
+    this.seriesFirst = false,
   });
 
   @override
@@ -54,7 +60,7 @@ class FeedCard extends StatelessWidget {
     final loading = it == null || it.type == ItemType.empty;
     final coverUrl = it?.coverUrl;
     return BookCard(
-      title: loading ? null : it.title,
+      title: loading ? null : catalogBookTitle(it, seriesFirst: seriesFirst),
       metrics: metrics,
       colors: colors,
       isFolder: it?.type == ItemType.folder,

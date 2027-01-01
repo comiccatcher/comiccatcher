@@ -433,11 +433,17 @@ abstract class AppLocalizations {
   /// **'Title'**
   String get libraryTitleLabel;
 
-  /// View menu: which detail a library card's label leads with, its series (with the issue number) or its own title (a submenu; the choices are librarySeries and libraryTitleLabel). 'Label' as in libraryShowLabels; this name is the app's own, so say what it does rather than translating it word for word.
+  /// View menu: which detail a card's label leads with (library; a catalog's view options too, with catalogLabelAsSent), its series (with the issue number) or its own title (a submenu; the choices are librarySeries and libraryTitleLabel). 'Label' as in libraryShowLabels; this name is the app's own, so say what it does rather than translating it word for word.
   ///
   /// In en, this message translates to:
   /// **'Label Focus'**
   String get libraryLabelFocus;
+
+  /// A catalog's Label Focus choice (libraryLabelFocus, in its view options): a book's title as the catalog's server sends it, rather than led by its series and number (librarySeries).
+  ///
+  /// In en, this message translates to:
+  /// **'Server\'s Title'**
+  String get catalogLabelAsSent;
 
   /// Sort choice: alphabetical.
   ///

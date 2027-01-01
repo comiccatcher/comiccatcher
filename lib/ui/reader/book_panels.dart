@@ -195,7 +195,9 @@ class ReaderBookInfo extends StatelessWidget {
     return FittedBox(
       fit: BoxFit.scaleDown,
       child: miniDetailFromData(
-        info.data,
+        // No series line: the reader's labels (its top bar's, or the
+        // compact popover's own) already carry the series.
+        {...info.data}..remove('series'),
         colors: colors,
         showCover: withCover,
         cover: withCover ? BookCoverView(cover: info.cover, width: s(_kInfoCoverWidth), colors: colors) : null,

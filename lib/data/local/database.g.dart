@@ -1652,6 +1652,18 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
     requiredDuringInsert: false,
     defaultValue: const Constant(kEmptyJsonList),
   );
+  static const VerificationMeta _labelFocusMeta = const VerificationMeta(
+    'labelFocus',
+  );
+  @override
+  late final GeneratedColumn<String> labelFocus = GeneratedColumn<String>(
+    'label_focus',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(kLabelFocusSent),
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1670,6 +1682,7 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
     pinnedSearches,
     customHeaders,
     collapsedGroups,
+    labelFocus,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1800,6 +1813,12 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         ),
       );
     }
+    if (data.containsKey('label_focus')) {
+      context.handle(
+        _labelFocusMeta,
+        labelFocus.isAcceptableOrUnknown(data['label_focus']!, _labelFocusMeta),
+      );
+    }
     return context;
   }
 
@@ -1873,6 +1892,10 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         DriftSqlType.string,
         data['${effectivePrefix}collapsed_groups'],
       )!,
+      labelFocus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label_focus'],
+      )!,
     );
   }
 
@@ -1908,6 +1931,10 @@ class Feed extends DataClass implements Insertable<Feed> {
   /// The names of groups shown collapsed on every page of the catalog
   /// (a group it repeats on each): a JSON list (schema 4).
   final String collapsedGroups;
+
+  /// What a book's title leads with: the server's title as sent, or its
+  /// series and number (kLabelFocusSent, kLabelFocusSeries; schema 5).
+  final String labelFocus;
   const Feed({
     required this.id,
     required this.name,
@@ -1925,6 +1952,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     required this.pinnedSearches,
     required this.customHeaders,
     required this.collapsedGroups,
+    required this.labelFocus,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1955,6 +1983,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     map['pinned_searches'] = Variable<String>(pinnedSearches);
     map['custom_headers'] = Variable<String>(customHeaders);
     map['collapsed_groups'] = Variable<String>(collapsedGroups);
+    map['label_focus'] = Variable<String>(labelFocus);
     return map;
   }
 
@@ -1986,6 +2015,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       pinnedSearches: Value(pinnedSearches),
       customHeaders: Value(customHeaders),
       collapsedGroups: Value(collapsedGroups),
+      labelFocus: Value(labelFocus),
     );
   }
 
@@ -2011,6 +2041,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       pinnedSearches: serializer.fromJson<String>(json['pinnedSearches']),
       customHeaders: serializer.fromJson<String>(json['customHeaders']),
       collapsedGroups: serializer.fromJson<String>(json['collapsedGroups']),
+      labelFocus: serializer.fromJson<String>(json['labelFocus']),
     );
   }
   @override
@@ -2033,6 +2064,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       'pinnedSearches': serializer.toJson<String>(pinnedSearches),
       'customHeaders': serializer.toJson<String>(customHeaders),
       'collapsedGroups': serializer.toJson<String>(collapsedGroups),
+      'labelFocus': serializer.toJson<String>(labelFocus),
     };
   }
 
@@ -2053,6 +2085,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     String? pinnedSearches,
     String? customHeaders,
     String? collapsedGroups,
+    String? labelFocus,
   }) => Feed(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2070,6 +2103,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     pinnedSearches: pinnedSearches ?? this.pinnedSearches,
     customHeaders: customHeaders ?? this.customHeaders,
     collapsedGroups: collapsedGroups ?? this.collapsedGroups,
+    labelFocus: labelFocus ?? this.labelFocus,
   );
   Feed copyWithCompanion(FeedsCompanion data) {
     return Feed(
@@ -2103,6 +2137,9 @@ class Feed extends DataClass implements Insertable<Feed> {
       collapsedGroups: data.collapsedGroups.present
           ? data.collapsedGroups.value
           : this.collapsedGroups,
+      labelFocus: data.labelFocus.present
+          ? data.labelFocus.value
+          : this.labelFocus,
     );
   }
 
@@ -2124,7 +2161,8 @@ class Feed extends DataClass implements Insertable<Feed> {
           ..write('searchHistory: $searchHistory, ')
           ..write('pinnedSearches: $pinnedSearches, ')
           ..write('customHeaders: $customHeaders, ')
-          ..write('collapsedGroups: $collapsedGroups')
+          ..write('collapsedGroups: $collapsedGroups, ')
+          ..write('labelFocus: $labelFocus')
           ..write(')'))
         .toString();
   }
@@ -2147,6 +2185,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     pinnedSearches,
     customHeaders,
     collapsedGroups,
+    labelFocus,
   );
   @override
   bool operator ==(Object other) =>
@@ -2167,7 +2206,8 @@ class Feed extends DataClass implements Insertable<Feed> {
           other.searchHistory == this.searchHistory &&
           other.pinnedSearches == this.pinnedSearches &&
           other.customHeaders == this.customHeaders &&
-          other.collapsedGroups == this.collapsedGroups);
+          other.collapsedGroups == this.collapsedGroups &&
+          other.labelFocus == this.labelFocus);
 }
 
 class FeedsCompanion extends UpdateCompanion<Feed> {
@@ -2187,6 +2227,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
   final Value<String> pinnedSearches;
   final Value<String> customHeaders;
   final Value<String> collapsedGroups;
+  final Value<String> labelFocus;
   final Value<int> rowid;
   const FeedsCompanion({
     this.id = const Value.absent(),
@@ -2205,6 +2246,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.pinnedSearches = const Value.absent(),
     this.customHeaders = const Value.absent(),
     this.collapsedGroups = const Value.absent(),
+    this.labelFocus = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FeedsCompanion.insert({
@@ -2224,6 +2266,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.pinnedSearches = const Value.absent(),
     this.customHeaders = const Value.absent(),
     this.collapsedGroups = const Value.absent(),
+    this.labelFocus = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -2245,6 +2288,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Expression<String>? pinnedSearches,
     Expression<String>? customHeaders,
     Expression<String>? collapsedGroups,
+    Expression<String>? labelFocus,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2264,6 +2308,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       if (pinnedSearches != null) 'pinned_searches': pinnedSearches,
       if (customHeaders != null) 'custom_headers': customHeaders,
       if (collapsedGroups != null) 'collapsed_groups': collapsedGroups,
+      if (labelFocus != null) 'label_focus': labelFocus,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2285,6 +2330,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Value<String>? pinnedSearches,
     Value<String>? customHeaders,
     Value<String>? collapsedGroups,
+    Value<String>? labelFocus,
     Value<int>? rowid,
   }) {
     return FeedsCompanion(
@@ -2304,6 +2350,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       pinnedSearches: pinnedSearches ?? this.pinnedSearches,
       customHeaders: customHeaders ?? this.customHeaders,
       collapsedGroups: collapsedGroups ?? this.collapsedGroups,
+      labelFocus: labelFocus ?? this.labelFocus,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2359,6 +2406,9 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     if (collapsedGroups.present) {
       map['collapsed_groups'] = Variable<String>(collapsedGroups.value);
     }
+    if (labelFocus.present) {
+      map['label_focus'] = Variable<String>(labelFocus.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2384,6 +2434,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
           ..write('pinnedSearches: $pinnedSearches, ')
           ..write('customHeaders: $customHeaders, ')
           ..write('collapsedGroups: $collapsedGroups, ')
+          ..write('labelFocus: $labelFocus, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3049,6 +3100,7 @@ typedef $$FeedsTableCreateCompanionBuilder =
       Value<String> pinnedSearches,
       Value<String> customHeaders,
       Value<String> collapsedGroups,
+      Value<String> labelFocus,
       Value<int> rowid,
     });
 typedef $$FeedsTableUpdateCompanionBuilder =
@@ -3069,6 +3121,7 @@ typedef $$FeedsTableUpdateCompanionBuilder =
       Value<String> pinnedSearches,
       Value<String> customHeaders,
       Value<String> collapsedGroups,
+      Value<String> labelFocus,
       Value<int> rowid,
     });
 
@@ -3157,6 +3210,11 @@ class $$FeedsTableFilterComposer extends Composer<_$AppDatabase, $FeedsTable> {
 
   ColumnFilters<String> get collapsedGroups => $composableBuilder(
     column: $table.collapsedGroups,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get labelFocus => $composableBuilder(
+    column: $table.labelFocus,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3249,6 +3307,11 @@ class $$FeedsTableOrderingComposer
     column: $table.collapsedGroups,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get labelFocus => $composableBuilder(
+    column: $table.labelFocus,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FeedsTableAnnotationComposer
@@ -3321,6 +3384,11 @@ class $$FeedsTableAnnotationComposer
     column: $table.collapsedGroups,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get labelFocus => $composableBuilder(
+    column: $table.labelFocus,
+    builder: (column) => column,
+  );
 }
 
 class $$FeedsTableTableManager
@@ -3367,6 +3435,7 @@ class $$FeedsTableTableManager
                 Value<String> pinnedSearches = const Value.absent(),
                 Value<String> customHeaders = const Value.absent(),
                 Value<String> collapsedGroups = const Value.absent(),
+                Value<String> labelFocus = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FeedsCompanion(
                 id: id,
@@ -3385,6 +3454,7 @@ class $$FeedsTableTableManager
                 pinnedSearches: pinnedSearches,
                 customHeaders: customHeaders,
                 collapsedGroups: collapsedGroups,
+                labelFocus: labelFocus,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3405,6 +3475,7 @@ class $$FeedsTableTableManager
                 Value<String> pinnedSearches = const Value.absent(),
                 Value<String> customHeaders = const Value.absent(),
                 Value<String> collapsedGroups = const Value.absent(),
+                Value<String> labelFocus = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FeedsCompanion.insert(
                 id: id,
@@ -3423,6 +3494,7 @@ class $$FeedsTableTableManager
                 pinnedSearches: pinnedSearches,
                 customHeaders: customHeaders,
                 collapsedGroups: collapsedGroups,
+                labelFocus: labelFocus,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0

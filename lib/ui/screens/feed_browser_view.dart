@@ -352,6 +352,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         onPagedChanged: _setPaged,
         skipDetail: _skipDetail,
         onSkipDetailChanged: _setSkipDetail,
+        labelFocus: labelFocusOf(ref, widget.feed),
+        onLabelFocusChanged: _setLabelFocus,
         pathBar: true);
   }
 
@@ -462,8 +464,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final settings = ref.read(settingsProvider);
     Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
       builder: (_) => ReaderScreen(
-        book: catalogStreamBook(item, base, auth: _auth, deviceId: settings.deviceId),
-        shelf: catalogReaderShelf(books, base, auth: _auth, deviceId: settings.deviceId),
+        book: catalogStreamBook(item, base, auth: _auth, deviceId: settings.deviceId, seriesFirst: _seriesFirst),
+        shelf: catalogReaderShelf(books, base, auth: _auth, deviceId: settings.deviceId, seriesFirst: _seriesFirst),
         shelfIndex: books.indexOf(item),
       ),
     ));
@@ -480,6 +482,15 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   /// the app runs, else this page's copy of the catalog.
   bool get _skipDetail => ref.read(feedSkipDetailProvider(widget.feed.id)) ?? widget.feed.skipDetailView;
 
+  /// Label Focus: Series, the books' titles led by their series
+  /// (watched in [build]).
+  bool get _seriesFirst => labelFocusOf(ref, widget.feed) == kLabelFocusSeries;
+
+  void _setLabelFocus(String focus) {
+    ref.read(feedLabelFocusProvider(widget.feed.id).notifier).state = focus;
+    ref.read(databaseProvider).setFeedLabelFocus(widget.feed.id, focus);
+  }
+
   void _setSkipDetail(bool skip) {
     ref.read(feedSkipDetailProvider(widget.feed.id).notifier).state = skip;
     ref.read(databaseProvider).setFeedSkipDetailView(widget.feed.id, skip);
@@ -489,6 +500,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   @override
   Widget build(BuildContext context) {
     ref.watch(feedSkipDetailProvider(widget.feed.id)); // the cards' state follows it
+    ref.watch(feedLabelFocusProvider(widget.feed.id)); // and their titles
     return _build(context);
   }
 
@@ -818,6 +830,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         brandingUrl: widget.feed.iconUrl,
         atCursor: atCursor,
         selected: _selection.contains(spot),
+        seriesFirst: _seriesFirst,
       ),
     );
   }
@@ -916,6 +929,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
       selected: _selection.contains(spot),
       bulk: _selection.contains(spot) && _selection.count > 1 ? (count: _selection.count, download: _bulkDownload) : null,
       tv: _tv,
+      seriesFirst: _seriesFirst,
       allowNonComics: ref.read(settingsProvider).allowNonComics,
       onDownload: (url) => startBookDownload(
         context,
