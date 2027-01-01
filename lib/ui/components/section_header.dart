@@ -140,12 +140,9 @@ class _SectionHeaderRowState extends State<SectionHeaderRow> {
         MenuBack.instance.closed(_menu);
       },
       menuChildren: [
-        // A remote's Back closes the menu, as Esc does.
-        for (var i = 0; i < items.length; i++)
-          Shortcuts(
-            shortcuts: const {SingleActivator(LogicalKeyboardKey.goBack): DismissIntent()},
-            child: Focus(focusNode: _items[i], child: items[i]),
-          ),
+        // A remote's Back is the system Back, which closes the menu
+        // (keys/menu_back.dart); its key is left to it.
+        for (var i = 0; i < items.length; i++) Focus(focusNode: _items[i], child: items[i]),
       ],
       child: GestureDetector(
         onSecondaryTapDown: (d) => _openMenu(d.localPosition),

@@ -237,8 +237,13 @@ void main() {
     expect(find.text('Alpha #1'), findsOneWidget, reason: 'the hold did not collapse it');
     final focused = FocusManager.instance.primaryFocus?.context;
     expect(focused?.findAncestorWidgetOfExactType<MenuItemButton>(), isNotNull, reason: 'on a menu item');
-    // Android's Back key (the simulator needs a physical key for it).
-    await tester.sendKeyEvent(LogicalKeyboardKey.goBack, physicalKey: PhysicalKeyboardKey.escape);
+    // A remote's Back on Android: its key (the simulator needs a physical
+    // key for it), then, for a key up the app leaves, the system Back.
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.goBack, physicalKey: PhysicalKeyboardKey.escape);
+    await _settle(tester);
+    if (!await tester.sendKeyUpEvent(LogicalKeyboardKey.goBack, physicalKey: PhysicalKeyboardKey.escape)) {
+      expect(await tester.binding.handlePopRoute(), isTrue, reason: 'the system Back goes no further');
+    }
     await _settle(tester);
     expect(find.text(en.libraryMarkGroupRead), findsNothing, reason: "a remote's Back closes it");
     await _key(tester, LogicalKeyboardKey.select);
