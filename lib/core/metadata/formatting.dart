@@ -112,65 +112,66 @@ String formatProgressionStatus(int currentPage, int totalPages, [double? pct]) {
 }
 
 /// A word, a number (with its decimals) or a bracket.
-/// A four-digit year, 1900-2099.
-final RegExp _year = RegExp(r'^(19|20)\d\d$');
+/// A run's start year in brackets: "(2031)", "[1982]". Servers put it in
+/// the title, in the series' name, or in both.
+final RegExp _bracketedYear = RegExp(r'[(\[]\s*(?:19|20)\d\d\s*[)\]]');
 
-final RegExp _titleToken = RegExp(r'[()\[\]]|\d+(?:\.\d+)?|[\p{L}\p{N}]+', unicode: true);
+/// A number (with its decimals) or a word.
+final RegExp _wordOrNumber = RegExp(r'\d+(?:\.\d+)?|[\p{L}\p{N}]+', unicode: true);
 
-/// A title's words, lower case, numbers as numbers ("007" and "7.0" as
-/// "7"), without years in brackets ("(2031)", a run's start year, which
-/// servers put in the title or in the series' name or in both; not
-/// "(Tome 1)").
-List<String> _titleWords(String text) {
-  final words = <String>[];
-  var depth = 0;
-  for (final m in _titleToken.allMatches(text.toLowerCase())) {
-    final t = m.group(0)!;
-    if (t == '(' || t == '[') {
-      depth++;
-    } else if (t == ')' || t == ']') {
-      if (depth > 0) depth--;
-    } else {
-      final number = _canonicalNumber(t);
-      final year = number != null && _year.hasMatch(number);
-      if (!(depth > 0 && year)) words.add(number ?? t);
-    }
-  }
-  return words;
+/// A title's or series name's words, for comparing: lower case, no
+/// punctuation, numbers in plain form, no bracketed years.
+///   "Moth Girl: Harbor (2031) #002" -> [moth, girl, harbor, 2]
+List<String> _comparableWords(String text) {
+  final withoutYears = text.toLowerCase().replaceAll(_bracketedYear, ' ');
+  return [for (final m in _wordOrNumber.allMatches(withoutYears)) _plainNumber(m[0]!) ?? m[0]!];
 }
 
-/// A number's plain form (7 for "007", "7.0" and 7.0; 1.5), or null.
-String? _canonicalNumber(Object? value) {
+/// "007" -> "7", "7.0" -> "7", "1.5" -> "1.5"; null if not a number.
+String? _plainNumber(Object? value) {
+  if (value == null) return null;
   final n = num.tryParse(pyStr(value).trim());
   if (n == null) return null;
   return n == n.truncate() ? n.truncate().toString() : n.toString();
 }
 
-/// Whether [title] already names the series and its number: the series'
-/// words there as a run of whole words, and [position] (when given) as a
-/// whole number outside that run. Years in brackets, case, punctuation
-/// and leading zeros don't count ("Moth Girl - Harbor #002" names Moth
-/// Girl: Harbor #2; "Night Owlet #1" and "Night Owl #15" don't name Night
-/// Owl #1 and #5).
+/// Whether two lists hold the same words in the same order.
+bool _sameWords(List<String> a, List<String> b) {
+  if (a.length != b.length) return false;
+  for (var i = 0; i < a.length; i++) {
+    if (a[i] != b[i]) return false;
+  }
+  return true;
+}
+
+/// Whether [title] already names the series and its number, so a
+/// "Series #N" line beside it would only repeat it. The series' words must
+/// be in the title, in order, as whole words; the number (when given)
+/// there too, outside them. Case, punctuation, leading zeros and
+/// bracketed years don't count:
+///   "Moth Girl - Harbor #002" names Moth Girl: Harbor #2;
+///   "Night Owlet #1" doesn't name Night Owl #1, nor "Night Owl #15" #5.
 ///
-/// v2: whole words (Python matched letters and digits run together, as
-/// "Flash" inside "Flashpoint", and dropped any year-like number).
+/// v2: whole words (Python ran letters and digits together, finding
+/// "Flash" inside "Flashpoint" and "5" inside "15").
 bool seriesInTitle(String title, String seriesName, Object? position) {
-  final words = _titleWords(title);
-  final series = _titleWords(seriesName);
-  if (series.isEmpty) return false;
-  final number = position == null ? null : (_canonicalNumber(position) ?? pyStr(position).trim().toLowerCase());
-  for (var start = 0; start + series.length <= words.length; start++) {
-    var run = true;
-    for (var k = 0; k < series.length && run; k++) {
-      run = words[start + k] == series[k];
-    }
-    if (!run) continue;
+  final titleWords = _comparableWords(title);
+  final seriesWords = _comparableWords(seriesName);
+  final number = _plainNumber(position);
+  if (seriesWords.isEmpty) return false;
+
+  // Look for the series' words, in order, somewhere in the title.
+  for (var start = 0; start + seriesWords.length <= titleWords.length; start++) {
+    final end = start + seriesWords.length;
+    if (!_sameWords(titleWords.sublist(start, end), seriesWords)) continue;
+
+    // Found. With no number to look for, that's enough.
     if (number == null) return true;
-    for (var i = 0; i < words.length; i++) {
-      final outside = i < start || i >= start + series.length;
-      if (outside && words[i] == number) return true;
-    }
+
+    // Otherwise the number must be in the title too, outside the series
+    // name ("Night Owl 2099" isn't issue #2099).
+    final rest = [...titleWords.sublist(0, start), ...titleWords.sublist(end)];
+    if (rest.contains(number)) return true;
   }
   return false;
 }

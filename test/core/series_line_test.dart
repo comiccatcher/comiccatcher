@@ -15,6 +15,8 @@ void main() {
       ('Moth Girl: Harbor (2031) #2', 'Moth Girl: Harbor', 2),
       ('Moth Girl - Harbor #002 (2032)', 'Moth Girl: Harbor', 2),
       ('Night Owl #1.5', 'Night Owl', 1.5),
+      // A number in brackets that isn't a year still counts.
+      ('Night Owl (7)', 'Night Owl', 7),
       ('Night Owl 2099 #3', 'Night Owl 2099', 3),
       ('Night Owl', 'Night Owl', null),
       ('NIGHT-OWL no. 4', 'Night Owl', 4),
