@@ -31,6 +31,9 @@ import '../style/header_theme.dart';
 import '../components/header_overflow_menu.dart';
 import '../../core/feed/card_cursor.dart';
 import '../../core/feed/card_selection.dart';
+import '../../core/metadata/comic_labels.dart' show LabelFocus;
+import '../../data/reader/reader_book.dart' show LocalReaderBook, localReaderShelf;
+import '../reader/reader_screen.dart';
 import '../components/page_address.dart' show IconInText, kIconMark, kTvPageIcon;
 import '../components/selection_bar.dart';
 import '../components/tab_navigator.dart';
@@ -973,10 +976,25 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     _focusNode.requestFocus();
   }
 
-  void _openComic(Comic comic, List<Comic> shelf) => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => ComicDetailView(localComic: comic, localShelf: shelf)),
-      );
+  /// [comic]'s details page, or with Skip book details screen on, the
+  /// reader (reading on through [shelf]; leaving it comes back here).
+  void _openComic(Comic comic, List<Comic> shelf) {
+    final settings = ref.read(settingsProvider);
+    if (!settings.librarySkipDetail) {
+      Navigator.push(context, MaterialPageRoute(builder: (context) => ComicDetailView(localComic: comic, localShelf: shelf)));
+      return;
+    }
+    final db = ref.read(databaseProvider);
+    final store = ref.read(libraryStoreProvider);
+    final focus = LabelFocus.parse(settings.labelFocus);
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute(
+      builder: (_) => ReaderScreen(
+        book: LocalReaderBook(comic, db, store, labelFocus: focus),
+        shelf: localReaderShelf(shelf, db, store, labelFocus: focus),
+        shelfIndex: shelf.indexOf(comic),
+      ),
+    ));
+  }
 
   /// Enter on the cursor's card: into a folder, or a comic's page.
   void _openSpot(CardSpot spot) {

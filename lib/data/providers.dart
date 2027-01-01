@@ -77,6 +77,10 @@ const String kSettingGroupBy = 'group_by';
 const String kSettingLabelFocus = 'library_label_focus';
 const String kSettingViewMode = 'view_mode';
 const String kSettingShowMiscGroup = 'show_misc_group';
+
+/// The library's Skip book details screen: a comic opens in the reader
+/// (as a catalog's skip_detail_view).
+const String kSettingLibrarySkipDetail = 'library_skip_detail';
 const String kSettingOpdsPagingMode = 'opds_paging_mode';
 /// The tab last shown. A new key since the Downloads tab went (its indices
 /// changed): the old 'last_nav_index' is ignored.
@@ -196,6 +200,7 @@ class SettingsState {
   final String deviceId;
   final String viewMode;
   final bool showMiscGroup;
+  final bool librarySkipDetail;
   final String opdsPagingMode;
   final int lastNavIndex;
   final String lastFeedId;
@@ -241,6 +246,7 @@ class SettingsState {
     required this.deviceId,
     required this.viewMode,
     required this.showMiscGroup,
+    this.librarySkipDetail = false,
     required this.opdsPagingMode,
     required this.lastNavIndex,
     required this.lastFeedId,
@@ -271,6 +277,7 @@ class SettingsState {
     String? deviceId,
     String? viewMode,
     bool? showMiscGroup,
+    bool? librarySkipDetail,
     String? opdsPagingMode,
     int? lastNavIndex,
     String? lastFeedId,
@@ -300,6 +307,7 @@ class SettingsState {
       deviceId: deviceId ?? this.deviceId,
       viewMode: viewMode ?? this.viewMode,
       showMiscGroup: showMiscGroup ?? this.showMiscGroup,
+      librarySkipDetail: librarySkipDetail ?? this.librarySkipDetail,
       opdsPagingMode: opdsPagingMode ?? this.opdsPagingMode,
       lastNavIndex: lastNavIndex ?? this.lastNavIndex,
       lastFeedId: lastFeedId ?? this.lastFeedId,
@@ -336,6 +344,7 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           deviceId: _prefs.getString('device_id') ?? '',
           viewMode: _prefs.getString(kSettingViewMode) ?? kDefaultViewMode,
           showMiscGroup: _prefs.getBool(kSettingShowMiscGroup) ?? kDefaultShowMiscGroup,
+          librarySkipDetail: _prefs.getBool(kSettingLibrarySkipDetail) ?? false,
           opdsPagingMode: _prefs.getString(kSettingOpdsPagingMode) ?? kDefaultOpdsPagingMode,
           lastNavIndex: _prefs.getInt(kSettingLastNavIndex) ?? -1, // none: the shell's default
           lastFeedId: _prefs.getString(kSettingLastFeedId) ?? '',
@@ -504,6 +513,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setShowMiscGroup(bool show) async {
     state = state.copyWith(showMiscGroup: show);
     await _prefs.setBool(kSettingShowMiscGroup, show);
+  }
+
+  Future<void> setLibrarySkipDetail(bool skip) async {
+    state = state.copyWith(librarySkipDetail: skip);
+    await _prefs.setBool(kSettingLibrarySkipDetail, skip);
   }
 
   Future<void> setOpdsPagingMode(String mode) async {

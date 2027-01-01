@@ -540,16 +540,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   ReaderShelf? _readerShelf() {
     final comics = widget.localShelf;
     if (_openedLocal != null && comics != null) {
-      final db = ref.read(databaseProvider);
-      final focus = LabelFocus.parse(ref.read(settingsProvider).labelFocus);
-      final store = ref.read(libraryStoreProvider);
-      return ReaderShelf(
-        length: comics.length,
-        bookAt: (i) {
-          final book = LocalReaderBook(comics[i], db, store, labelFocus: focus);
-          return ShelfBook(title: book.title, cover: LocalBookCover(comics[i].filePath), book: () => book);
-        },
-      );
+      return localReaderShelf(comics, ref.read(databaseProvider), ref.read(libraryStoreProvider),
+          labelFocus: LabelFocus.parse(ref.read(settingsProvider).labelFocus));
     }
     final items = widget.catalogShelf;
     final feed = widget.feed;

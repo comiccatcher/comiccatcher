@@ -14,6 +14,7 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:comiccatcher_flutter/l10n/app_localizations_en.dart';
+import 'package:comiccatcher_flutter/ui/reader/reader_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/no_scan.dart';
@@ -115,12 +116,14 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });
-  testWidgets("a comic's shelf is its group", (tester) async {
+  /// Grouped by series (Alpha: 2, Zeta: 3); taps Zeta #4.
+  Future<void> openZeta4(WidgetTester tester, {bool skip = false}) async {
     SharedPreferences.setMockInitialValues({
       kSettingLibraryDir: '/books',
       kSettingViewMode: kViewModeGroup,
       kSettingGroupBy: kDefaultGroupBy,
       kSettingShowMiscGroup: false,
+      kSettingLibrarySkipDetail: skip,
     });
     final prefs = await SharedPreferences.getInstance();
     final db = AppDatabase(NativeDatabase.memory());
@@ -156,9 +159,24 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 50));
     }
+  }
+
+  testWidgets("a comic's shelf is its group", (tester) async {
+    await openZeta4(tester);
     final detail = tester.widget<ComicDetailView>(find.byType(ComicDetailView));
     expect(detail.localShelf!.map((c) => c.issue), ['3', '4', '5']);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
 
+
+  testWidgets("Skip book details screen: a comic opens in the reader, reading on through its group", (tester) async {
+    await openZeta4(tester, skip: true);
+    expect(find.byType(ComicDetailView), findsNothing);
+    final reader = tester.widget<ReaderScreen>(find.byType(ReaderScreen));
+    expect(reader.shelf!.length, 3, reason: 'its group');
+    expect(reader.shelfIndex, 1);
+    expect(reader.book.title, reader.shelf!.bookAt(1).title);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
   });

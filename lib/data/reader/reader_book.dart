@@ -128,6 +128,16 @@ String _stem(String path) {
   return dot > 0 ? name.substring(0, dot) : name;
 }
 
+/// Library [comics] (a group, grid or folder) as the reader's shelf.
+ReaderShelf localReaderShelf(List<Comic> comics, AppDatabase db, LibraryStore store, {LabelFocus labelFocus = LabelFocus.series}) =>
+    ReaderShelf(
+      length: comics.length,
+      bookAt: (i) {
+        final book = LocalReaderBook(comics[i], db, store, labelFocus: labelFocus);
+        return ShelfBook(title: book.title, cover: LocalBookCover(comics[i].filePath), book: () => book);
+      },
+    );
+
 /// A comic in the local library.
 class LocalReaderBook implements ReaderBook {
   final Comic comic;

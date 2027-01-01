@@ -114,6 +114,13 @@ class _LibraryViewOptionsState extends ConsumerState<_LibraryViewOptions> {
               onChanged: notifier.setShowMiscGroup,
               enabled: grouped,
             ),
+            // As a catalog's (view_options.dart).
+            SwitchSetting(
+              icon: 'book',
+              label: l.catalogSkipDetail,
+              value: settings.librarySkipDetail,
+              onChanged: notifier.setLibrarySkipDetail,
+            ),
           ]),
           SettingsGroup(l.librarySectionSort, [
             ChoiceSetting(
