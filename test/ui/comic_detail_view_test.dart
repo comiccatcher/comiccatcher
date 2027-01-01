@@ -17,6 +17,7 @@ import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
+import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
 import 'package:comiccatcher_flutter/ui/keys/page_keys.dart';
 import 'package:comiccatcher_flutter/ui/keys/view_help.dart';
@@ -91,7 +92,16 @@ String _respond(Uri uri) => switch (uri.toString()) {
           'publications': [
             for (var i = 0; i < _seriesSize; i++)
               {
-                'metadata': {'title': 'Saga $i', 'identifier': 'saga-$i'},
+                'metadata': {
+                  'title': 'Saga $i',
+                  'identifier': 'saga-$i',
+                  // A series whose name the title doesn't hold.
+                  'belongsTo': {
+                    'series': [
+                      {'name': 'Tale', 'position': i},
+                    ],
+                  },
+                },
                 'links': [
                   {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/s$i.cbz', 'type': 'application/vnd.comicbook+zip'},
                   // One book of the series streams.
@@ -677,6 +687,18 @@ void main() {
     final server = await _pump(tester, core.Publication.fromJson(_feedCopy(withReadingOrder: true))!);
     expect(server.requested, isNot(contains(_manifest)));
     expect(find.text('Book 1'), findsWidgets);
+    await _leave(tester);
+  });
+
+  testWidgets("Label Focus Series: a carousel's cards and their quick details lead with the series", (tester) async {
+    await _pump(tester, core.Publication.fromJson(_feedCopy())!, feed: _feed.copyWith(labelFocus: kLabelFocusSeries));
+    expect(find.text('Tale #0', skipOffstage: false), findsOneWidget);
+    expect(find.text('Saga 0', skipOffstage: false), findsNothing);
+    await tester.tap(find.text('Tale #0'), buttons: kSecondaryButton);
+    await _settle(tester);
+    final popover = tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover));
+    expect((popover.title, popover.subtitle), ('Tale #0', 'Saga 0'));
+    await tester.tapAt(Offset.zero);
     await _leave(tester);
   });
 

@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../../data/feed/connection_test.dart';
 import '../style/ui_constants.dart';
 import 'app_icon.dart';
+import 'opds_badge.dart';
 
 // Python sizes (before UI scaling).
 const double _kWidth = 400;
@@ -97,6 +98,18 @@ class ConnectionTestDialog extends StatelessWidget {
                   color: colors['content_primary'],
                 ),
               ),
+              // The kind of feed it answered with: the catalog list's badge.
+              if (feedKindName(context.l10n, result.kind) case final kind? when result.success) ...[
+                SizedBox(height: s(_kSpacing)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OpdsBadge(kind: result.kind, size: s(kOpdsBadgeSize)),
+                    SizedBox(width: s(_kSpacing)),
+                    Text(kind, style: TextStyle(fontSize: s(_kMessageFont), color: colors['content_primary'])),
+                  ],
+                ),
+              ],
               SizedBox(height: s(_kSpacing)),
               Divider(height: 1, color: colors['layout_divider']),
               SizedBox(height: s(_kSpacing)),

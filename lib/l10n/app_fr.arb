@@ -453,10 +453,8 @@
   "setupPageAdd": "Ajouter un catalogue",
   "setupPageAsksChange": "{app} demande confirmation avant toute modification.",
   "setupPageEditTitle": "Modifier {name}",
-  "setupPageCatalog": "Catalogue",
   "setupPageName": "Nom",
   "setupPageAddress": "Adresse (URL)",
-  "setupPageSignIn": "Connexion",
   "setupPageMethod": "Méthode",
   "setupPageAuthNone": "Aucune",
   "setupPageAuthBasic": "Nom d'utilisateur et mot de passe",
@@ -465,7 +463,6 @@
   "setupPageUsername": "Nom d'utilisateur",
   "setupPagePassword": "Mot de passe",
   "setupPageUnchanged": "(inchangé)",
-  "setupPageOptions": "Options",
   "setupPageVerify": "Vérifier le certificat du serveur",
   "setupPageSkip": "Passer l'écran de détails du livre",
   "setupPagePaging": "Pagination",
@@ -571,5 +568,8 @@
   "viewOpds2Navigation": "Navigation OPDS 2",
   "viewNavCard": "Carte",
   "viewNavList": "Liste",
-  "popoverAppliesToSelected": "S'applique aux {count} sélectionnés"
+  "popoverAppliesToSelected": "S'applique aux {count} sélectionnés",
+  "catalogKindOpds2": "Catalogue OPDS 2.0",
+  "catalogKindOpds12": "Catalogue OPDS 1.2",
+  "catalogNeedsOpds2": "Nécessite un catalogue OPDS 2.0"
 }

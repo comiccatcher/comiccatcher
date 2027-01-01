@@ -957,6 +957,24 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
 
+    testWidgets("a page saves the catalog's kind of feed; on OPDS 1.2, View Options greys out what needs OPDS 2",
+        (tester) async {
+      for (final (url, kind) in [(_atomNav, kFeedKindOpds12), (_owls, kFeedKindOpds2)]) {
+        await _pump(tester, sizes['tablet']!, _feed(url, 'Shelf'));
+        final saved = await tester.runAsync(() => _db.watchAllFeeds().first);
+        expect(saved!.single.feedKind, kind);
+        await tester.tap(find.byTooltip(en.browserViewOptions));
+        await tester.pumpAndSettle();
+        for (final label in [en.viewOpds2Navigation, en.libraryLabelFocus]) {
+          final line = tester.widget<ListTile>(find.ancestor(of: find.text(label), matching: find.byType(ListTile)));
+          expect(line.enabled, kind == kFeedKindOpds2, reason: '$label on $kind');
+        }
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+        await tester.pumpWidget(const SizedBox());
+      }
+    });
+
     testWidgets("View Options' Skip Book Details: saved for the catalog, and the page follows it at once", (tester) async {
       await _pump(tester, sizes['tablet']!, _feed(_root, 'Home'));
       await tester.tap(find.byTooltip(en.browserViewOptions));

@@ -146,6 +146,7 @@ class SetupServer extends PageServer {
         verifySsl: form['verify'] == 'on',
         pagingMode: form['paging'] == kPagingModePaged ? kPagingModePaged : kPagingModeScrolled,
         skipDetailView: form['skip'] == 'on',
+        labelFocus: form['focus'] == kLabelFocusSeries ? kLabelFocusSeries : kLabelFocusSent,
       ),
       existing: existing,
     );
@@ -218,11 +219,9 @@ form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}
     return shell(feed == null ? l10n.setupPageAdd : l10n.setupPageEditTitle(feed.name), '''
 <form method="post" action="/$code/save">
 <input type="hidden" name="id" value="${v(feed?.id)}">
-<fieldset><legend>${t(l10n.setupPageCatalog)}</legend>
+<fieldset><legend>${t(l10n.catalogConnection)}</legend>
 <label>${t(l10n.setupPageName)}<input name="name" required value="${v(feed?.name)}"></label>
 <label>${t(l10n.setupPageAddress)}<input name="url" type="url" required placeholder="https://" value="${v(feed?.url)}"></label>
-</fieldset>
-<fieldset><legend>${t(l10n.setupPageSignIn)}</legend>
 <label>${t(l10n.setupPageMethod)}<select name="auth">
 <option value="$kAuthNone"${sel(auth == kAuthNone)}>${t(l10n.setupPageAuthNone)}</option>
 <option value="$kAuthBasic"${sel(auth == kAuthBasic)}>${t(l10n.setupPageAuthBasic)}</option>
@@ -233,14 +232,17 @@ form:has(option[value="$kAuthApiKey"]:checked) .auth-$kAuthApiKey{display:block}
 <label>${t(l10n.setupPagePassword)}<input name="password" type="password" autocomplete="off"$kept></label></div>
 <div class="auth auth-$kAuthBearer"><label>${t(l10n.setupPageAuthToken)}<input name="token" type="password" autocomplete="off"$kept></label></div>
 <div class="auth auth-$kAuthApiKey"><label>${t(l10n.setupPageAuthApiKey)}<input name="apikey" type="password" autocomplete="off"$kept></label></div>
-</fieldset>
-<fieldset><legend>${t(l10n.setupPageOptions)}</legend>
 <label class="switch">${t(l10n.setupPageVerify)}<input type="checkbox" name="verify"${check(feed?.verifySsl ?? true)}></label>
-<label class="switch">${t(l10n.setupPageSkip)}<input type="checkbox" name="skip"${check(feed?.skipDetailView ?? false)}></label>
+<label>${t(l10n.setupPageHeaders)}<textarea name="headers" rows="3">${v(feed == null ? '' : formatHeaderLines(customHeadersOf(feed)))}</textarea></label>
+</fieldset>
+<fieldset><legend>${t(l10n.catalogBrowsing)}</legend>
 <label>${t(l10n.setupPagePaging)}<select name="paging">
 <option value="$kPagingModeScrolled"${sel((feed?.pagingMode ?? kPagingModeScrolled) == kPagingModeScrolled)}>${t(l10n.setupPageScrolled)}</option>
 <option value="$kPagingModePaged"${sel(feed?.pagingMode == kPagingModePaged)}>${t(l10n.setupPagePaged)}</option></select></label>
-<label>${t(l10n.setupPageHeaders)}<textarea name="headers" rows="3">${v(feed == null ? '' : formatHeaderLines(customHeadersOf(feed)))}</textarea></label>
+<label>${t(l10n.libraryLabelFocus)}<select name="focus">
+<option value="$kLabelFocusSent"${sel((feed?.labelFocus ?? kLabelFocusSent) != kLabelFocusSeries)}>${t(l10n.catalogLabelAsSent)}</option>
+<option value="$kLabelFocusSeries"${sel(feed?.labelFocus == kLabelFocusSeries)}>${t(l10n.librarySeries)}</option></select></label>
+<label class="switch">${t(l10n.setupPageSkip)}<input type="checkbox" name="skip"${check(feed?.skipDetailView ?? false)}></label>
 </fieldset>
 <button class="wide">${t(l10n.setupPageSend)}</button>
 </form><p class="note">${t(l10n.setupPageAsksSave(app))} <a href="/$code/">${t(l10n.setupPageBack)}</a></p>''');

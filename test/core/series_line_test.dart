@@ -66,5 +66,8 @@ void main() {
       expect(seriesFirstHeading('Night Owl #007 (2031)', null, owl), isNull);
       expect(seriesFirstHeading('The Long Night', null, null), isNull);
     });
+    test('the title stays when the series has no number (as OPDS 1.2 series)', () {
+      expect(seriesFirstHeading('The Long Night', null, const Collection(name: 'Night Owl')), isNull);
+    });
   });
 }

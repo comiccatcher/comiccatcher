@@ -1539,16 +1539,10 @@ class AppLocalizationsDe extends AppLocalizations {
   }
 
   @override
-  String get setupPageCatalog => 'Katalog';
-
-  @override
   String get setupPageName => 'Name';
 
   @override
   String get setupPageAddress => 'Adresse (URL)';
-
-  @override
-  String get setupPageSignIn => 'Anmeldung';
 
   @override
   String get setupPageMethod => 'Verfahren';
@@ -1573,9 +1567,6 @@ class AppLocalizationsDe extends AppLocalizations {
 
   @override
   String get setupPageUnchanged => '(unverändert)';
-
-  @override
-  String get setupPageOptions => 'Optionen';
 
   @override
   String get setupPageVerify => 'Zertifikat des Servers prüfen';
@@ -1967,4 +1958,13 @@ class AppLocalizationsDe extends AppLocalizations {
   String popoverAppliesToSelected(int count) {
     return 'Gilt für die $count ausgewählten';
   }
+
+  @override
+  String get catalogKindOpds2 => 'OPDS-2.0-Katalog';
+
+  @override
+  String get catalogKindOpds12 => 'OPDS-1.2-Katalog';
+
+  @override
+  String get catalogNeedsOpds2 => 'Erfordert einen OPDS-2.0-Katalog';
 }

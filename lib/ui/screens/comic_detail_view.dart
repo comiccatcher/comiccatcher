@@ -170,6 +170,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
       onRead: streamsPages(item.rawPub!) ? () => widget.onRead(item, widget.url) : null,
       allowNonComics: ref.read(settingsProvider).allowNonComics,
       tv: ref.read(appModeProvider) == AppMode.tv,
+      seriesFirst: seriesFirstIn(ref, widget.feed),
       onDownload: (url) => startBookDownload(
         context,
         ref,
@@ -268,6 +269,7 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
                         // Right-click, or a long press on touch.
                         onMenu: () => _quickDetails(card, items[index], items),
                         brandingUrl: widget.feed.iconUrl,
+                        seriesFirst: seriesFirstIn(ref, widget.feed),
                       ),
                     );
                 // TV: the D-pad's card (its own InkWell's focus) is ringed
@@ -554,7 +556,7 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
   /// series and number.
   bool get _seriesFirst {
     final feed = widget.feed;
-    return feed != null && labelFocusOf(ref, feed) == kLabelFocusSeries;
+    return feed != null && seriesFirstIn(ref, feed);
   }
 
   /// The same reader as local comics, streaming this publication's pages.

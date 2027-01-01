@@ -126,10 +126,13 @@ Collection? seriesOfBook(Metadata? metadata) => metadata?.belongsTo?.series?.fir
 /// A catalog book's title and subtitle when its catalog leads with the
 /// series (Label Focus: Series): "Series #N" as the title, the server's
 /// title (and subtitle) under it. Null when the title stays: the book has
-/// no series, or the title already names it ([selectiveSeriesText]).
+/// no series, or no number in it (an OPDS 1.2 series: its name alone
+/// would hide which book it is), or the title already names it
+/// ([selectiveSeriesText]).
 /// [joiner] joins what goes under (one line each, or one line).
 ({String title, String subtitle})? seriesFirstHeading(String title, String? subtitle, Collection? series,
     {String joiner = '\n'}) {
+  if (series?.position == null) return null;
   final lead = selectiveSeriesText(title, series?.name, series?.position);
   if (lead == null) return null;
   return (title: lead, subtitle: [title, ?subtitle].where((s) => s.isNotEmpty).join(joiner));

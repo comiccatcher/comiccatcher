@@ -453,10 +453,8 @@
   "setupPageAdd": "Adicionar um catálogo",
   "setupPageAsksChange": "{app} pede confirmação antes de qualquer alteração.",
   "setupPageEditTitle": "Editar {name}",
-  "setupPageCatalog": "Catálogo",
   "setupPageName": "Nome",
   "setupPageAddress": "Endereço (URL)",
-  "setupPageSignIn": "Login",
   "setupPageMethod": "Método",
   "setupPageAuthNone": "Nenhum",
   "setupPageAuthBasic": "Usuário e senha",
@@ -465,7 +463,6 @@
   "setupPageUsername": "Usuário",
   "setupPagePassword": "Senha",
   "setupPageUnchanged": "(sem alteração)",
-  "setupPageOptions": "Opções",
   "setupPageVerify": "Verificar o certificado do servidor",
   "setupPageSkip": "Pular a tela de detalhes",
   "setupPagePaging": "Paginação",
@@ -571,5 +568,8 @@
   "viewOpds2Navigation": "Navegação OPDS 2",
   "viewNavCard": "Cartão",
   "viewNavList": "Lista",
-  "popoverAppliesToSelected": "Aplica-se aos {count} selecionados"
+  "popoverAppliesToSelected": "Aplica-se aos {count} selecionados",
+  "catalogKindOpds2": "Catálogo OPDS 2.0",
+  "catalogKindOpds12": "Catálogo OPDS 1.2",
+  "catalogNeedsOpds2": "Requer um catálogo OPDS 2.0"
 }

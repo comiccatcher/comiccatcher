@@ -676,6 +676,10 @@ final feedLabelFocusProvider = StateProvider.family<String?, String>((ref, id) =
 /// its saved one ([feed] may be a page's copy of the catalog).
 String labelFocusOf(WidgetRef ref, Feed feed) => ref.read(feedLabelFocusProvider(feed.id)) ?? feed.labelFocus;
 
+/// Whether catalog [feed]'s books lead with their series and number (its
+/// Label Focus is Series; see [labelFocusOf]).
+bool seriesFirstIn(WidgetRef ref, Feed feed) => labelFocusOf(ref, feed) == kLabelFocusSeries;
+
 // Stream provider for all comics in database
 final comicsStreamProvider = StreamProvider<List<Comic>>((ref) {
   return ref.watch(databaseProvider).watchAllComics();

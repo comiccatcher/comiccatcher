@@ -1,9 +1,11 @@
 // The Test Connection result dialog (Python ConnectionTestResultDialog).
 
 import 'package:comiccatcher_flutter/data/feed/connection_test.dart';
+import 'package:comiccatcher_flutter/data/local/database.dart' show kFeedKindOpds12;
 import 'package:comiccatcher_flutter/l10n/l10n.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
 import 'package:comiccatcher_flutter/ui/components/connection_test_dialog.dart';
+import 'package:comiccatcher_flutter/ui/components/opds_badge.dart';
 import 'package:comiccatcher_flutter/ui/style/theme_manager.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -35,6 +37,17 @@ void main() {
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
     expect(find.text('SUCCESS'), findsNothing);
+  });
+
+  testWidgets('success: the kind of feed it answered with, as on the catalog list; none when not known', (tester) async {
+    await _show(tester,
+        const ConnectionTestResult(url: 'http://catalog.example.test/opds', status: 200, kind: kFeedKindOpds12));
+    expect(find.text(en.catalogKindOpds12), findsOneWidget);
+    expect(find.descendant(of: find.byType(OpdsBadge), matching: find.text('1.2')), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    await _show(tester, const ConnectionTestResult(url: 'http://catalog.example.test/opds', status: 200));
+    expect(find.byType(OpdsBadge), findsNothing);
   });
 
   testWidgets('failure: red CONNECTION FAILED', (tester) async {

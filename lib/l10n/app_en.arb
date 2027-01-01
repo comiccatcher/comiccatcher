@@ -108,7 +108,9 @@
   "@libraryEmptyTvHint": {
     "description": "The empty library in TV mode. {icon} is replaced by the header's Add Comics from Another Device button icon (a QR code).",
     "placeholders": {
-      "icon": {"type": "String"}
+      "icon": {
+        "type": "String"
+      }
     }
   },
   "libraryFolder": "Folder: {path}",
@@ -356,7 +358,9 @@
   "@catalogsEmptyTvHint": {
     "description": "The empty catalog list in TV mode. {icon} is replaced by the header's Set Up from Another Device button icon (a QR code).",
     "placeholders": {
-      "icon": {"type": "String"}
+      "icon": {
+        "type": "String"
+      }
     }
   },
   "catalogsLoadError": "Error loading catalogs: {error}",
@@ -1513,7 +1517,9 @@
   "@keepModeMessage": {
     "description": "The keep-interface dialog: the countdown before going back to TV mode, in seconds.",
     "placeholders": {
-      "seconds": {"type": "int"}
+      "seconds": {
+        "type": "int"
+      }
     }
   },
   "keepModeSwitchBack": "Switch Back",
@@ -2120,10 +2126,6 @@
       }
     }
   },
-  "setupPageCatalog": "Catalog",
-  "@setupPageCatalog": {
-    "description": "Setup page: a group of fields (the name and address)."
-  },
   "setupPageName": "Name",
   "@setupPageName": {
     "description": "Setup page: a field."
@@ -2131,10 +2133,6 @@
   "setupPageAddress": "Address (URL)",
   "@setupPageAddress": {
     "description": "Setup page: a field, the catalog's web address."
-  },
-  "setupPageSignIn": "Sign-in",
-  "@setupPageSignIn": {
-    "description": "Setup page: a group of fields (how to sign in)."
   },
   "setupPageMethod": "Method",
   "@setupPageMethod": {
@@ -2167,10 +2165,6 @@
   "setupPageUnchanged": "(unchanged)",
   "@setupPageUnchanged": {
     "description": "Setup page: shown in an empty secret field when editing; left empty, the saved one is kept."
-  },
-  "setupPageOptions": "Options",
-  "@setupPageOptions": {
-    "description": "Setup page: a group of fields."
   },
   "setupPageVerify": "Check the server's certificate",
   "@setupPageVerify": {
@@ -2741,5 +2735,17 @@
         "type": "int"
       }
     }
+  },
+  "catalogKindOpds2": "OPDS 2.0 catalog",
+  "catalogKindOpds12": "OPDS 1.2 catalog",
+  "catalogNeedsOpds2": "Needs an OPDS 2.0 catalog",
+  "@catalogKindOpds2": {
+    "description": "A catalog that answers with an OPDS 2 (JSON) feed: the OPDS badge's tooltip on the catalog list, and the connection test's result."
+  },
+  "@catalogKindOpds12": {
+    "description": "A catalog that answers with an OPDS 1.2 (Atom) feed: the OPDS badge's tooltip on the catalog list, and the connection test's result."
+  },
+  "@catalogNeedsOpds2": {
+    "description": "Under a greyed-out setting (Label Focus) on an OPDS 1.2 catalog: it only works with OPDS 2."
   }
 }

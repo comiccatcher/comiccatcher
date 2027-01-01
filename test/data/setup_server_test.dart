@@ -125,6 +125,33 @@ void main() {
     expect(section(kAuthApiKey), contains('name="apikey"'));
   });
 
+  test('the edit form in two groups, as the app\'s dialog: Connection (with Verify SSL and Custom Headers), then '
+      'Browsing (with Label Focus, showing the saved choice)', () async {
+    await db.setFeedLabelFocus('f1', kLabelFocusSeries);
+    final (_, form) = await _get('/${server.code}/edit/f1');
+    final groups = form.split('<fieldset>').skip(1).toList();
+    expect(groups, hasLength(2));
+    expect(groups[0], allOf(contains('<legend>Connection</legend>'), contains('name="url"'), contains('name="auth"'),
+        contains('name="verify"'), contains('name="headers"')));
+    expect(groups[1], allOf(contains('<legend>Browsing</legend>'), contains('name="paging"'), contains('name="skip"'),
+        contains('name="focus"')));
+    expect(groups[1], contains('<option value="$kLabelFocusSeries" selected>'));
+  });
+
+  test('a save carries the Label Focus chosen', () async {
+    final change = server.changes.first;
+    final reply = _post('/${server.code}/save', {
+      'id': 'f1',
+      'name': 'Invented Comics',
+      'url': 'http://catalog.example.test/opds',
+      'auth': kAuthNone,
+      'focus': kLabelFocusSeries,
+    });
+    (await change).accept();
+    await reply;
+    expect((await db.getFeedById('f1'))!.labelFocus, kLabelFocusSeries);
+  });
+
   test("a save waits for the TV: accepted, it's saved; a blank password keeps the stored one", () async {
     final change = server.changes.first;
     final reply = _post('/${server.code}/save', {

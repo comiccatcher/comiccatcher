@@ -45,6 +45,7 @@ void main() {
     await db.customStatement('ALTER TABLE feeds DROP COLUMN pinned_searches');
     await db.customStatement('ALTER TABLE feeds DROP COLUMN custom_headers');
     await db.customStatement('ALTER TABLE feeds DROP COLUMN label_focus');
+    await db.customStatement('ALTER TABLE feeds DROP COLUMN feed_kind');
     await db.customStatement('ALTER TABLE feeds DROP COLUMN collapsed_groups');
     await db.customStatement('PRAGMA user_version = 1');
     await db.close();

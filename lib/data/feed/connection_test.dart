@@ -3,10 +3,12 @@
 //
 // port: ui/views/feed_management.py (FeedEditDialog._run_connection_test)
 
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 
+import '../local/database.dart' show kFeedKindOpds12, kFeedKindOpds2;
 import '../opds/opds_http.dart';
 import 'feed_icon_discovery.dart';
 
@@ -33,7 +35,11 @@ class ConnectionTestResult {
   /// With DEBUG=1 (Python's): where the icon was found, for developers.
   final String? debugNote;
 
-  const ConnectionTestResult({required this.url, this.status, this.error, this.cloudflare = false, this.icon, this.debugNote});
+  /// The kind of feed it answered with ([feedKindOf]), when connected.
+  final String? kind;
+
+  const ConnectionTestResult(
+      {required this.url, this.status, this.error, this.cloudflare = false, this.icon, this.debugNote, this.kind});
 
   /// Python: any status below 400 counts as connected.
   bool get success => error == null && status != null && status! < kHttpErrorStatus;
@@ -64,5 +70,23 @@ Future<ConnectionTestResult> testFeedConnection(Dio dio, String url) async {
   }
   final icon = await discoverFeedIcon(dio, url);
   return ConnectionTestResult(
-      url: url, status: status, icon: icon, debugNote: _debug ? 'Icon found via: ${icon?.source ?? 'None'}' : null);
+      url: url,
+      status: status,
+      icon: icon,
+      kind: feedKindOf(response.data),
+      debugNote: _debug ? 'Icon found via: ${icon?.source ?? 'None'}' : null);
 }
+
+/// The kind of feed [body] is: a JSON object is OPDS 2, an Atom feed
+/// OPDS 1.2 (as the feed loader reads them); null for neither.
+String? feedKindOf(String? body) {
+  if (body == null) return null;
+  try {
+    return jsonDecode(body) is Map ? kFeedKindOpds2 : null;
+  } on FormatException {
+    return _atomFeed.hasMatch(body) ? kFeedKindOpds12 : null;
+  }
+}
+
+/// An Atom feed's root element, with or without a namespace prefix.
+final RegExp _atomFeed = RegExp(r'<(?:\w+:)?feed[\s>]');

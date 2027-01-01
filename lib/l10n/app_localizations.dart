@@ -2821,12 +2821,6 @@ abstract class AppLocalizations {
   /// **'Edit {name}'**
   String setupPageEditTitle(String name);
 
-  /// Setup page: a group of fields (the name and address).
-  ///
-  /// In en, this message translates to:
-  /// **'Catalog'**
-  String get setupPageCatalog;
-
   /// Setup page: a field.
   ///
   /// In en, this message translates to:
@@ -2838,12 +2832,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Address (URL)'**
   String get setupPageAddress;
-
-  /// Setup page: a group of fields (how to sign in).
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in'**
-  String get setupPageSignIn;
 
   /// Setup page: the sign-in method (a choice).
   ///
@@ -2892,12 +2880,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'(unchanged)'**
   String get setupPageUnchanged;
-
-  /// Setup page: a group of fields.
-  ///
-  /// In en, this message translates to:
-  /// **'Options'**
-  String get setupPageOptions;
 
   /// Setup page: a switch.
   ///
@@ -3534,6 +3516,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Applies to the {count} selected'**
   String popoverAppliesToSelected(int count);
+
+  /// A catalog that answers with an OPDS 2 (JSON) feed: the OPDS badge's tooltip on the catalog list, and the connection test's result.
+  ///
+  /// In en, this message translates to:
+  /// **'OPDS 2.0 catalog'**
+  String get catalogKindOpds2;
+
+  /// A catalog that answers with an OPDS 1.2 (Atom) feed: the OPDS badge's tooltip on the catalog list, and the connection test's result.
+  ///
+  /// In en, this message translates to:
+  /// **'OPDS 1.2 catalog'**
+  String get catalogKindOpds12;
+
+  /// Under a greyed-out setting (Label Focus) on an OPDS 1.2 catalog: it only works with OPDS 2.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs an OPDS 2.0 catalog'**
+  String get catalogNeedsOpds2;
 }
 
 class _AppLocalizationsDelegate

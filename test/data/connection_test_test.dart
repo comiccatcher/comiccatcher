@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:comiccatcher_flutter/data/feed/connection_test.dart';
+import 'package:comiccatcher_flutter/data/local/database.dart' show kFeedKindOpds2;
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +27,7 @@ void main() {
     expect(r.success, isTrue);
     expect((r.url, r.status, r.error), (url, 200, null));
     expect(r.icon?.url, '${site.origin}/codex/static/icon-512.png');
+    expect(r.kind, kFeedKindOpds2, reason: 'an OPDS 2 feed');
   });
 
   test('wrong password: the status, no icon search', () async {

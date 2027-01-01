@@ -29,6 +29,13 @@ class FeedDraft {
   final String pagingMode;
   final bool skipDetailView;
 
+  /// kLabelFocusSent or kLabelFocusSeries.
+  final String labelFocus;
+
+  /// The kind of feed a connection test found (kFeedKindOpds2,
+  /// kFeedKindOpds12); null when untested.
+  final String? feedKind;
+
   FeedDraft({
     required String name,
     required String url,
@@ -41,6 +48,8 @@ class FeedDraft {
     this.verifySsl = true,
     required this.pagingMode,
     this.skipDetailView = false,
+    this.labelFocus = kLabelFocusSent,
+    this.feedKind,
   })  : name = name.trim(),
         url = url.trim(),
         username = _field(username),
@@ -56,7 +65,8 @@ String newFeedId() => DateTime.now().toUtc().millisecondsSinceEpoch.toString();
 
 /// Saves [draft] as catalog [existing] (or a new one, [id] if given), then
 /// looks for its icon in the background (its old icon kept until another
-/// is found). Returns the catalog's id.
+/// is found). Its kind of feed: the tested one, else the one it had while
+/// its address is the same. Returns the catalog's id.
 Future<String> saveFeed(AppDatabase db, FeedIconStore icons, FeedDraft draft, {Feed? existing, String? id}) async {
   id = existing?.id ?? id ?? newFeedId();
   await db.upsertFeed(FeedsCompanion(
@@ -73,6 +83,8 @@ Future<String> saveFeed(AppDatabase db, FeedIconStore icons, FeedDraft draft, {F
     verifySsl: Value(draft.verifySsl),
     pagingMode: Value(draft.pagingMode),
     skipDetailView: Value(draft.skipDetailView),
+    labelFocus: Value(draft.labelFocus),
+    feedKind: Value(draft.feedKind ?? (existing?.url == draft.url ? existing?.feedKind : null)),
   ));
   final saved = await db.getFeedById(id);
   if (saved != null) {

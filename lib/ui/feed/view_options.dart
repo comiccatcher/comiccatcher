@@ -59,6 +59,7 @@ Future<void> showViewOptions(
   String? labelFocus,
   ValueChanged<String>? onLabelFocusChanged,
   bool pathBar = false,
+  bool opds12 = false,
 }) =>
     showAdaptivePanel<void>(
       anchorContext,
@@ -71,6 +72,7 @@ Future<void> showViewOptions(
         onSkipDetailChanged: onSkipDetailChanged,
         labelFocus: labelFocus,
         onLabelFocusChanged: onLabelFocusChanged,
+        opds12: opds12,
       ),
     );
 
@@ -85,6 +87,9 @@ class _ViewOptions extends ConsumerStatefulWidget {
   final String? labelFocus;
   final ValueChanged<String>? onLabelFocusChanged;
   final bool pathBar;
+
+  /// The page is OPDS 1.2: what needs OPDS 2 is greyed out.
+  final bool opds12;
   const _ViewOptions({
     this.paged,
     this.onPagedChanged,
@@ -93,6 +98,7 @@ class _ViewOptions extends ConsumerStatefulWidget {
     this.labelFocus,
     this.onLabelFocusChanged,
     this.pathBar = false,
+    this.opds12 = false,
   });
 
   @override
@@ -173,6 +179,7 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
               id: 'nav-layout',
               icon: settings.navList ? 'list' : 'view_grid',
               label: l.viewOpds2Navigation,
+              enabled: !widget.opds12,
               options: [
                 SettingOption(
                     label: l.viewNavCard, icon: 'view_grid', selected: !settings.navList, onSelected: () => notifier.setNavList(false)),
@@ -194,6 +201,8 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
               if (_labelFocus case final focus? when widget.onLabelFocusChanged != null)
                 ChoiceSetting(
                   id: 'label-focus',
+                  // A 1.2 series has no number to lead with.
+                  enabled: !widget.opds12,
                   icon: focus == kLabelFocusSeries ? 'focus_series' : 'focus_title',
                   label: l.libraryLabelFocus,
                   options: [

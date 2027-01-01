@@ -82,6 +82,11 @@ class Feeds extends Table {
   /// series and number (kLabelFocusSent, kLabelFocusSeries; schema 5).
   TextColumn get labelFocus => text().withDefault(const Constant(kLabelFocusSent))();
 
+  /// The kind of feed the catalog answered with last (kFeedKindOpds2,
+  /// kFeedKindOpds12); null until one of its pages loads or it is tested
+  /// (schema 6).
+  TextColumn get feedKind => text().nullable()();
+
   @override
   Set<Column> get primaryKey => {id};
 }
@@ -91,12 +96,16 @@ class Feeds extends Table {
 const String kLabelFocusSent = 'sent';
 const String kLabelFocusSeries = 'series';
 
+/// A catalog's kind of feed: OPDS 2 (JSON) or OPDS 1.2 (Atom).
+const String kFeedKindOpds2 = 'opds2';
+const String kFeedKindOpds12 = 'opds12';
+
 @DriftDatabase(tables: [Comics, Feeds])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -112,6 +121,8 @@ class AppDatabase extends _$AppDatabase {
           if (from < 4) await m.addColumn(feeds, feeds.collapsedGroups);
           // 5: a feed's label focus.
           if (from < 5) await m.addColumn(feeds, feeds.labelFocus);
+          // 6: the kind of feed a catalog answers with.
+          if (from < 6) await m.addColumn(feeds, feeds.feedKind);
         },
       );
 
@@ -227,6 +238,12 @@ class AppDatabase extends _$AppDatabase {
   /// Saves only feed [id]'s label focus (View Options).
   Future<void> setFeedLabelFocus(String id, String focus) {
     return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(labelFocus: Value(focus)));
+  }
+
+  /// Saves only the kind of feed [id] answered with (kFeedKindOpds2,
+  /// kFeedKindOpds12).
+  Future<void> setFeedKind(String id, String kind) {
+    return (update(feeds)..where((f) => f.id.equals(id))).write(FeedsCompanion(feedKind: Value(kind)));
   }
 
   /// Saves only the icon URL of feed [id] (found in the background after

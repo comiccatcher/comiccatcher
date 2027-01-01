@@ -229,10 +229,24 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     super.dispose();
   }
 
+  /// The kind of feed the catalog last answered with (the catalog list's
+  /// badge), saved when a page shows another.
+  late String? _feedKind = widget.feed.feedKind;
+
+  void _noteFeedKind() {
+    final page = _session.page;
+    if (page == null) return;
+    final kind = page.opds12 ? kFeedKindOpds12 : kFeedKindOpds2;
+    if (kind == _feedKind) return;
+    _feedKind = kind;
+    ref.read(databaseProvider).setFeedKind(widget.feed.id, kind);
+  }
+
   void _onSession() {
     if (!mounted) return;
     // Python _sticky_search_templates: the catalog's search, from any page.
     FeedSpaceScope.read(context)?.noteSearchTemplate(_session.page?.searchTemplate);
+    _noteFeedKind();
     // A page loading, or another page (paged mode): its cards are new.
     if (_session.status == FeedSessionStatus.loading || _session.url != _shownUrl) {
       _cursor.clear();
@@ -354,7 +368,8 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         onSkipDetailChanged: _setSkipDetail,
         labelFocus: labelFocusOf(ref, widget.feed),
         onLabelFocusChanged: _setLabelFocus,
-        pathBar: true);
+        pathBar: true,
+        opds12: _session.page?.opds12 ?? false);
   }
 
   bool _onScroll(ScrollNotification n) {
@@ -484,7 +499,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
 
   /// Label Focus: Series, the books' titles led by their series
   /// (watched in [build]).
-  bool get _seriesFirst => labelFocusOf(ref, widget.feed) == kLabelFocusSeries;
+  bool get _seriesFirst => seriesFirstIn(ref, widget.feed);
 
   void _setLabelFocus(String focus) {
     ref.read(feedLabelFocusProvider(widget.feed.id).notifier).state = focus;

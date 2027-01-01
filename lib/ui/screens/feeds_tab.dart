@@ -37,6 +37,7 @@ import '../../core/platform/app_mode.dart';
 import '../../core/feed/catalog_address.dart';
 import '../feed/feed_card.dart' show cardOutline;
 import '../components/help_popover.dart';
+import '../components/opds_badge.dart';
 
 final _logger = getLogger('nav');
 
@@ -493,9 +494,14 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                 color: colors['content_secondary'],
               ),
             ),
-            trailing: tv
-                ? null
-                : Builder(
+            // The kind of feed it answered with last; then its menu (TV:
+            // Select held opens it).
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                OpdsBadge(kind: feed.feedKind, size: s(kOpdsBadgeSize)),
+                if (!tv)
+                  Builder(
                     builder: (button) => IconButton(
                       tooltip: context.l10n.catalogMenuTooltip,
                       icon: Icon(getIconData('menu'), size: s(20.0), color: colors['content_secondary']),
@@ -506,6 +512,8 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                           : controller.open(position: _belowButton(context, button)),
                     ),
                   ),
+              ],
+            ),
             onTap: onOpen,
           ),
         ),
@@ -559,6 +567,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
     bool verifySsl = existingFeed?.verifySsl ?? true;
     String pagingMode = existingFeed?.pagingMode ?? 'scrolled';
     bool skipDetailView = existingFeed?.skipDetailView ?? false;
+    String labelFocus = existingFeed?.labelFocus ?? kLabelFocusSent;
 
     final theme = ref.read(themeProvider);
     final colors = theme.colors;
@@ -570,6 +579,8 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
       builder: (context) {
         bool isSaving = false;
         bool isTesting = false;
+        // The kind of feed a connection test found.
+        String? testedKind;
         return StatefulBuilder(
           builder: (context, setState) {
             String? field(TextEditingController c) => c.text.trim().isEmpty ? null : c.text.trim();
@@ -591,6 +602,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
               final dio = createOpdsDio(auth);
               try {
                 final result = await testFeedConnection(dio, urlController.text.trim());
+                if (result.kind != null) setState(() => testedKind = result.kind);
                 final icon = result.icon;
                 if (icon != null) await ref.read(feedIconStoreProvider).store(icon.url, icon.bytes);
                 if (context.mounted) await showConnectionTestResult(context, result, colors);
@@ -617,15 +629,22 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   validator: validator,
                   enabled: !isSaving,
                 );
-            Widget dropdown(String label, String value, Map<String, String> choices, void Function(String) set) =>
+            // [note]: why it is greyed out ([enabled] false).
+            Widget dropdown(String label, String value, Map<String, String> choices, void Function(String) set,
+                    {bool enabled = true, String? note}) =>
                 DropdownButtonFormField<String>(
                   initialValue: value,
                   style: text,
                   dropdownColor: colors['bg_header'],
-                  decoration: _inputDecoration(label, colors, s),
+                  decoration: _inputDecoration(label, colors, s).copyWith(
+                    helperText: enabled ? null : note,
+                    helperStyle: TextStyle(color: colors['content_secondary'], fontSize: s(12.0)),
+                  ),
                   items: [for (final e in choices.entries) DropdownMenuItem(value: e.key, child: Text(e.value))],
-                  onChanged: isSaving ? null : (v) => v == null ? null : setState(() => set(v)),
+                  onChanged: isSaving || !enabled ? null : (v) => v == null ? null : setState(() => set(v)),
                 );
+            // Known to answer with OPDS 1.2 (tested, or from browsing it).
+            final opds12 = (testedKind ?? existingFeed?.feedKind) == kFeedKindOpds12;
             Widget checkbox(String label, bool value, void Function(bool) set) => CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
                   activeColor: colors['brand_primary'],
@@ -634,7 +653,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                   onChanged: isSaving ? null : (v) => v == null ? null : setState(() => set(v)),
                 );
 
-            return AlertDialog(
+            final dialog = AlertDialog(
               backgroundColor: colors['bg_header'],
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(s(12.0)),
@@ -717,6 +736,16 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                           {kPagingModeScrolled: context.l10n.catalogPagingScrolled, kPagingModePaged: context.l10n.catalogPagingPaged},
                           (value) => pagingMode = value,
                         ),
+                        SizedBox(height: s(12.0)),
+                        dropdown(
+                          context.l10n.libraryLabelFocus,
+                          labelFocus,
+                          {kLabelFocusSent: context.l10n.catalogLabelAsSent, kLabelFocusSeries: context.l10n.librarySeries},
+                          (value) => labelFocus = value,
+                          // A 1.2 series has no number to lead with.
+                          enabled: !opds12,
+                          note: context.l10n.catalogNeedsOpds2,
+                        ),
                         checkbox(context.l10n.catalogSkipDetail, skipDetailView, (val) => skipDetailView = val),
                       ],
                     ),
@@ -765,12 +794,15 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                           verifySsl: verifySsl,
                           pagingMode: pagingMode,
                           skipDetailView: skipDetailView,
+                          labelFocus: labelFocus,
+                          feedKind: testedKind,
                         ),
                         existing: existingFeed,
                       );
                       // Its open pages follow (each holds a copy of it).
                       if (existingFeed != null) {
                         ref.read(feedSkipDetailProvider(existingFeed.id).notifier).state = skipDetailView;
+                        ref.read(feedLabelFocusProvider(existingFeed.id).notifier).state = labelFocus;
                       }
                       if (context.mounted) {
                         Navigator.pop(context);
@@ -789,6 +821,18 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                         ),
                 ),
               ],
+            );
+            // Esc: as Cancel. The route would take it only if a click
+            // outside closed the dialog too (barrierDismissible), which
+            // would lose what was typed.
+            return Actions(
+              actions: {
+                DismissIntent: CallbackAction<DismissIntent>(onInvoke: (_) {
+                  if (!isSaving) Navigator.pop(context);
+                  return null;
+                }),
+              },
+              child: dialog,
             );
           },
         );

@@ -1,6 +1,7 @@
 // A catalog's row: one menu button holding Edit and Delete; and the Edit
 // dialog (Python FeedEditDialog).
 
+import 'dart:io';
 import 'package:comiccatcher_flutter/data/images/cover_cache.dart';
 import 'package:comiccatcher_flutter/data/images/image_providers.dart';
 import 'package:comiccatcher_flutter/data/local/database.dart';
@@ -13,6 +14,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -78,6 +80,81 @@ void main() {
     await _end(tester);
   });
 
+  testWidgets("a row shows its catalog's kind of feed (the OPDS badge, named on hover); none while unknown",
+      (tester) async {
+    final db = await _pump(tester);
+    expect(find.byTooltip(en.catalogKindOpds2), findsNothing);
+    await tester.runAsync(() => db.setFeedKind('f1', kFeedKindOpds2));
+    await _settle(tester);
+    await tester.runAsync(() => db.setFeedKind('f2', kFeedKindOpds12));
+    await _settle(tester);
+    Finder row(String name) => find.ancestor(of: find.text(name), matching: find.byType(ListTile));
+    expect(find.descendant(of: row('Feed 1'), matching: find.byTooltip(en.catalogKindOpds2)), findsOneWidget);
+    expect(find.descendant(of: row('Feed 1'), matching: find.text('2.0')), findsOneWidget);
+    expect(find.descendant(of: row('Feed 2'), matching: find.byTooltip(en.catalogKindOpds12)), findsOneWidget);
+    expect(find.descendant(of: row('Feed 2'), matching: find.text('1.2')), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('Label Focus is greyed out for an OPDS 1.2 catalog, saying why; not for one not yet known', (tester) async {
+    final db = await _pump(tester);
+    await tester.runAsync(() => db.setFeedKind('f2', kFeedKindOpds12));
+    await _settle(tester);
+    DropdownButton<String> focus() => tester.widget<DropdownButton<String>>(
+        find.ancestor(of: find.text(en.catalogLabelAsSent), matching: find.byType(DropdownButton<String>)));
+    for (final (name, opds12) in [('Feed 2', true), ('Feed 1', false)]) {
+      await _menu(tester, name);
+      await tester.tap(find.text(en.commonEdit));
+      await tester.pumpAndSettle();
+      expect(focus().onChanged == null, opds12, reason: name);
+      expect(find.text(en.catalogNeedsOpds2), opds12 ? findsOneWidget : findsNothing, reason: name);
+      await tester.ensureVisible(find.text(en.commonCancel));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(en.commonCancel));
+      await tester.pumpAndSettle();
+    }
+    await _end(tester);
+  });
+
+  testWidgets('Test Connection: an OPDS 1.2 answer greys out Label Focus; Save keeps the kind', (tester) async {
+    // Real requests (widget tests answer every one with 400), to this
+    // test's own server.
+    final mocked = HttpOverrides.current;
+    HttpOverrides.global = null;
+    addTearDown(() => HttpOverrides.global = mocked);
+    final server = (await tester.runAsync(() => HttpServer.bind(InternetAddress.loopbackIPv4, 0)))!;
+    addTearDown(() => server.close(force: true));
+    server.listen((request) {
+      request.response
+        ..headers.contentType = ContentType('application', 'atom+xml')
+        ..write('<feed xmlns="http://www.w3.org/2005/Atom"><id>x</id><title>Shelf</title></feed>');
+      request.response.close();
+    });
+    final db = await _pump(tester);
+    await _menu(tester, 'Feed 1');
+    await tester.tap(find.text(en.commonEdit));
+    await tester.pumpAndSettle();
+    expect(find.text(en.catalogNeedsOpds2), findsNothing, reason: 'not yet known');
+    await tester.enterText(find.widgetWithText(TextFormField, 'http://s1/opds'), 'http://127.0.0.1:${server.port}/opds');
+    await tester.ensureVisible(find.text(en.catalogTestConnection));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.catalogTestConnection));
+    for (var i = 0; i < 20 && find.text(en.connectionGotIt).evaluate().isEmpty; i++) {
+      await _settle(tester);
+    }
+    await tester.tap(find.text(en.connectionGotIt));
+    await tester.pumpAndSettle();
+    expect(find.text(en.catalogNeedsOpds2), findsOneWidget);
+    await tester.tap(find.text('Save Catalog'));
+    await _settle(tester);
+    expect((await tester.runAsync(() => db.getFeedById('f1')))!.feedKind, kFeedKindOpds12);
+    // Saving looks for the catalog's icon in the background: let it end.
+    for (var i = 0; i < 10; i++) {
+      await _settle(tester);
+    }
+    await _end(tester);
+  });
+
   testWidgets('a long press on a row opens its menu on a touch screen', (tester) async {
     await _pump(tester);
     await tester.longPress(find.text('Feed 2'));
@@ -103,6 +180,39 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(en.catalogEditTitle), findsOneWidget);
     expect(find.widgetWithText(TextFormField, 'http://s2/opds'), findsOneWidget);
+    await _end(tester);
+  });
+
+  testWidgets('Esc closes the dialog, saving nothing (as Cancel)', (tester) async {
+    final db = await _pump(tester);
+    await _menu(tester, 'Feed 2');
+    await tester.tap(find.text(en.commonEdit));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextFormField, 'http://s2/opds'), 'http://changed/opds');
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.text(en.catalogEditTitle), findsNothing);
+    expect((await tester.runAsync(() => db.getFeedById('f2')))!.url, 'http://s2/opds');
+    await _end(tester);
+  });
+
+  testWidgets('Label Focus in Browsing: shows the saved choice; Save stores the new one', (tester) async {
+    final db = await _pump(tester);
+    await _menu(tester, 'Feed 2');
+    await tester.tap(find.text(en.commonEdit));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text(en.libraryLabelFocus)).top,
+        greaterThan(tester.getRect(find.text(en.catalogBrowsing)).top), reason: 'in Browsing');
+    expect(find.text(en.catalogLabelAsSent), findsOneWidget, reason: 'the saved choice');
+    await tester.ensureVisible(find.text(en.catalogLabelAsSent));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.catalogLabelAsSent));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(en.librarySeries).last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save Catalog'));
+    await _settle(tester);
+    expect((await tester.runAsync(() => db.getFeedById('f2')))!.labelFocus, kLabelFocusSeries);
     await _end(tester);
   });
 

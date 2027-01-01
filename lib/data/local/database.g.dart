@@ -1664,6 +1664,17 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
     requiredDuringInsert: false,
     defaultValue: const Constant(kLabelFocusSent),
   );
+  static const VerificationMeta _feedKindMeta = const VerificationMeta(
+    'feedKind',
+  );
+  @override
+  late final GeneratedColumn<String> feedKind = GeneratedColumn<String>(
+    'feed_kind',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1683,6 +1694,7 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
     customHeaders,
     collapsedGroups,
     labelFocus,
+    feedKind,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1819,6 +1831,12 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         labelFocus.isAcceptableOrUnknown(data['label_focus']!, _labelFocusMeta),
       );
     }
+    if (data.containsKey('feed_kind')) {
+      context.handle(
+        _feedKindMeta,
+        feedKind.isAcceptableOrUnknown(data['feed_kind']!, _feedKindMeta),
+      );
+    }
     return context;
   }
 
@@ -1896,6 +1914,10 @@ class $FeedsTable extends Feeds with TableInfo<$FeedsTable, Feed> {
         DriftSqlType.string,
         data['${effectivePrefix}label_focus'],
       )!,
+      feedKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}feed_kind'],
+      ),
     );
   }
 
@@ -1935,6 +1957,11 @@ class Feed extends DataClass implements Insertable<Feed> {
   /// What a book's title leads with: the server's title as sent, or its
   /// series and number (kLabelFocusSent, kLabelFocusSeries; schema 5).
   final String labelFocus;
+
+  /// The kind of feed the catalog answered with last (kFeedKindOpds2,
+  /// kFeedKindOpds12); null until one of its pages loads or it is tested
+  /// (schema 6).
+  final String? feedKind;
   const Feed({
     required this.id,
     required this.name,
@@ -1953,6 +1980,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     required this.customHeaders,
     required this.collapsedGroups,
     required this.labelFocus,
+    this.feedKind,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1984,6 +2012,9 @@ class Feed extends DataClass implements Insertable<Feed> {
     map['custom_headers'] = Variable<String>(customHeaders);
     map['collapsed_groups'] = Variable<String>(collapsedGroups);
     map['label_focus'] = Variable<String>(labelFocus);
+    if (!nullToAbsent || feedKind != null) {
+      map['feed_kind'] = Variable<String>(feedKind);
+    }
     return map;
   }
 
@@ -2016,6 +2047,9 @@ class Feed extends DataClass implements Insertable<Feed> {
       customHeaders: Value(customHeaders),
       collapsedGroups: Value(collapsedGroups),
       labelFocus: Value(labelFocus),
+      feedKind: feedKind == null && nullToAbsent
+          ? const Value.absent()
+          : Value(feedKind),
     );
   }
 
@@ -2042,6 +2076,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       customHeaders: serializer.fromJson<String>(json['customHeaders']),
       collapsedGroups: serializer.fromJson<String>(json['collapsedGroups']),
       labelFocus: serializer.fromJson<String>(json['labelFocus']),
+      feedKind: serializer.fromJson<String?>(json['feedKind']),
     );
   }
   @override
@@ -2065,6 +2100,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       'customHeaders': serializer.toJson<String>(customHeaders),
       'collapsedGroups': serializer.toJson<String>(collapsedGroups),
       'labelFocus': serializer.toJson<String>(labelFocus),
+      'feedKind': serializer.toJson<String?>(feedKind),
     };
   }
 
@@ -2086,6 +2122,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     String? customHeaders,
     String? collapsedGroups,
     String? labelFocus,
+    Value<String?> feedKind = const Value.absent(),
   }) => Feed(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -2104,6 +2141,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     customHeaders: customHeaders ?? this.customHeaders,
     collapsedGroups: collapsedGroups ?? this.collapsedGroups,
     labelFocus: labelFocus ?? this.labelFocus,
+    feedKind: feedKind.present ? feedKind.value : this.feedKind,
   );
   Feed copyWithCompanion(FeedsCompanion data) {
     return Feed(
@@ -2140,6 +2178,7 @@ class Feed extends DataClass implements Insertable<Feed> {
       labelFocus: data.labelFocus.present
           ? data.labelFocus.value
           : this.labelFocus,
+      feedKind: data.feedKind.present ? data.feedKind.value : this.feedKind,
     );
   }
 
@@ -2162,7 +2201,8 @@ class Feed extends DataClass implements Insertable<Feed> {
           ..write('pinnedSearches: $pinnedSearches, ')
           ..write('customHeaders: $customHeaders, ')
           ..write('collapsedGroups: $collapsedGroups, ')
-          ..write('labelFocus: $labelFocus')
+          ..write('labelFocus: $labelFocus, ')
+          ..write('feedKind: $feedKind')
           ..write(')'))
         .toString();
   }
@@ -2186,6 +2226,7 @@ class Feed extends DataClass implements Insertable<Feed> {
     customHeaders,
     collapsedGroups,
     labelFocus,
+    feedKind,
   );
   @override
   bool operator ==(Object other) =>
@@ -2207,7 +2248,8 @@ class Feed extends DataClass implements Insertable<Feed> {
           other.pinnedSearches == this.pinnedSearches &&
           other.customHeaders == this.customHeaders &&
           other.collapsedGroups == this.collapsedGroups &&
-          other.labelFocus == this.labelFocus);
+          other.labelFocus == this.labelFocus &&
+          other.feedKind == this.feedKind);
 }
 
 class FeedsCompanion extends UpdateCompanion<Feed> {
@@ -2228,6 +2270,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
   final Value<String> customHeaders;
   final Value<String> collapsedGroups;
   final Value<String> labelFocus;
+  final Value<String?> feedKind;
   final Value<int> rowid;
   const FeedsCompanion({
     this.id = const Value.absent(),
@@ -2247,6 +2290,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.customHeaders = const Value.absent(),
     this.collapsedGroups = const Value.absent(),
     this.labelFocus = const Value.absent(),
+    this.feedKind = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FeedsCompanion.insert({
@@ -2267,6 +2311,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     this.customHeaders = const Value.absent(),
     this.collapsedGroups = const Value.absent(),
     this.labelFocus = const Value.absent(),
+    this.feedKind = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -2289,6 +2334,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Expression<String>? customHeaders,
     Expression<String>? collapsedGroups,
     Expression<String>? labelFocus,
+    Expression<String>? feedKind,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -2309,6 +2355,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       if (customHeaders != null) 'custom_headers': customHeaders,
       if (collapsedGroups != null) 'collapsed_groups': collapsedGroups,
       if (labelFocus != null) 'label_focus': labelFocus,
+      if (feedKind != null) 'feed_kind': feedKind,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -2331,6 +2378,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     Value<String>? customHeaders,
     Value<String>? collapsedGroups,
     Value<String>? labelFocus,
+    Value<String?>? feedKind,
     Value<int>? rowid,
   }) {
     return FeedsCompanion(
@@ -2351,6 +2399,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
       customHeaders: customHeaders ?? this.customHeaders,
       collapsedGroups: collapsedGroups ?? this.collapsedGroups,
       labelFocus: labelFocus ?? this.labelFocus,
+      feedKind: feedKind ?? this.feedKind,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -2409,6 +2458,9 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
     if (labelFocus.present) {
       map['label_focus'] = Variable<String>(labelFocus.value);
     }
+    if (feedKind.present) {
+      map['feed_kind'] = Variable<String>(feedKind.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -2435,6 +2487,7 @@ class FeedsCompanion extends UpdateCompanion<Feed> {
           ..write('customHeaders: $customHeaders, ')
           ..write('collapsedGroups: $collapsedGroups, ')
           ..write('labelFocus: $labelFocus, ')
+          ..write('feedKind: $feedKind, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -3101,6 +3154,7 @@ typedef $$FeedsTableCreateCompanionBuilder =
       Value<String> customHeaders,
       Value<String> collapsedGroups,
       Value<String> labelFocus,
+      Value<String?> feedKind,
       Value<int> rowid,
     });
 typedef $$FeedsTableUpdateCompanionBuilder =
@@ -3122,6 +3176,7 @@ typedef $$FeedsTableUpdateCompanionBuilder =
       Value<String> customHeaders,
       Value<String> collapsedGroups,
       Value<String> labelFocus,
+      Value<String?> feedKind,
       Value<int> rowid,
     });
 
@@ -3215,6 +3270,11 @@ class $$FeedsTableFilterComposer extends Composer<_$AppDatabase, $FeedsTable> {
 
   ColumnFilters<String> get labelFocus => $composableBuilder(
     column: $table.labelFocus,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get feedKind => $composableBuilder(
+    column: $table.feedKind,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -3312,6 +3372,11 @@ class $$FeedsTableOrderingComposer
     column: $table.labelFocus,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get feedKind => $composableBuilder(
+    column: $table.feedKind,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FeedsTableAnnotationComposer
@@ -3389,6 +3454,9 @@ class $$FeedsTableAnnotationComposer
     column: $table.labelFocus,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get feedKind =>
+      $composableBuilder(column: $table.feedKind, builder: (column) => column);
 }
 
 class $$FeedsTableTableManager
@@ -3436,6 +3504,7 @@ class $$FeedsTableTableManager
                 Value<String> customHeaders = const Value.absent(),
                 Value<String> collapsedGroups = const Value.absent(),
                 Value<String> labelFocus = const Value.absent(),
+                Value<String?> feedKind = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FeedsCompanion(
                 id: id,
@@ -3455,6 +3524,7 @@ class $$FeedsTableTableManager
                 customHeaders: customHeaders,
                 collapsedGroups: collapsedGroups,
                 labelFocus: labelFocus,
+                feedKind: feedKind,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -3476,6 +3546,7 @@ class $$FeedsTableTableManager
                 Value<String> customHeaders = const Value.absent(),
                 Value<String> collapsedGroups = const Value.absent(),
                 Value<String> labelFocus = const Value.absent(),
+                Value<String?> feedKind = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FeedsCompanion.insert(
                 id: id,
@@ -3495,6 +3566,7 @@ class $$FeedsTableTableManager
                 customHeaders: customHeaders,
                 collapsedGroups: collapsedGroups,
                 labelFocus: labelFocus,
+                feedKind: feedKind,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
