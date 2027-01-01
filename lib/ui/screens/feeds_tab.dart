@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../keys/tv_focus.dart';
+import '../components/page_address.dart' show IconInText, kIconMark, kTvPageIcon;
 import 'tv_setup_screen.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
@@ -316,7 +317,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
           // does it instead.
           if (tv)
             IconButton(
-              icon: Icon(Icons.qr_code, size: headerIconSize(context, 24.0), color: colors['brand_primary']),
+              icon: Icon(kTvPageIcon, size: headerIconSize(context, 24.0), color: colors['brand_primary']),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TvSetupScreen())),
               tooltip: context.l10n.tvSetupTitle,
             ),
@@ -357,6 +358,14 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
                     ),
                   ),
                   SizedBox(height: s(8.0)),
+                  // TV mode has no + button: catalogs come by the QR page.
+                  if (tv)
+                    IconInText(
+                        key: const ValueKey('catalogs-empty-tv-hint'),
+                        text: context.l10n.catalogsEmptyTvHint(kIconMark),
+                        icon: kTvPageIcon,
+                        colors: colors)
+                  else
                   Text(
                     context.l10n.catalogsEmptyHint,
                     style: TextStyle(

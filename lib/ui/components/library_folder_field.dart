@@ -24,7 +24,7 @@ class LibraryFolderField extends ConsumerStatefulWidget {
   final Map<String, Color> colors;
 
   /// Whether the folder dialog is offered (null: if the device has one,
-  /// canPickFolderProvider), and the dialog (for tests).
+  /// folderPickerProvider), and the dialog (for tests).
   final bool? canPick;
   final Future<String?> Function(String current) pick;
 
@@ -96,7 +96,7 @@ class _LibraryFolderFieldState extends ConsumerState<LibraryFolderField> {
     final dir = ref.watch(settingsProvider.select((st) => st.libraryDir));
     final isPath = dir != ref.watch(appStorageLibraryDirProvider);
     final plain = TextStyle(color: colors['content_primary'], fontSize: s(14.0));
-    final bool canPick = widget.canPick ?? ref.watch(canPickFolderProvider);
+    final bool canPick = widget.canPick ?? ref.watch(folderPickerProvider);
     final field = TextField(
       controller: _text,
       readOnly: canPick,

@@ -80,6 +80,45 @@ mixin PageServing<W extends ConsumerStatefulWidget> on ConsumerState<W> {
   }
 }
 
+
+/// TV mode's buttons to the pages served to another device (the catalog
+/// list's Set Up, the library's Add Comics), also shown in the empty
+/// screens' text that points to them.
+const IconData kTvPageIcon = Icons.qr_code;
+
+/// A centred hint whose [text] holds [kIconMark] where [icon] is drawn
+/// (the button the hint points to).
+const String kIconMark = '\uFFFC';
+
+class IconInText extends StatelessWidget {
+  final String text;
+  final IconData icon;
+  final Map<String, Color> colors;
+
+  const IconInText({super.key, required this.text, required this.icon, required this.colors});
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = text.split(kIconMark);
+    return Padding(
+      padding: EdgeInsets.symmetric(horizontal: UIConstants.layoutMarginDefault),
+      child: Text.rich(
+        TextSpan(style: TextStyle(fontSize: UIConstants.s(14.0), color: colors['content_secondary']), children: [
+          for (var i = 0; i < parts.length; i++) ...[
+            if (i > 0)
+              WidgetSpan(
+                alignment: PlaceholderAlignment.middle,
+                child: Icon(icon, size: UIConstants.s(18.0), color: colors['brand_primary']),
+              ),
+            TextSpan(text: parts[i]),
+          ],
+        ]),
+        textAlign: TextAlign.center,
+      ),
+    );
+  }
+}
+
 class PageAddress extends ConsumerWidget {
   final String address;
 
@@ -114,12 +153,11 @@ class PageAddress extends ConsumerWidget {
               key: const Key('setup-address'),
               style: text.copyWith(fontSize: s(kTvSetupAddressSize), fontWeight: FontWeight.bold, color: colors['brand_primary'])),
           SizedBox(height: s(kTvSetupGap)),
-          if (note != null) ...[
-            Text(note!, style: dim),
-            SizedBox(height: s(kTvSetupGap / 3)),
-          ],
-          Text(secure ? l.tvPageEncrypted : l.tvPageUnencrypted, key: const Key('page-security'), style: dim),
+          if (note != null) Text(note!, style: dim),
+          // The connection apart from what the page does: the switch, then
+          // what it means.
           SizedBox(height: s(kTvSetupGap / 2)),
+          Divider(color: colors['card_border']),
           SwitchListTile(
             key: const Key('page-https'),
             contentPadding: EdgeInsets.zero,
@@ -127,6 +165,7 @@ class PageAddress extends ConsumerWidget {
             value: ref.watch(settingsProvider.select((st) => st.pageHttps)),
             onChanged: ref.read(settingsProvider.notifier).setPageHttps,
           ),
+          Text(secure ? l.tvPageEncrypted : l.tvPageUnencrypted, key: const Key('page-security'), style: dim),
         ]),
       ),
     ]);

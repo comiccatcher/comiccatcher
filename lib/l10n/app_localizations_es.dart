@@ -90,6 +90,11 @@ class AppLocalizationsEs extends AppLocalizations {
       'Toca el icono de análisis de arriba para buscar en la carpeta de tu biblioteca.';
 
   @override
+  String libraryEmptyTvHint(String icon) {
+    return 'Descarga cómics de tus catálogos configurados, o envía archivos desde un teléfono u ordenador con el botón $icon de arriba.';
+  }
+
+  @override
   String libraryFolder(String path) {
     return 'Carpeta: $path';
   }
@@ -260,6 +265,11 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get catalogsEmptyHint =>
       'Toca el botón + para añadir un catálogo OPDS.';
+
+  @override
+  String catalogsEmptyTvHint(String icon) {
+    return 'Añade un catálogo desde un teléfono u ordenador con el botón $icon de arriba.';
+  }
 
   @override
   String catalogsLoadError(String error) {
@@ -1917,15 +1927,15 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tvUploadAdded => 'Añadidos';
 
   @override
-  String get tvPageHttps => 'Usar HTTPS';
+  String get tvPageHttps => 'Usar conexión cifrada';
 
   @override
   String get tvPageUnencrypted =>
-      'Lo que se envía desde esa página viaja por tu red doméstica sin cifrar.';
+      'Sin cifrado. Los datos enviados desde esa página viajan por tu red doméstica sin cifrar.';
 
   @override
   String get tvPageEncrypted =>
-      'Cifrado. La primera vez, el navegador avisa de que no puede comprobar este dispositivo: elige continuar (a menudo en Configuración avanzada).';
+      'Cifrado activado. La primera vez que un navegador abra esa página, mostrará un aviso sobre este dispositivo. Elige continuar (a menudo en Configuración avanzada).';
 
   @override
   String get viewOpds2Navigation => 'Navegación OPDS 2';

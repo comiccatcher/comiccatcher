@@ -91,6 +91,11 @@ class AppLocalizationsFr extends AppLocalizations {
       'Touchez l\'icône d\'analyse ci-dessus pour parcourir le dossier de votre bibliothèque.';
 
   @override
+  String libraryEmptyTvHint(String icon) {
+    return 'Téléchargez des bandes dessinées depuis vos catalogues configurés, ou envoyez des fichiers depuis un téléphone ou un ordinateur avec le bouton $icon ci-dessus.';
+  }
+
+  @override
   String libraryFolder(String path) {
     return 'Dossier : $path';
   }
@@ -261,6 +266,11 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get catalogsEmptyHint =>
       'Touchez le bouton + pour ajouter un catalogue OPDS.';
+
+  @override
+  String catalogsEmptyTvHint(String icon) {
+    return 'Ajoutez un catalogue depuis un téléphone ou un ordinateur avec le bouton $icon ci-dessus.';
+  }
 
   @override
   String catalogsLoadError(String error) {
@@ -1920,15 +1930,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get tvUploadAdded => 'Ajoutés';
 
   @override
-  String get tvPageHttps => 'Utiliser HTTPS';
+  String get tvPageHttps => 'Utiliser une connexion chiffrée';
 
   @override
   String get tvPageUnencrypted =>
-      'Ce qui est envoyé depuis cette page traverse votre réseau domestique sans chiffrement.';
+      'Aucun chiffrement. Les données envoyées depuis cette page traversent votre réseau domestique sans chiffrement.';
 
   @override
   String get tvPageEncrypted =>
-      'Chiffré. La première fois, le navigateur avertit qu\'il ne peut pas vérifier cet appareil : choisissez de continuer (souvent sous Paramètres avancés).';
+      'Chiffrement activé. La première fois qu\'un navigateur ouvre cette page, il affiche un avertissement au sujet de cet appareil. Choisissez de continuer (souvent sous Paramètres avancés).';
 
   @override
   String get viewOpds2Navigation => 'Navigation OPDS 2';

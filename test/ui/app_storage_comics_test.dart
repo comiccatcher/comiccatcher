@@ -13,6 +13,9 @@ import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
+import 'package:comiccatcher_flutter/ui/components/page_address.dart' show kIconMark, kTvPageIcon;
+import 'package:comiccatcher_flutter/ui/platform/pick_folder.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
@@ -29,7 +32,7 @@ class _Env {
   _Env(this.app, this.chosen, this.db, this.container);
 }
 
-Future<_Env> _pump(WidgetTester tester, Widget child, {bool comics = true, bool inApp = true}) async {
+Future<_Env> _pump(WidgetTester tester, Widget child, {bool comics = true, bool inApp = true, AppMode? mode}) async {
   final app = Directory.systemTemp.createTempSync('cc_app');
   final chosen = Directory.systemTemp.createTempSync('cc_chosen');
   addTearDown(() {
@@ -52,6 +55,7 @@ Future<_Env> _pump(WidgetTester tester, Widget child, {bool comics = true, bool 
     appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
     appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
     noScan(db),
+    if (mode != null) appModeProvider.overrideWithValue(mode),
   ]);
   addTearDown(container.dispose);
   tester.view.physicalSize = const Size(800, 1600);
@@ -147,6 +151,30 @@ void main() {
     expect(find.text(en.folderChooseHint), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 1));
+  });
+
+  testWidgets("TV mode's empty Library: comics from the catalogs or from another device, by the header's button "
+      '(its icon in the text); not the scan hint', (tester) async {
+    await _pump(tester, const LibraryTab(), comics: false, inApp: false, mode: AppMode.tv);
+    final hint = find.byKey(const ValueKey('library-empty-tv-hint'));
+    expect(hint, findsOneWidget);
+    final text = tester.widget<Text>(find.descendant(of: hint, matching: find.byType(Text))).textSpan!.toPlainText();
+    for (final part in en.libraryEmptyTvHint(kIconMark).split(kIconMark)) {
+      expect(text, contains(part));
+    }
+    expect(find.descendant(of: hint, matching: find.byIcon(kTvPageIcon)), findsOneWidget);
+    expect(find.byTooltip(en.tvUploadTitle), findsOneWidget, reason: 'the button it points to');
+    expect(find.text(en.libraryEmptyHint), findsNothing);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pump(const Duration(seconds: 1));
+  });
+
+  test('the folder dialog: offered where the device has it, but not in TV mode on Android (a PC in TV mode keeps it)',
+      () {
+    expect(offersFolderPicker(device: true, mode: AppMode.desktop, android: true), isTrue);
+    expect(offersFolderPicker(device: true, mode: AppMode.tv, android: true), isFalse);
+    expect(offersFolderPicker(device: true, mode: AppMode.tv, android: false), isTrue);
+    expect(offersFolderPicker(device: false, mode: AppMode.desktop, android: false), isFalse);
   });
 
   testWidgets('an empty Library elsewhere: no Choose Folder...', (tester) async {

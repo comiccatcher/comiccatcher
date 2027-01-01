@@ -31,6 +31,7 @@ import '../style/header_theme.dart';
 import '../components/header_overflow_menu.dart';
 import '../../core/feed/card_cursor.dart';
 import '../../core/feed/card_selection.dart';
+import '../components/page_address.dart' show IconInText, kIconMark, kTvPageIcon;
 import '../components/selection_bar.dart';
 import '../components/tab_navigator.dart';
 import '../window_title.dart' show kLibrarySection;
@@ -242,7 +243,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
           // TV mode: comics sent from another device's browser.
           if (_tv)
             IconButton(
-              icon: Icon(Icons.qr_code, size: headerIconSize(context, 24.0), color: colors['brand_primary']),
+              icon: Icon(kTvPageIcon, size: headerIconSize(context, 24.0), color: colors['brand_primary']),
               onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TvUploadScreen())),
               tooltip: context.l10n.tvUploadTitle,
             ),
@@ -352,6 +353,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                         ),
                       ] else ...[
                       SizedBox(height: s(8.0)),
+                      if (_tv)
+                        _tvEmptyHint(colors)
+                      else
                       Text(
                         context.l10n.libraryEmptyHint,
                         style: TextStyle(
@@ -857,10 +861,18 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     }
   }
 
+  /// TV mode's empty library: comics come from the catalogs or from another
+  /// device, by the header's button (its icon in the text).
+  Widget _tvEmptyHint(Map<String, Color> colors) => IconInText(
+      key: const ValueKey('library-empty-tv-hint'),
+      text: context.l10n.libraryEmptyTvHint(kIconMark),
+      icon: kTvPageIcon,
+      colors: colors);
+
   /// Whether the library is still the app's private folder, with another
   /// to choose: the empty library then offers to choose one.
   bool _inAppStorage(SettingsState settings) =>
-      ref.read(canPickFolderProvider) && settings.libraryDir == ref.read(appStorageLibraryDirProvider);
+      ref.read(folderPickerProvider) && settings.libraryDir == ref.read(appStorageLibraryDirProvider);
 
   /// The Folders view's folder: the one gone into, or the root once that
   /// is gone (deleted, or another library).

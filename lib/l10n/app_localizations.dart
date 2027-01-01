@@ -259,6 +259,12 @@ abstract class AppLocalizations {
   /// **'Tap the scan icon above to search your library folder.'**
   String get libraryEmptyHint;
 
+  /// The empty library in TV mode. {icon} is replaced by the header's Add Comics from Another Device button icon (a QR code).
+  ///
+  /// In en, this message translates to:
+  /// **'Download comics from your configured catalogs, or send files from a phone or computer using the {icon} button above.'**
+  String libraryEmptyTvHint(String icon);
+
   /// The library folder's location, under libraryEmptyHint.
   ///
   /// In en, this message translates to:
@@ -564,6 +570,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap the + button to add a new OPDS catalog.'**
   String get catalogsEmptyHint;
+
+  /// The empty catalog list in TV mode. {icon} is replaced by the header's Set Up from Another Device button icon (a QR code).
+  ///
+  /// In en, this message translates to:
+  /// **'Add a catalog from a phone or computer using the {icon} button above.'**
+  String catalogsEmptyTvHint(String icon);
 
   /// The catalog list could not be read; error is the technical reason.
   ///
@@ -3454,19 +3466,19 @@ abstract class AppLocalizations {
   /// TV screens serving a page to another device (catalog setup, adding comics): the switch serving it over HTTPS (with the app's own certificate).
   ///
   /// In en, this message translates to:
-  /// **'Use HTTPS'**
+  /// **'Use Encrypted Connection'**
   String get tvPageHttps;
 
   /// TV page screens: under the address, with HTTPS off.
   ///
   /// In en, this message translates to:
-  /// **'What is sent from that page crosses your home network unencrypted.'**
+  /// **'No encryption. Data sent using that page will cross your home network unencrypted.'**
   String get tvPageUnencrypted;
 
   /// TV page screens: under the address, with HTTPS on; the browser's warning about a self-signed certificate is expected.
   ///
   /// In en, this message translates to:
-  /// **'Encrypted. The first time, the browser warns that it can\'t check this device: choose to go on (often under Advanced).'**
+  /// **'Encryption enabled. The first time a browser goes to that page, it will warn about this device. Choose to continue (often under Advanced).'**
   String get tvPageEncrypted;
 
   /// Catalog view options: how an OPDS 2 catalog's navigation links (folders such as libraries, publishers, letters) are shown: as cards or as a list. OPDS 1.2 catalogs keep cards.

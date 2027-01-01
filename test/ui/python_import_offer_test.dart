@@ -16,6 +16,7 @@ import 'package:dio/dio.dart' show Dio;
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:comiccatcher_flutter/ui/components/page_address.dart' show kIconMark, kTvPageIcon;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -36,13 +37,13 @@ PythonImport _import(String? libraryDir) => PythonImport([
 late AppDatabase _db;
 late ProviderContainer _container;
 
-Future<void> _pump(WidgetTester tester, PythonImport? import) async {
+Future<void> _pump(WidgetTester tester, PythonImport? import, {AppMode mode = AppMode.desktop}) async {
   SharedPreferences.setMockInitialValues({});
   final prefs = await SharedPreferences.getInstance();
   _db = AppDatabase(NativeDatabase.memory());
   _container = ProviderContainer(overrides: [
     sharedPreferencesProvider.overrideWithValue(prefs),
-    appModeProvider.overrideWithValue(AppMode.desktop),
+    appModeProvider.overrideWithValue(mode),
     databaseProvider.overrideWithValue(_db),
     feedIconStoreProvider.overrideWithValue(_NoIcons()),
     pythonImportProvider.overrideWith((ref) async => import),
@@ -79,6 +80,20 @@ void main() {
     await _pump(tester, null);
     expect(find.text(en.catalogsEmpty), findsOneWidget);
     expect(find.byKey(const Key('catalogs-import-python')), findsNothing);
+    await _end(tester);
+  });
+
+  testWidgets("TV mode (no + button): catalogs come from another device, by the header's QR button (its icon in the "
+      'text)', (tester) async {
+    await _pump(tester, null, mode: AppMode.tv);
+    expect(find.text(en.catalogsEmpty), findsOneWidget);
+    final hint = find.byKey(const ValueKey('catalogs-empty-tv-hint'));
+    final text = tester.widget<Text>(find.descendant(of: hint, matching: find.byType(Text))).textSpan!.toPlainText();
+    for (final part in en.catalogsEmptyTvHint(kIconMark).split(kIconMark)) {
+      expect(text, contains(part));
+    }
+    expect(find.descendant(of: hint, matching: find.byIcon(kTvPageIcon)), findsOneWidget);
+    expect(find.text(en.catalogsEmptyHint), findsNothing);
     await _end(tester);
   });
 
