@@ -1501,6 +1501,25 @@
   "@settingsInterfaceMode": {
     "description": "Settings heading (capitals): desktop, touch or TV."
   },
+  "keepModeTitle": "Keep This Interface?",
+  "@keepModeTitle": {
+    "description": "After leaving TV mode: a dialog asking to keep the new interface (it goes back to TV by itself otherwise)."
+  },
+  "keepModeMessage": "Switching back to TV in {seconds} s.",
+  "@keepModeMessage": {
+    "description": "The keep-interface dialog: the countdown before going back to TV mode, in seconds.",
+    "placeholders": {
+      "seconds": {"type": "int"}
+    }
+  },
+  "keepModeSwitchBack": "Switch Back",
+  "@keepModeSwitchBack": {
+    "description": "The keep-interface dialog: go back to TV mode now."
+  },
+  "keepModeKeep": "Keep",
+  "@keepModeKeep": {
+    "description": "The keep-interface dialog: keep the new interface."
+  },
   "settingsModeAutomatic": "Automatic ({mode})",
   "@settingsModeAutomatic": {
     "description": "Interface mode choice: picked from the device; mode is the one picked.",

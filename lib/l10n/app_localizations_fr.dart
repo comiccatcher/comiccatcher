@@ -1097,6 +1097,20 @@ class AppLocalizationsFr extends AppLocalizations {
   String get settingsInterfaceMode => 'Interface';
 
   @override
+  String get keepModeTitle => 'Garder cette interface ?';
+
+  @override
+  String keepModeMessage(int seconds) {
+    return 'Retour à TV dans $seconds s.';
+  }
+
+  @override
+  String get keepModeSwitchBack => 'Revenir';
+
+  @override
+  String get keepModeKeep => 'Garder';
+
+  @override
   String settingsModeAutomatic(String mode) {
     return 'Automatique ($mode)';
   }

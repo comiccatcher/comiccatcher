@@ -24,6 +24,7 @@ import '../components/app_icon.dart';
 import '../components/app_storage_comics.dart';
 import '../components/confirm_dialog.dart';
 import '../components/debug_bar.dart' show showDebugLog;
+import '../components/keep_mode_dialog.dart';
 import '../components/library_folder_field.dart';
 import '../components/scale_stepper.dart';
 import '../components/settings_panel.dart';
@@ -60,6 +61,24 @@ const Map<String, String> kLanguageNames = {
 
 /// The Settings tab. [page]: the open choice's page (null: the list), kept
 /// by the shell (the remote's Back on TV steps out of it).
+/// Sets the interface [mode] (null: automatic). Leaving TV mode it asks
+/// to keep the new one, and goes back (the setting as it was) unless Keep
+/// is pressed: a remote that can't work the new interface leaves it.
+Future<void> changeAppMode(BuildContext context, AppMode? mode) async {
+  // The settings screen may be rebuilt away by the change: what is needed
+  // after it is taken first.
+  final container = ProviderScope.containerOf(context);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  final notifier = container.read(settingsProvider.notifier);
+  final before = AppMode.parse(container.read(settingsProvider).appMode);
+  final wasTv = container.read(appModeProvider) == AppMode.tv;
+  await notifier.setAppMode(mode);
+  if (!wasTv || container.read(appModeProvider) == AppMode.tv) return;
+  await WidgetsBinding.instance.endOfFrame;
+  if (!navigator.mounted) return;
+  if (!await askKeepMode(navigator.context, container.read(themeProvider).colors)) await notifier.setAppMode(before);
+}
+
 class SettingsView extends ConsumerWidget {
   final String? page;
   final ValueChanged<String?> onPage;
@@ -101,10 +120,10 @@ class SettingsView extends ConsumerWidget {
           icon: mode == null ? kAutoModeIcon : kAppModeIcons[mode],
           label: l.settingsInterfaceMode,
           options: [
-            option(l.settingsModeAutomatic(appModeLabel(l, detected)), mode == null, () => notifier.setAppMode(null),
+            option(l.settingsModeAutomatic(appModeLabel(l, detected)), mode == null, () => changeAppMode(context, null),
                 kAutoModeIcon),
             for (final m in AppMode.values)
-              option(appModeLabel(l, m), mode == m, () => notifier.setAppMode(m), kAppModeIcons[m]),
+              option(appModeLabel(l, m), mode == m, () => changeAppMode(context, m), kAppModeIcons[m]),
           ],
         ),
         // TV mode only: a click on each press of the remote (Android).

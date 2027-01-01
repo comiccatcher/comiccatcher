@@ -1096,6 +1096,20 @@ class AppLocalizationsDe extends AppLocalizations {
   String get settingsInterfaceMode => 'Oberfläche';
 
   @override
+  String get keepModeTitle => 'Diese Oberfläche behalten?';
+
+  @override
+  String keepModeMessage(int seconds) {
+    return 'Zurück zu TV in $seconds s.';
+  }
+
+  @override
+  String get keepModeSwitchBack => 'Zurück';
+
+  @override
+  String get keepModeKeep => 'Behalten';
+
+  @override
   String settingsModeAutomatic(String mode) {
     return 'Automatisch ($mode)';
   }

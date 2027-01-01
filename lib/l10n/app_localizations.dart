@@ -2077,6 +2077,30 @@ abstract class AppLocalizations {
   /// **'Interface'**
   String get settingsInterfaceMode;
 
+  /// After leaving TV mode: a dialog asking to keep the new interface (it goes back to TV by itself otherwise).
+  ///
+  /// In en, this message translates to:
+  /// **'Keep This Interface?'**
+  String get keepModeTitle;
+
+  /// The keep-interface dialog: the countdown before going back to TV mode, in seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching back to TV in {seconds} s.'**
+  String keepModeMessage(int seconds);
+
+  /// The keep-interface dialog: go back to TV mode now.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch Back'**
+  String get keepModeSwitchBack;
+
+  /// The keep-interface dialog: keep the new interface.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep'**
+  String get keepModeKeep;
+
   /// Interface mode choice: picked from the device; mode is the one picked.
   ///
   /// In en, this message translates to:
