@@ -111,27 +111,72 @@ String formatProgressionStatus(int currentPage, int totalPages, [double? pct]) {
   return '$totalPages Pages';
 }
 
-final RegExp _centuryYear = RegExp(r'(19|20)\d{2}');
-final RegExp _number = RegExp(r'(\d+(?:\.\d+)?)');
-final RegExp _alnum = RegExp(r'[\p{L}\p{N}]', unicode: true);
+/// A word, a number (with its decimals) or a bracket.
+/// A four-digit year, 1900-2099.
+final RegExp _year = RegExp(r'^(19|20)\d\d$');
 
-/// Lexical normalisation: lowercase, drop years, canonicalise numbers
-/// (007 -> 7, 5.0 -> 5), keep only letters and digits.
-String _normForSeries(Object? s) {
-  if (!pyTruthy(s)) return '';
-  var t = pyStr(s).toLowerCase().replaceAll(_centuryYear, ' ');
-  t = t.replaceAllMapped(_number, (m) {
-    final n = m.group(1)!;
-    if (n.contains('.')) return double.parse(n).truncate().toString();
-    return int.parse(n).toString();
-  });
-  return _alnum.allMatches(t).map((m) => m.group(0)).join();
+final RegExp _titleToken = RegExp(r'[()\[\]]|\d+(?:\.\d+)?|[\p{L}\p{N}]+', unicode: true);
+
+/// A title's words, lower case, numbers as numbers ("007" and "7.0" as
+/// "7"), without years in brackets ("(2031)", a run's start year, which
+/// servers put in the title or in the series' name or in both; not
+/// "(Tome 1)").
+List<String> _titleWords(String text) {
+  final words = <String>[];
+  var depth = 0;
+  for (final m in _titleToken.allMatches(text.toLowerCase())) {
+    final t = m.group(0)!;
+    if (t == '(' || t == '[') {
+      depth++;
+    } else if (t == ')' || t == ']') {
+      if (depth > 0) depth--;
+    } else {
+      final number = _canonicalNumber(t);
+      final year = number != null && _year.hasMatch(number);
+      if (!(depth > 0 && year)) words.add(number ?? t);
+    }
+  }
+  return words;
+}
+
+/// A number's plain form (7 for "007", "7.0" and 7.0; 1.5), or null.
+String? _canonicalNumber(Object? value) {
+  final n = num.tryParse(pyStr(value).trim());
+  if (n == null) return null;
+  return n == n.truncate() ? n.truncate().toString() : n.toString();
+}
+
+/// Whether [title] already names the series and its number: the series'
+/// words there as a run of whole words, and [position] (when given) as a
+/// whole number outside that run. Years in brackets, case, punctuation
+/// and leading zeros don't count ("Moth Girl - Harbor #002" names Moth
+/// Girl: Harbor #2; "Night Owlet #1" and "Night Owl #15" don't name Night
+/// Owl #1 and #5).
+///
+/// v2: whole words (Python matched letters and digits run together, as
+/// "Flash" inside "Flashpoint", and dropped any year-like number).
+bool seriesInTitle(String title, String seriesName, Object? position) {
+  final words = _titleWords(title);
+  final series = _titleWords(seriesName);
+  if (series.isEmpty) return false;
+  final number = position == null ? null : (_canonicalNumber(position) ?? pyStr(position).trim().toLowerCase());
+  for (var start = 0; start + series.length <= words.length; start++) {
+    var run = true;
+    for (var k = 0; k < series.length && run; k++) {
+      run = words[start + k] == series[k];
+    }
+    if (!run) continue;
+    if (number == null) return true;
+    for (var i = 0; i < words.length; i++) {
+      final outside = i < start || i >= start + series.length;
+      if (outside && words[i] == number) return true;
+    }
+  }
+  return false;
 }
 
 /// "Series #N" for display, or null when it would only repeat what the title
-/// already says.
-///
-/// This is a lexical heuristic, deliberately ported as-is from Python.
+/// already says ([seriesInTitle]).
 String? selectiveSeriesText(String? title, String? seriesName, Object? position) {
   if (!pyTruthy(title) || !pyTruthy(seriesName)) return null;
 
@@ -141,14 +186,8 @@ String? selectiveSeriesText(String? title, String? seriesName, Object? position)
     if (p.endsWith('.0')) p = p.substring(0, p.length - 2);
     posStr = ' #$p';
   }
-  final seriesText = '$seriesName$posStr';
-
-  final tNorm = _normForSeries(title);
-  final nameNorm = _normForSeries(seriesName);
-  final posNorm = position != null ? _normForSeries(position) : '';
-
-  if (tNorm.contains(nameNorm) && (posNorm.isEmpty || tNorm.contains(posNorm))) return null;
-  return seriesText;
+  if (seriesInTitle(title!, seriesName!, position)) return null;
+  return '$seriesName$posStr';
 }
 
 /// Library DB role columns shown in the mini-detail credits, in order.

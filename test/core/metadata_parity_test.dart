@@ -36,7 +36,7 @@ void main() {
   parity('format_library_metadata', (i) => formatLibraryMetadata(Map<String, dynamic>.from(i['meta'] as Map)),
       v2: withShortMonths);
   parity('format_opds_publication', (i) => formatOpdsPublication(Publication.fromJson(i['publication'])!),
-      v2: withShortMonths);
+      v2: (out) => withWholeWordSeries(withShortMonths(out)));
   parity('format_artist_credits', (i) => formatArtistCredits(Map<String, String>.from(i['roles'] as Map)));
   parity('format_publication_date', (i) => formatPublicationDate(i['month'], i['year']));
   parity('format_file_size', (i) => formatFileSize(i['size_bytes'] as int));

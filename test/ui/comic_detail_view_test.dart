@@ -578,6 +578,31 @@ void main() {
     });
   });
 
+  testWidgets("the series line: not when the title already says it; under a story's title", (tester) async {
+    core.Publication book(String title) => core.Publication.fromJson({
+          'metadata': {
+            'title': title,
+            'identifier': title,
+            'belongsTo': {
+              'series': [
+                {'name': 'Night Owl', 'position': 7},
+              ],
+            },
+          },
+          'links': [
+            {'rel': 'http://opds-spec.org/acquisition', 'href': '/dl/owl.cbz', 'type': 'application/vnd.comicbook+zip'},
+          ],
+        })!;
+    await _pump(tester, book('Night Owl (2031) #007'));
+    expect(find.text('Night Owl (2031) #007'), findsOneWidget);
+    expect(find.text('Night Owl #7', findRichText: true), findsNothing, reason: 'the title says it');
+    await _leave(tester);
+
+    await _pump(tester, book('The Long Night'));
+    expect(find.text('Night Owl #7', findRichText: true), findsOneWidget);
+    await _leave(tester);
+  });
+
   testWidgets("loads the full manifest, keeping the feed's description", (tester) async {
     final server = await _pump(tester, core.Publication.fromJson(_feedCopy())!);
     expect(server.requested, contains(_manifest));

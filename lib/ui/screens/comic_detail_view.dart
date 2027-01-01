@@ -24,7 +24,7 @@ import '../../core/feed/feed_navigation.dart';
 import '../../core/feed/feed_page.dart';
 import '../../core/util/url.dart';
 import '../../core/metadata/publication_summary.dart';
-import '../../core/metadata/formatting.dart' show formatFileSize;
+import '../../core/metadata/formatting.dart' show formatFileSize, seriesInTitle;
 import '../../core/feed/publication_detail.dart';
 import '../../core/feed/feed_reconciler.dart';
 import '../../core/opds/coerce.dart' show asList;
@@ -698,8 +698,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
           opdsSeriesName = coll.name!;
           opdsSeriesLine = '${coll.name}$pos';
           
-          if (opdsSeriesLine.toLowerCase().trim() == activeTitle.toLowerCase().trim() ||
-              coll.name!.toLowerCase().trim() == activeTitle.toLowerCase().trim()) {
+          // Not when the title already says it (as the quick details).
+          if (seriesInTitle(activeTitle, coll.name!, coll.position)) {
             opdsSeriesLine = null;
             opdsSeriesName = null;
           }
