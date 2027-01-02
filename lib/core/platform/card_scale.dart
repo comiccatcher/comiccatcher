@@ -8,7 +8,7 @@ import 'scale_range.dart';
 const ScaleRange kCardScaleRange = ScaleRange(min: 0.6, max: 2.0, step: 0.1, initial: 1.0);
 
 /// The detail page's carousels: Python's small cards.
-const double kDetailCardScale = 0.7;
+const double kDetailCardScale = 0.75;
 
 /// The old three sizes (the card_size setting) as percentages.
 const Map<String, double> kLegacyCardSizeScales = {'small': 0.7, 'medium': 1.0, 'large': 1.4};

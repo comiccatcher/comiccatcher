@@ -9,6 +9,7 @@ import '../../core/platform/card_scale.dart';
 import '../../data/library/library_store.dart';
 import '../../data/providers.dart';
 import '../../data/local/database.dart';
+import '../feed/view_options.dart';
 import '../../data/local/local_covers.dart';
 import '../../data/api/download_manager.dart';
 import '../style/ui_constants.dart';
@@ -218,7 +219,9 @@ class _ComicDetailRibbonState extends ConsumerState<_ComicDetailRibbon> {
 
         final colors = ref.watch(themeProvider).colors;
         final tv = ref.watch(appModeProvider) == AppMode.tv;
-        final metrics = CardMetrics.of(kDetailCardScale, showLabels: true);
+        // Their size fixed (Python's small cards); labels as the catalog's.
+        final metrics =
+            CardMetrics.of(kDetailCardScale, showLabels: ref.watch(settingsProvider.select((st) => st.showLabels)));
         final covers = ref.read(coverCacheProvider(_auth));
         double s(double val) => UIConstants.s(val);
 
@@ -554,6 +557,15 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
 
   /// The catalog's Label Focus is Series: its books' titles led by their
   /// series and number.
+  /// The catalog's View Options for this page: what changes it (the path
+  /// bar, the carousels' labels, Label Focus); not the catalog's own rows.
+  void _showViewOptions(BuildContext anchor, Feed feed, {required bool pathBar}) => showViewOptions(anchor,
+      pathBar: pathBar,
+      cardSize: false,
+      labelFocus: labelFocusOf(ref, feed),
+      onLabelFocusChanged: (focus) => setLabelFocusOf(ref, feed, focus),
+      opds12: feed.feedKind == kFeedKindOpds12);
+
   bool get _seriesFirst {
     final feed = widget.feed;
     return feed != null && seriesFirstIn(ref, feed);
@@ -631,6 +643,8 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
     final comicsAsync = ref.watch(comicsStreamProvider);
     final downloadTasks = ref.watch(downloadTasksProvider);
     final trail = _trail;
+    // Label Focus changed in View Options: the heading and carousels follow.
+    if (widget.feed case final feed?) ref.watch(feedLabelFocusProvider(feed.id));
 
     double s(double val) => UIConstants.s(val);
 
@@ -1384,7 +1398,19 @@ class _ComicDetailViewState extends ConsumerState<ComicDetailView> {
                       icon: Icon(getIconData('back')),
                       onPressed: _goBack,
                     ),
-                    actions: [?feedSpaceSearchAction(context), const DownloadsButton()],
+                    actions: [
+                      ?feedSpaceSearchAction(context),
+                      const DownloadsButton(),
+                      if (widget.feed case final feed?)
+                        // Last, as the catalog's: its panel drops flush with the window's edge.
+                        Builder(
+                          builder: (anchor) => IconButton(
+                            tooltip: context.l10n.browserViewOptions,
+                            icon: const AppIcon('sliders'),
+                            onPressed: () => _showViewOptions(anchor, feed, pathBar: trail != null),
+                          ),
+                        ),
+                    ],
                     bottom: feedSpaceAppBarBottom(context, colors, loading: false),
                   )
                 : null,

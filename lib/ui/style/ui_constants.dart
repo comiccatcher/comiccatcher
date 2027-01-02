@@ -29,7 +29,7 @@ class UIConstants {
   
   static double get fontSizeSectionHeader => s(14.0);
   static double get fontSizeDefault => s(13.0);
-  static double get fontSizeCardLabel => s(13.0);
+  static double get fontSizeCardLabel => s(12.0);
   static double get fontSizeStatus => s(11.0);
   static double get fontSizeBottomBar => s(11.0);
   static double get fontSizeDebug => s(10.0);

@@ -26,10 +26,13 @@ String catalogBookTitle(FeedItem item, {required bool seriesFirst}) =>
 /// number unless the title names them ([sentSubtitleLine]); null for
 /// none. The parts of the line are joined as the reader's subtitle.
 ({String title, String? line}) catalogBookLines(FeedItem item, {required bool seriesFirst}) {
-  final series = seriesOfBook(item.rawPub?.metadata);
-  final lead = seriesFirst ? seriesFirstHeading(item.title, item.subtitle, series, joiner: kReaderSubtitleJoiner) : null;
+  final meta = item.rawPub?.metadata;
+  final series = seriesOfBook(meta);
+  // The server's subtitle (the item's own is its card's line: "#7").
+  final subtitle = meta?.subtitle;
+  final lead = seriesFirst ? seriesFirstHeading(item.title, subtitle, series, joiner: kReaderSubtitleJoiner) : null;
   if (lead != null) return (title: lead.title, line: lead.subtitle);
-  return (title: item.title, line: sentSubtitleLine(item.title, item.subtitle, series, joiner: kReaderSubtitleJoiner));
+  return (title: item.title, line: sentSubtitleLine(item.title, subtitle, series, joiner: kReaderSubtitleJoiner));
 }
 
 /// [item]'s book to stream, its hrefs resolved against [base]: its

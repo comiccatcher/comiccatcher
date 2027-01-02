@@ -16,6 +16,8 @@ import 'package:comiccatcher_flutter/data/opds/feed_loader.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:comiccatcher_flutter/data/opds/opds_providers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/components/book_card.dart';
+import 'package:comiccatcher_flutter/ui/feed/feed_card.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:comiccatcher_flutter/ui/components/mini_detail_popover.dart';
 import 'package:comiccatcher_flutter/ui/components/card_ribbon.dart';
@@ -706,6 +708,53 @@ void main() {
     final popover = tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover));
     expect((popover.title, popover.subtitle), ('Tale #0', 'Saga 0'));
     await tester.tapAt(Offset.zero);
+    await _leave(tester);
+  });
+
+  testWidgets("Show Labels: a carousel's cards carry labels as the catalog's do, their size fixed", (tester) async {
+    Future<CardMetrics> cards(bool show) async {
+      await _pump(tester, core.Publication.fromJson(_feedCopy())!, prefs: {kSettingShowLabels: show});
+      final card = tester.widget<FeedCard>(find.byType(FeedCard, skipOffstage: false).first);
+      await _leave(tester);
+      return card.metrics;
+    }
+
+    final on = await cards(true);
+    final off = await cards(false);
+    expect((on.showLabels, off.showLabels), (true, false));
+    expect(off.width, on.width, reason: 'the size fixed');
+  });
+
+  testWidgets("View Options on a book's page: only what changes it (labels, Label Focus), live", (tester) async {
+    await _pump(tester, core.Publication.fromJson(_feedCopy())!);
+    await tester.tap(find.byTooltip(en.browserViewOptions));
+    await tester.pumpAndSettle();
+    for (final shown in [en.viewShowLabels, en.libraryLabelFocus]) {
+      expect(find.text(shown), findsOneWidget, reason: shown);
+    }
+    for (final gone in [en.viewCardSize, en.viewDisplay, en.viewLayout, en.catalogSkipDetail, en.viewShowPathBar]) {
+      expect(find.text(gone), findsNothing, reason: '$gone (no path bar: this page has no trail)');
+    }
+
+    await tester.tap(find.text(en.viewShowLabels));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FeedCard>(find.byType(FeedCard, skipOffstage: false).first).metrics.showLabels, isFalse);
+
+    await tester.tap(find.text(en.libraryLabelFocus));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(ValueKey('setting-option-${en.librarySeries}')));
+    await tester.pumpAndSettle();
+    expect(tester.widget<FeedCard>(find.byType(FeedCard, skipOffstage: false).first).seriesFirst, isTrue,
+        reason: 'the carousel follows at once');
+    await _leave(tester);
+  });
+
+  testWidgets("View Options on a book's page: Label Focus greyed on an OPDS 1.2 catalog", (tester) async {
+    await _pump(tester, core.Publication.fromJson(_feedCopy())!, feed: _feed.copyWith(feedKind: const Value(kFeedKindOpds12)));
+    await tester.tap(find.byTooltip(en.browserViewOptions));
+    await tester.pumpAndSettle();
+    final line = tester.widget<ListTile>(find.ancestor(of: find.text(en.libraryLabelFocus), matching: find.byType(ListTile)));
+    expect(line.enabled, isFalse);
     await _leave(tester);
   });
 

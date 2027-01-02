@@ -51,6 +51,8 @@ void toggleCardLabels(WidgetRef ref) =>
 /// catalog's Skip Book Details (also in its edit dialog). Both are saved
 /// per feed by the caller.
 /// [pathBar]: the switch for the breadcrumb row (where the layout has one).
+/// [cardSize]: the card size stepper (not where cards keep one size: a
+/// book's page). A catalog row is shown where given.
 Future<void> showViewOptions(
   BuildContext anchorContext, {
   bool? paged,
@@ -62,6 +64,7 @@ Future<void> showViewOptions(
   String? layout,
   ValueChanged<String>? onLayoutChanged,
   bool pathBar = false,
+  bool cardSize = true,
   bool opds12 = false,
 }) =>
     showAdaptivePanel<void>(
@@ -69,6 +72,7 @@ Future<void> showViewOptions(
       width: kViewOptionsWidth,
       builder: (_) => _ViewOptions(
         pathBar: pathBar,
+        cardSize: cardSize,
         paged: paged,
         onPagedChanged: onPagedChanged,
         skipDetail: skipDetail,
@@ -95,6 +99,9 @@ class _ViewOptions extends ConsumerStatefulWidget {
   final ValueChanged<String>? onLayoutChanged;
   final bool pathBar;
 
+  /// The card size stepper (see [showViewOptions]).
+  final bool cardSize;
+
   /// The page is OPDS 1.2: what needs OPDS 2 is greyed out.
   final bool opds12;
   const _ViewOptions({
@@ -107,6 +114,7 @@ class _ViewOptions extends ConsumerStatefulWidget {
     this.layout,
     this.onLayoutChanged,
     this.pathBar = false,
+    this.cardSize = true,
     this.opds12 = false,
   });
 
@@ -198,31 +206,36 @@ class _ViewOptionsState extends ConsumerState<_ViewOptions> {
           SettingsGroup(l.viewSectionCards, [
             SwitchSetting(icon: 'label', label: l.viewShowLabels, value: settings.showLabels, onChanged: notifier.setShowLabels),
             // A scale nudged while watching the cards: a stepper, at hand.
-            ControlSetting(
-              icon: 'card_medium',
-              label: l.viewCardSize,
-              control: ScaleStepper(
-                value: settings.cardScale,
-                range: kCardScaleRange,
-                onChanged: notifier.setCardScale,
-                colors: colors,
-                keyPrefix: 'card-scale',
-                downTooltip: l.librarySmallerCards,
-                upTooltip: l.libraryLargerCards,
+            if (widget.cardSize)
+              ControlSetting(
+                icon: 'card_medium',
+                label: l.viewCardSize,
+                control: ScaleStepper(
+                  value: settings.cardScale,
+                  range: kCardScaleRange,
+                  onChanged: notifier.setCardScale,
+                  colors: colors,
+                  keyPrefix: 'card-scale',
+                  downTooltip: l.librarySmallerCards,
+                  upTooltip: l.libraryLargerCards,
+                ),
               ),
-            ),
           ]),
-          if (paged != null && widget.onPagedChanged != null)
+          if ((paged != null && widget.onPagedChanged != null) ||
+              (_layout != null && widget.onLayoutChanged != null) ||
+              (_labelFocus != null && widget.onLabelFocusChanged != null) ||
+              (_skipDetail != null && widget.onSkipDetailChanged != null))
             SettingsGroup(l.viewSectionCatalog, [
-              ChoiceSetting(
-                id: 'display',
-                icon: paged ? 'paging' : 'scrolling',
-                label: l.viewDisplay,
-                options: [
-                  SettingOption(label: l.viewScrolled, icon: 'scrolling', selected: !paged, onSelected: () => _setPaged(false)),
-                  SettingOption(label: l.viewPaged, icon: 'paging', selected: paged, onSelected: () => _setPaged(true)),
-                ],
-              ),
+              if (paged != null && widget.onPagedChanged != null)
+                ChoiceSetting(
+                  id: 'display',
+                  icon: paged ? 'paging' : 'scrolling',
+                  label: l.viewDisplay,
+                  options: [
+                    SettingOption(label: l.viewScrolled, icon: 'scrolling', selected: !paged, onSelected: () => _setPaged(false)),
+                    SettingOption(label: l.viewPaged, icon: 'paging', selected: paged, onSelected: () => _setPaged(true)),
+                  ],
+                ),
               if (_layout case final layout? when widget.onLayoutChanged != null)
                 _layoutChoice(l, layout),
               if (_labelFocus case final focus? when widget.onLabelFocusChanged != null)

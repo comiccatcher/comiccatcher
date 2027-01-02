@@ -8,6 +8,7 @@ import 'dart:io';
 import 'package:comiccatcher_flutter/core/opds/models.dart' as core;
 import 'package:comiccatcher_flutter/data/opds/opds_http.dart';
 import 'package:comiccatcher_flutter/core/feed/feed_page.dart';
+import 'package:comiccatcher_flutter/core/feed/feed_reconciler.dart';
 import 'package:comiccatcher_flutter/data/reader/catalog_books.dart';
 import 'package:comiccatcher_flutter/data/reader/reader_book.dart';
 import 'package:comiccatcher_flutter/data/reader/stream_page_source.dart';
@@ -121,24 +122,28 @@ void main() {
   });
 
   group("a list row's two lines (catalogBookLines)", () {
-    final pub = core.Publication.fromJson({
-      'metadata': {
-        'title': 'The Long Night',
-        'belongsTo': {
-          'series': [
-            {'name': 'Night Owl', 'position': 7},
-          ],
-        },
-      },
-    })!;
-    FeedItem item({String? subtitle}) =>
-        FeedItem(type: ItemType.book, title: 'The Long Night', subtitle: subtitle, identifier: 'owl-7', rawPub: pub);
+    // As the catalog makes them (its card line, "#7", is no subtitle).
+    FeedItem item({String? subtitle}) => FeedReconciler.pubToItem(
+        core.Publication.fromJson({
+          'metadata': {
+            'title': 'The Long Night',
+            'identifier': 'owl-7',
+            'subtitle': ?subtitle,
+            'belongsTo': {
+              'series': [
+                {'name': 'Night Owl', 'position': 7},
+              ],
+            },
+          },
+        })!,
+        'http://s/opds/');
     test("Series: the series and number, the server's title (and subtitle) under them", () {
       expect(catalogBookLines(item(), seriesFirst: true), (title: 'Night Owl #7', line: 'The Long Night'));
       expect(catalogBookLines(item(subtitle: 'Part One'), seriesFirst: true),
           (title: 'Night Owl #7', line: 'The Long Night · Part One'));
     });
-    test("Server's Title: the title, then its subtitle and series under it", () {
+    test("Server's Title: the title, then its subtitle and series under it (the number once)", () {
+      expect(catalogBookLines(item(), seriesFirst: false), (title: 'The Long Night', line: 'Night Owl #7'));
       expect(catalogBookLines(item(subtitle: 'Part One'), seriesFirst: false),
           (title: 'The Long Night', line: 'Part One · Night Owl #7'));
     });

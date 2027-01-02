@@ -504,10 +504,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
   /// (watched in [build]).
   bool get _seriesFirst => seriesFirstIn(ref, widget.feed);
 
-  void _setLabelFocus(String focus) {
-    ref.read(feedLabelFocusProvider(widget.feed.id).notifier).state = focus;
-    ref.read(databaseProvider).setFeedLabelFocus(widget.feed.id, focus);
-  }
+  void _setLabelFocus(String focus) => setLabelFocusOf(ref, widget.feed, focus);
 
   String get _layout => layoutOf(ref, widget.feed);
 

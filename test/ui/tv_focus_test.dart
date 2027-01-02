@@ -879,6 +879,18 @@ void main() {
         reason: "the publisher's link, above the buttons");
     await press(_up);
     expect(inHeader(), isTrue);
+    // Right along the header to View Options, last; Select opens it, Back
+    // closes it.
+    String? focusedTip() => FocusManager.instance.primaryFocus?.context?.findAncestorWidgetOfExactType<IconButton>()?.tooltip;
+    for (var i = 0; i < 6 && focusedTip() != en.browserViewOptions; i++) {
+      await press(_right);
+    }
+    expect(focusedTip(), en.browserViewOptions);
+    await press(LogicalKeyboardKey.select);
+    expect(find.text(en.viewShowLabels), findsOneWidget, reason: 'its panel open');
+    await tester.binding.handlePopRoute();
+    await _settle(tester, 6);
+    expect(find.text(en.viewShowLabels), findsNothing);
     await press(_down);
     expect(onButton(), isTrue, reason: 'from the header: the main button');
     await press(_down);
