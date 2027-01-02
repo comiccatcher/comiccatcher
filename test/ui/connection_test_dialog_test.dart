@@ -44,6 +44,8 @@ void main() {
         const ConnectionTestResult(url: 'http://catalog.example.test/opds', status: 200, kind: kFeedKindOpds12));
     expect(find.text(en.catalogKindOpds12), findsOneWidget);
     expect(find.descendant(of: find.byType(OpdsBadge), matching: find.text('1.2')), findsOneWidget);
+    expect(tester.widget<Text>(find.descendant(of: find.byType(OpdsBadge), matching: find.text('1.2'))).style!.color,
+        _colors['content_secondary'], reason: "the theme's quiet colour, not black on white");
     await tester.tap(find.text('Got it'));
     await tester.pumpAndSettle();
     await _show(tester, const ConnectionTestResult(url: 'http://catalog.example.test/opds', status: 200));

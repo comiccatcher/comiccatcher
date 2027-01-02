@@ -104,7 +104,7 @@ class ConnectionTestDialog extends StatelessWidget {
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    OpdsBadge(kind: result.kind, size: s(kOpdsBadgeSize)),
+                    OpdsBadge(kind: result.kind, size: s(kOpdsBadgeSize), colors: colors),
                     SizedBox(width: s(_kSpacing)),
                     Text(kind, style: TextStyle(fontSize: s(_kMessageFont), color: colors['content_primary'])),
                   ],

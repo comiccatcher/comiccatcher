@@ -1,6 +1,6 @@
 // The catalog list's sign of a catalog's kind of feed: the OPDS letters
-// (from the OPDS Community's logo, without its books) on a white
-// squircle, the version under them.
+// (from the OPDS Community's logo, without its books) on a squircle, the
+// version under them, in the theme's quiet colours.
 
 import 'package:material_ui/material_ui.dart';
 
@@ -13,11 +13,6 @@ const String kOpdsLettersAsset = 'assets/opds/opds-letters.png';
 
 /// The badge's side, before scaling.
 const double kOpdsBadgeSize = 44.0;
-
-/// Like the logo's own page: white, the version in black, in every theme.
-const Color _kBadgeFill = Color(0xFFFFFFFF);
-const Color _kBadgeText = Color(0xFF000000);
-const Color _kBadgeEdge = Color(0x22000000);
 
 /// The squircle's corner, and the letters' and version's room, as
 /// fractions of its side.
@@ -41,15 +36,18 @@ String? feedKindName(AppLocalizations l, String? kind) => switch (kind) {
 /// [kind]'s badge, [size] a side (smaller, whole, where there is less
 /// room: a list row's trailing part is no taller than the row, short at
 /// TV scale), its name on hover (or a long press). Nothing for an unknown
-/// kind.
+/// kind. In the theme's colours (a white tile glared in a dark one): a
+/// card's fill and edge, the letters and version in the secondary text's.
 class OpdsBadge extends StatelessWidget {
   final String? kind;
   final double size;
+  final Map<String, Color> colors;
 
-  const OpdsBadge({super.key, required this.kind, required this.size});
+  const OpdsBadge({super.key, required this.kind, required this.size, required this.colors});
 
   @override
   Widget build(BuildContext context) {
+    final ink = colors['content_secondary'];
     final version = _kVersions[kind];
     final name = feedKindName(context.l10n, kind);
     if (version == null || name == null) return const SizedBox.shrink();
@@ -61,22 +59,23 @@ class OpdsBadge extends StatelessWidget {
           width: size,
           height: size,
           decoration: ShapeDecoration(
-            color: _kBadgeFill,
+            color: colors['bg_item_hover'],
             shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(size * _kCorner),
-              side: const BorderSide(color: _kBadgeEdge),
+              side: BorderSide(color: colors['card_border'] ?? Colors.transparent),
             ),
           ),
           padding: EdgeInsets.fromLTRB(size * _kSidePad, size * _kTopPad, size * _kSidePad, size * _kBottomPad),
           child: Column(
             children: [
               Expanded(
-                child: Image.asset(kOpdsLettersAsset, fit: BoxFit.contain, filterQuality: FilterQuality.medium),
+                child: Image.asset(kOpdsLettersAsset,
+                    fit: BoxFit.contain, filterQuality: FilterQuality.medium, color: ink, colorBlendMode: BlendMode.srcIn),
               ),
               Text(
                 version,
                 style: TextStyle(
-                    fontSize: size * _kVersionFont, height: 1.0, fontWeight: FontWeight.bold, color: _kBadgeText),
+                    fontSize: size * _kVersionFont, height: 1.0, fontWeight: FontWeight.bold, color: ink),
               ),
             ],
           ),

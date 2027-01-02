@@ -499,7 +499,7 @@ class _FeedsListScreenState extends ConsumerState<FeedsListScreen> {
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                OpdsBadge(kind: feed.feedKind, size: s(kOpdsBadgeSize)),
+                OpdsBadge(kind: feed.feedKind, size: s(kOpdsBadgeSize), colors: colors),
                 if (!tv)
                   Builder(
                     builder: (button) => IconButton(
