@@ -12,6 +12,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../feed/view_options.dart' show kViewOptionsWidth;
 import '../../core/platform/app_mode.dart';
 import '../../core/platform/card_scale.dart';
+import '../../data/local/database.dart' show kCatalogLayoutCards, kCatalogLayoutLists;
 import '../../data/providers.dart';
 import '../../l10n/l10n.dart';
 import '../components/adaptive_panel.dart';
@@ -49,6 +50,8 @@ class _LibraryViewOptionsState extends ConsumerState<_LibraryViewOptions> {
     final notifier = ref.read(settingsProvider.notifier);
     final colors = ref.watch(themeProvider).colors;
     final grouped = settings.viewMode == kViewModeGroup;
+    // Lists: no cards to label or size.
+    final cards = settings.libraryLayout == kCatalogLayoutCards;
     SettingOption option(String label, bool selected, VoidCallback onSelected, [String? icon]) =>
         SettingOption(label: label, selected: selected, onSelected: onSelected, icon: icon);
     const viewIcons = {kViewModeFile: 'view_file', kViewModeGrid: 'view_grid', kViewModeGroup: 'view_group'};
@@ -82,6 +85,16 @@ class _LibraryViewOptionsState extends ConsumerState<_LibraryViewOptions> {
         onClose: () => Navigator.of(context).pop(),
         groups: [
           SettingsGroup(l.librarySectionView, [
+            // As a catalog's, less Mixed (view_options.dart).
+            ChoiceSetting(
+              id: 'layout',
+              icon: cards ? 'view_grid' : 'list',
+              label: l.viewLayout,
+              options: [
+                option(l.viewLayoutCards, cards, () => notifier.setLibraryLayout(kCatalogLayoutCards), 'view_grid'),
+                option(l.viewLayoutLists, !cards, () => notifier.setLibraryLayout(kCatalogLayoutLists), 'list'),
+              ],
+            ),
             ChoiceSetting(
               id: 'view',
               icon: viewIcons[settings.viewMode] ?? viewIcons[kDefaultViewMode],
@@ -114,6 +127,18 @@ class _LibraryViewOptionsState extends ConsumerState<_LibraryViewOptions> {
               onChanged: notifier.setShowMiscGroup,
               enabled: grouped,
             ),
+            // Not the cards' alone: a list's rows too.
+            ChoiceSetting(
+              id: 'label-focus',
+              icon: settings.labelFocus == kLabelFocusTitle ? 'focus_title' : 'focus_series',
+              label: l.libraryLabelFocus,
+              options: [
+                option(l.librarySeries, settings.labelFocus == kLabelFocusSeries,
+                    () => notifier.setLabelFocus(kLabelFocusSeries), 'focus_series'),
+                option(l.libraryTitleLabel, settings.labelFocus == kLabelFocusTitle,
+                    () => notifier.setLabelFocus(kLabelFocusTitle), 'focus_title'),
+              ],
+            ),
             // As a catalog's (view_options.dart).
             SwitchSetting(
               icon: 'book',
@@ -145,11 +170,17 @@ class _LibraryViewOptionsState extends ConsumerState<_LibraryViewOptions> {
             ),
           ]),
           SettingsGroup(l.viewSectionCards, [
-            SwitchSetting(icon: 'label', label: l.libraryShowLabels, value: settings.showLabels, onChanged: notifier.setShowLabels),
+            SwitchSetting(
+                icon: 'label',
+                label: l.libraryShowLabels,
+                value: settings.showLabels,
+                onChanged: notifier.setShowLabels,
+                enabled: cards),
             // A scale nudged while watching the cards: a stepper, at hand.
             ControlSetting(
               icon: 'card_medium',
               label: l.libraryCardSize,
+              enabled: cards,
               control: ScaleStepper(
                 value: settings.cardScale,
                 range: kCardScaleRange,
@@ -159,17 +190,6 @@ class _LibraryViewOptionsState extends ConsumerState<_LibraryViewOptions> {
                 downTooltip: l.librarySmallerCards,
                 upTooltip: l.libraryLargerCards,
               ),
-            ),
-            ChoiceSetting(
-              id: 'label-focus',
-              icon: settings.labelFocus == kLabelFocusTitle ? 'focus_title' : 'focus_series',
-              label: l.libraryLabelFocus,
-              options: [
-                option(l.librarySeries, settings.labelFocus == kLabelFocusSeries,
-                    () => notifier.setLabelFocus(kLabelFocusSeries), 'focus_series'),
-                option(l.libraryTitleLabel, settings.labelFocus == kLabelFocusTitle,
-                    () => notifier.setLabelFocus(kLabelFocusTitle), 'focus_title'),
-              ],
             ),
           ]),
         ],

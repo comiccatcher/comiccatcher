@@ -1,5 +1,6 @@
-// A catalog's book as a list row (Layout: Lists): its cover, its title
-// and a line under it, in a joined card as the navigation rows. The row
+// A book as a list row (a catalog's or the library's Layout: Lists): its
+// cover, its title and a line under it, in a joined card as the
+// navigation rows. The row
 // carries what the book's card does: quick details, select mode's check,
 // the keyboard cursor's ring.
 
@@ -11,7 +12,7 @@ import '../../core/feed/feed_page.dart';
 import '../../data/images/cover_cache.dart';
 import '../../data/reader/catalog_books.dart';
 import '../../l10n/l10n.dart';
-import '../components/book_card.dart' show SelectionBadge;
+import '../components/book_card.dart' show ReadingProgressBar, SelectionBadge, kReadCoverOpacity, progressShown;
 import '../style/ui_constants.dart';
 import 'cover_image.dart';
 import 'nav_list_row.dart';
@@ -55,6 +56,16 @@ double? bookRowTextEnd(BuildContext row) {
   return end;
 }
 
+/// What a book row's quick details go beside, the row at [row] (global)
+/// built in [built]: the point it was right-clicked or long-pressed at
+/// ([at]), else (the keyboard, a TV remote) its text, up to where its
+/// title or line ends.
+Rect bookRowPopoverTarget(BuildContext? built, Rect row, Offset? at) {
+  if (at != null) return Rect.fromLTRB(at.dx, row.top, at.dx, row.bottom);
+  final end = built == null ? null : bookRowTextEnd(built);
+  return end == null ? row : Rect.fromLTRB(row.left, row.top, end, row.bottom);
+}
+
 class BookListRow extends StatelessWidget {
   /// The book, or null while its page is loading.
   final FeedItem? item;
@@ -95,19 +106,79 @@ class BookListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    double s(double v) => UIConstants.s(v);
     final it = item;
-    final well = colors['bg_item_hover'];
     final cover = it?.coverUrl;
     final lines = it == null ? null : catalogBookLines(it, seriesFirst: seriesFirst);
+    return BookRow(
+      first: first,
+      last: last,
+      colors: colors,
+      title: lines?.title,
+      line: lines?.line,
+      cover: cover == null || cover.isEmpty
+          ? null
+          : CoverImage(
+              url: cover, cache: covers, displayWidth: UIConstants.s(kBookRowCoverWidth), placeholder: const SizedBox.shrink()),
+      onTap: onTap,
+      onMenu: onMenu,
+      atCursor: atCursor,
+      selected: selected,
+    );
+  }
+}
+
+/// A book as a list row, whoever's (a catalog's, the library's): its
+/// [cover] in a well, its [title] (null while loading: bars in its place)
+/// and a [line] under it; a reading [progress] bar under the cover (a
+/// [finished] one dimmed), select mode's check when [selected].
+class BookRow extends StatelessWidget {
+  final bool first;
+  final bool last;
+  final Map<String, Color> colors;
+  final String? title;
+  final String? line;
+  final Widget? cover;
+  final double progress;
+  final bool finished;
+  final VoidCallback? onTap;
+
+  /// Quick details: a right-click, or a long press on touch, given where
+  /// (global) the pointer went down.
+  final void Function(Offset at)? onMenu;
+  final bool atCursor;
+  final bool selected;
+
+  const BookRow({
+    super.key,
+    required this.first,
+    required this.last,
+    required this.colors,
+    required this.title,
+    this.line,
+    this.cover,
+    this.progress = 0,
+    this.finished = false,
+    this.onTap,
+    this.onMenu,
+    this.atCursor = false,
+    this.selected = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    double s(double v) => UIConstants.s(v);
+    final title = this.title;
+    final loading = title == null;
+    final well = colors['bg_item_hover'];
     Widget bar(double width, double height) => Container(width: s(width), height: s(height), color: well);
+    final cover = this.cover;
     final row = ListRowCard(
       first: first,
       last: last,
       colors: colors,
       atCursor: atCursor,
-      onTap: it == null ? null : onTap,
-      onMenu: it == null ? null : onMenu,
+      onTap: loading ? null : onTap,
+      onMenu: loading ? null : onMenu,
       child: Row(children: [
         Container(
           width: s(kBookRowCoverWidth),
@@ -118,9 +189,14 @@ class BookListRow extends StatelessWidget {
             border: Border.all(color: colors['card_border']!),
           ),
           clipBehavior: Clip.antiAlias,
-          child: cover == null || cover.isEmpty
-              ? null
-              : CoverImage(url: cover, cache: covers, displayWidth: s(kBookRowCoverWidth), placeholder: const SizedBox.shrink()),
+          child: Stack(fit: StackFit.expand, children: [
+            if (cover != null) finished ? Opacity(opacity: kReadCoverOpacity, child: cover) : cover,
+            if (progressShown(progress, finished))
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: ReadingProgressBar(progress: progress, finished: finished, colors: colors),
+              ),
+          ]),
         ),
         SizedBox(width: s(kBookRowGap)),
         Expanded(
@@ -128,19 +204,19 @@ class BookListRow extends StatelessWidget {
             key: _kTextKey,
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: lines == null
+            children: loading
                 ? [
                     bar(kBookRowSkeletonTitle, kBookRowSkeletonTitleHeight),
                     SizedBox(height: s(kBookRowSkeletonGap)),
                     bar(kBookRowSkeletonLine, kBookRowSkeletonLineHeight),
                   ]
                 : [
-                    Text(lines.title,
+                    Text(title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                             color: colors['content_primary'], fontSize: s(kNavRowFont), fontWeight: FontWeight.w500)),
-                    if (lines.line case final line?) ...[
+                    if (line case final line? when line.isNotEmpty) ...[
                       SizedBox(height: s(kBookRowLineGap)),
                       Text(line,
                           maxLines: 1,
@@ -154,8 +230,8 @@ class BookListRow extends StatelessWidget {
       ]),
     );
     return Semantics(
-      button: it != null,
-      label: lines?.title ?? context.l10n.cardLoading,
+      button: !loading,
+      label: title ?? context.l10n.cardLoading,
       child: row,
     );
   }

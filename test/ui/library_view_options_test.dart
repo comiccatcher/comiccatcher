@@ -2,6 +2,7 @@
 // in the grouped view; the group choices without icons; picks saved.
 
 import 'package:comiccatcher_flutter/core/platform/app_mode.dart';
+import 'package:comiccatcher_flutter/data/local/database.dart' show kCatalogLayoutLists;
 import 'package:comiccatcher_flutter/data/providers.dart';
 import 'package:comiccatcher_flutter/l10n/app_localizations.dart';
 import 'package:comiccatcher_flutter/ui/components/app_icon.dart';
@@ -57,6 +58,45 @@ void main() {
     await tester.tap(writer);
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).groupBy, kGroupByWriter);
+  });
+
+  testWidgets("Layout: Cards or Lists, saved; in Lists the cards' own settings greyed (their stepper takes no tap)",
+      (tester) async {
+    final container = await _open(tester);
+    bool labels() => tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, en.libraryShowLabels)).onChanged != null;
+    final bigger = find.byTooltip(en.libraryLargerCards);
+    expect(labels(), isTrue);
+    await tester.ensureVisible(bigger);
+    await tester.pumpAndSettle();
+    final start = container.read(settingsProvider).cardScale;
+    await tester.tap(bigger);
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).cardScale, greaterThan(start), reason: 'live with Cards');
+    await tester.ensureVisible(find.byKey(const ValueKey('setting-layout')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('setting-layout')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(ValueKey('setting-option-${en.viewLayoutMixed}')), findsNothing, reason: 'no Mixed in the library');
+    await tester.tap(find.byKey(ValueKey('setting-option-${en.viewLayoutLists}')));
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).libraryLayout, kCatalogLayoutLists);
+    expect((await SharedPreferences.getInstance()).getString(kSettingLibraryLayout), kCatalogLayoutLists);
+    expect(labels(), isFalse);
+    final scale = container.read(settingsProvider).cardScale;
+    await tester.ensureVisible(bigger);
+    await tester.pumpAndSettle();
+    await tester.tap(bigger, warnIfMissed: false);
+    await tester.pumpAndSettle();
+    expect(container.read(settingsProvider).cardScale, scale, reason: 'Card Size greyed');
+  });
+
+  testWidgets('View Mode: File, All Comics, Grouped', (tester) async {
+    await _open(tester);
+    await tester.tap(find.byKey(const ValueKey('setting-view')));
+    await tester.pumpAndSettle();
+    for (final mode in [en.libraryFileMode, 'All Comics', 'Grouped']) {
+      expect(find.byKey(ValueKey('setting-option-$mode')), findsOneWidget, reason: mode);
+    }
   });
 
   testWidgets('Sort By: its choices with icons, Last Read a clock; a pick is saved', (tester) async {

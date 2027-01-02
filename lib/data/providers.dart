@@ -80,6 +80,10 @@ const String kSettingShowMiscGroup = 'show_misc_group';
 /// The library's Skip book details screen: a comic opens in the reader
 /// (as a catalog's skip_detail_view).
 const String kSettingLibrarySkipDetail = 'library_skip_detail';
+/// The library's Layout: cards or lists (a catalog's, less Mixed:
+/// kCatalogLayoutCards, kCatalogLayoutLists).
+const String kSettingLibraryLayout = 'library_layout';
+const List<String> kLibraryLayoutChoices = [kCatalogLayoutCards, kCatalogLayoutLists];
 const String kSettingOpdsPagingMode = 'opds_paging_mode';
 /// The tab last shown. A new key since the Downloads tab went (its indices
 /// changed): the old 'last_nav_index' is ignored.
@@ -200,6 +204,7 @@ class SettingsState {
   final String viewMode;
   final bool showMiscGroup;
   final bool librarySkipDetail;
+  final String libraryLayout;
   final String opdsPagingMode;
   final int lastNavIndex;
   final String lastFeedId;
@@ -244,6 +249,7 @@ class SettingsState {
     required this.viewMode,
     required this.showMiscGroup,
     this.librarySkipDetail = false,
+    this.libraryLayout = kCatalogLayoutCards,
     required this.opdsPagingMode,
     required this.lastNavIndex,
     required this.lastFeedId,
@@ -274,6 +280,7 @@ class SettingsState {
     String? viewMode,
     bool? showMiscGroup,
     bool? librarySkipDetail,
+    String? libraryLayout,
     String? opdsPagingMode,
     int? lastNavIndex,
     String? lastFeedId,
@@ -303,6 +310,7 @@ class SettingsState {
       viewMode: viewMode ?? this.viewMode,
       showMiscGroup: showMiscGroup ?? this.showMiscGroup,
       librarySkipDetail: librarySkipDetail ?? this.librarySkipDetail,
+      libraryLayout: libraryLayout ?? this.libraryLayout,
       opdsPagingMode: opdsPagingMode ?? this.opdsPagingMode,
       lastNavIndex: lastNavIndex ?? this.lastNavIndex,
       lastFeedId: lastFeedId ?? this.lastFeedId,
@@ -339,6 +347,10 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
           viewMode: _prefs.getString(kSettingViewMode) ?? kDefaultViewMode,
           showMiscGroup: _prefs.getBool(kSettingShowMiscGroup) ?? kDefaultShowMiscGroup,
           librarySkipDetail: _prefs.getBool(kSettingLibrarySkipDetail) ?? false,
+          libraryLayout: switch (_prefs.getString(kSettingLibraryLayout)) {
+            final l? when kLibraryLayoutChoices.contains(l) => l,
+            _ => kCatalogLayoutCards,
+          },
           opdsPagingMode: _prefs.getString(kSettingOpdsPagingMode) ?? kDefaultOpdsPagingMode,
           lastNavIndex: _prefs.getInt(kSettingLastNavIndex) ?? -1, // none: the shell's default
           lastFeedId: _prefs.getString(kSettingLastFeedId) ?? '',
@@ -506,6 +518,11 @@ class SettingsNotifier extends StateNotifier<SettingsState> {
   Future<void> setLibrarySkipDetail(bool skip) async {
     state = state.copyWith(librarySkipDetail: skip);
     await _prefs.setBool(kSettingLibrarySkipDetail, skip);
+  }
+
+  Future<void> setLibraryLayout(String layout) async {
+    state = state.copyWith(libraryLayout: layout);
+    await _prefs.setString(kSettingLibraryLayout, layout);
   }
 
   Future<void> setOpdsPagingMode(String mode) async {

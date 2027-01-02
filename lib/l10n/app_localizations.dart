@@ -364,13 +364,13 @@ abstract class AppLocalizations {
   /// View menu: one grid of all comics.
   ///
   /// In en, this message translates to:
-  /// **'Grid'**
+  /// **'All Comics'**
   String get libraryGridMode;
 
   /// View menu: comics in groups (by series etc.).
   ///
   /// In en, this message translates to:
-  /// **'Group'**
+  /// **'Grouped'**
   String get libraryGroupMode;
 
   /// View menu: the submenu of layouts.
@@ -3112,7 +3112,7 @@ abstract class AppLocalizations {
   /// Library top bar, after the title in smaller text: the current view. Every comic in one grid.
   ///
   /// In en, this message translates to:
-  /// **'Grid'**
+  /// **'All Comics'**
   String get libraryViewGrid;
 
   /// Library top bar, after the title in smaller text: the current view. Comics in a section per series.

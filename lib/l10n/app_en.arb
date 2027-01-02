@@ -205,11 +205,11 @@
   "@libraryFileMode": {
     "description": "View menu: the folder layout."
   },
-  "libraryGridMode": "Grid",
+  "libraryGridMode": "All Comics",
   "@libraryGridMode": {
     "description": "View menu: one grid of all comics."
   },
-  "libraryGroupMode": "Group",
+  "libraryGroupMode": "Grouped",
   "@libraryGroupMode": {
     "description": "View menu: comics in groups (by series etc.)."
   },
@@ -2369,7 +2369,7 @@
   "@storageAppInFiles": {
     "description": "iOS: the library folder's name when it's the app's own folder, which the Files app shows."
   },
-  "libraryViewGrid": "Grid",
+  "libraryViewGrid": "All Comics",
   "@libraryViewGrid": {
     "description": "Library top bar, after the title in smaller text: the current view. Every comic in one grid."
   },

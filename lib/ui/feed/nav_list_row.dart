@@ -8,11 +8,12 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/feed/feed_page.dart';
 import '../../core/opds/coerce.dart' show asInt;
 import '../../data/images/cover_cache.dart';
+import '../components/app_icon.dart';
 import '../components/book_card.dart' show cardOutline;
+import '../components/card_grid.dart' show cardGridPadding;
 import '../components/settings_panel.dart' show kSettingsCardRadius;
 import '../style/ui_constants.dart';
 import 'cover_image.dart';
-import 'feed_icon.dart';
 
 /// Sizes (before UI scaling).
 const double kNavRowHeight = 56;
@@ -24,6 +25,9 @@ const double kNavRowSmallFont = 12;
 
 /// The space below a list, before the next section.
 const double kNavListBottomGap = 16;
+
+/// A list's padding: a grid's, and a gap below it.
+EdgeInsets get navListPadding => cardGridPadding.copyWith(bottom: UIConstants.s(kNavListBottomGap));
 
 /// The widest a list grows: about a landscape tablet's width, so a tablet
 /// is filled; a wide window keeps a margin (a row's end stays near its
@@ -43,9 +47,6 @@ class NavListRow extends StatelessWidget {
   final bool last;
   final CoverCache covers;
   final Map<String, Color> colors;
-
-  /// The catalog's icon, at the left of a link with no image of its own.
-  final String? brandingUrl;
   final VoidCallback? onTap;
 
   /// The keyboard cursor is on it: an accent ring.
@@ -58,7 +59,56 @@ class NavListRow extends StatelessWidget {
     required this.last,
     required this.covers,
     required this.colors,
-    this.brandingUrl,
+    this.onTap,
+    this.atCursor = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final it = item;
+    final image = UIConstants.s(kNavRowImage);
+    final cover = it?.coverUrl;
+    return LinkListRow(
+      first: first,
+      last: last,
+      colors: colors,
+      atCursor: atCursor,
+      onTap: onTap,
+      leading: cover == null || cover.isEmpty
+          // A folder, as the library's (the catalog's logo on every row
+          // says nothing, and some are loud).
+          ? AppIcon('folder', size: image, color: colors['content_secondary'])
+          : CoverImage(url: cover, cache: covers, displayWidth: image, placeholder: const SizedBox.shrink()),
+      title: it?.title,
+      subtitle: it?.subtitle,
+      count: it == null ? null : navItemCount(it),
+    );
+  }
+}
+
+/// A row that leads somewhere (a catalog's link, a library's folder): its
+/// [leading] image, its [title] (none while loading) and [subtitle], a
+/// [count] of what it holds, a chevron.
+class LinkListRow extends StatelessWidget {
+  final bool first;
+  final bool last;
+  final Map<String, Color> colors;
+  final bool atCursor;
+  final VoidCallback? onTap;
+  final Widget leading;
+  final String? title;
+  final String? subtitle;
+  final int? count;
+
+  const LinkListRow({
+    super.key,
+    required this.first,
+    required this.last,
+    required this.colors,
+    required this.leading,
+    required this.title,
+    this.subtitle,
+    this.count,
     this.onTap,
     this.atCursor = false,
   });
@@ -66,11 +116,8 @@ class NavListRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     double s(double v) => UIConstants.s(v);
-    final it = item;
-    final count = it == null ? null : navItemCount(it);
     final secondary = colors['content_secondary'];
-    final image = s(kNavRowImage);
-    final cover = it?.coverUrl;
+    final title = this.title;
     return ListRowCard(
       first: first,
       last: last,
@@ -78,29 +125,24 @@ class NavListRow extends StatelessWidget {
       atCursor: atCursor,
       onTap: onTap,
       child: Row(children: [
-        SizedBox.square(
-          dimension: image,
-          child: cover == null || cover.isEmpty
-              ? FeedIconImage(url: brandingUrl, size: image, fallbackColor: secondary ?? Colors.grey)
-              : CoverImage(url: cover, cache: covers, displayWidth: image, placeholder: const SizedBox.shrink()),
-        ),
+        SizedBox.square(dimension: s(kNavRowImage), child: leading),
         SizedBox(width: s(kNavRowGap)),
         Expanded(
-          child: it == null
+          child: title == null
               ? const SizedBox.shrink()
               : Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(it.title,
+                  Text(title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: colors['content_primary'], fontSize: s(kNavRowFont))),
-                  if (it.subtitle case final sub? when sub.isNotEmpty)
+                  if (subtitle case final sub? when sub.isNotEmpty)
                     Text(sub,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(color: secondary, fontSize: s(kNavRowSmallFont))),
                 ]),
         ),
-        if (count != null)
+        if (count case final count?)
           Padding(
             padding: EdgeInsets.only(left: s(kNavRowGap)),
             child: Text('$count', style: TextStyle(color: secondary, fontSize: s(kNavRowSmallFont))),

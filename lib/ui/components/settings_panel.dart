@@ -124,7 +124,7 @@ class PageSetting extends PagedSetting {
 /// A setting with its own control at the line's right (a stepper).
 class ControlSetting extends Setting {
   final Widget control;
-  const ControlSetting({required super.label, required this.control, super.icon});
+  const ControlSetting({required super.label, required this.control, super.icon, super.enabled});
 }
 
 /// A setting that is on or off; its icon in the accent colour when on.
@@ -553,14 +553,16 @@ class _SettingsPanelState extends State<SettingsPanel> {
       // Laid out here, not a ListTile: the control may be taller than a
       // line.
       case ControlSetting():
-        return Padding(
+        // Greyed: its control takes no taps, and no focus.
+        final control = Focus(focusNode: focusNode, skipTraversal: true, child: setting.control);
+        return _dimmed(setting.enabled, Padding(
           padding: EdgeInsets.fromLTRB(UIConstants.s(_kSide), UIConstants.s(4), UIConstants.s(_kGap), UIConstants.s(4)),
           child: Row(children: [
             if (_icon(setting.icon, accent: false) case final icon?) ...[icon, SizedBox(width: UIConstants.s(_kSide))],
             Expanded(child: Text(setting.label, style: TextStyle(color: fg, fontSize: UIConstants.s(_kFont)))),
-            Focus(focusNode: focusNode, skipTraversal: true, child: setting.control),
+            setting.enabled ? control : IgnorePointer(child: ExcludeFocus(child: control)),
           ]),
-        );
+        ));
       case ActionSetting():
         return _dimmed(setting.enabled, ListTile(
           key: setting.id == null ? null : ValueKey('setting-${setting.id}'),

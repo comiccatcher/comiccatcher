@@ -1174,6 +1174,12 @@ void main() {
       final rows = tester.widgetList<NavListRow>(find.byType(NavListRow)).toList();
       expect([for (final r in rows) r.item?.title], ['All Books', 'Series']);
       expect([for (final r in rows) (r.first, r.last)], [(true, false), (false, true)], reason: 'one joined card');
+      expect(
+          find.descendant(
+              of: find.widgetWithText(NavListRow, 'All Books'),
+              matching: find.byWidgetPredicate((w) => w is AppIcon && w.name == 'folder')),
+          findsOneWidget,
+          reason: "a link without an image: a folder, not the catalog's logo");
       expect(find.widgetWithText(FeedCard, 'Book 0'), findsOneWidget, reason: 'the Latest group: books');
       expect(find.byType(BookListRow), findsNothing);
     });

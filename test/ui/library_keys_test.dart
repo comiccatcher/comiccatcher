@@ -5,7 +5,10 @@
 import 'dart:io';
 
 import 'package:comiccatcher_flutter/data/local/database.dart';
+import 'package:comiccatcher_flutter/data/local/local_covers.dart';
 import 'package:comiccatcher_flutter/data/providers.dart';
+import 'package:comiccatcher_flutter/ui/feed/book_list_row.dart';
+import 'package:comiccatcher_flutter/ui/feed/nav_list_row.dart';
 import 'package:comiccatcher_flutter/ui/components/section_header.dart';
 import 'package:comiccatcher_flutter/ui/components/book_card.dart';
 import 'package:comiccatcher_flutter/ui/components/card_grid.dart';
@@ -16,7 +19,7 @@ import 'package:comiccatcher_flutter/ui/screens/comic_detail_view.dart';
 import 'package:comiccatcher_flutter/ui/screens/library_tab.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
-import 'package:flutter/gestures.dart' show PointerDeviceKind;
+import 'package:flutter/gestures.dart' show PointerDeviceKind, kSecondaryButton;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:comiccatcher_flutter/ui/screens/app_shell.dart' show navIndexProvider;
@@ -43,6 +46,8 @@ Future<(ProviderContainer, AppDatabase)> _pump(
   double width = 1200,
   bool misc = false,
   bool tv = false,
+  bool lists = false,
+  String dataDir = '/nonexistent',
 }) async {
   SharedPreferences.setMockInitialValues({
     if (tv) kSettingAppMode: 'tv',
@@ -51,6 +56,7 @@ Future<(ProviderContainer, AppDatabase)> _pump(
     kSettingGroupBy: kGroupBySeries,
     kSettingShowMiscGroup: misc,
     kSettingShowLabels: true,
+    if (lists) kSettingLibraryLayout: kCatalogLayoutLists,
   });
   final prefs = await SharedPreferences.getInstance();
   final db = AppDatabase(NativeDatabase.memory());
@@ -79,7 +85,7 @@ Future<(ProviderContainer, AppDatabase)> _pump(
     sharedPreferencesProvider.overrideWithValue(prefs),
     databaseProvider.overrideWithValue(db),
     appDocumentsDirProvider.overrideWith((ref) async => '/nonexistent'),
-    appDataDirProvider.overrideWith((ref) async => '/nonexistent'),
+    appDataDirProvider.overrideWith((ref) async => dataDir),
   ]);
   addTearDown(container.dispose);
   // With the app-wide keys (Esc), as the app has them.
@@ -119,6 +125,10 @@ Finder _card(String title) => find.ancestor(of: find.text(title), matching: find
 BookCard _cardOf(WidgetTester tester, String title) => tester.widget<BookCard>(_card(title));
 List<String> _atCursor(WidgetTester tester) =>
     [for (final c in tester.widgetList<BookCard>(find.byType(BookCard))) if (c.atCursor) c.title!];
+
+Finder _row(String title) => find.ancestor(of: find.text(title), matching: find.byType(BookRow));
+List<String> _rowsAtCursor(WidgetTester tester) =>
+    [for (final r in tester.widgetList<BookRow>(find.byType(BookRow))) if (r.atCursor) r.title!];
 
 /// The group header the cursor is on, if any.
 String? _headerAtCursor(WidgetTester tester) =>
@@ -377,6 +387,104 @@ void main() {
     expect(_cardOf(tester, 'Zeta #4').progress, 0, reason: 'not begun');
     expect(find.descendant(of: _card('Zeta #4'), matching: find.byKey(const ValueKey('progress-bar'))), findsNothing);
     await _end(tester);
+  });
+
+  group('Layout: Lists', () {
+    testWidgets('All Comics: a row per comic, one height, no cards; the TV cursor moves down them; Enter opens',
+        (tester) async {
+      await _pump(tester, viewMode: kViewModeGrid, dir: _dir(), tv: true, lists: true);
+      expect(find.byType(BookCard), findsNothing);
+      expect(tester.getSize(_row('Alpha #1')).height, UIConstants.s(kBookRowHeight));
+      expect(tester.getSize(_row('Alpha #2')).height, UIConstants.s(kBookRowHeight));
+      expect(_rowsAtCursor(tester), ['Alpha #1']);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(_rowsAtCursor(tester), ['Alpha #2'], reason: 'one column');
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(tester.widget<ComicDetailView>(find.byType(ComicDetailView)).localComic?.title, 'Alpha #2');
+      await _end(tester);
+    });
+
+    testWidgets("a comic's row: its card's labels; a bar while part read, dimmed when done", (tester) async {
+      final (_, db) = await _pump(tester, viewMode: kViewModeGrid, dir: _dir(), lists: true);
+      await tester.runAsync(() =>
+          (db.update(db.comics)..where((c) => c.title.equals('Alpha #1'))).write(const ComicsCompanion(currentPage: Value(4))));
+      await _settle(tester);
+      await tester.runAsync(() =>
+          (db.update(db.comics)..where((c) => c.title.equals('Alpha #2'))).write(const ComicsCompanion(currentPage: Value(9))));
+      await _settle(tester);
+      final part = tester.widget<BookRow>(_row('Alpha #1'));
+      expect((part.progress, part.finished), (0.4, false));
+      expect(find.descendant(of: _row('Alpha #1'), matching: find.byKey(const ValueKey('progress-bar'))), findsOneWidget);
+      expect(tester.widget<BookRow>(_row('Alpha #2')).finished, isTrue);
+      expect(find.descendant(of: _row('Zeta #4'), matching: find.byKey(const ValueKey('progress-bar'))), findsNothing);
+      await _end(tester);
+    });
+
+    testWidgets('File: a folder is a link row; a tap goes into it', (tester) async {
+      final dir = _dir();
+      final (container, _) = await _pump(tester, viewMode: kViewModeFile, dir: dir, tv: true, lists: true);
+      for (var i = 0; i < 20 && find.text('Sub').evaluate().isEmpty; i++) {
+        await _settle(tester);
+      }
+      expect(find.widgetWithText(LinkListRow, 'Sub'), findsOneWidget);
+      expect(tester.widget<LinkListRow>(find.widgetWithText(LinkListRow, 'Sub')).atCursor, isTrue);
+      expect(find.byType(BookRow), findsWidgets, reason: 'its comics as book rows');
+      for (var i = 0; i < 100 && container.read(scanStateProvider).isScanning; i++) {
+        await _settle(tester);
+      }
+      await tester.tap(find.widgetWithText(LinkListRow, 'Sub'));
+      await _settle(tester);
+      expect(find.text('> ${dir.path}/Sub'), findsOneWidget);
+      await _end(tester);
+    });
+
+    testWidgets("Grouped: each group's rows under its header; Down goes from a group's last row to the next header; "
+        'Enter on a header collapses it', (tester) async {
+      await _pump(tester, viewMode: kViewModeGroup, dir: _dir(), tv: true, lists: true);
+      expect(find.byType(BookCard), findsNothing);
+      final card = find.descendant(of: _row('Alpha #1'), matching: find.byType(Material)).first;
+      expect(tester.getSize(card), Size(UIConstants.s(kListMaxWidth), UIConstants.s(kBookRowHeight)),
+          reason: 'a list under the header, not a carousel');
+      expect(_headerAtCursor(tester), isNull);
+      expect(_rowsAtCursor(tester), ['Alpha #1']);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(_rowsAtCursor(tester), ['Alpha #3'], reason: 'down the rows');
+      await _key(tester, LogicalKeyboardKey.arrowDown);
+      expect(_headerAtCursor(tester), isNotNull, reason: "the next group's header");
+      final header = _headerAtCursor(tester)!;
+      await _key(tester, LogicalKeyboardKey.enter);
+      expect(tester.widget<SectionHeaderRow>(find.widgetWithText(SectionHeaderRow, header)).collapsed, isTrue);
+      await _end(tester);
+    });
+
+    testWidgets("a row right-clicked: quick details beside the click, with its cover on a wide window; select mode's "
+        'tap checks it', (tester) async {
+      final dir = _dir();
+      final data = Directory.systemTemp.createTempSync('cc_library_data');
+      addTearDown(() => data.deleteSync(recursive: true));
+      final cover = File(localCoverPath(data.path, '${dir.path}/1.cbz'))..createSync(recursive: true);
+      cover.writeAsBytesSync(const [0]);
+      final (container, _) = await _pump(tester, viewMode: kViewModeGrid, dir: dir, lists: true, dataDir: data.path);
+      // The opening scan's overlay takes taps until it's done.
+      for (var i = 0; i < 100 && container.read(scanStateProvider).isScanning; i++) {
+        await _settle(tester);
+      }
+      expect(container.read(scanStateProvider).isScanning, isFalse);
+      final click = tester.getCenter(find.text('Alpha #1'));
+      await tester.tapAt(click, buttons: kSecondaryButton);
+      await _settle(tester);
+      final popover = tester.widget<MiniDetailPopover>(find.byType(MiniDetailPopover));
+      expect((popover.showCover, popover.arrowSide), (true, 'left'));
+      expect(tester.getRect(find.byType(MiniDetailPopover)).left, moreOrLessEquals(click.dx));
+      await tester.tap(find.byTooltip(en.commonSelect));
+      await _settle(tester);
+      expect(tester.widget<BookRow>(_row('Alpha #1')).selected, isTrue);
+      await tester.tap(_row('Alpha #2'));
+      await _settle(tester);
+      expect(tester.widget<BookRow>(_row('Alpha #2')).selected, isTrue, reason: 'select mode: a tap checks');
+      await _end(tester);
+    });
   });
 
   testWidgets('P, G, T, Z change the view', (tester) async {

@@ -286,29 +286,43 @@ class _ProgressBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = finished || (progress > 0 && progress < kProgressShownBelow);
-    if (!shown) return const SizedBox.shrink();
+    if (!progressShown(progress, finished)) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.only(
         top: UIConstants.progressBarGap,
         left: UIConstants.progressBarMarginH,
         right: UIConstants.progressBarMarginH,
       ),
-      child: Center(
-        child: Container(
-          key: const ValueKey('progress-bar'),
-          height: UIConstants.progressBarHeight,
-          color: kProgressTrack,
-          alignment: Alignment.centerLeft,
-          child: FractionallySizedBox(
-            widthFactor: finished ? 1 : progress,
-            heightFactor: 1,
-            child: ColoredBox(color: (finished ? colors['status_success'] : colors['brand_primary'])!),
-          ),
-        ),
-      ),
+      child: Center(child: ReadingProgressBar(progress: progress, finished: finished, colors: colors)),
     );
   }
+}
+
+/// Whether a comic's progress shows: finished, or begun and not (nearly)
+/// done (Python draw_progress_bar).
+bool progressShown(double progress, bool finished) => finished || (progress > 0 && progress < kProgressShownBelow);
+
+/// A comic's reading progress as a thin bar as wide as it's given: the part
+/// read in the accent colour on a dark track; finished, the whole bar in
+/// the success colour. Shown or not by the caller ([progressShown]).
+class ReadingProgressBar extends StatelessWidget {
+  final double progress;
+  final bool finished;
+  final Map<String, Color> colors;
+  const ReadingProgressBar({super.key, required this.progress, required this.finished, required this.colors});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        key: const ValueKey('progress-bar'),
+        height: UIConstants.progressBarHeight,
+        color: kProgressTrack,
+        alignment: Alignment.centerLeft,
+        child: FractionallySizedBox(
+          widthFactor: finished ? 1 : progress,
+          heightFactor: 1,
+          child: ColoredBox(color: (finished ? colors['status_success'] : colors['brand_primary'])!),
+        ),
+      );
 }
 
 /// Python draw_selection_badge: an accent circle, outlined, with a check.

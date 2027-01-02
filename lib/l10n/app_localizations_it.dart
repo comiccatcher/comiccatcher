@@ -153,10 +153,10 @@ class AppLocalizationsIt extends AppLocalizations {
   String get libraryFileMode => 'File';
 
   @override
-  String get libraryGridMode => 'Griglia';
+  String get libraryGridMode => 'Tutti i fumetti';
 
   @override
-  String get libraryGroupMode => 'Gruppi';
+  String get libraryGroupMode => 'Raggruppati';
 
   @override
   String get libraryViewMode => 'Modalità di visualizzazione';
@@ -1699,7 +1699,7 @@ class AppLocalizationsIt extends AppLocalizations {
   String get storageAppInFiles => 'Memoria dell\'app (in File)';
 
   @override
-  String get libraryViewGrid => 'Griglia';
+  String get libraryViewGrid => 'Tutti i fumetti';
 
   @override
   String get libraryViewBySeries => 'Raggruppati per serie';

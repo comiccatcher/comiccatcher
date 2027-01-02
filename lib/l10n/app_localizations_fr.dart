@@ -154,10 +154,10 @@ class AppLocalizationsFr extends AppLocalizations {
   String get libraryFileMode => 'Dossiers';
 
   @override
-  String get libraryGridMode => 'Grille';
+  String get libraryGridMode => 'Toutes les BD';
 
   @override
-  String get libraryGroupMode => 'Groupes';
+  String get libraryGroupMode => 'Regroupé';
 
   @override
   String get libraryViewMode => 'Mode d\'affichage';
@@ -1705,7 +1705,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get storageAppInFiles => 'Stockage de l\'app (dans Fichiers)';
 
   @override
-  String get libraryViewGrid => 'Grille';
+  String get libraryViewGrid => 'Toutes les BD';
 
   @override
   String get libraryViewBySeries => 'Regroupé par série';

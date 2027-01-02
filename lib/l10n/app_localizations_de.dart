@@ -154,10 +154,10 @@ class AppLocalizationsDe extends AppLocalizations {
   String get libraryFileMode => 'Dateien';
 
   @override
-  String get libraryGridMode => 'Raster';
+  String get libraryGridMode => 'Alle Comics';
 
   @override
-  String get libraryGroupMode => 'Gruppen';
+  String get libraryGroupMode => 'Gruppiert';
 
   @override
   String get libraryViewMode => 'Ansichtsmodus';
@@ -1703,7 +1703,7 @@ class AppLocalizationsDe extends AppLocalizations {
   String get storageAppInFiles => 'App-Speicher (in Dateien)';
 
   @override
-  String get libraryViewGrid => 'Raster';
+  String get libraryViewGrid => 'Alle Comics';
 
   @override
   String get libraryViewBySeries => 'Nach Serie gruppiert';

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'section_header.dart';
 import '../../core/feed/card_cursor.dart' show kHeaderIndex;
 import '../feed/card_cursor_controller.dart';
+import '../feed/nav_list_row.dart' show navListPadding;
 import '../style/theme_manager.dart';
 import 'book_card.dart';
 import 'card_grid.dart';
@@ -23,6 +24,9 @@ class GroupedSection extends ConsumerStatefulWidget {
   /// Its cards' geometry: the same grid and ribbon as the catalog's.
   final CardMetrics metrics;
 
+  /// Lists: its items as rows this tall (the catalog's lists), not cards.
+  final double? rowExtent;
+
   /// The card cursor, and this section's number to it: the header shows
   /// with the section's top row.
   final CardCursorController? cursor;
@@ -34,6 +38,7 @@ class GroupedSection extends ConsumerStatefulWidget {
     required this.metrics,
     required this.itemCount,
     required this.itemBuilder,
+    this.rowExtent,
     this.initialCollapsed = false,
     this.gridView = false,
     this.displayCount,
@@ -116,7 +121,14 @@ class GroupedSectionState extends ConsumerState<GroupedSection> {
         // The catalog page's spacing: the cards right under the header,
         // nothing after them (Python CollapsibleSection, shared by both).
         if (!_isCollapsed) ...[
-          if (widget.gridView)
+          if (widget.rowExtent case final extent?)
+            Padding(
+              padding: navListPadding,
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (var i = 0; i < widget.itemCount; i++) SizedBox(height: extent, child: widget.itemBuilder(context, i)),
+              ]),
+            )
+          else if (widget.gridView)
             CardGrid(count: widget.itemCount, metrics: widget.metrics, builder: (i) => widget.itemBuilder(context, i))
           else
             CardRibbon(

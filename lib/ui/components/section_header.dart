@@ -19,6 +19,11 @@ import '../style/ui_constants.dart';
 import 'book_card.dart' show cardOutline;
 
 // Sizes before UI scaling.
+/// A section header menu's Expand All and Collapse All icons (Feather's
+/// chevrons-down and chevrons-up).
+const String kExpandAllIcon = 'chevrons_down';
+const String kCollapseAllIcon = 'chevrons_up';
+
 const double _kChevronSize = 18;
 const double _kChevronGap = 8;
 const double _kPadV = 8;

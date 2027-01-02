@@ -16,8 +16,14 @@ import '../../core/platform/app_mode.dart';
 import '../keys/tv_focus.dart';
 import '../components/book_card.dart';
 import '../components/card_grid.dart';
+import '../feed/book_list_row.dart';
+import '../style/window_size.dart';
+import '../feed/browse_trail.dart'
+    show kCompactHeaderFeedIconGap, kCompactHeaderFeedIconSize, kHeaderFeedIconGap, kHeaderFeedIconSize;
 import '../feed/cover_image.dart' show FileCoverImage;
+import '../feed/nav_list_row.dart';
 import '../components/grouped_section.dart';
+import '../components/section_header.dart' show kCollapseAllIcon, kExpandAllIcon;
 import 'tv_upload_screen.dart';
 import '../components/mini_detail_popover.dart';
 import '../components/confirm_dialog.dart';
@@ -179,6 +185,8 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   Widget _buildView(BuildContext context) {
+    // A phone's header: a smaller logo (as a catalog's).
+    final compact = WindowSizeClass.of(context).isCompact;
     final comicsAsync = ref.watch(comicsStreamProvider);
     final scanState = ref.watch(scanStateProvider);
     final dataDirAsync = ref.watch(appDataDirProvider);
@@ -226,22 +234,32 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     onPressed: () => _goUp(_effectiveDir()),
                   )
                 : null),
-        // The title, then the view in smaller muted text (cut short first).
-        title: Text.rich(
-          TextSpan(children: [
-            TextSpan(text: context.l10n.libraryTitle),
-            TextSpan(
-              text: ' · ${libraryViewLabel(context.l10n, settings.viewMode, settings.groupBy)}',
-              style: TextStyle(fontSize: headerDetailSize(context), color: colors['content_secondary']),
+        // The app's logo, where a catalog's header has the catalog's; the
+        // title, then the view in smaller muted text (cut short first).
+        title: Row(mainAxisSize: MainAxisSize.min, children: [
+          Image.asset(kAppIconAsset,
+              key: const Key('library-header-logo'),
+              width: UIConstants.s(compact ? kCompactHeaderFeedIconSize : kHeaderFeedIconSize),
+              height: UIConstants.s(compact ? kCompactHeaderFeedIconSize : kHeaderFeedIconSize)),
+          SizedBox(width: UIConstants.s(compact ? kCompactHeaderFeedIconGap : kHeaderFeedIconGap)),
+          Flexible(
+            child: Text.rich(
+              TextSpan(children: [
+                TextSpan(text: context.l10n.libraryTitle),
+                TextSpan(
+                  text: ' · ${libraryViewLabel(context.l10n, settings.viewMode, settings.groupBy)}',
+                  style: TextStyle(fontSize: headerDetailSize(context), color: colors['content_secondary']),
+                ),
+              ]),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: headerTitleSize(context),
+                color: colors['content_primary'],
+              ),
             ),
-          ]),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: TextStyle(
-            fontSize: headerTitleSize(context),
-            color: colors['content_primary'],
           ),
-        ),
+        ]),
         actions: [
           // TV mode: comics sent from another device's browser.
           if (_tv)
@@ -428,6 +446,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       key: ValueKey('${settings.groupBy}/$groupName'),
                       title: librarySectionTitle(context.l10n, groupName, groupComics, settings.groupBy),
                       metrics: libraryCardMetrics(settings),
+                      rowExtent: _lists(settings) ? UIConstants.s(kBookRowHeight) : null,
                       cursor: _cursor,
                       section: groupIndex,
                       initialCollapsed: isCollapsed,
@@ -438,24 +457,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       gridView: groupName == kMiscGroup,
                       contextMenuItems: [
                         MenuItemButton(
-                          child: Text(context.l10n.libraryMarkGroupRead, style: TextStyle(fontSize: s(14.0))),
-                          onPressed: () async {
-                            final db = ref.read(databaseProvider);
-                            for (final comic in groupComics) {
-                              await db.markRead(comic);
-                            }
-                          },
-                        ),
-                        MenuItemButton(
-                          child: Text(context.l10n.libraryMarkGroupUnread, style: TextStyle(fontSize: s(14.0))),
-                          onPressed: () async {
-                            final db = ref.read(databaseProvider);
-                            for (final comic in groupComics) {
-                              await db.markUnread(comic);
-                            }
-                          },
-                        ),
-                        MenuItemButton(
+                          leadingIcon: AppIcon(kExpandAllIcon, size: s(18.0)),
                           child: Text(context.l10n.commonExpandAll, style: TextStyle(fontSize: s(14.0))),
                           onPressed: () {
                             setState(() {
@@ -466,6 +468,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           },
                         ),
                         MenuItemButton(
+                          leadingIcon: AppIcon(kCollapseAllIcon, size: s(18.0)),
                           child: Text(context.l10n.commonCollapseAll, style: TextStyle(fontSize: s(14.0))),
                           onPressed: () {
                             setState(() {
@@ -476,6 +479,27 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                           },
                         ),
                         MenuItemButton(
+                          leadingIcon: AppIcon('action_read', size: s(18.0)),
+                          child: Text(context.l10n.libraryMarkGroupRead, style: TextStyle(fontSize: s(14.0))),
+                          onPressed: () async {
+                            final db = ref.read(databaseProvider);
+                            for (final comic in groupComics) {
+                              await db.markRead(comic);
+                            }
+                          },
+                        ),
+                        MenuItemButton(
+                          leadingIcon: AppIcon('action_unread', size: s(18.0)),
+                          child: Text(context.l10n.libraryMarkGroupUnread, style: TextStyle(fontSize: s(14.0))),
+                          onPressed: () async {
+                            final db = ref.read(databaseProvider);
+                            for (final comic in groupComics) {
+                              await db.markUnread(comic);
+                            }
+                          },
+                        ),
+                        MenuItemButton(
+                          leadingIcon: AppIcon('action_delete', size: s(18.0), color: colors['status_danger']),
                           child: Text(context.l10n.libraryDeleteGroup, style: TextStyle(color: colors['status_danger'], fontSize: s(14.0))),
                           onPressed: () async {
                             final confirm = await confirmDialog(
@@ -596,6 +620,24 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   /// target.
   Widget _card(CardSpot spot, _Shelf shelf, SettingsState settings, Map<String, Color> colors, String? dataDir) {
     final item = shelf.items[spot.index];
+    if (_lists(settings)) {
+      final first = spot.index == 0, last = spot.index == shelf.items.length - 1;
+      return CardCursorTarget(
+        cursor: _cursor,
+        spot: spot,
+        builder: (context, atCursor) => item is Comic
+            ? _comicRow(item, dataDir, colors, settings, shelf.comics, atCursor, first: first, last: last)
+            : LinkListRow(
+                first: first,
+                last: last,
+                colors: colors,
+                atCursor: atCursor,
+                leading: AppIcon('folder', size: UIConstants.s(kNavRowImage), color: colors['content_secondary']),
+                title: p.posix.basename(item as String),
+                onTap: () => _openFolder(item),
+              ),
+      );
+    }
     return CardCursorTarget(
       cursor: _cursor,
       spot: spot,
@@ -642,6 +684,48 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return (labelTitle, subtitle);
   }
 
+  /// Lists: a comic as a row ([BookRow]), its labels as its card's.
+  Widget _comicRow(Comic comic, String? dataDir, Map<String, Color> colors, SettingsState settings, List<Comic> shelf,
+      bool atCursor, {required bool first, required bool last}) {
+    final coverFile = _coverFileOf(comic, dataDir);
+    final (title, line) = _labelsOf(comic, settings);
+    return Builder(
+      builder: (rowContext) => BookRow(
+        first: first,
+        last: last,
+        colors: colors,
+        title: title,
+        line: line,
+        cover: coverFile == null
+            ? null
+            : FileCoverImage(
+                file: coverFile, displayWidth: UIConstants.s(kBookRowCoverWidth), placeholder: const SizedBox.shrink()),
+        progress: readingProgress(comic),
+        finished: isFinished(comic),
+        atCursor: atCursor,
+        selected: _selection.contains(comic.filePath),
+        onTap: () => _selection.on ? _toggleSelected(comic.filePath) : _openComic(comic, shelf),
+        onMenu: (at) {
+          final box = rowContext.findRenderObject();
+          if (box is RenderBox) {
+            _showComicMenu(comic, bookRowPopoverTarget(rowContext, box.localToGlobal(Offset.zero) & box.size, at), shelf,
+                row: true);
+          }
+        },
+      ),
+    );
+  }
+
+  /// [comic]'s cover file, where its cover has been drawn.
+  File? _coverFileOf(Comic comic, String? dataDir) {
+    if (dataDir == null) return null;
+    final file = File(localCoverPath(dataDir, comic.filePath));
+    return file.existsSync() ? file : null;
+  }
+
+  /// The library's Layout is Lists.
+  bool _lists(SettingsState settings) => settings.libraryLayout == kCatalogLayoutLists;
+
   Widget _buildComicCard(
     BuildContext context,
     Comic comic,
@@ -652,11 +736,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     List<Comic> shelf,
     bool atCursor,
   ) {
-    File? coverFile;
-    if (dataDir != null) {
-      final file = File(localCoverPath(dataDir, comic.filePath));
-      if (file.existsSync()) coverFile = file;
-    }
+    final coverFile = _coverFileOf(comic, dataDir);
     final (labelTitle, _) = _labelsOf(comic, settings);
     final metrics = libraryCardMetrics(settings);
 
@@ -675,7 +755,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         cover: coverFile == null
             ? null
             : (placeholder) => FileCoverImage(
-                  file: coverFile!,
+                  file: coverFile,
                   displayWidth: metrics.width - metrics.boxInsets.horizontal,
                   placeholder: placeholder,
                 ),
@@ -692,8 +772,9 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   }
 
   /// Python _on_item_context_menu: a comic's quick details beside its card
-  /// ([target], a global rect).
-  Future<void> _showComicMenu(Comic comic, Rect target, List<Comic> shelf) async {
+  /// ([target], a global rect). A [row]'s with its cover where the window
+  /// has room for it (as a catalog's rows; a card shows its own).
+  Future<void> _showComicMenu(Comic comic, Rect target, List<Comic> shelf, {bool row = false}) async {
     final bytes = await ref.read(comicSizeProvider(comic.filePath).future) ?? 0;
     if (!mounted) return;
     final colors = ref.read(themeProvider).colors;
@@ -702,13 +783,22 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     // selection bar's).
     final selected = _selection.contains(comic.filePath);
     final bulk = selected && _selection.count > 1;
+    final coverFile = row && coverPopoverFits(MediaQuery.sizeOf(context).width)
+        ? _coverFileOf(comic, ref.read(appDataDirProvider).value)
+        : null;
+    final cover = coverFile == null
+        ? null
+        : FileCoverImage(
+            file: coverFile, displayWidth: UIConstants.s(kPopoverCoverWidth), placeholder: const SizedBox.shrink());
       // Python format_library_metadata, plus the file's size.
       final data = formatLibraryMetadata(libraryMetaOf(comic))..['bytes'] = bytes;
       showMiniDetailPopover(
         context: context,
         colors: colors,
         target: target,
-        showCover: false, // Python: no cover in the library's popover
+        // Python: no cover in the library's popover.
+        showCover: cover != null,
+        cover: cover,
         data: data,
         title: labelTitle,
         subtitle: subtitle.isEmpty ? null : subtitle,
@@ -926,8 +1016,19 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     return spot.index < items.length ? items[spot.index] : null;
   }
 
-  /// A one-grid layout (Folders, Grid): the catalog's grid.
+  /// A one-grid layout (Folders, All Comics): the catalog's grid, or in
+  /// Lists its list of rows.
   Widget _grid(int count, SettingsState settings, Widget Function(int index) card) {
+    if (_lists(settings)) {
+      return ListView.builder(
+        key: _cursor.viewportKey,
+        controller: _scroll,
+        padding: navListPadding,
+        itemExtent: UIConstants.s(kBookRowHeight),
+        itemCount: count,
+        itemBuilder: (context, index) => card(index),
+      );
+    }
     final metrics = libraryCardMetrics(settings);
     return LayoutBuilder(
       builder: (context, constraints) => GridView.builder(
@@ -949,10 +1050,14 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final width = _cursor.viewportKey.currentContext?.size?.width ?? 0;
     final columns = cardColumns(width, libraryCardMetrics(settings));
     final header = settings.viewMode == kViewModeGroup;
+    // Lists: every section a one-column grid.
+    final lists = _lists(settings);
     return [
       for (final shelf in _currentShelves())
         if (shelf.collapsed)
           CardSectionShape.grid(0, columns, header: header)
+        else if (lists)
+          CardSectionShape.grid(shelf.items.length, 1, header: header)
         else if (shelf.grid)
           CardSectionShape.grid(shelf.items.length, columns, header: header)
         else
@@ -1008,9 +1113,11 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
 
   /// Menu or Shift+F10: the cursor's comic's quick details.
   void _menuSpot(CardSpot spot) {
-    final target = _cursor.rectOf(spot);
-    if (_shelfItem(spot) case final Comic comic when target != null) {
-      _showComicMenu(comic, target, _currentShelves()[spot.section].comics);
+    final rect = _cursor.rectOf(spot);
+    if (_shelfItem(spot) case final Comic comic when rect != null) {
+      final row = _lists(ref.read(settingsProvider));
+      final target = row ? bookRowPopoverTarget(_cursor.contextOf(spot), rect, null) : rect;
+      _showComicMenu(comic, target, _currentShelves()[spot.section].comics, row: row);
     }
   }
 

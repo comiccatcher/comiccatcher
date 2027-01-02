@@ -713,8 +713,14 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
               onSeeAll: s.selfUrl == null ? null : () => _openSection(s),
               // Python _show_header_context_menu.
               menuItems: [
-                MenuItemButton(onPressed: _expandAll, child: Text(context.l10n.commonExpandAll)),
-                MenuItemButton(onPressed: _collapseAll, child: Text(context.l10n.commonCollapseAll)),
+                MenuItemButton(
+                    leadingIcon: const AppIcon(kExpandAllIcon),
+                    onPressed: _expandAll,
+                    child: Text(context.l10n.commonExpandAll)),
+                MenuItemButton(
+                    leadingIcon: const AppIcon(kCollapseAllIcon),
+                    onPressed: _collapseAll,
+                    child: Text(context.l10n.commonCollapseAll)),
                 // Not in Python: a group the catalog repeats on every page
                 // (Codex's Top Collections), collapsed on each to start.
                 // Offered only when Settings > Advanced says so.
@@ -855,7 +861,6 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
           last: spot.index == _countOf(spot.section) - 1,
           covers: _covers,
           colors: colors,
-          brandingUrl: widget.feed.iconUrl,
           onTap: item == null ? null : () => _open(item, () => _shelfOf(spot.section)),
           atCursor: atCursor,
         ),
@@ -963,7 +968,7 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
     final row = kind == _SectionKind.mainList || kind == _SectionKind.list;
     showQuickDetails(
       context: context,
-      target: row ? _rowTarget(spot, card, at) : card,
+      target: row ? bookRowPopoverTarget(_cursor.contextOf(spot), card, at) : card,
       item: item!,
       baseUrl: _session.url,
       loader: ref.read(feedLoaderProvider(_auth)),
@@ -990,16 +995,6 @@ class _FeedBrowserViewState extends ConsumerState<FeedBrowserView> {
         headers: feedHeaders(_auth),
       ),
     );
-  }
-
-  /// What a book row's quick details go beside: the point it was
-  /// right-clicked or long-pressed at ([at]), else (the keyboard, a TV
-  /// remote) its text, up to where its title or line ends.
-  Rect _rowTarget(CardSpot spot, Rect row, Offset? at) {
-    if (at != null) return Rect.fromLTRB(at.dx, row.top, at.dx, row.bottom);
-    final built = _cursor.contextOf(spot);
-    final end = built == null ? null : bookRowTextEnd(built);
-    return end == null ? row : Rect.fromLTRB(row.left, row.top, end, row.bottom);
   }
 
   /// How section [i] is laid out (Python: the main grid; a ribbon on a
@@ -1125,9 +1120,6 @@ class _MainGrid extends StatelessWidget {
     );
   }
 }
-
-/// A list's padding: a grid's, and a gap below it.
-EdgeInsets get navListPadding => cardGridPadding.copyWith(bottom: UIConstants.s(kNavListBottomGap));
 
 /// A section as a list: rows of one joined card, all [extent] high.
 class _RowList extends StatelessWidget {

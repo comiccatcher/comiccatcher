@@ -152,10 +152,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get libraryFileMode => 'Arquivos';
 
   @override
-  String get libraryGridMode => 'Grade';
+  String get libraryGridMode => 'Todos os quadrinhos';
 
   @override
-  String get libraryGroupMode => 'Grupos';
+  String get libraryGroupMode => 'Agrupados';
 
   @override
   String get libraryViewMode => 'Modo de exibição';
@@ -1693,7 +1693,7 @@ class AppLocalizationsPt extends AppLocalizations {
   String get storageAppInFiles => 'Armazenamento do app (no Arquivos)';
 
   @override
-  String get libraryViewGrid => 'Grade';
+  String get libraryViewGrid => 'Todos os quadrinhos';
 
   @override
   String get libraryViewBySeries => 'Agrupados por série';

@@ -51,6 +51,7 @@ void main() {
     final container = await _pump(tester, const Size(1200, 900));
     Finder title(String view) => find.text('${en.libraryTitle} · $view', findRichText: true);
     expect(title(en.libraryViewBySeries), findsOneWidget, reason: 'the default: grouped by series');
+    expect(find.byKey(const Key('library-header-logo')), findsOneWidget, reason: "the app's logo, as a catalog's");
     final settings = container.read(settingsProvider.notifier);
     Future<void> step(Future<void> Function() change) async {
       await tester.runAsync(change);
@@ -98,10 +99,13 @@ void main() {
     await tester.tap(find.text(en.libraryViewPreferences));
     await tester.pumpAndSettle();
     expect(find.byType(BottomSheet), findsOneWidget);
+    // The headings ("Cards" is also the Layout's value).
     for (final label in [en.librarySectionView, en.librarySectionSort, en.viewSectionCards]) {
-      expect(find.text(label), findsOneWidget, reason: label);
+      expect(find.text(label), findsWidgets, reason: label);
     }
     final before = container.read(settingsProvider).showLabels;
+    await tester.ensureVisible(find.text(en.libraryShowLabels));
+    await tester.pumpAndSettle();
     await tester.tap(find.text(en.libraryShowLabels));
     await tester.pumpAndSettle();
     expect(container.read(settingsProvider).showLabels, !before);

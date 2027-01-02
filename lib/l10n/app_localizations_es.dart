@@ -153,10 +153,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get libraryFileMode => 'Carpetas';
 
   @override
-  String get libraryGridMode => 'Cuadrícula';
+  String get libraryGridMode => 'Todos los cómics';
 
   @override
-  String get libraryGroupMode => 'Grupos';
+  String get libraryGroupMode => 'Agrupado';
 
   @override
   String get libraryViewMode => 'Modo de vista';
@@ -1703,7 +1703,7 @@ class AppLocalizationsEs extends AppLocalizations {
   String get storageAppInFiles => 'Almacenamiento de la app (en Archivos)';
 
   @override
-  String get libraryViewGrid => 'Cuadrícula';
+  String get libraryViewGrid => 'Todos los cómics';
 
   @override
   String get libraryViewBySeries => 'Agrupado por serie';
